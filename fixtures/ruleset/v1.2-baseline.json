@@ -1,0 +1,100 @@
+{
+ "afk": {
+  "consecutiveAfkTimeoutLimit": 3
+ },
+ "army": {
+  "budget": 20,
+  "maxNonKingUnits": 6
+ },
+ "board": {
+  "height": 7,
+  "width": 7
+ },
+ "cardAp": {
+  "ARROW_VOLLEY": 1,
+  "ASSAULT": 1,
+  "CAVALRY_CHARGE": 1,
+  "FORTIFY": 1,
+  "GALLOP": 1,
+  "HEAVY_STRIKE": 2,
+  "MARCH": 1,
+  "MOBILIZE": 1,
+  "PINCER": 1,
+  "REPOSITION": 1
+ },
+ "counters": [
+  [
+   "ARCHER",
+   "INFANTRY",
+   1
+  ],
+  [
+   "CAVALRY",
+   "ARCHER",
+   1
+  ],
+  [
+   "INFANTRY",
+   "CAVALRY",
+   1
+  ]
+ ],
+ "deck": {
+  "ARROW_VOLLEY": 3,
+  "ASSAULT": 6,
+  "CAVALRY_CHARGE": 2,
+  "FORTIFY": 3,
+  "GALLOP": 3,
+  "HEAVY_STRIKE": 2,
+  "MARCH": 3,
+  "MOBILIZE": 3,
+  "PINCER": 2,
+  "REPOSITION": 3
+ },
+ "draw": {
+  "noProgressTurnLimit": 20,
+  "progressMode": "hpOnly",
+  "totalTurnLimit": 60
+ },
+ "tacticalConversion": {
+  "apCost": 0,
+  "enabled": true,
+  "perTurn": 1
+ },
+ "turn": {
+  "actionPoints": 2,
+  "drawPerTurn": 2,
+  "firstTurnActionPoints": 1,
+  "firstTurnDraw": 2,
+  "handLimit": 6,
+  "initialHand": 4,
+  "turnSeconds": 30
+ },
+ "units": {
+  "ARCHER": {
+   "baseDamage": 1,
+   "cost": 3,
+   "hp": 2,
+   "maxCount": 4
+  },
+  "CAVALRY": {
+   "baseDamage": 1,
+   "cost": 4,
+   "hp": 3,
+   "maxCount": 4
+  },
+  "INFANTRY": {
+   "baseDamage": 1,
+   "cost": 3,
+   "hp": 4,
+   "maxCount": 4
+  },
+  "KING": {
+   "baseDamage": 1,
+   "cost": 0,
+   "hp": 4,
+   "maxCount": 1
+  }
+ },
+ "version": "v1.2-baseline"
+}

@@ -319,3 +319,14 @@ class TestOutputs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ------------------------------------------------------------------ shared fixtures for the TS engine
+class TestSharedFixtures(unittest.TestCase):
+    def test_ruleset_snapshot_matches_rulesets_py(self):
+        import json
+        import export_fixtures
+        committed = json.loads((ROOT / "fixtures" / "ruleset" / "v1.2-baseline.json").read_text(encoding="utf-8"))
+        self.assertEqual(committed, json.loads(json.dumps(export_fixtures.ruleset_snapshot())))
+        self.assertEqual(sum(committed["deck"].values()), 30)
+        self.assertEqual(committed["units"]["KING"]["hp"], 4)

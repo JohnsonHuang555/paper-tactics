@@ -9,7 +9,21 @@
 - **驗收**：所有 P0 Resolved；CI 通過（unit tests、報告可重現、同 seed 輸出一致）；文件與 `rulesets.py` 數值一致（由測試強制）。
 - **狀態**：完成，等待 PR review。**不進入 Phase 1，直到 PR 被確認。**
 
-## Phase 1 — Game Engine & Simulator
+## Phase 1A — Core Game Engine（本 PR：`feat/phase-1a-core-game-engine`）
+- **實際完成範圍**：TypeScript 專案（strict、Vitest、ESLint、Prettier、npm lockfile、Node 22 LTS）、`src/game/` 純 TS 決定性 Engine：Ruleset `v1.2-baseline`、Domain Models、座標系統、四兵種移動（含內部 NORMAL / REPOSITION / GALLOP profile 查詢）、路徑與佔位驗證、步兵阻擊、四兵種攻擊範圍、兵種相剋、傷害與護盾吸收、棋子移除、斬首 / 攻陷本陣勝負、`BASIC_MOVE` / `BASIC_ATTACK` 原子行動與驗證順序、不可變狀態轉移、決定性事件、State Version；單元 / 回歸 / Python 交叉驗證測試；`engine-ci.yml`；Dockerfile + compose.yaml；`docs/ENGINE_IMPLEMENTATION.md`。
+- **位置調整**：TECHNICAL_SPEC 建議的 `packages/engine` monorepo 結構延後；Phase 1A 以單一 package 的 `src/game/` 實作（Engine 本身無任何 runtime dependency，日後可原封不動搬入 `packages/engine`）。
+- **未包含**：見 ENGINE_IMPLEMENTATION §14。
+- **狀態**：完成，等待 PR review。
+
+## Phase 1B — Cards, Deck & Turn Lifecycle（尚未開始）
+- **前置**：Phase 1A PR 經 review 並 merge。
+- **交付**：PlayerState、注入式 RNG、牌庫 / 抽牌 / 棄牌 / 手牌上限、`PLAY_CARD`（10 種卡專屬 / 通用效果）、戰術轉換、完整 TURN_START / ACTION / DISCARD / TURN_END、護盾到期、hpOnly 和局計數、AFK、投降；TESTING_SPEC §4.5~4.8。
+
+## Phase 1C — Deployment, AI & Simulator（尚未開始）
+- **交付**：秘密佈陣與自動補足、`projectPlayerState`、replay、AI 策略、模擬器與 BALANCE_SIMULATION_SPEC 的實驗。
+
+## Phase 1（總體驗收，涵蓋 1A~1C）— Game Engine & Simulator
+
 - **前置依賴**：
   - PR #1 經你 review 並 merge（不由我 merge）。
   - 無 Blocking Decision（Phase 0.1 結束時為 0）。
