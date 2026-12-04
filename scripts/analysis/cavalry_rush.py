@@ -1,229 +1,285 @@
-"""14.4 Cavalry Rush + 14.5 King Survivability (static-defender lower bounds).
+"""14.4 Cavalry Rush + 14.5 King Survivability — Sequential Atomic Action Search.
 
-Run: python3 scripts/analysis/cavalry_rush.py
-Output: scripts/analysis/output/cavalry_rush.md / .json
+Run: python3 scripts/analysis/cavalry_rush.py [version ...]
+Output: scripts/analysis/output/<version>/cavalry_rush.{md,json}
 
-IMPORTANT: these are *theoretical lower bounds* against a defender that does not
-react (static board). They are NOT match results. Real games require the
-Phase 1 engine + AI simulation (see BALANCE_SIMULATION_SPEC.md).
-
-Turn numbering: "player turn" = global count of turns taken by either player.
-First player's k-th own turn = player turn 2k-1 (turn 1 has 1 AP);
-second player's k-th own turn = player turn 2k (always 2 AP).
+Every number here is a RELAXED-MODEL ESTIMATE (lower bound on the earliest
+turn), not an exact earliest legal kill: defenders never act and card draw
+order is ignored. See action_search.py docstring for the full list (R1-R4).
+Every reported result comes with a witness action sequence that is re-applied
+by action_search.replay() with the REAL king HP before it is written out.
 """
-from itertools import product
+import sys
+from itertools import permutations
 
-from common import DIAG, DIRS4, DIRS8, W, line_moves, manhattan, save, step_moves, turns_reach, zoc_cells
+import rulesets
+from action_search import Ctx, State, Unit, apply_action, earliest, make_state, replay, turn_outcomes, unit
+from common import header, save
 
-# ---------------------------------------------------------------- Part A: base capture
+DEPLOY = [(x, y) for y in (0, 1) for x in range(7)]
 
+# enemy layouts (side 1). base is always (3,6) except where noted
 SCENARIOS = {
-    # name: dict(base, enemy pieces {cell: type}, note)
-    "A1 理論下限：空棋盤、本陣無人": dict(base=(3, 6), enemy={}),
-    "A2 合法開局：王站在本陣": dict(base=(3, 6), enemy={(3, 6): "K", (2, 5): "I", (4, 5): "I", (1, 6): "A", (5, 6): "A", (0, 5): "C", (6, 5): "C"}),
-    "A3 主帥撤離到 (6,6)，本陣兩側無步兵": dict(base=(3, 6), enemy={(6, 6): "K", (0, 5): "I", (1, 5): "I", (5, 5): "A", (0, 6): "A"}),
-    "A4 主帥撤離，步兵守在本陣兩側 (2,6)(4,6)": dict(base=(3, 6), enemy={(6, 6): "K", (2, 6): "I", (4, 6): "I", (0, 6): "A", (5, 5): "A"}),
-    "A5 主帥撤離，步兵守在本陣正前方 (3,5)": dict(base=(3, 6), enemy={(6, 6): "K", (3, 5): "I", (0, 6): "A", (5, 5): "A"}),
-    "A6 主帥撤離，步兵 (3,5)+(2,6)+(4,6) 三面守": dict(base=(3, 6), enemy={(6, 6): "K", (3, 5): "I", (2, 6): "I", (4, 6): "I"}),
-    "A7 主帥撤離到角落，本陣在角落 (0,6)，步兵 (1,5)": dict(base=(0, 6), enemy={(6, 6): "K", (1, 5): "I"}),
+    "K1 主帥獨守本陣": dict(base=(3, 6), king=(3, 6), foes=[]),
+    "K2 主帥 + 步兵 (2,5)(4,5)": dict(base=(3, 6), king=(3, 6), foes=[("INFANTRY", (2, 5)), ("INFANTRY", (4, 5))]),
+    "K3 主帥 + 步兵正前方 (3,5)": dict(base=(3, 6), king=(3, 6), foes=[("INFANTRY", (3, 5))]),
+    "B1 主帥撤離到 (6,6)，本陣無守": dict(base=(3, 6), king=(6, 6), foes=[]),
+    "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)": dict(base=(3, 6), king=(6, 6), foes=[("INFANTRY", (2, 6)), ("INFANTRY", (4, 6))]),
+    "B3 撤離 + 步兵守本陣正前方 (3,5)": dict(base=(3, 6), king=(6, 6), foes=[("INFANTRY", (3, 5))]),
+    "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守": dict(base=(3, 6), king=(6, 6), foes=[("INFANTRY", (3, 5)), ("INFANTRY", (2, 6)), ("INFANTRY", (4, 6))]),
 }
 
-REGIMES = [("無卡（每回合 1 格）", "cavalry_basic"), ("每回合 Normal Move 3 格", "cavalry_normal"),
-           ("每回合疾行 4 格", "cavalry_gallop")]
+ABBR = {"KING": "王", "INFANTRY": "步", "ARCHER": "弓", "CAVALRY": "馬"}
 
 
-def base_capture(sc, profile):
-    base = sc["base"]
-    enemy = sc["enemy"]
-    occ = frozenset(enemy.keys())
-    zoc = frozenset(zoc_cells([c for c, t in enemy.items() if t == "I"]))
-    best = None
-    for sx in range(W):
-        for sy in (0, 1):
-            d = turns_reach((sx, sy), profile, occ, zoc)
-            if base in d:
-                v = d[base]
-                if best is None or v < best[0]:
-                    best = (v, (sx, sy))
-    return best
-
-
-def mixed_regime(sc):
-    """Own turn 1 Gallop (4), every later turn Normal Move (3)."""
-    base, enemy = sc["base"], sc["enemy"]
-    occ = frozenset(enemy.keys())
-    zoc = frozenset(zoc_cells([c for c, t in enemy.items() if t == "I"]))
-    best = None
-    for sx in range(W):
-        for sy in (0, 1):
-            frontier = {(sx, sy)}
-            seen = set(frontier)
-            for turn in range(1, 12):
-                nxt = set()
-                for c in frontier:
-                    for n in line_moves(c, 4 if turn == 1 else 3, occ, zoc):
-                        nxt.add(n)
-                if base in nxt:
-                    if best is None or turn < best:
-                        best = turn
-                    break
-                frontier = (nxt - seen) | frontier
-                seen |= nxt
-    return best
+def build_starts(rs, sc, types, king_hp):
+    starts = []
+    for combo in permutations(DEPLOY, len(types)):
+        if len(types) == 2 and types[0] == types[1] and combo[0] > combo[1]:
+            continue
+        us = [Unit(f"{t[0]}{i + 1}", 0, t, c, rs["units"][t]["hp"]) for i, (t, c) in enumerate(zip(types, combo))]
+        us.append(Unit("k1", 1, "KING", sc["king"], king_hp))
+        for j, (t, pos) in enumerate(sc["foes"], 1):
+            us.append(Unit(f"i{j}", 1, t, pos, rs["units"][t]["hp"]))
+        starts.append(make_state(us))
+    return starts
 
 
 def gl(k, first):
     return None if k is None else (2 * k - 1 if first else 2 * k)
 
 
-# ---------------------------------------------------------------- Part B: king kill DP
+def fmt_action(a):
+    k = a[0]
+    if k in ("BASIC_MOVE", "MOBILIZE", "GALLOP"):
+        return f"{k}({a[1]}→{a[2]})"
+    if k in ("BASIC_ATTACK", "ASSAULT", "HEAVY_STRIKE"):
+        return f"{k}({a[1]}⚔{a[2]})"
+    if k == "CAVALRY_CHARGE":
+        return f"CHARGE({a[1]}→{a[2]}⚔{a[3]})" if a[3] else f"CHARGE({a[1]}→{a[2]})"
+    if k == "REPOSITION":
+        return "REPOSITION(" + ", ".join(f"{u}→{d}" for u, d in a[1]) + ")"
+    return f"{k}(" + ", ".join(f"{x}⚔{t}" for x, t in a[1]) + ")"
 
 
-def in_range(t, p, k):
-    m = manhattan(p, k)
-    if t in ("I", "C"):
-        return m == 1
-    if t == "A":
-        return 2 <= m <= 3
-    return max(abs(p[0] - k[0]), abs(p[1] - k[1])) == 1
+def fmt_witness(origin, turns, first):
+    mine = ", ".join(f"{u.uid}@{u.pos}" for u in origin.units if u.owner == 0)
+    parts = [f"起點 {mine}"]
+    for i, acts in enumerate(turns, 1):
+        parts.append(f"T{gl(i, first)}: " + ("; ".join(fmt_action(a) for a in acts) or "（不行動）"))
+    return " ｜ ".join(parts)
 
 
-def move_options(t, p, occ, cards):
-    """(dest, ap). Each unit moves at most once per turn."""
-    opts = []
-    if t == "I":
-        opts += [(n, 1) for n in step_moves(p, DIRS4, occ)]
-    elif t == "A":
-        opts += [(n, 1) for n in step_moves(p, DIAG, occ)]
-        if cards:  # 轉陣 exclusive: 8 directions
-            opts += [(n, 1) for n in step_moves(p, DIRS8, occ)]
-    elif t == "C":
-        opts += [(n, 1) for n in line_moves(p, 1, occ)]
-        if cards:  # 調兵/通用 Normal Move 3, 疾行 4
-            opts += [(n, 1) for n in line_moves(p, 4, occ)]
-    best = {}
-    for n, ap in opts:
-        best[n] = min(best.get(n, 9), ap)
-    return list(best.items())
+def verify(ctx, origin, turns, first, real_king_hp, expect):
+    """Re-apply witness on a board whose king has the REAL hp. Returns own-turn of the win."""
+    units = tuple(Unit(u.uid, u.owner, u.type, u.pos, real_king_hp if u.uid == "k1" else u.hp, u.shield) for u in origin.units)
+    st = State(units, 0, frozenset(), frozenset(), origin.used)
+    s, t = replay(ctx, st, turns, first)
+    assert s.result == expect, (s.result, expect)
+    return t
 
 
-def attack_options(cards):
-    # (ap, dmg vs king): basic 1/1, 破軍 1/2, 重擊 2/3
-    return [(1, 1), (1, 2), (2, 3)] if cards else [(1, 1)]
+def run_search(version, sc_name, types, first, cards, max_turns, results, witnesses):
+    rs = rulesets.get(version)
+    sc = SCENARIOS[sc_name]
+    ctx = Ctx(rs, sc["base"], cards=cards)
+    king_at_base = sc["king"] == sc["base"]
+    want = [("KING", th) for th in (3, 4, 5)] + ([] if king_at_base else ["BASE"])
+    starts = build_starts(rs, sc, types, 5)
+    found = earliest(ctx, starts, first, max_turns, want=want)
+    row = {}
+    for key in want:
+        if key not in found:
+            row[str(key)] = None
+            continue
+        turn, (origin, turns) = found[key]
+        if key == "BASE":
+            t = verify(ctx, origin, turns, first, 5, "BASE_CAPTURED")
+        else:
+            t = verify(ctx, origin, turns, first, key[1], "KING_KILLED")
+        assert t <= turn, (t, turn)
+        row[str(key)] = gl(t, first)
+        witnesses.append(dict(version=version, scenario=sc_name, team="+".join(ABBR[x] for x in types), cards=cards,
+                              seat="先手" if first else "後手", goal=("攻陷本陣" if key == "BASE" else f"斬首 HP{key[1]}"),
+                              player_turn=gl(t, first), witness=fmt_witness(origin, turns[:t], first)))
+    results.append(dict(version=version, scenario=sc_name, team="+".join(ABBR[x] for x in types), cards=cards,
+                        seat="先手" if first else "後手", max_own_turns=max_turns, **row))
 
 
-def unit_turn_options(t, p, king, occ, cards):
-    """All (newpos, ap, dmg) for one unit in one turn (<=1 move, <=1 attack, either order)."""
-    res = {(p, 0): 0}
-    atk = attack_options(cards)
+def max_damage_tables(version):
+    """One 2-AP turn, attackers already positioned, target = enemy king (no counters)
+    or a counter target. Cards limited by hand (explicit) — sequential search."""
+    rs = rulesets.get(version)
+    rows = []
+    # attacker placements around a target at (3,3)
+    MELEE = [(2, 3), (4, 3), (3, 2), (3, 4)]
+    RANGED = [(1, 3), (5, 3), (3, 1), (3, 5), (1, 2), (5, 4)]
 
-    def add(np, ap, dmg):
-        key = (np, ap)
-        if res.get(key, -1) < dmg:
-            res[key] = dmg
+    def setup(att_types, target_type, shield, charge_cav=False):
+        us, mi, ri = [], 0, 0
+        for i, t in enumerate(att_types):
+            if t == "ARCHER":
+                pos = RANGED[ri]; ri += 1
+            elif t == "CAVALRY" and charge_cav:
+                pos = (3, 0)  # 3 cells from target: Charge to (3,2) then attack
+            else:
+                pos = MELEE[mi]; mi += 1
+            us.append(Unit(f"{t[0]}{i + 1}", 0, t, pos, rs["units"][t]["hp"]))
+        us.append(Unit("t1", 1, target_type, (3, 3), 99, shield))
+        return make_state(us)
 
-    if in_range(t, p, king):
-        for ap, dmg in atk:
-            add(p, ap, dmg)
-    for np, map_ in move_options(t, p, occ, cards):
-        add(np, map_, 0)
-        # move then attack
-        if in_range(t, np, king):
-            for ap, dmg in atk:
-                add(np, map_ + ap, dmg)
-        # attack then move
-        if in_range(t, p, king):
-            for ap, dmg in atk:
-                add(np, map_ + ap, dmg)
-    if cards and t == "C":  # 鐵騎衝鋒: Normal Move (<=3) + basic attack, 1 AP total
-        for np in line_moves(p, 3, occ):
-            if in_range(t, np, king):
-                add(np, 1, 1)
-    return [(np, ap, d) for (np, ap), d in res.items()]
+    def best(att_types, target_type, shield, hand, charge_cav=False):
+        ctx = Ctx(rs, (6, 6), cards=True)
+        ctx.card_limit = {c: hand.get(c, 0) for c in ctx.card_limit}
+        st = setup(att_types, target_type, shield, charge_cav)
+        seen, _ = turn_outcomes(ctx, st, rs["turn"]["ap"])
+        mx, arg = 0, None
+        for ek, (es, path) in seen.items():
+            t = unit(es, "t1")
+            d = 99 - t.hp
+            if d > mx:
+                mx, arg = d, path
+        return mx, arg
+
+    full_hand = {c: min(rs["deck"][c], 2) for c in rs["deck"]}  # any 2 copies of each (hand ≤ 8 is not binding for 2 AP)
+    combos = [
+        ("1 枚（步）", ["INFANTRY"]), ("2 枚（步+馬）", ["INFANTRY", "CAVALRY"]),
+        ("3 枚（步+馬+步）", ["INFANTRY", "CAVALRY", "INFANTRY"]), ("4 枚（步×2+馬×2）", ["INFANTRY", "INFANTRY", "CAVALRY", "CAVALRY"]),
+        ("2 枚弓", ["ARCHER", "ARCHER"]), ("4 枚（弓×2+步×2）", ["ARCHER", "ARCHER", "INFANTRY", "INFANTRY"]),
+    ]
+    for label, types in combos:
+        for shield in (0, 1, 2):
+            mx, arg = best(types, "KING", shield, full_hand)
+            rows.append(dict(kind="vs_king_any_hand", attackers=label, shield=shield, max_hp_loss=mx,
+                             line="; ".join(fmt_action(a) for a in (arg or ()))))
+    named = [
+        ("夾擊 + 破軍", ["INFANTRY", "CAVALRY", "INFANTRY"], {"PINCER": 1, "ASSAULT": 1}, False),
+        ("萬箭齊發 + 破軍", ["ARCHER", "ARCHER", "INFANTRY"], {"ARROW_VOLLEY": 1, "ASSAULT": 1}, False),
+        ("夾擊 ×2", ["INFANTRY", "CAVALRY", "INFANTRY", "CAVALRY"], {"PINCER": 2}, False),
+        ("萬箭齊發 ×2", ["ARCHER", "ARCHER", "ARCHER", "ARCHER"], {"ARROW_VOLLEY": 2}, False),
+        ("夾擊 + 萬箭齊發", ["INFANTRY", "INFANTRY", "ARCHER", "ARCHER"], {"PINCER": 1, "ARROW_VOLLEY": 1}, False),
+        ("重擊", ["INFANTRY"], {"HEAVY_STRIKE": 1}, False),
+        ("破軍 ×2", ["INFANTRY", "CAVALRY"], {"ASSAULT": 2}, False),
+        ("鐵騎衝鋒 + 破軍", ["CAVALRY", "INFANTRY"], {"CAVALRY_CHARGE": 1, "ASSAULT": 1}, True),
+        ("鐵騎衝鋒 + 夾擊", ["CAVALRY", "INFANTRY", "INFANTRY"], {"CAVALRY_CHARGE": 1, "PINCER": 1}, True),
+    ]
+    for label, types, hand, cc in named:
+        ap_need = sum(rs["card_ap"][c] * n for c, n in hand.items())
+        for target in ("KING", "INFANTRY"):
+            att = types  # same attackers; vs INFANTRY only archers get the +1 counter
+            for shield in (0, 2):
+                mx, arg = best(att, target, shield, hand, cc)
+                rows.append(dict(kind="named", combo=label, attackers="+".join(ABBR[t] for t in att), target=ABBR[target],
+                                 shield=shield, hand_ap=ap_need, max_hp_loss=mx,
+                                 line="; ".join(fmt_action(a) for a in (arg or ()))))
+    return rows
 
 
-def king_kill(types, king, first, cards, max_own_turns=8, hp_cap=5):
-    """Earliest own turn index at which cumulative damage >= HP, for HP 1..hp_cap.
-    Attackers start anywhere in rows y=0,1 (multi-source). Static king, no defenders."""
-    starts = [(x, y) for y in (0, 1) for x in range(W)]
-    states = {}
-    for combo in product(starts, repeat=len(types)):
-        if len(set(combo)) == len(combo):
-            states[combo] = 0
-    earliest = {}
-    for turn in range(1, max_own_turns + 1):
-        ap_budget = 1 if (first and turn == 1) else 2
-        nxt = {}
-        for pos, dmg in states.items():
-            per_unit = []
-            for i, t in enumerate(types):
-                occ = frozenset([king] + [q for j, q in enumerate(pos) if j != i])
-                per_unit.append(unit_turn_options(t, pos[i], king, occ, cards))
-            for choice in product(*per_unit):
-                ap = sum(c[1] for c in choice)
-                if ap > ap_budget:
-                    continue
-                np = tuple(c[0] for c in choice)
-                if len(set(np)) != len(np):
-                    continue
-                nd = min(hp_cap, dmg + sum(c[2] for c in choice))
-                if nxt.get(np, -1) < nd:
-                    nxt[np] = nd
-        states = nxt
-        mx = max(states.values())
-        for hp in range(1, hp_cap + 1):
-            if hp not in earliest and mx >= hp:
-                earliest[hp] = turn
-    return earliest
+K_SC = ("K1 主帥獨守本陣", "K2 主帥 + 步兵 (2,5)(4,5)", "K3 主帥 + 步兵正前方 (3,5)")
+B_SC = ("B1 主帥撤離到 (6,6)，本陣無守", "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)", "B3 撤離 + 步兵守本陣正前方 (3,5)",
+        "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守")
 
 
-def main():
-    out = {"base_capture": {}, "king_kill": {}}
-    L = ["# Cavalry Rush & King Survivability (generated)", "",
-         "> 全部為**靜態防守者**下的理論下限（防守方不移動、不反擊），不是對戰勝率。", "",
-         "## A. 騎兵攻陷本陣：最少己方回合數", "",
-         "| 情境 | " + " | ".join(r for r, _ in REGIMES) + " | 第1回合疾行+之後Normal |", "|---|" + "---:|" * (len(REGIMES) + 1)]
-    for name, sc in SCENARIOS.items():
-        row = []
-        out["base_capture"][name] = {}
-        for rn, p in REGIMES:
-            b = base_capture(sc, p)
-            out["base_capture"][name][p] = b
-            row.append("∞" if b is None else f"{b[0]}（先手 T{gl(b[0], True)} / 後手 T{gl(b[0], False)}）")
-        mx = mixed_regime(sc)
-        out["base_capture"][name]["mixed"] = mx
-        row.append("∞" if mx is None else f"{mx}（T{gl(mx, True)}/T{gl(mx, False)}）")
-        L.append(f"| {name} | " + " | ".join(row) + " |")
-    L += ["", "T = 全域玩家回合編號。∞ = 在該靜態盤面上無法以騎兵移動終點落在本陣（需先擊殺守軍或敵方先移動）。", ""]
+def quick_plan(versions):
+    plan = []
+    for v in versions:
+        for sc in K_SC:
+            for types in (["CAVALRY"], ["ARCHER"], ["INFANTRY"]):
+                for cards in (True, False):
+                    for first in (True, False):
+                        plan.append((v, sc, types, first, cards, 7))
+        for first in (True, False):
+            plan.append((v, "K1 主帥獨守本陣", ["CAVALRY", "ARCHER"], first, True, 4))
+        for sc in B_SC:
+            for cards in (True, False):
+                for first in (True, False):
+                    plan.append((v, sc, ["CAVALRY"], first, cards, 7))
+    return plan
 
-    L += ["## B. 擊殺主帥：最早全域玩家回合（靜態主帥站在 (3,6)，攻擊方從 y=0,1 任意位置出發）", "",
-          "卡牌模式 = 假設需要的卡（調兵/疾行/轉陣/破軍/重擊/鐵騎衝鋒）每回合都在手上 → 絕對下限。", ""]
-    teams = [("馬", ("C",)), ("弓", ("A",)), ("步", ("I",)), ("馬+馬", ("C", "C")), ("弓+弓", ("A", "A")), ("馬+弓", ("C", "A"))]
-    L += ["| 攻擊方 | 卡牌 | 席次 | HP3 | HP4 | HP5 |", "|---|---|---|---:|---:|---:|"]
-    for tname, types in teams:
-        for cards in (False, True):
-            for first in (True, False):
-                e = king_kill(types, (3, 6), first, cards, max_own_turns=7 if len(types) == 1 else 5)
-                key = f"{tname}|{'cards' if cards else 'nocards'}|{'first' if first else 'second'}"
-                out["king_kill"][key] = e
-                cells = []
-                for hp in (3, 4, 5):
-                    k = e.get(hp)
-                    cells.append("—" if k is None else f"T{gl(k, first)}")
-                L.append(f"| {tname} | {'有' if cards else '無'} | {'先手' if first else '後手'} | " + " | ".join(cells) + " |")
-    L += ["", "— = 在搜尋上限內（單兵 7、雙兵 5 個己方回合）未達成。", ""]
 
-    L += ["## C. 單一回合（2 AP）對主帥的最大傷害", "",
-          "| 可攻擊主帥的己方棋子數 | 可用卡 | 最大傷害 | 組合 |", "|---:|---|---:|---|",
-          "| 1 | 無 | 1 | 普攻 |", "| 1 | 破軍 | 2 | 破軍 |", "| 1 | 重擊 | 3 | 重擊（2 AP） |",
-          "| 2 | 無 | 2 | 普攻×2 |", "| 2 | 破軍×1 | 3 | 破軍+普攻 |", "| 2 | 破軍×2 | 4 | 破軍×2 |",
-          "| 2 | 夾擊 | 2 | 與普攻×2 相同 |", "| ≥3 | — | 4 | AP 上限 2，每次攻擊最多 +1 AP 效率 |", "",
-          "推論：HP 3 → 1 枚在射程內的棋子 + 重擊即可一回合擊殺；HP 4 → 需 2 枚棋子 + 2 張破軍；HP 5 → 任何情況都無法一回合擊殺（每回合最多 4）。"]
-    save("cavalry_rush.md", "\n".join(L) + "\n")
-    save("cavalry_rush.json", {"base_capture": {k: {p: v for p, v in d.items()} for k, d in out["base_capture"].items()},
-                               "king_kill": out["king_kill"]})
-    print("\n".join(L))
+def full_plan():
+    v = rulesets.BASELINE
+    plan = []
+    for first in (True, False):
+        plan.append((v, "K1 主帥獨守本陣", ["CAVALRY", "CAVALRY"], first, True, 4))
+        for sc in K_SC[1:] + B_SC:
+            plan.append((v, sc, ["CAVALRY", "ARCHER"], first, True, 4))
+    return plan
+
+
+def main(versions, full=False):
+    results, witnesses = [], []
+    plan = full_plan() if full else quick_plan(versions)
+    if full:
+        versions = [rulesets.BASELINE]
+    for p in plan:
+        run_search(*p, results, witnesses)
+
+    for v in versions:
+        rs = rulesets.get(v)
+        R = [r for r in results if r["version"] == v]
+        Wt = [w for w in witnesses if w["version"] == v]
+        title = "Cavalry Rush — FULL (two-attacker scenarios)" if full else "Cavalry Rush & King Survivability — Sequential Atomic Action Search"
+        L = header(title, v, [
+            "**relaxed-model estimate**：防守方不行動（R1）；卡牌只受整副牌張數限制、忽略抽牌順序（R2）；"
+            "戰術轉換與堅守陣地未建模（R3）；行軍/疾行/轉陣的通用效果併入調兵預算（R4）→ 結果是**最早回合的下限估計**，不是精確最早合法擊殺回合",
+            "每個結果都附 witness 行動序列，並以**真實主帥 HP** 由 `action_search.replay()` 逐一重新驗證合法性後才輸出",
+            "攻擊方棋子可從己方兩排任意格出發（多起點）；搜尋上限：單兵 7、雙兵 4 個己方回合",
+            f"本版本卡牌 AP：夾擊 {rs['card_ap']['PINCER']}、萬箭齊發 {rs['card_ap']['ARROW_VOLLEY']}、鐵騎衝鋒 {rs['card_ap']['CAVALRY_CHARGE']}；"
+            f"正式主帥 HP = {rs['units']['KING']['hp']}（表中 HP3/4/5 為比較）",
+            "T = 全域玩家回合；先手第 k 個己方回合 = T(2k−1)，後手 = T(2k)；— = 搜尋上限內未達成"])
+        L += ["## A. 斬首（主帥站在本陣 (3,6)）", "",
+              "| 情境 | 攻擊方 | 卡牌 | 席次 | HP3 | HP4 | HP5 |", "|---|---|---|---|---:|---:|---:|"]
+        for r in R:
+            if not r["scenario"].startswith("K"):
+                continue
+            cells = [("T%d" % r[str(("KING", h))]) if r.get(str(("KING", h))) else "—" for h in (3, 4, 5)]
+            L.append(f"| {r['scenario']} | {r['team']} | {'有' if r['cards'] else '無'} | {r['seat']} | " + " | ".join(cells) + " |")
+        L += ["", "## B. 攻陷本陣（主帥已撤離）與斬首撤離的主帥 (6,6)", "",
+              "| 情境 | 攻擊方 | 卡牌 | 席次 | 攻陷本陣 | 斬首 HP4 |", "|---|---|---|---|---:|---:|"]
+        for r in R:
+            if not r["scenario"].startswith("B"):
+                continue
+            b = r.get("BASE")
+            k4 = r.get(str(("KING", 4)))
+            L.append(f"| {r['scenario']} | {r['team']} | {'有' if r['cards'] else '無'} | {r['seat']} | {'T%d' % b if b else '—'} | {'T%d' % k4 if k4 else '—'} |")
+        L += ["", "## C. Witness 行動序列（已驗證）", "",
+              "以下列出每個情境 / 攻擊方 / 席次中**最早**結果的一條序列（有卡模式）。完整清單見 JSON。", ""]
+        shown = set()
+        for w in sorted(Wt, key=lambda w: (w["scenario"], w["team"], w["seat"], w["goal"])):
+            if not w["cards"]:
+                continue
+            key = (w["scenario"], w["team"], w["seat"], w["goal"])
+            if key in shown or w["goal"] not in ("斬首 HP4", "攻陷本陣", "斬首 HP3"):
+                continue
+            shown.add(key)
+            L.append(f"- **{w['scenario']} · {w['team']} · {w['seat']} · {w['goal']} → T{w['player_turn']}**：{w['witness']}")
+        L.append("")
+        if full:
+            save(v, "cavalry_rush_full.md", "\n".join(L) + "\n")
+            save(v, "cavalry_rush_full.json", dict(version=v, results=R, witnesses=Wt))
+            print(f"[{v}] FULL searches={len(R)} witnesses={len(Wt)}")
+            continue
+        dmg = max_damage_tables(v)
+        L += ["## D. 單一回合（2 AP）最大 HP 損失 — 攻擊者已就位，依序結算", "",
+              "手牌：每種卡最多 2 張（2 AP 下手牌上限不構成限制）。目標 HP 視為無限，只量測傷害量。", "",
+              "| 攻擊者 | 目標護盾 0 | 護盾 1 | 護盾 2 | 達成方式（護盾 0） |", "|---|---:|---:|---:|---|"]
+        any_rows = [d for d in dmg if d["kind"] == "vs_king_any_hand"]
+        for att in dict.fromkeys(d["attackers"] for d in any_rows):
+            vals = {d["shield"]: d for d in any_rows if d["attackers"] == att}
+            L.append(f"| {att} → 主帥 | {vals[0]['max_hp_loss']} | {vals[1]['max_hp_loss']} | {vals[2]['max_hp_loss']} | {vals[0]['line']} |")
+        L += ["", "### 指定組合", "", "| 組合 | 卡牌合計 AP | 攻擊者 | 目標 | 護盾 | 最大 HP 損失 | 序列 |", "|---|---:|---|---|---:|---:|---|"]
+        for d in dmg:
+            if d["kind"] != "named":
+                continue
+            ok = "" if d["hand_ap"] <= rs["turn"]["ap"] else "（超過 2 AP，只能用其中一部分）"
+            L.append(f"| {d['combo']}{ok} | {d['hand_ap']} | {d['attackers']} | {d['target']} | {d['shield']} | {d['max_hp_loss']} | {d['line']} |")
+        L.append("")
+        save(v, "cavalry_rush.md", "\n".join(L) + "\n")
+        save(v, "cavalry_rush.json", dict(version=v, results=R, witnesses=Wt, damage=dmg))
+        print(f"[{v}] searches={len(R)} witnesses={len(Wt)}")
 
 
 if __name__ == "__main__":
-    main()
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    main(args or [rulesets.CONTROL, rulesets.BASELINE], full="--full" in sys.argv)

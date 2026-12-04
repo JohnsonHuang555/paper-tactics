@@ -7,7 +7,8 @@ import random
 from math import comb
 from statistics import mean
 
-from common import CELLS, DIAG, DIRS8, W, manhattan, save, step_moves, turns_reach
+import rulesets
+from common import CELLS, DIAG, DIRS8, W, header, manhattan, save, step_moves, turns_reach
 
 SEED = 20261204
 
@@ -18,7 +19,9 @@ def parity(c):
 
 def main():
     rng = random.Random(SEED)
-    L = ["# Archer Parity Analysis (generated)", "", f"Seed: {SEED}", ""]
+    r11, r12 = rulesets.get(rulesets.CONTROL)["deck"]["REPOSITION"], rulesets.get(rulesets.BASELINE)["deck"]["REPOSITION"]
+    L = header("Archer Parity Analysis", f"v1.1-original（轉陣 {r11} 張）vs v1.2-baseline（轉陣 {r12} 張）；移動規則兩版相同",
+               [f"Seed {SEED}", "見過張數 = 初始 4 + 每己方回合抽 2，不計重洗與戰術轉換的額外抽牌"])
     out = {"seed": SEED}
 
     # 1. Diagonal-only reach equals same-parity cells
@@ -103,20 +106,20 @@ def main():
     L.append("")
 
     # 5. Reposition availability
-    L += ["## 5. 轉陣卡（30 張中 2 張）取得機率", "",
+    L += ["## 5. 轉陣卡取得機率（曾經抽到過，非目前持有）", "",
           "見過 n 張牌（初始 4 + 每回合 2，不計棄牌重洗）時，至少見過 1 張轉陣的機率：", "",
-          "| 己方第 k 回合開始後（先手已抽） | 見過張數 | 轉陣 2 張 | 若改 3 張 |", "|---:|---:|---:|---:|"]
+          f"| 己方第 k 回合開始後（先手已抽） | 見過張數 | v1.1-original 轉陣 {r11} 張 | v1.2-baseline 轉陣 {r12} 張 |", "|---:|---:|---:|---:|"]
     out["reposition"] = {}
     for k in range(1, 14):
         n = min(4 + 2 * k, 30)
-        p2 = 1 - comb(28, n) / comb(30, n)
-        p3 = 1 - comb(27, n) / comb(30, n)
+        p2 = 1 - comb(30 - r11, n) / comb(30, n)
+        p3 = 1 - comb(30 - r12, n) / comb(30, n)
         out["reposition"][k] = [n, p2, p3]
         L.append(f"| {k} | {n} | {p2:.1%} | {p3:.1%} |")
     L.append("")
     L.append("注意：轉陣一次只讓弓兵換色一次（八方向一格中的十字一格會換色）。若需要回到原色仍要再一張轉陣，或斜向抵達同色格。")
-    save("archer_parity.md", "\n".join(L) + "\n")
-    save("archer_parity.json", out)
+    save("comparison", "archer_parity.md", "\n".join(L) + "\n")
+    save("comparison", "archer_parity.json", out)
     print("\n".join(L))
 
 

@@ -3987,5 +3987,12 @@
         ]
       ]
     ]
-  ]
+  ],
+  "position_check": {
+    "checked": 1300,
+    "illegal": 0,
+    "nondeterministic": 0,
+    "moved_placed": 0
+  },
+  "composition_crosscheck_mismatches": 0
 }

@@ -1,29 +1,32 @@
 # 開發計畫（DEVELOPMENT_PLAN）
 
-## Phase 0 — GDD Review & Balance Analysis（本 PR）
-- **交付**：`docs/` 10 份文件、`scripts/analysis/` 6 個腳本與輸出。
-- **驗收**：所有統計可由腳本重現；P0/P1/P2 問題皆有重現情境與推薦解。
-- **Blocking**：無。
-- **狀態**：完成，等待決策。
+## Phase 0 — GDD Review & Balance Analysis（PR #1）
+- **交付**：`docs/` 規格文件、`scripts/analysis/` 分析腳本與輸出。
+- **狀態**：完成。
+
+## Phase 0.1 — Ruleset Finalization（PR #1 追加 commit）
+- **交付**：`v1.2-baseline` 規格；DECISION_LOG Q1~Q15；CHANGELOG；Sequential Atomic Action Search（relaxed-model）；卡牌效用 A/B 指標與戰術轉換分析；35 個 unittest；`analysis-ci.yml`。
+- **驗收**：所有 P0 Resolved；CI 通過（unit tests、報告可重現、同 seed 輸出一致）；文件與 `rulesets.py` 數值一致（由測試強制）。
+- **狀態**：完成，等待 PR review。**不進入 Phase 1，直到 PR 被確認。**
 
 ## Phase 1 — Game Engine & Simulator
 - **前置依賴**：
-  - 所有 P0 決議（P0-01、P0-02、P0-03、P0-08 需產品決策；其餘採推薦解，除非你提出異議）。
-  - P1-01（主帥 HP 基準）與 P1-13（舊 repo `paper-warfare` 的定位）決議。
-  - 技術棧確認：舊 repo `paper-warfare` 的設計使用 Go 後端；新規格為 TypeScript Engine + Supabase。
+  - PR #1 經你 review 並 merge（不由我 merge）。
+  - 無 Blocking Decision（Phase 0.1 結束時為 0）。
+  - Q15 技術棧已確認：TypeScript Engine + Next.js + Supabase。
 - **交付**：
-  1. `packages/engine`：§TECHNICAL_SPEC 2~6 全部 API，`v1.1-original` 與 `v1.1-proposed` 兩個 RulesetConfig。
+  1. `packages/engine`：TECHNICAL_SPEC §2~6 全部 API，含戰術轉換、DISCARD 階段、hpOnly 和局、AFK 計數與 TIMEOUT 身分；RulesetConfig `v1.2-baseline`、`v1.1-original`、`v1.0-original`。
   2. `packages/ai`：Random、Aggressive、Defensive、Cavalry Rush、Archer Pressure、Balanced、Tactical。
-  3. `packages/sim`：CLI、worker 平行、CSV/JSON/Markdown 報表。
-  4. 測試：TESTING_SPEC §4.1~4.5 全部案例、§3 不變式 fuzz、golden replays。
-  5. 第一輪報告：S0、S1、S1b、S2（`BALANCE_SIMULATION_SPEC.md`）。
+  3. `packages/sim`：CLI、worker 平行、CSV/JSON/Markdown 報表、BALANCE_SIMULATION_SPEC §6 全部指標。
+  4. 測試：TESTING_SPEC §4.1~4.8 全部案例、§3 不變式 fuzz、golden replays。
+  5. 第一輪報告：S0、S1、S1c、S1b，以及 Experiment A~G。
 - **驗收**：
   - 單元測試全數通過，Engine 行覆蓋率 ≥ 90%、分支 ≥ 85%。
   - S0 100,000 場 0 例外、0 不變式違反、非法操作成功率 0%。
-  - 相同 seed replay hash 一致。
-  - Engine 套件 0 runtime dependency，lint 規則禁止的 API 0 次出現。
-  - 模擬報告附樣本數、seed、CI、AI 限制。
-- **Blocking Conditions**：任何 P0 未決議 → 不開始 CardEffectResolver 與 VictoryResolver 的相關部分。
+  - 相同 seed replay hash 一致；Engine 0 runtime dependency。
+  - Phase 0.1 的 witness 序列（`output/v1.2-baseline/cavalry_rush*.json`）在正式 Engine 中重播皆合法（交叉驗證簡化模型）。
+  - 模擬報告附樣本數、seed、CI、AI 限制，並標示為條件式勝率。
+- **Blocking Conditions**：出現新的 P0 規格矛盾 → 回到 DECISION_LOG 記錄並停下等待決策。
 
 ## Phase 2 — Prototype Design
 - **前置**：Phase 1 Engine API 穩定（`getLegalActions`、`projectPlayerState` 介面不再變動）。
@@ -53,7 +56,7 @@
 
 ## 依賴圖
 ```
-P0 決議 ──► Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 4
+Phase 0.1（PR #1）──► Phase 1 ──► Phase 2 ──► Phase 3 ──► Phase 4
                  │                         └────► Phase 5 ──► Phase 6 ──► Phase 7
                  └── 模擬結果回饋 RulesetConfig（任何階段）
 ```

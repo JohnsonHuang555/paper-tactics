@@ -95,6 +95,14 @@ PROFILES = {
     # v1.0 (ASSUMPTION — see BALANCE_ANALYSIS.md §2.1): single Manhattan rule for everyone
     "v10_basic": lambda p, o=frozenset(), z=frozenset(): step_moves(p, DIRS4, o),
     "v10_cavalry_card": lambda p, o=frozenset(), z=frozenset(): manhattan_bfs_moves(p, 3, o),
+    # name aliases used by rulesets.py movement tables
+    "orth_step": lambda p, o=frozenset(), z=frozenset(): step_moves(p, DIRS4, o),
+    "diag_step": lambda p, o=frozenset(), z=frozenset(): step_moves(p, DIAG, o),
+    "eight_step": lambda p, o=frozenset(), z=frozenset(): step_moves(p, DIRS8, o),
+    "orth_line1": lambda p, o=frozenset(), z=frozenset(): line_moves(p, 1, o, z),
+    "orth_line3": lambda p, o=frozenset(), z=frozenset(): line_moves(p, 3, o, z),
+    "orth_line4": lambda p, o=frozenset(), z=frozenset(): line_moves(p, 4, o, z),
+    "orth_path3_turning": lambda p, o=frozenset(), z=frozenset(): manhattan_bfs_moves(p, 3, o),
 }
 
 
@@ -114,12 +122,23 @@ def turns_reach(start, profile, occ=frozenset(), zoc=frozenset(), max_turns=30):
     return dist
 
 
-def save(name: str, data) -> str:
-    os.makedirs(OUT_DIR, exist_ok=True)
-    path = os.path.join(OUT_DIR, name)
+def save(subdir: str, name: str, data) -> str:
+    """Write output/<subdir>/<name>. subdir = ruleset version or 'comparison'."""
+    d = os.path.join(OUT_DIR, subdir)
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name)
     with open(path, "w", encoding="utf-8") as fh:
         if name.endswith(".json"):
             json.dump(data, fh, ensure_ascii=False, indent=2)
         else:
             fh.write(data)
     return path
+
+
+def header(title: str, version: str, assumptions=()) -> list:
+    """Standard Markdown header: every report states ruleset + premises."""
+    lines = [f"# {title}", "", f"- **Ruleset**: `{version}`", "- **Generator**: `scripts/analysis/` (Python stdlib, deterministic)"]
+    for a in assumptions:
+        lines.append(f"- **前提**: {a}")
+    lines.append("")
+    return lines

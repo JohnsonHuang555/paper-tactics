@@ -1,6 +1,7 @@
 # 技術規格（TECHNICAL_SPEC）
 
-> 適用 Phase 1~5。Phase 0 不實作任何程式碼（分析腳本除外）。套件版本於初始化時確認。
+> 規則基準：Ruleset `v1.2-baseline`（`GAME_RULES.md`）。技術棧（Q15）：TypeScript Engine + Next.js + Supabase。
+> 適用 Phase 1~5。Phase 0 / 0.1 不實作 Engine、不串接 Supabase、不部署。套件版本於初始化時確認。
 
 ## 1. 專案結構（建議 monorepo，pnpm workspaces）
 
@@ -41,25 +42,35 @@ interface CardInstance {
   readonly acquiredSeq: number;     // 手牌上限棄牌依據
 }
 
+interface PlayerTurnState {           // 每個己方回合開始時重置（TURN_START）
+  readonly actionPoints: number;
+  readonly tacticalConversionUsed: boolean;
+  readonly hadPlayerActionThisTurn: boolean;   // AFK 判定用（GAME_RULES §7.3）
+}
+
 interface PlayerState {
   readonly seat: Seat;
   readonly base: Position;
+  readonly turn: PlayerTurnState;              // 非 active seat 時保留上一回合的值，不參與判定
+  readonly consecutiveAfkTimeouts: number;     // 0..3
   readonly hand: readonly CardInstance[];
   readonly deck: readonly CardInstance[];      // 頂端在陣列尾
   readonly discard: readonly CardInstance[];
-  readonly ap: number;
-  readonly consecutiveTimeouts: number;
+  readonly nextAcquiredSeq: number;
   readonly deckRngState: RngState;
 }
 
 type Phase = 'DEPLOYMENT' | 'REVEAL' | 'BATTLE' | 'FINISHED';
+type TurnPhase = 'TURN_START' | 'ACTION' | 'DISCARD' | 'TURN_END';   // 只在 BATTLE 有意義
 
 interface GameState {
   readonly rulesetVersion: string;
   readonly rulesetHash: string;
   readonly phase: Phase;
   readonly version: number;          // 每個成功 Action +1（線上競態控制）
-  readonly turnNumber: number;       // 全域玩家回合，1 起
+  readonly turnNumber: number;       // 全域玩家回合，1 起；60 = 雙方合計
+  readonly turnId: string;           // `${matchId}:${turnNumber}`，TIMEOUT 身分的一部分
+  readonly turnPhase: TurnPhase;
   readonly activeSeat: Seat;
   readonly firstSeat: Seat | null;
   readonly units: readonly Unit[];
@@ -67,13 +78,13 @@ interface GameState {
   readonly players: readonly [PlayerState, PlayerState];
   readonly deployments: readonly [DeploymentDraft | null, DeploymentDraft | null];
   readonly turnsWithoutProgress: number;
-  readonly progressThisTurn: boolean;
+  readonly hadProgressThisTurn: boolean;   // hpOnly：任何 ≥1 HP 損失時設 true；只在 TURN_END 讀取
   readonly result: GameResult | null;
   readonly setupRngState: RngState;
 }
 
 type GameResult =
-  | { kind: 'KING_KILLED' | 'BASE_CAPTURED' | 'SURRENDER' | 'AFK'; winner: Seat }
+  | { kind: 'KING_KILLED' | 'BASE_CAPTURED' | 'SURRENDER' | 'AFK'; winner: Seat }   // 注意：Engine 狀態不含任何時間戳；deadline 由伺服器保存
   | { kind: 'DRAW_NO_PROGRESS' | 'DRAW_TURN_LIMIT' };
 ```
 
@@ -83,7 +94,7 @@ type GameResult =
 
 ```ts
 interface RulesetConfig {
-  version: string;                         // 'v1.1-original' | 'v1.1-proposed' | …
+  version: 'v1.2-baseline' | 'v1.1-original' | 'v1.0-original' | string;   // 實驗變體自訂名稱
   board: { width: 7; height: 7; deployRows: 2 };
   units: Record<UnitType, {
     hp: number; baseDamage: number; cost: number; maxCount: number;
@@ -94,10 +105,11 @@ interface RulesetConfig {
   turn: { initialHand: 4; drawPerTurn: 2; firstPlayerFirstTurnDraw: 2; ap: 2; firstPlayerFirstTurnAp: 1;
           handLimit: 6; turnSeconds: 30; deploySeconds: 60 };
   zoc: { enabled: true; sourceTypes: ['INFANTRY']; affectedTypes: ['CAVALRY'] };
-  deck: Array<{ cardId: CardId; count: number }>;
-  cards: Record<CardId, CardDefinition>;   // AP 等數值
-  draw: { noProgressTurns: 20; maxTurns: 60; progressMode: 'hpOnly' | 'hit' };
-  afk: { timeoutLimit: 3 };
+  deck: Array<{ cardId: CardId; count: number }>;      // 總數必須 = 30、種類 = 10（啟動時驗證）
+  cards: Record<CardId, CardDefinition>;               // AP、專屬/通用效果
+  tacticalConversion: { enabled: true; apCost: 0; perTurn: 1; sourceCards: ['ARROW_VOLLEY', 'CAVALRY_CHARGE'] };
+  draw: { noProgressTurns: 20; maxTurns: 60; progressMode: 'hpOnly' };
+  afk: { consecutiveAfkTimeouts: 3 };
   presets: Record<string, DeploymentTemplate>;
 }
 ```
@@ -141,8 +153,11 @@ type GameAction =
   | { type: 'BASIC_MOVE'; seat: Seat; unitId: string; to: Position }
   | { type: 'BASIC_ATTACK'; seat: Seat; unitId: string; targetId: string }
   | { type: 'PLAY_CARD'; seat: Seat; cardInstanceId: string; mode: 'EXCLUSIVE' | 'GENERIC'; params: CardParams }
-  | { type: 'END_TURN'; seat: Seat; discards?: string[] }
-  | { type: 'TIMEOUT'; seat: Seat }            // 只能由伺服器 / 模擬器發出
+  | { type: 'TACTICAL_CONVERSION'; seat: Seat; cardInstanceId: string }
+  | { type: 'END_TURN'; seat: Seat }
+  | { type: 'SELECT_DISCARDS'; seat: Seat; cardInstanceIds: string[] }   // 只在 DISCARD 階段
+  | { type: 'TIMEOUT'; seat: Seat; phase: 'DEPLOYMENT' | 'BATTLE'; turnId: string | null; deadlineAt: string }
+    // 只能由伺服器 / 模擬器發出；turnId + deadlineAt 必須與目前狀態相符，否則為 no-op（過期 TIMEOUT）
   | { type: 'SURRENDER'; seat: Seat };
 
 type GameEvent =
@@ -155,9 +170,20 @@ type GameEvent =
   | { type: 'CARDS_DISCARDED'; seat; instanceIds; reason: 'HAND_LIMIT' | 'TIMEOUT' }
   | { type: 'DECK_RESHUFFLED'; seat }
   | { type: 'AP_CHANGED'; seat; ap }
+  | { type: 'TACTICAL_CONVERSION_USED'; seat; sourceCardId; drawnInstanceId; drawnCardId } // 對手投影：只有 sourceCardId
+  | { type: 'TURN_TIMEOUT'; seat; turnNumber; afk: boolean; consecutiveAfkTimeouts }
   | { type: 'TURN_STARTED' | 'TURN_ENDED'; seat; turnNumber }
   | { type: 'GAME_FINISHED'; result };
 ```
+
+### 3.1.1 TACTICAL_CONVERSION 驗證規則
+依序檢查，任一失敗即拒絕且狀態不變：
+1. `phase === 'BATTLE' && turnPhase === 'ACTION' && activeSeat === seat` → 否則 `NOT_ALLOWED_IN_PHASE` / `NOT_YOUR_TURN`。
+2. `!players[seat].turn.tacticalConversionUsed` → 否則 `CONVERSION_ALREADY_USED`。
+3. `cardInstanceId` 在手上且 `cardId ∈ {ARROW_VOLLEY, CAVALRY_CHARGE}` → 否則 `CARD_NOT_IN_HAND` / `NOT_CONVERTIBLE`。
+4. `deck.length + discard.length ≥ 1` → 否則 `NO_CARD_TO_DRAW`。
+5. **不檢查 AP**（0 AP）。
+結算：從手牌移出來源卡 → 抽 1（牌庫空則先將棄牌堆洗為牌庫，此時不含來源卡）→ 來源卡入棄牌堆 → `tacticalConversionUsed = true`、`hadPlayerActionThisTurn = true`。不改變 `hadProgressThisTurn`，不觸碰計時。
 
 `CardParams` 依卡牌而異（例 `CAVALRY_CHARGE: { unitId, to, targetId? }`、`PINCER: { attackerIds: [a1, a2], targetId }`）。每張卡的 schema 由 `CardDefinition.paramsSchema` 驗證。
 
@@ -166,7 +192,9 @@ type GameEvent =
 ```
 DEPLOYMENT ──(雙方 LOCK 或計時到 → autoCompleteDeployment)──► REVEAL
 REVEAL ──(revealDeployment：決定 firstSeat、發初始手牌)──► BATTLE
-BATTLE: startTurn → [actions]* → endTurn → (切換 seat) …
+BATTLE（每個玩家回合）:
+  TURN_START（系統）→ ACTION（玩家行動 / END_TURN）→ [DISCARD（手牌 > 6）] → TURN_END（系統：AFK → 和局）→ 下一個 TURN_START
+  TIMEOUT：ACTION 或 DISCARD 中 → 自動棄牌 → TURN_END
 BATTLE ──(VictoryResolver 判定)──► FINISHED
 任何 phase ──SURRENDER/AFK──► FINISHED
 ```
@@ -225,7 +253,9 @@ OrthogonalMelee = Manhattan 1；EightDirectionMelee = Chebyshev 1；ManhattanRan
 | `applyAction(state, action)` | — | `{ state, events } \| RuleError` | 唯一能改變狀態的入口 |
 | `resolveCardEffect(state, validated)` | — | `GameEvent[]` | 卡牌 → 原子行動序列，中途勝負即停 |
 | `checkVictory(state)` | — | `GameResult \| null` | — |
-| `startTurn(state)` / `endTurn(state, discards?)` | — | `{ state, events }` | 由 applyAction 內部呼叫，亦匯出供測試 |
+| `startTurn(state)` / `endTurn(state)` | — | `{ state, events }` | 由 applyAction 內部呼叫，亦匯出供測試 |
+| `applyTimeout(state, timeout)` | TIMEOUT 身分 | `{ state, events }` | 身分不符 → no-op；否則自動棄牌、AFK 判定、和局判定、換手 |
+| `useTacticalConversion` | （經 applyAction） | — | §3.1.1 驗證與結算 |
 | `projectPlayerState(state, seat)` | — | `PlayerView` | 移除對手手牌內容、牌庫順序、RNG 狀態、未公開佈陣 |
 | `serializeReplay(header, actions)` | — | `string`（JSON） | header = ruleset hash + seed + 雙方佈陣 |
 | `replayGame(replay)` | — | `{ state, events, hash }` | 重播並比對 hash |
@@ -276,24 +306,51 @@ Realtime 只訂閱 `match_player_views` 中自己的列與 `match_events_public`
 
 ### 8.3 Action 流程
 1. 前端 `POST /api/matches/:id/actions { actionId, expectedVersion, action }`（Vercel Function，或 Supabase Edge Function）。
-2. 伺服器驗證身分（Supabase Auth JWT）→ 在一個資料庫交易中 `SELECT … FOR UPDATE` 讀取 `match_secret_state`。
-3. `actionId` 已存在 → 回傳既有結果（冪等）。
-4. `version ≠ expectedVersion` → `STALE_VERSION`。
-5. 以伺服器時間檢查 `now() ≤ turn_deadline_at`（逾時則先結算 TIMEOUT，再拒絕原 Action）。
-6. `applyAction` → 寫入新狀態、兩份 PlayerView、事件，`version += 1`，提交。
-7. Realtime 通知雙方。
+2. 伺服器驗證身分（Supabase Auth JWT），由 JWT 決定 seat（不信任 payload 的 seat）。
+3. 進入 §8.4 的原子交易：取鎖 → 取鎖後讀權威時間 → 檢查 phase → 檢查 deadline（逾時先結算 TIMEOUT 並拒絕原行動）→ 檢查 actionId（冪等）與 expectedVersion → 驗證並套用 → 寫入狀態、兩份 PlayerView、事件，`version += 1` → 提交。
+4. Realtime 通知雙方（只送「版本已變更」或投影後的事件）。
 
-### 8.4 計時：不依賴前端計時器、不依賴 serverless setTimeout、不假設 Realtime 會結算
+### 8.4 權威時間、超時與併發
 
-| 方案 | 做法 | 優點 | 缺點 |
-|---|---|---|---|
-| A. 惰性結算 | 任何請求（含輪詢 / 重連）讀取時，若 `now > deadline` 先套用 TIMEOUT | 零額外服務、成本最低 | 雙方都離線時不會推進 |
-| B. 對手領取 | 等待方的前端在 deadline 後呼叫 `claim-timeout`；伺服器以自己的時間驗證 | 即時、仍是伺服器權威 | 依賴至少一方在線 |
-| C. 定期清掃 | Supabase `pg_cron` 或 Vercel Cron 定期呼叫清掃函式，處理所有過期對局 | 保證最終推進（AFK 判負） | 粒度受排程最小間隔限制（需在 Phase 5 依實際方案確認） |
-| D. 延遲訊息佇列 | 每回合排一則延遲訊息（例如 Upstash QStash） | 秒級準確 | 新增付費服務與失敗重送處理 |
-| E. 常駐 worker | Fly.io / Railway 上的 Node 程序持有計時器 | 最即時 | 需要維運，違背「低營運成本」 |
+**原則**
+- 唯一權威時間 = 伺服器 / 資料庫時間；**不接受**客戶端提供的任何時間。前端倒數只用於顯示。
+- `serverTime >= deadline` 即超時（相等視為超時）；之後該玩家的遊戲行動一律拒絕（`TURN_EXPIRED`）。
+- TIMEOUT 優先於已逾期的玩家操作。
+- State Version 只防競態，**不能**取代時間合法性檢查。
+- 不依賴前端計時器、不依賴長時間 serverless `setTimeout`、不假設 Realtime 會執行超時結算。
 
-**推薦：A + B + C**。A/B 保證正常對局即時；C 每分鐘級清掃保證 AFK 局最終結束。所有路徑都以同一個 `version` 競爭，TIMEOUT 與玩家操作同時到達時，先提交者勝、後者得到 `STALE_VERSION`。
+**資料**：`matches.phase`、`matches.turn_id`、`matches.turn_deadline_at`、`matches.deploy_deadline_at`、`matches.version`。
+
+**原子交易（每個玩家行動與每個 TIMEOUT 都走同一流程）**
+```
+BEGIN;
+  SELECT … FROM matches WHERE id = $1 FOR UPDATE;          -- 1. 取得鎖與最新狀態
+  SELECT clock_timestamp() AS now;                          -- 2. 取鎖「之後」才取權威時間
+  -- 3. 檢查 phase
+  -- 4. 檢查 deadline：now >= deadline ?
+  -- 5. 若已超時：在同一交易內結算 TIMEOUT（自動棄牌 → TURN_END：AFK → 和局），寫入新狀態、version+1；
+  --    若本請求是玩家行動 → 提交後回傳 TURN_EXPIRED（行動不套用）
+  -- 6. 未超時：檢查 actionId（重複則回傳原結果）與 expectedVersion（不符 → STALE_VERSION）
+  -- 7. validateAction / applyAction
+  -- 8. 寫入狀態、兩份 PlayerView、事件；version+1；新回合寫入新的 turn_id 與 turn_deadline_at = now + 30s
+COMMIT;
+```
+- **注意**：PostgreSQL 的 `now()` / `CURRENT_TIMESTAMP` 回傳**交易開始時間**。若交易在 `FOR UPDATE` 等待鎖而延遲，用交易開始時間會錯誤放行剛好逾期的行動；因此必須在取得鎖之後使用 `clock_timestamp()`（或等效的「取鎖後再讀時間」）。
+- 新回合的 deadline 以結算時的 `now` 起算，而不是以前一個 deadline 累加。
+
+**TIMEOUT 身分與冪等**
+- TIMEOUT 請求帶 `(matchId, phase, turnId, deadlineAt)`；`phase = DEPLOYMENT` 時 `turnId = null`、`deadlineAt = deploy_deadline_at`。
+- 若與目前 `phase / turn_id / deadline` 不符（例如上一回合的過期 TIMEOUT、或該回合已被玩家正常結束）→ no-op，回傳目前狀態；**不得**影響下一個回合。
+- 同一身分的 TIMEOUT 重複到達：第一次結算，之後皆 no-op（冪等）。
+- 佈陣超時：對每個尚未鎖定的 seat 執行 `autoCompleteDeployment` 並鎖定，再 `revealDeployment`；佈陣超時不計入 AFK。
+
+**三種互補的觸發方式（全部走上面的同一交易）**
+| 方案 | 做法 | 角色 |
+|---|---|---|
+| A. 惰性結算 | 任何讀取 / 寫入請求（含重連、輪詢）先檢查 deadline | 正常對局的主要路徑，零額外服務 |
+| B. 對手領取 | 等待方前端在顯示倒數歸零後呼叫 `claim-timeout`；伺服器以自己的時間判定 | 即時推進；客戶端只觸發、不決定 |
+| C. 定期清掃 | `pg_cron` 或 Vercel Cron 定期掃描 `deadline < now` 的對局 | 保證雙方都離線時也會推進到 AFK / 和局；最小排程間隔需在 Phase 5 依實際方案確認 |
+| D/E（不採用） | 延遲訊息佇列、常駐 worker | 成本或維運較高，保留為未來選項 |
 
 ### 8.5 斷線重連
 重連 = 重新讀取自己的 `match_player_views` + `version`；伺服器在讀取時執行惰性結算。前端無本地權威狀態。

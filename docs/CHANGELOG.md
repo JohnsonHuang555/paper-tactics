@@ -1,0 +1,68 @@
+# CHANGELOG
+
+## v1.2-baseline — Phase 0.1 Ruleset Finalization（2026-12-04）
+
+正式 MVP 開發基準。所有數值為 **MVP Baseline**，未經實戰驗證。
+
+### 數值變更（v1.1-original → v1.2-baseline）
+| 項目 | v1.1-original | v1.2-baseline | 決策 |
+|---|---|---|---|
+| 主帥 HP | 3 | 4 | Q5 |
+| 夾擊 AP | 2 | 1 | Q6 |
+| 萬箭齊發 AP | 2 | 1 | Q6 |
+| 萬箭齊發 / 鐵騎衝鋒通用效果 | 1 AP 普通攻擊 | 0 AP 戰術轉換（每回合共用 1 次） | Q7 |
+| 轉陣 | 2 張 | 3 張 | Q8 |
+| 調兵 | 4 張 | 3 張 | Q13 |
+| 牌組總數 / 種類 | 30 / 10 | 30 / 10（不變） | — |
+
+### 已確認規則（原本未定義或有多種解讀）
+- 先手第 1 回合抽 2（Q1）。
+- 夾擊第一擊擊殺 → 第二擊取消，攻擊次數不消耗（Q2）；萬箭齊發同理。
+- 鐵騎衝鋒一次宣告，必須有目標，攻陷本陣除外（Q3）。
+- 和局 `hpOnly`：只有實際 HP 損失或擊殺算進展；以 `hadProgressThisTurn` 在 TURN_END 單點更新計數器（Q4）。
+- 60 回合 = 雙方合計；5~15 分鐘是目標，不是上限（最長戰鬥 30 分鐘）。
+- AFK：區分 Turn Timeout 與 AFK Timeout，連續 3 次 AFK Timeout 判負（Q14）。
+- 戰術轉換完整規則與 9 項邊界（GAME_RULES §6.4）。
+- 回合階段 TURN_START / ACTION / DISCARD / TURN_END；AP 0 不自動結束回合。
+- 自動補足 5 層 tie-break 與完整位置規則。
+- 伺服器權威時間：`serverTime ≥ deadline` 即超時，TIMEOUT 優先於逾期操作（TECHNICAL_SPEC §8.4）。
+
+### 修正的規格矛盾 / 分析錯誤
+- **PR #1 的 `cavalry_rush.py` king_kill 搜尋**把各棋子行動獨立組合後才檢查最終位置，未處理行動順序與中間盤面。已改為 Sequential Atomic Action Search（`action_search.py`），每個結果附可重播驗證的 witness。
+- **PR #1 結論「步兵前方 + 兩側三面守 → 騎兵無法攻陷本陣」是錯的**：那是只考慮移動的單兵 BFS。依序搜尋顯示騎兵可先攻擊擊殺前方步兵（其阻擊立即解除）再衝入本陣：後手 T4、先手 T5（防守方不行動的下限）。
+- **`deck_probability.py` 的 `useful()`** 只看兵種組成，卻被描述成卡牌可用率。已拆成 `composition_based_card_utility` 與 `ap_aware_card_utility`，並明確標註 board-aware legal utility 需等 Phase 1 Engine。
+- 「Oldest Discard」不再被描述為正式棄牌方式（正常棄牌由玩家選擇）。
+- 分析輸出依 Ruleset 版本分目錄（`output/v1.1-original/`、`output/v1.2-baseline/`、`output/comparison/`），每份報告標明版本與前提。
+
+### 仍需模擬驗證的平衡風險
+- 萬箭齊發 1 AP 對步兵：2 枚弓兵 1 AP 4 傷；4 枚弓兵一回合 8 傷。
+- 主帥 HP 4：後手 T4 理論斬首線（疾行 + 破軍，再重擊）仍在。
+- 本陣：主帥離開後，即使三面步兵守，騎兵仍可在 T4/T5 攻陷（下限）。
+- 缺兵種陣容的戰術轉換額外循環（每局 +2.5~3.9 張）。
+- 先手優勢方向。
+- 和局率與回合時長。
+
+### 新增
+- `docs/CHANGELOG.md`
+- `scripts/analysis/rulesets.py`、`auto_deploy.py`、`action_search.py`
+- `scripts/analysis/tests/`（35 個 unittest）
+- `.github/workflows/analysis-ci.yml`
+
+## v1.1-original — Phase 0（PR #1 初版）
+- 差異化移動：王八方向、弓斜向、馬直線（卡牌 ≤3、疾行 ≤4）、步兵阻擊。
+- 原始卡牌數值（見上表左欄）。
+- 首版 GDD 審查、數學分析與規格文件。
+
+### v1.0-original → v1.1-original 移動差異
+| 兵種 | v1.0-original | v1.1-original |
+|---|---|---|
+| 王 | 十字 1 | 八方向 1（平均合法格 3.43 → 6.37） |
+| 步 | 十字 1 | 十字 1（不變） |
+| 弓 | 十字 1 | 斜向 1（只能到達同色 24 或 25 格） |
+| 馬 基礎 | 十字 1 | 十字 1（不變） |
+| 馬 卡牌 | ≤3，可轉彎（平均 16.41 格） | 直線 ≤3，不可轉彎（平均 8.57 格）；疾行 ≤4 |
+| 攻擊 | 王/步/馬十字近戰；弓 Manhattan 2~3 | 王改八方向近戰；其餘相同 |
+
+## v1.0-original
+- 最初移動規則（Q12 提供）：王、步、弓、馬皆十字移動 1 格；馬正常卡牌移動最多 3 格，可在合法路徑中轉彎；不可穿越棋子；王、步、馬十字近戰；弓 Manhattan 2~3。
+- 只用於比較，不作為開發規格。

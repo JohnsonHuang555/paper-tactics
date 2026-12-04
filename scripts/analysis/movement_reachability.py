@@ -13,19 +13,19 @@ Measures, per movement profile and start cell:
 import random
 from statistics import mean
 
-from common import CELLS, H, W, PROFILES, save, turns_reach, zoc_cells
+from common import CELLS, H, W, PROFILES, header, save, turns_reach, zoc_cells
 
 SEED = 20261204
 UNIT_PROFILES = [
-    ("王 King", "king"),
-    ("步 Infantry", "infantry"),
-    ("弓 Archer (斜向)", "archer"),
-    ("弓 Archer + 轉陣每回合", "archer_reposition"),
-    ("馬 Cavalry 無卡 (1格)", "cavalry_basic"),
-    ("馬 Cavalry 每回合 Normal Move (3格)", "cavalry_normal"),
-    ("馬 Cavalry 每回合疾行 (4格)", "cavalry_gallop"),
-    ("v1.0 假設：全兵種 Manhattan 1", "v10_basic"),
-    ("v1.0 假設：馬卡牌 Manhattan≤3 可轉彎", "v10_cavalry_card"),
+    ("v1.1/v1.2 王（八方向 1）", "king"),
+    ("v1.1/v1.2 步（十字 1）", "infantry"),
+    ("v1.1/v1.2 弓（斜向 1）", "archer"),
+    ("v1.1/v1.2 弓 + 每回合轉陣", "archer_reposition"),
+    ("v1.1/v1.2 馬 無卡（1 格）", "cavalry_basic"),
+    ("v1.1/v1.2 馬 每回合 Normal Move（直線 3）", "cavalry_normal"),
+    ("v1.1/v1.2 馬 每回合疾行（直線 4）", "cavalry_gallop"),
+    ("v1.0 王/步/弓/馬基礎（十字 1）", "v10_basic"),
+    ("v1.0 馬 卡牌移動（≤3、可轉彎）", "v10_cavalry_card"),
 ]
 
 
@@ -137,8 +137,10 @@ def cavalry_vs_zoc(rng, trials=2000):
 def main():
     rng = random.Random(SEED)
     out = {"seed": SEED, "profiles": {}}
-    L = ["# Movement Reachability (generated)", "", f"Seed: {SEED}. 一次移動 = 一個己方回合（每枚棋子每回合最多移動 1 次）。", "",
-         "## 空棋盤", "",
+    L = header("Movement Reachability", "v1.0-original vs v1.1-original / v1.2-baseline（v1.1 與 v1.2 移動規則相同）",
+               [f"Seed {SEED}", "一次移動 = 一個己方回合（每枚棋子每回合最多移動 1 次）",
+                "v1.0-original：王/步/弓/馬基礎移動皆十字 1；馬卡牌移動 ≤3 且可轉彎（Phase 0.1 Q12 提供的原始規則）"])
+    L += ["## 空棋盤", "",
          "| 兵種/模式 | 平均合法移動格 | 最少 | 最多 | 角落 | 邊 | 內部 | 1回合覆蓋 | 2回合覆蓋 | 3回合覆蓋 | 無限回合可達格 |",
          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for label, p in UNIT_PROFILES:
@@ -184,8 +186,8 @@ def main():
     for k, v in z.items():
         L.append(f"| {k} | {v['zoc_off']:.2f} | {v['zoc_on']:.2f} | {v['unreachable_off']}/{v['unreachable_on']} |")
     L.append("")
-    save("movement_reachability.md", "\n".join(L) + "\n")
-    save("movement_reachability.json", out)
+    save("comparison", "movement_reachability.md", "\n".join(L) + "\n")
+    save("comparison", "movement_reachability.json", out)
     print("\n".join(L))
 
 
