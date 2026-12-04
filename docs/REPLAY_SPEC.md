@@ -20,6 +20,7 @@ interface ReplayRecord {
 - `entries` 只包含**被接受**的輸入，依序：`ACTION` = 玩家 Action（`applyMatchAction`），`SYSTEM` = trusted Command（`applyMatchSystemCommand`：`DEPLOYMENT_TIMEOUT`、`REVEAL_COMPLETE`、`TIMEOUT`）。
 - `stateVersion` = 套用該 entry 後的權威版本，必須等於 index + 1（每個被接受的輸入恰好 +1）。
 - `final.stateDigest`：權威終局狀態 canonical JSON 的 53-bit 雜湊（cyrb53）。**不是密碼學雜湊**；只是快速偵測終局不一致。防竄改的依據是重新執行，不是雜湊。
+- **Digest 語意（1C.1）**：digest 是**一致性檢查**，不是真實性證明。任何人都能修改紀錄後重算 digest；它不能證明紀錄來自伺服器。真實性需要 Phase 5 的伺服器簽章 / 權威儲存。
 
 ## 2. API
 | API | 說明 |
@@ -27,15 +28,19 @@ interface ReplayRecord {
 | `startReplay(rules, {matchId, seed})` | 建立對局與空紀錄（trusted host） |
 | `recordStep(rules, session, kind, input)` | 套用輸入；只有成功時才附加 entry |
 | `serializeReplay(record)` | canonical JSON（key 排序、無空白）：相同對局 → 相同位元組 |
-| `parseReplay(text)` | JSON + 嚴格結構驗證 |
-| `replayGame(recordOrData, rules)` | 驗證版本 → 從 `(matchId, seed)` 重建 → 逐一重新執行 → 比對 |
+| `parseReplay(text, limits?)` | 大小限制（JSON.parse 前）→ JSON → 嚴格結構驗證 + 筆數限制 |
+| `replayGame(recordOrData, rules, limits?)` | 結構 → 筆數 → 版本 → 版本連續性 → 從 `(matchId, seed)` 重建 → 逐一重新執行 → 比對 |
+| `DEFAULT_REPLAY_LIMITS` | `{maxEntries: 10_000, maxSerializedBytes: 5 MiB}`（§8） |
 
-## 3. 驗證流程（`replayGame`）
-1. **結構**（`REPLAY_MALFORMED`）：欄位剛好、型別正確、seed 為 uint32、entries 為稠密陣列且 `stateVersion = index + 1`、final 合法。
-2. **版本**（`REPLAY_VERSION_MISMATCH`）：schema、engine、engineVersion、rulesetVersion、engineRandomVersion 都必須與目前 Engine 相同。**不相容版本明確拒絕**，絕不以新規則重播舊紀錄。
-3. **重新執行**：`createMatch(matchId, seed)` 後依序套用每個 entry；任何被拒絕的 entry → `REPLAY_ILLEGAL_ENTRY`（附 `entryIndex`）；版本不符 → `REPLAY_MISMATCH`。系統 Command 的身分（matchId / 階段 / 回合）由正常的 Engine 檢查驗證；玩家 entry 若偽造成系統 Command 會被拒。
-4. **終局比對**：重新計算的 `final`（版本、階段、結果、digest）必須與紀錄完全相同，否則 `REPLAY_MISMATCH`。
-5. 棋盤、HP、勝負、卡牌、RNG 狀態都來自重新執行，**從不**信任紀錄宣稱的值。`replayGame` 不修改輸入。
+## 3. 驗證流程（`replayGame`，Phase 1C.1 順序）
+0. **大小**（只有文字輸入，`parseReplay`；`REPLAY_LIMIT_EXCEEDED`）：UTF-8 位元組數 > `maxSerializedBytes` → 在 `JSON.parse` 之前拒絕（提前結束的計數；長度 > 上限或 3 × 長度 ≤ 上限時 O(1) 判定）。
+1. **結構**（`REPLAY_MALFORMED`）：欄位剛好、型別正確、seed 為 uint32、entries 為陣列。
+2. **筆數**（`REPLAY_LIMIT_EXCEEDED`）：`entries.length > maxEntries` → 在解析任何 entry 之前拒絕。**物件輸入同樣適用**（已解析的物件、`length = 1e9` 的稀疏陣列都以長度拒絕，從不重新序列化來量大小）。之後才逐筆檢查 entry 結構（kind、input、整數 stateVersion）與 final 結構。
+3. **版本**（`REPLAY_VERSION_MISMATCH`）：schema、engine、engineVersion、rulesetVersion、engineRandomVersion 都必須與目前 Engine 相同。**不相容版本明確拒絕**，絕不以新規則重播舊紀錄。
+4. **版本連續性**（`REPLAY_MALFORMED`）：entry i 的 `stateVersion = i + 1`；`final.stateVersion = entries.length`。
+5. **重新執行**：`createMatch(matchId, seed)` 後依序套用每個 entry；任何被拒絕的 entry → `REPLAY_ILLEGAL_ENTRY`（附 `entryIndex`）；版本不符 → `REPLAY_MISMATCH`。系統 Command 的身分（matchId / 階段 / 回合）由正常的 Engine 檢查驗證；玩家 entry 若偽造成系統 Command 會被拒。
+6. **終局比對**：重新計算的 `final`（版本、階段、結果、digest）必須與紀錄完全相同，否則 `REPLAY_MISMATCH`。
+7. 棋盤、HP、勝負、卡牌、RNG 狀態都來自重新執行，**從不**信任紀錄宣稱的值。`replayGame` 不修改輸入。
 
 ## 4. 決定性保證
 相同 Replay → 相同最終 `MatchState`（含 RNG 狀態、牌庫、手牌、版本）、相同完整事件序列、相同結果（測試以位元組比較）。
@@ -47,3 +52,14 @@ interface ReplayRecord {
 
 ## 6. 測試
 `tests/game/replay/replay.test.ts`：完整對局（秘密佈陣、手動自動補足、鎖定、佈陣超時、亮陣、固定 seed 隨機戰鬥含回合超時，至 FINISHED）序列化 → 解析 → 重播完全相同；同 seed 位元組相同、不同 seed 不同；竄改結果 / digest / 版本 / 佈陣輸入被偵測；插入非法 entry 在正確 index 被拒；SYSTEM 改成 ACTION 被拒；5 種版本不相容；7 種結構錯誤；不修改輸入。`tests/game/regression/match-scenarios.test.ts` 的 6 個情境也全部重播比對。
+
+## 7. Phase 1C.1 測試
+`tests/game/replay/replay-limits.test.ts`：預設限制值；正常完整對局通過；超過筆數（物件 / 文字）、超過大小、10,001 筆物件、`length = 1e9` 稀疏陣列 → `REPLAY_LIMIT_EXCEEDED` 且 `applyMatchAction` / `applyMatchSystemCommand` **完全沒有被呼叫**（spy 驗證，含正向對照）；驗證順序（結構 > 筆數 > 版本 > 連續性 > 重播；大小 > JSON 解析）；無效 limits 明確拒絕；UTF-8 計數（ASCII、中文、2-byte、surrogate pair、孤立 surrogate）。情境 E 與 property test 亦覆蓋。
+
+## 8. Resource Limits（Phase 1C.1 F05）
+- `ReplayLimits {maxEntries, maxSerializedBytes}` 可設定；預設 10,000 筆 / 5 MiB。**這是暫定的技術上限，不是產品規則**。
+- 實測（`recordFullMatch` 三個固定 seed，打到 60 回合和局）：222–224 筆、29.6–29.9 KB（約為上限的 2% / 0.6%）。
+- 戰鬥階段的理論筆數有上限（60 回合 × 每回合少量 AP 行動 + 轉換 + END_TURN / DISCARD / TIMEOUT）。**佈陣階段沒有 Engine 層的上限**：60 秒內的編輯次數只受 Host 限制；Phase 5 伺服器必須對佈陣 Action 做速率限制，否則濫用者的紀錄可能超過 10,000 筆而無法重播。
+- 限制不合法（非正整數）→ `REPLAY_MALFORMED`，絕不默默忽略。
+- `recordStep` 每步複製 entries / events 陣列（不可變 session），整場成本 O(n²)。以實測 n ≈ 220 筆 / ≈ 650 事件而言可忽略；保留現狀（低風險、不改 API）。Phase 1D 的大量模擬**只保留摘要、代表性對局、異常對局與失敗對局的 Replay**，不為每一場模擬保留完整紀錄。
+- `ENGINE_VERSION` 仍為 `phase-1c`：Phase 1C.1 沒有改變任何被接受的 Action 或結算結果，既有紀錄重播結果不變。

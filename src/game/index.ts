@@ -167,7 +167,7 @@ export type {
 export { projectPlayerState } from './view/player-view';
 
 // Phase 1C — AI information boundary (trusted host only)
-export type { AgentContext, AgentStrategy } from './ai/agent-context';
+export type { AgentContext, AgentContextResult, AgentStrategy } from './ai/agent-context';
 export { createAgentContext } from './ai/agent-context';
 
 // Phase 1C — replay (INTERNAL authoritative data: contains the seed and secrets)
@@ -175,11 +175,13 @@ export type {
   ReplayEntry,
   ReplayError,
   ReplayFinal,
+  ReplayLimits,
   ReplayRecord,
   ReplayResult,
   ReplaySession,
 } from './replay/replay';
 export {
+  DEFAULT_REPLAY_LIMITS,
   ENGINE_VERSION,
   REPLAY_SCHEMA_VERSION,
   parseReplay,

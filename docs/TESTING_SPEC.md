@@ -278,3 +278,17 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | 架構 | `tests/game/regression/architecture.test.ts` | +1 | deployment 下層、view 只依賴 domain / config、match / replay / ai 分層 |
 
 既有測試：保留全部 648 個；其中 16 個因 Phase 1C 調整（含義不變）：公開 API 清單 / 不公開原語清單（2）、分層清單（1）、以及 1B.1 P2-A 新不變式使手工建立的 AFK / DRAW 終局 fixture 需要 AP 0 或足夠的已完成回合數（13）。
+
+## 11. Phase 1C.1 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F01 optimized vs legacy oracle | `tests/game/ai/agent-context.test.ts` | 37 | 30 個固定狀態 × 雙方（4 兵種、4 預設、空 / 部分 / 預算滿 / 數量滿 / 缺主帥 / 鎖定 / id 耗盡 / 剩 1 id / 版本溢位、REVEAL、真實戰鬥開局 ×4、全部 10 張卡、8 張手牌、AP 0 / 1 / 2、轉換已用、已移動 / 已攻擊、ZoC、護盾、DISCARD、非己方回合、FINISHED）+ 佈陣與戰鬥固定 seed 隨機漫步每一步比對；清單相同（含順序）、無重複、決定性、不修改狀態；`INVALID_SEAT` / `INVALID_STATE`；context 只有 3 個 key；靜態掃描：程式碼不含 `applyMatchAction` / `match-engine`，恰一次 `validateMatchState` |
+| F02 / F03 | `tests/game/match/structure-and-reveal.test.ts` | 70 | REVEAL 23 種非法（owner 2 / -1 / null / "0" / 缺 / 0.5、未知兵種、重複 id、重疊、錯邊、主帥前排、未滿血、maxHp、護盾、缺本陣、本陣 ≠ 主帥、本陣不在主帥列、稀疏、null、undefined、多一枚非法 owner、超過軍備、非 Engine id）；41 種畸形 MatchState（null / undefined / 數字 / 字串 / {} / 陣列 / 未知 kind / 缺欄位 / 稀疏陣列 / null 項 / 非整數座標 / 錯誤版本 / 缺 battle / turn / players / units / 卡牌區 / 錯誤 result…）+ 1e9 稀疏陣列；每一種：驗證器不丟例外、`applyMatchAction` 與 3 種系統 Command 回 `INVALID_STATE`、同一參考、無事件、不修改輸入、`createAgentContext` 回 `INVALID_STATE`；DEPLOYMENT revision / id 碰撞不變式 |
+| Non-interference | `tests/game/ai/non-interference.test.ts` | 6 | 佈陣：4 種不同敵方陣型 / 歷史 → 己方 context 與可見事件位元組相同；只有鎖定狀態公開；戰鬥：3 seeds × 3 種重新分配對手隱藏手牌 / 牌庫（雙向）→ 相同；observation 不含對手卡牌 id / 己方牌庫 id / seed / RNG；spectator 與無效 viewer；未知事件 |
+| Property（固定 seed，非平衡證明） | `tests/game/ai/properties.test.ts` | 10 | 3 場 agent-context 驅動的隨機對局：所有合法行動都被接受且結果合法、版本 +1；失敗無副作用；查詢不推進 RNG / 不消耗 id；REVEAL 無非法 owner、id 唯一、本陣不變、版本單調；observation 無對手秘密；對手隱藏區不影響己方合法行動；隨機刪欄位 / 設 null 不丟例外；Replay 精確重播與筆數限制；決定性；涵蓋全部階段 |
+| F05 Replay 限制 | `tests/game/replay/replay-limits.test.ts` | 6 | 見 REPLAY_SPEC.md §7 |
+| 情境 A–F | `tests/game/regression/phase-1c1-scenarios.test.ts` | 7 | A AI context 走完佈陣到開戰；B 非法 owner 亮陣；C 最佳化戰鬥 context = oracle 並出牌（AP / 手牌 / 棄牌 / 版本）；D 佈陣與戰鬥隱藏資訊隔離；E Replay 超限不執行；F 本陣在整場紀錄與重播中不變（含主帥移動、出牌、換回合） |
+| Benchmark | `tests/bench/agent-context.perf.ts`（`npm run bench`） | — | 10 情境 before / after，見 AI_INTEGRATION_SPEC.md §6；斷言 after 0 次 `applyMatchAction`、1 次 MatchState 驗證 |
+
+既有測試調整（含義不變）：`createAgentContext` 呼叫改用測試 helper `agentContext()`（回傳型別變更）；版本溢位 fixture 改為滿足 `r₀ + r₁ = stateVersion`；未知 kind 的訊息；Replay「final 版本竄改」改為在重播前以 `REPLAY_MALFORMED` 偵測、「插入非法 entry」同步更新 final 版本；公開 API / 不公開清單。

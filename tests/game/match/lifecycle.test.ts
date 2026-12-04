@@ -442,7 +442,14 @@ describe('G. battle transition', () => {
   });
 
   it('match version overflow is rejected', () => {
-    const s = { ...newMatch().state, stateVersion: Number.MAX_SAFE_INTEGER };
+    // r0 + r1 = stateVersion (Phase 1C.1 F03 invariant).
+    const m = newMatch().state;
+    const d1 = { ...m.deployments[1], revision: Number.MAX_SAFE_INTEGER };
+    const s = {
+      ...m,
+      stateVersion: Number.MAX_SAFE_INTEGER,
+      deployments: [m.deployments[0], d1] as const,
+    };
     rejectAction(s, place(0, 'ARCHER', 0, 1), 'STATE_VERSION_OVERFLOW');
     rejectAction(s, DEPLOYMENT_TIMEOUT(), 'STATE_VERSION_OVERFLOW', true);
   });

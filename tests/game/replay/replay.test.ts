@@ -2,89 +2,9 @@
  * Phase 1C — I. deterministic replay of a complete match.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  createAgentContext,
-  parseReplay,
-  recordStep,
-  replayGame,
-  serializeReplay,
-  startReplay,
-  type MatchAction,
-  type ReplayRecord,
-  type ReplaySession,
-} from '../../../src/game';
-import { nextUint32, randomInt } from '../../../src/game/random/prng';
+import { parseReplay, replayGame, serializeReplay, type ReplayRecord } from '../../../src/game';
 import { RULES, snapshot } from '../helpers';
-
-function step(s: ReplaySession, kind: 'ACTION' | 'SYSTEM', input: unknown): ReplaySession {
-  const r = recordStep(RULES, s, kind, input);
-  if (!r.ok) throw new Error(`${JSON.stringify(input)} → ${r.error.code}: ${r.error.message}`);
-  return r.session;
-}
-
-/**
- * A complete recorded match: secret deployment edits, a manual lock, a
- * deployment timeout (auto-complete), reveal, then a fixed-seed random battle
- * (via the trusted-host agent context) including turn timeouts, until it ends.
- */
-function recordFullMatch(seed: number, pickSeed: number): ReplaySession {
-  const started = startReplay(RULES, { matchId: `replay-${seed}`, seed });
-  if (!started.ok) throw new Error('start failed');
-  let s = started.session;
-  const id = s.record.matchId;
-  s = step(s, 'ACTION', {
-    type: 'PLACE_UNIT',
-    seat: 0,
-    unitType: 'CAVALRY',
-    position: { x: 2, y: 1 },
-  });
-  s = step(s, 'ACTION', {
-    type: 'PLACE_UNIT',
-    seat: 0,
-    unitType: 'KING',
-    position: { x: 4, y: 0 },
-  });
-  s = step(s, 'ACTION', { type: 'AUTO_COMPLETE_DEPLOYMENT', seat: 0 });
-  s = step(s, 'ACTION', { type: 'LOCK_DEPLOYMENT', seat: 0 });
-  s = step(s, 'ACTION', {
-    type: 'PLACE_UNIT',
-    seat: 1,
-    unitType: 'ARCHER',
-    position: { x: 0, y: 6 },
-  });
-  s = step(s, 'SYSTEM', { type: 'DEPLOYMENT_TIMEOUT', matchId: id, phase: 'DEPLOYMENT' });
-  s = step(s, 'SYSTEM', { type: 'REVEAL_COMPLETE', matchId: id, phase: 'REVEAL' });
-  let rng = pickSeed >>> 0;
-  const pick = <T>(xs: readonly T[]): T => {
-    const r = randomInt(rng, xs.length);
-    rng = r.state;
-    return xs[r.value] as T;
-  };
-  for (let i = 0; i < 400 && s.state.kind === 'BATTLE'; i += 1) {
-    const b = s.state.battle;
-    const seat = b.turn.activeSeat;
-    if (i % 23 === 22) {
-      s = step(s, 'SYSTEM', { type: 'TIMEOUT', matchId: id, turnNumber: b.turn.turnNumber, seat });
-      continue;
-    }
-    const legal = createAgentContext(s.state, RULES, seat).legalActions.filter(
-      (a: MatchAction) => a.type !== 'SURRENDER',
-    );
-    const attacks = legal.filter((a) => a.type === 'BASIC_ATTACK' || a.type === 'PLAY_CARD');
-    const moves = legal.filter((a) => a.type === 'BASIC_MOVE');
-    const choice =
-      attacks.length > 0 && randomInt(rng, 3).value > 0
-        ? pick(attacks)
-        : moves.length > 0 && (rng = nextUint32(rng).state) % 4 !== 0
-          ? pick(moves)
-          : pick(legal);
-    s = step(s, 'ACTION', choice);
-  }
-  if (s.state.kind === 'BATTLE') {
-    s = step(s, 'ACTION', { type: 'SURRENDER', seat: s.state.battle.turn.activeSeat });
-  }
-  return s;
-}
+import { recordFullMatch } from './replay-helpers';
 
 describe('I. replay', () => {
   const session = recordFullMatch(4242, 7);
@@ -154,8 +74,9 @@ describe('I. replay', () => {
         tamper((d) => ((d['final'] as Record<string, unknown>)['stateDigest'] = '00000000000000')),
       ),
     ).toBe('REPLAY_MISMATCH');
+    // Phase 1C.1 F05: final version = entry count is checked before any re-execution.
     expect(code(tamper((d) => ((d['final'] as Record<string, unknown>)['stateVersion'] = 1)))).toBe(
-      'REPLAY_MISMATCH',
+      'REPLAY_MALFORMED',
     );
     // a different secret deployment changes the whole history → mismatch or illegal later entries
     expect(
@@ -173,6 +94,7 @@ describe('I. replay', () => {
       const entries = d['entries'] as { kind: string; input: unknown }[];
       entries.splice(3, 0, { kind: 'ACTION', input: { type: 'END_TURN', seat: 0 } } as never);
       entries.forEach((e, i) => ((e as unknown as Record<string, number>)['stateVersion'] = i + 1));
+      (d['final'] as Record<string, unknown>)['stateVersion'] = entries.length;
     });
     expect(r.ok ? null : r.error).toMatchObject({ code: 'REPLAY_ILLEGAL_ENTRY', entryIndex: 3 });
     // a player forging a system command as an ACTION entry

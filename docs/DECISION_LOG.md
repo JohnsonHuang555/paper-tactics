@@ -101,6 +101,23 @@ PR #3 提出的四項規則釐清，經 Phase 1B.1 審查確認採用。未改�
 | T-1C-7 | AFK / DRAW 終局必須 AP = 0；AFK 不得有玩家行動；AFK 計數 ≤ 已完成己方回合數（1B.1 P2-A） | 只有 TURN_END 會產生這些結果 | — |
 | T-1C-8 | canonical card action 去重延到 Phase 1D；Replay 保留原始被接受的宣告（1B.1 P2-B） | 不改變提前勝利規則、不重構查詢 | — |
 
+## 5.2 Phase 1C.1 技術決策與 MVP 建議政策（2026-12-05）
+> 以下「政策」是**目前建議的 MVP 政策**，不是永久確認的規則；標註的時間點前可以重新決定。
+
+| ID | 決策 / 政策 | 原因 | 何時可能重新決定 |
+|---|---|---|---|
+| T-1C1-1 | `createAgentContext` 回傳 `{ok, context} \| {ok:false, error}`；無效 seat → `INVALID_SEAT`；無效狀態 → `INVALID_STATE` | 明確的失敗結果，不丟例外、不夾帶 spectator 資料 | — |
+| T-1C1-2 | AI 查詢只驗證一次狀態，之後用不公開的 `*InContext` 查詢與共用 `check*` 資格檢查；不新增任何公開 skip-validation API | F01 效能，同時保證只有一套規則 | — |
+| T-1C1-3 | 預設陣型維持 Phase 1C 的 3 個新固定配置（鐵壁陣 / 突擊陣 / 箭雨陣），由 Phase 1D AI 模擬驗證 | 正式文件只有數量；需要資料才能調整 | Phase 1D 模擬後 |
+| T-1C1-4 | DEPLOYMENT / REVEAL 不提供 SURRENDER（`INVALID_PHASE`）；未來的取消 / 離開機制（是否判負、是否懲罰、是否影響積分）未定 | Q19 只定義 BATTLE | Phase 5 / Ranked |
+| T-1C1-5 | 超時可見性：只公開「已鎖定」；FINISHED 不公開未使用手牌、牌庫順序、seed、RNG、佈陣編輯歷史 | 最小揭露 | 公開 Replay 功能前 |
+| T-1C1-6 | Replay 預設限制 10,000 筆 / 5 MiB（可設定，暫定技術值） | 未信任輸入的資源上限；實測完整對局 ≈ 220 筆 / 30 KB | Phase 5 |
+| T-1C1-7 | DEPLOYMENT 不變式 `r₀ + r₁ = stateVersion`、每席 `revision ≤ stateVersion` | 每個成功佈陣 Action 恰好一席一次編輯 | — |
+| T-1C1-8 | Canonical card action 延到 Phase 1D；本階段不做 Beam Search / AI Engine | 範圍控制 | Phase 1D |
+| T-1C1-9 | `ENGINE_RANDOM_VERSION = 2`、`ENGINE_VERSION = 'phase-1c'` 不變 | 沒有任何被接受 Action 或結算結果改變 | — |
+
+O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策，非 Blocking）。
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

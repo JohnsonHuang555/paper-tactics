@@ -36,6 +36,20 @@ export function checkActionContext(
 ): GameError | null {
   const integrity = checkStateIntegrity(state, rules);
   if (integrity !== null) return integrity;
+  return checkTurnContext(state, seat, turnPhase);
+}
+
+/**
+ * The cheap part of `checkActionContext` (finished / phase / turn phase /
+ * active seat), WITHOUT the full GameState validation. INTERNAL: only for
+ * trusted query hosts that already validated this exact state once
+ * (Phase 1C.1 agent context). Never a public entry point.
+ */
+export function checkTurnContext(
+  state: GameState,
+  seat: Seat,
+  turnPhase: TurnPhase = 'ACTION',
+): GameError | null {
   if (state.result !== null || state.phase === 'FINISHED') {
     return gameError('GAME_FINISHED', 'the game is over');
   }

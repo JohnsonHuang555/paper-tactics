@@ -69,7 +69,11 @@ describe('DEPLOYMENT invariants', () => {
     ['ruleset mismatch', { ...s, rulesetVersion: 'v9' }, /rulesetVersion/],
     ['random version mismatch', { ...s, engineRandomVersion: 1 }, /engineRandomVersion/],
     ['missing seat', { ...s, deployments: [d0] as unknown as typeof s.deployments }, /two seats/],
-    ['unknown kind', { ...s, kind: 'LOBBY' } as unknown as MatchState, /unknown match kind/],
+    [
+      'unknown kind',
+      { ...s, kind: 'LOBBY' } as unknown as MatchState,
+      /kind must be DEPLOYMENT, REVEAL, BATTLE or FINISHED/,
+    ],
   ])('%s is invalid', (_n, state, pattern) => {
     expect(issues(state)).toMatch(pattern);
   });

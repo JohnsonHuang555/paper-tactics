@@ -242,6 +242,23 @@ export function enumerateLegalCardPlays(
   return q === null ? [] : [...legalCardPlays(q)];
 }
 
+/**
+ * INTERNAL (trusted query host, Phase 1C.1): every legal PLAY_CARD when the
+ * caller already validated this state once AND checked the turn context
+ * (`checkTurnContext`) for `seat`. Same candidates and the same transaction
+ * check as `enumerateLegalCardPlays`, without re-validating the whole state.
+ */
+export function legalCardPlaysInContext(
+  state: GameState,
+  rules: Ruleset,
+  seat: Seat,
+  cardInstanceId: string,
+  mode: CardMode,
+): PlayCardAction[] {
+  const q = cardQueryInContext(state, rules, seat, cardInstanceId, mode);
+  return q === null ? [] : [...legalCardPlays(q)];
+}
+
 /** Is there at least one legal PLAY_CARD for this card + mode? (stops at the first one) */
 export function hasLegalCardPlay(
   state: GameState,

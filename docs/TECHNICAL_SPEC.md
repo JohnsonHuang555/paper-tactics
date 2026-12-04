@@ -288,6 +288,7 @@ OrthogonalMelee = Manhattan 1；EightDirectionMelee = Chebyshev 1；ManhattanRan
 - 時間只以 `TIMEOUT` Action 的形式進入 Engine，由外部（伺服器 / 模擬器）判定。
 
 ## 7. AI 架構
+> Phase 1C.1：AI 取得資訊的唯一入口與效能設計見 `AI_INTEGRATION_SPEC.md`（三層：trusted query context → 合法行動列舉 → `AgentContext`）。
 - 輸入：`PlayerView` + `aiRng` + 預算（節點數或毫秒）。輸出：`GameAction`（一次一個，直到 END_TURN）。
 - 評估函式（線性加權，權重存在 AI config，可由模擬調整）：
 
@@ -409,3 +410,12 @@ Phase 5 必須完成：
 Phase 1C 完成的是純 Domain Engine 與資訊投影，**不是**線上防作弊。Phase 5 必須完成：
 1. 玩家身份認證；2. 對局參與者驗證（由伺服器決定 `projectPlayerState` 的 viewer，不信任客戶端）；3. Server-authoritative `MatchState`（前端**不得**下載完整 MatchState，只收 `PlayerView` 與投影後事件）；4. 權威 Ruleset；5. 原子資料庫交易；6. Deadline 驗證與 Timeout Scheduler（產生 `DEPLOYMENT_TIMEOUT` / `REVEAL_COMPLETE` / `TIMEOUT`）；7. CAS / State Version（DEPLOYMENT 由伺服器序列化；BATTLE 以 `revealVersion + publicVersion` 換算）；8. Action ID 冪等；9. Supabase RLS；10. 私密狀態儲存（seed、unit-id 計數器、牌庫、手牌、Replay 紀錄）；11. 密碼學安全亂數（§9.1）；12. 安全重連（只回傳該 seat 的 PlayerView）。
 
+### 9.3 Obfuscation、資訊投影與密碼學安全的區分（Phase 1C.1 F04，尚未實作）
+- **資訊投影**（`projectPlayerState`、事件投影 allowlist）：誠實客戶端看不到不該看的欄位。
+- **混淆**（不透明卡牌 id、`fmix32` unit id、獨立 salt 串流）：id 不直接透露順序或編輯次數。unit id 由 32-bit seed 推導，`fmix32` 可逆，**可被暴力搜尋 seed 破解**；玩家本來就知道自己的 unit id、抽牌、先手與卡牌 id。這**不是**安全機制。
+- **密碼學安全**：尚未實作。Phase 5 必要工作：(1) CSPRNG entropy；(2) 安全的 unit / card id；(3) domain separation；(4) 先手與洗牌隔離；(5) 不得從公開 id 推測抽牌；(6) 不暴露 seed / RNG；(7) trusted Replay randomness record；(8) 伺服器權威洗牌與私密儲存；(9) 正式威脅模型與安全測試。詳見 `AI_INTEGRATION_SPEC.md` §8。
+- 本階段不實作 CSPRNG / Node.js crypto / Browser Crypto API / Commit-Reveal / Supabase Secret Storage；`ENGINE_RANDOM_VERSION` 維持 2。
+
+### 9.4 AI 與 Replay 的信任邊界（Phase 1C.1）
+- AI Strategy 只拿 `AgentContext`；`MatchState`、Replay Record、內部查詢 context 只在 trusted host（`AI_INTEGRATION_SPEC.md`）。
+- 未信任的 Replay 有資源上限（`REPLAY_SPEC.md` §8）；digest 只是一致性檢查。Phase 5 需要佈陣 Action 速率限制與 Replay 簽章 / 權威儲存。

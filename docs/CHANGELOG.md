@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 1C.1 — Match Hardening & AI Readiness（2026-12-05）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
+- F01：`createAgentContext` 改為三層架構（一次完整驗證 → 共用資格檢查的列舉 → `{seat, observation, legalActions}`），不再對每個候選執行 `applyMatchAction`。回傳型別改為 `AgentContextResult`（新錯誤碼 `INVALID_SEAT`）。測試用 legacy oracle 證明清單相同；benchmark 見 AI_INTEGRATION_SPEC.md §6。
+- F02：REVEAL 驗證整個棋子集合（非法 owner 不再被靜默略過）；本陣必須在主帥列且等於主帥。
+- F03：`validateMatchState(input: unknown)` = 結構層（`validateMatchStateStructure`）+ 領域層，對 JSON 相容輸入永不丟例外；DEPLOYMENT `r₀ + r₁ = stateVersion` 與 id 碰撞不變式。
+- F04：安全限制文件化（混淆 ≠ 資訊投影 ≠ 密碼學安全；Phase 5 清單）。
+- F05：`ReplayLimits` / `DEFAULT_REPLAY_LIMITS`（10,000 筆 / 5 MiB）、`REPLAY_LIMIT_EXCEEDED`；驗證順序；final 版本 = 筆數。
+- F06 / F07：MVP 政策與 Phase 1D 方向寫入 DECISION_LOG T-1C1-*；新文件 `AI_INTEGRATION_SPEC.md`。
+
 ## Phase 1C — Deployment Engine & Player State Projection（2026-12-05）
 Ruleset 仍為 `v1.2-baseline`，`ENGINE_RANDOM_VERSION` 仍為 2；沒有數值或核心玩法變更。
 - 新增完整對局生命週期 `MatchState`：`createMatch`、`applyMatchAction`、trusted `applyMatchSystemCommand`（`DEPLOYMENT_TIMEOUT`、`REVEAL_COMPLETE`、`TIMEOUT`）、`validateMatchState`。

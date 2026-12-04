@@ -44,7 +44,8 @@ export type GameErrorCode =
   | 'KING_REQUIRED'
   | 'INVALID_DEPLOYMENT'
   | 'UNIT_ID_EXHAUSTED'
-  | 'STALE_COMMAND';
+  | 'STALE_COMMAND'
+  | 'INVALID_SEAT';
 
 export interface GameError {
   readonly code: GameErrorCode;

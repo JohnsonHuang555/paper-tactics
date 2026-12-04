@@ -67,14 +67,17 @@ FINISHED 採保守政策：未使用的手牌與牌庫**不**因對局結束而�
 - DEPLOYMENT：無版本。
 - REVEAL / BATTLE / FINISHED：`publicVersion = getMatchStateVersion(state) − revealVersion`。
 
-## 6. 資訊公開政策的待確認事項
-- 賽後是否公開雙方手牌 / 牌庫（目前：不公開）。
-- 超時自動補足是否要明確告知對手（目前：不告知，只公開鎖定）。
+## 6. 資訊公開政策（MVP 建議政策，DECISION_LOG T-1C1-4 / T-1C1-5）
+- 超時自動補足：只公開「已鎖定」的狀態，不告知對手是否超時、補了什麼。
+- FINISHED：不公開未使用的手牌、牌庫順序、seed、RNG、佈陣編輯歷史。
+- 以上是**目前建議的 MVP 政策**，不是永久規則；公開 Replay 功能前再決定。
+- `projectPlayerState` 的輸入契約：**有效的** `MatchState`（Host 先 `validateMatchState`；`createAgentContext` 內建此步驟）。無效 viewer（非 0 / 1）一律視為 spectator，不給任何私人資料。
 
 ## 7. AI Hidden Information Boundary
+> Phase 1C.1：完整規格移到 `AI_INTEGRATION_SPEC.md`（三層查詢架構、benchmark、non-interference 測試、安全限制）。`createAgentContext` 改回傳 `{ok, context} | {ok:false, error}`。
 - AI Strategy **不得**取得 `MatchState`。可信任的 Host 呼叫 `createAgentContext(state, rules, seat)` 產生：
   - `observation = projectPlayerState(state, rules, seat)`；
-  - `legalActions`：該席目前所有可送出的 Action（每一個都經 `applyMatchAction` 驗證可接受）。
+  - `legalActions`：該席目前所有可送出的 Action（Phase 1C.1 起不再逐一跑 `applyMatchAction`，而是與正式 resolver 共用資格檢查；測試以 legacy oracle 證明清單完全相同）。
 - 合法行動只依賴該席可知的資訊：DEPLOYMENT 只看自己的陣型（測試：不同敵方陣型 → 完全相同的合法行動清單）；BATTLE 依公開棋盤 + 自己的手牌 / AP。
 - 涵蓋的行動族：DEPLOYMENT（鎖定、自動補足、清空、4 種預設、每兵種 × 每佈陣格放置、每枚己方棋子移除 / 移動）；BATTLE（投降、END_TURN、基本移動 / 攻擊、所有合法卡牌宣告、戰術轉換、DISCARD 時所有棄牌組合）。
 - Phase 1D 若需推測對手未知手牌，必須從公開資訊集合（手牌數、已公開棄牌、牌組組成）獨立抽樣，不得讀取真實隱藏資料。

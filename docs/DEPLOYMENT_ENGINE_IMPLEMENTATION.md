@@ -150,16 +150,34 @@ createMatch ─▶ DEPLOYMENT ──(雙方 LOCK_DEPLOYMENT，或 DEPLOYMENT_TIM
 
 戰鬥期間佈陣 Action → `INVALID_PHASE`；戰鬥 Action 委派 `applyAction`；回合 `TIMEOUT` 委派 `applyTimeout`（DEPLOYMENT / REVEAL 或 matchId 不符 → `STALE_COMMAND`）。
 
-## 10. Match State Validation（`validateMatchState`）
+## 10. Match State Validation（`validateMatchState`，Phase 1C.1 強化）
+
+**Runtime contract（F03）**：`validateMatchState(input: unknown, rules)` 對任何 JSON 相容輸入**永不丟例外**，回傳問題清單（空 = 合法）。兩層、依序執行，沒有外層 try/catch 掩蓋錯誤、沒有不安全的型別斷言（領域層只在結構層通過後才把輸入視為 `MatchState`）：
+
+1. **結構層** `validateMatchStateStructure(input: unknown)`（`src/game/match/match-structure.ts`，不公開）：plain object、已知 `kind`、所有後續會讀取的欄位型別正確（string / number / boolean / 物件 / 陣列）、陣列為**稠密**且在結構上限內（棋子 ≤ 256、每個卡牌區 ≤ 1024、id 清單 ≤ 256；`length = 1e9` 的稀疏陣列直接以長度拒絕，不逐格走訪）。BATTLE / FINISHED 在交給 `validateGameState` 前，先檢查 battle 的 units、bases、players（三個卡牌區、AFK、rngState）、turn（含 moved / attacked 清單）、result、版本與 RNG 欄位。結構錯誤時只回傳結構問題，領域層不執行。
+2. **領域層**（下表）。
+
+支援的輸入範圍：JSON 相容資料或 Engine 產生的凍結物件。**不支援**：Proxy、會執行程式的 getter、class instance、循環參照（JSON 文件不可能包含）。多餘欄位兩層都忽略（投影是 allowlist，永遠不會轉送）。
 
 | 階段 | 檢查 |
 |---|---|
-| 共通 | matchId、ruleset / random 版本、uint32 seed |
-| DEPLOYMENT | 每席部分佈陣合法（預算、數量、區域、主帥列、不重疊、主帥位置保留）；已鎖定 ⇒ 完整；雙方都鎖定卻仍在 DEPLOYMENT ⇒ 非法；revision / counter 為非負整數；棋子數 ≤ 已發 id 數；id 為本席 id 串流發出（計數器 ≤ 4096 時逐一核對，否則檢查格式）；不跨席重複 |
-| REVEAL | 雙方完整陣型、本陣 = 主帥位置、先手 = seed 推導值、`revealVersion = stateVersion`（REVEAL 內沒有任何 Action） |
-| BATTLE / FINISHED | Phase 1B `validateGameState`（含 Result Invariant Matrix）+ kind = battle.phase、matchId / random 版本一致、先手 = seed 推導值、`revealVersion < battle.stateVersion` |
+| 共通 | matchId 非空、ruleset / random 版本、uint32 seed |
+| DEPLOYMENT | 每席部分佈陣合法（預算、數量、區域、主帥列、不重疊、主帥位置保留）；已鎖定 ⇒ 完整；雙方都鎖定卻仍在 DEPLOYMENT ⇒ 非法；revision / counter 為非負整數；棋子數 ≤ 已發 id 數；id 為本席 id 串流發出（計數器 ≤ 4096 時逐一核對，否則檢查格式）；不跨席重複。**1C.1 新增**：每席 `revision ≤ stateVersion`；`revision₀ + revision₁ = stateVersion`（DEPLOYMENT 的每個成功 Action 恰好是一席的一次編輯，含鎖定；`createMatch` 版本 0；兩席都鎖定的那次轉移直接進 REVEAL，`DEPLOYMENT_TIMEOUT` 也直接進 REVEAL，所以 DEPLOYMENT 快照中等式恆成立）；計數器 > 4096 時，接下來一次最多會發出的 `army.maxUnits` 個 id（預設陣型 / 自動補足 / 超時補足的上限）不得與現有 id 相同 |
+| REVEAL（F02） | **先檢查整個棋子集合**再依席分組：owner ∈ {0, 1}（`2`、`-1`、`null`、`"0"`、`0.5` 都拒絕）、兵種、Engine 發出的 id 且前綴符合 owner、在棋盤內、不重疊、id 不重複、HP = maxHp = ruleset、護盾 0；全部通過後「所有棋子 = seat 0 + seat 1」成立，再對每席跑 `validateCompleteDeployment`（區域、主帥列、預算、數量、恰 1 主帥）。本陣：恰好兩格、各在本席主帥列、等於該席主帥的亮陣位置。先手 = seed 推導值、`revealVersion = stateVersion` |
+| BATTLE / FINISHED | Phase 1B `validateGameState`（含本陣在主帥列、Result Invariant Matrix）+ kind = battle.phase、matchId / ruleset / random 版本一致、先手 = seed 推導值、`revealVersion < battle.stateVersion` |
 
-沒有本陣 / 先手 / 牌庫 / 結果的 DEPLOYMENT 由型別保證（這些欄位在 DEPLOYMENT 型別中不存在）。
+**F02 修正的問題**：Phase 1C 的 REVEAL 驗證先 `filter(owner === seat)` 再分席檢查，owner = 2 的棋子不屬於任何一席而被靜默略過；`REVEAL_COMPLETE` 會把它帶進戰鬥。現在整個集合先驗證，`REVEAL_COMPLETE` 對此類狀態回 `INVALID_STATE`、不建立牌庫、不產生事件、不修改輸入。
+
+**永久本陣的三種不變式**（不建立第二份可變棋盤）：
+- *Snapshot*：REVEAL / BATTLE / FINISHED 的本陣在各自主帥列（正確的一側）；REVEAL 時等於主帥位置。
+- *Transition*：任何 Action / Command 都不改變本陣（Engine 從不寫入 `bases`；情境 F 與 property test 逐步驗證）。
+- *Replay*：重播時初始亮陣由 Engine 重新計算本陣 = 當時主帥位置。
+- 快照**不能**證明歷史（BATTLE 快照無法得知本陣當初是否是主帥位置）；歷史由 Transition + Replay 保證。
+
+沒有本陣 / 先手 / 牌庫 / 結果的 DEPLOYMENT 由型別保證，並由結構層對 `unknown` 輸入執行。
+
+### 10.1 共用的佈陣資格檢查（Phase 1C.1 F01）
+`resolveDeploymentAction` 與 AI 查詢共用 `checkPlacement`、`checkMove`、`checkLock`、`checkPreset`、`checkAutoComplete`、`checkIdCapacity`（`deployment-actions.ts`，不公開）。只有一套規則；查詢不建立棋子、不消耗 id（假想棋子用不屬於 id 格式的 placeholder）、不推進任何串流。
 
 ## 11. Cross-validation 與證明範圍
 
@@ -179,6 +197,6 @@ createMatch ─▶ DEPLOYMENT ──(雙方 LOCK_DEPLOYMENT，或 DEPLOYMENT_TIM
 **不是**對所有可能棋盤的窮舉證明（只有兵種組成是窮舉）。
 
 ## 12. Phase 1D 整合
-- AI / 模擬器只透過 `createAgentContext`（`PLAYER_STATE_PROJECTION.md` §7）取得觀察與合法行動。
+- AI / 模擬器只透過 `createAgentContext`（`AI_INTEGRATION_SPEC.md`）取得觀察與合法行動。
 - 模擬器以 `DEPLOYMENT_TIMEOUT`、`REVEAL_COMPLETE`、`TIMEOUT` 系統 Command 推進時間。
 - 平衡模擬的「預設陣容」可直接套用 `APPLY_FORMATION_PRESET`。

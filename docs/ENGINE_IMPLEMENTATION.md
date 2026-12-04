@@ -286,3 +286,9 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 - `validateGameState` 追加（1B.1 P2-A）：AFK / DRAW 終局 AP 必須為 0、AFK 不得有玩家行動、AFK 計數 ≤ 已完成己方回合數（先手 = ⌈完成回合 / 2⌉、後手 = ⌊完成回合 / 2⌋；回合中途結束的結果不計入當前回合）。
 - 分層（architecture test）：`deployment` 屬於下層（不得 import engine / cards / turn / view / match / replay / ai）；`view` 只依賴 domain / config；`match` 不 import replay / ai；`replay` 不 import ai。
 
+## 18. Phase 1C.1 摘要
+- `eligibility.ts` 拆出 `checkTurnContext`（`checkActionContext` 去掉整體驗證的便宜部分）；`executable-actions.ts` 新增 `executableMovesInContext` / `executableAttackTargetsInContext`；`legal-card-actions.ts` 新增 `legalCardPlaysInContext`。公開 API 的行為不變（仍先完整驗證），新函式**不公開**，只供 trusted query host（`AI_INTEGRATION_SPEC.md`）在同一狀態驗證一次後使用。
+- `validateMatchState(input: unknown)`：結構層 + 領域層，對 JSON 相容輸入永不丟例外；REVEAL 整體棋子集合驗證（DEPLOYMENT_ENGINE_IMPLEMENTATION.md §10）。`validateGameState` 不變（仍以「已具 GameState 形狀」為輸入契約；MatchState 結構層負責 battle 的形狀）。
+- `createAgentContext` 回傳 result union；新增錯誤碼 `INVALID_SEAT`。
+- Replay：`ReplayLimits`、`DEFAULT_REPLAY_LIMITS`、錯誤碼 `REPLAY_LIMIT_EXCEEDED`（REPLAY_SPEC.md §8）。
+- 規則、數值、`ENGINE_RANDOM_VERSION`、`ENGINE_VERSION` 皆不變。

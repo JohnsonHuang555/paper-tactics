@@ -38,8 +38,14 @@
 - **未改變**：任何 ruleset 數值、兵種、卡牌、軍備、勝負條件、秘密佈陣核心規則；`ENGINE_RANDOM_VERSION` 仍為 2。
 - **狀態**：完成，等待 PR review。**不進入 Phase 1D，直到 PR 被確認。**
 
+## Phase 1C.1 — Match Hardening & AI Readiness（同一 branch / PR #4）
+- **完成範圍**：F01 AI 查詢三層架構（移除每個候選的完整交易，與正式 resolver 共用資格檢查，legacy oracle 比對 + benchmark）；F02 REVEAL 整體棋子集合驗證；F03 `validateMatchState` 結構層 + 領域層、永不丟例外；F04 安全限制文件化；F05 Replay 資源限制；F06 MVP 政策記錄；F07 canonical action 延到 1D。新文件 `AI_INTEGRATION_SPEC.md`。
+- **未包含**：AI 策略 / 搜尋、模擬、平衡數據、UI、Supabase、CSPRNG。規則與數值不變。
+- **狀態**：完成，等待重新 review。**不進入 Phase 1D，直到 PR 被確認。**
+
 ## Phase 1D — AI & Balance Simulator（尚未開始）
-- **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重。
+- **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重（canonical key、語意去重、搜尋分支縮減、對應、一致性測試；AI_INTEGRATION_SPEC.md §9）。
+- **Replay 保留政策**：只保留摘要、代表性、異常與失敗對局的 Replay（REPLAY_SPEC.md §8）。
 
 ## Phase 1（總體驗收，涵蓋 1A~1C）— Game Engine & Simulator
 

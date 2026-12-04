@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import {
   applyMatchAction,
   applyMatchSystemCommand,
+  createAgentContext,
   createMatch,
   getMatchStateVersion,
   validateMatchState,
@@ -84,3 +85,10 @@ export function run(state: MatchState, actions: readonly unknown[]) {
 }
 
 export const types = (events: readonly { type: string }[]) => events.map((e) => e.type);
+
+/** Unwrap createAgentContext (Phase 1C.1 result type) for tests. */
+export function agentContext(state: MatchState, seat: 0 | 1) {
+  const r = createAgentContext(state, RULES, seat);
+  if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
+  return r.context;
+}

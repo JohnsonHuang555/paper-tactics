@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  createAgentContext,
   projectEventsForPlayer,
   projectPlayerState,
   type MatchEvent,
@@ -12,6 +11,7 @@ import {
 } from '../../../src/game';
 import { RULES, snapshot } from '../helpers';
 import {
+  agentContext,
   DEPLOYMENT_TIMEOUT,
   REVEAL_COMPLETE,
   act,
@@ -225,8 +225,8 @@ describe('AI information boundary', () => {
       preset(1, 'CAVALRY_RUSH'),
       lock(1),
     ]).state;
-    const ca = createAgentContext(a, RULES, 0);
-    const cb = createAgentContext(b, RULES, 0);
+    const ca = agentContext(a, 0);
+    const cb = agentContext(b, 0);
     expect(cb.legalActions).toEqual(ca.legalActions);
     expect(JSON.stringify(ca)).not.toMatch(/seed|unitIdCounter/);
     for (const id of secretIds(a, 1)) expect(JSON.stringify(ca)).not.toContain(id);
@@ -237,15 +237,13 @@ describe('AI information boundary', () => {
     const s = sys(sys(newMatch().state, DEPLOYMENT_TIMEOUT()).state, REVEAL_COMPLETE()).state;
     if (s.kind !== 'BATTLE') throw new Error('expected BATTLE');
     const seat = s.battle.turn.activeSeat;
-    const ctx = createAgentContext(s, RULES, seat);
+    const ctx = agentContext(s, seat);
     expect(ctx.legalActions.map((x) => x.type)).toContain('END_TURN');
     for (const x of ctx.legalActions) act(s, x); // all legal (act asserts success)
     const other = seat === 0 ? 1 : 0;
     const json = JSON.stringify(ctx);
     for (const c of [...s.battle.players[other].hand, ...s.battle.players[other].deck])
       expect(json).not.toContain(c.id);
-    expect(createAgentContext(s, RULES, other).legalActions.map((x) => x.type)).toEqual([
-      'SURRENDER',
-    ]);
+    expect(agentContext(s, other).legalActions.map((x) => x.type)).toEqual(['SURRENDER']);
   });
 });

@@ -141,6 +141,7 @@ describe('public API boundary', () => {
         'validateGameState',
         'validateMovementPath',
         // Phase 1C
+        'DEFAULT_REPLAY_LIMITS',
         'ENGINE_VERSION',
         'FORMATION_PRESETS',
         'FORMATION_PRESET_IDS',
@@ -201,6 +202,22 @@ describe('public API boundary', () => {
       'createBattleAtVersion',
       'autoCompletePlacements',
       'chooseAdditions',
+      // Phase 1C.1: the trusted query internals are never public (no fast path / skip-validation API)
+      'checkTurnContext',
+      'executableMovesInContext',
+      'executableAttackTargetsInContext',
+      'legalCardPlaysInContext',
+      'checkPlacement',
+      'checkMove',
+      'checkLock',
+      'checkPreset',
+      'checkAutoComplete',
+      'checkIdCapacity',
+      'validateMatchStateStructure',
+      'skipValidation',
+      'trusted',
+      'ignoreStateValidation',
+      'forceAction',
     ]) {
       expect(api).not.toHaveProperty(name);
     }

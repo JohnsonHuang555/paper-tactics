@@ -112,6 +112,94 @@ function cellError(
   return null;
 }
 
+// ------------------------------------------------------------------ shared eligibility
+// Used by BOTH the resolver below and the agent query (Phase 1C.1), so the
+// query can never disagree with the real rules. All pure; nothing is created
+// or consumed (hypothetical units use a placeholder id outside the id format).
+
+const candidateId = (seat: Seat, i = 0): string => `u${seat}-candidate-${i}`;
+
+/** Can `n` more ids be issued from `counter`? (≤ 2^32 ids per seat) */
+export function checkIdCapacity(counter: number, n: number): GameError | null {
+  return n > 0 && !isValidRngState(counter + n - 1)
+    ? gameError('UNIT_ID_EXHAUSTED', 'unit id counter exhausted')
+    : null;
+}
+
+/** Could `seat` place a `type` on `position` now? (seat not locked is checked by the caller) */
+export function checkPlacement(
+  rules: Ruleset,
+  seat: Seat,
+  d: SeatDeployment,
+  type: UnitType,
+  position: Position,
+): GameError | null {
+  const ce = cellError(rules, seat, d.units, type, position, null);
+  if (ce !== null) return ce;
+  const cap = checkIdCapacity(d.unitIdCounter, 1);
+  if (cap !== null) return cap;
+  return partialError(
+    [...d.units, makeDeployedUnit(rules, seat, type, position, candidateId(seat))],
+    rules,
+    seat,
+  );
+}
+
+/** Could `seat` move its unit `unitId` to `position` now? Returns the unit or the error. */
+export function checkMove(
+  rules: Ruleset,
+  seat: Seat,
+  d: SeatDeployment,
+  unitId: string,
+  position: Position,
+): Unit | GameError {
+  // Unknown ids and ids of the other seat get the SAME answer (no existence leak).
+  const u = d.units.find((x) => x.id === unitId);
+  if (u === undefined) return gameError('UNIT_NOT_FOUND', `no own deployed unit ${unitId}`);
+  const ce = cellError(rules, seat, d.units, u.type, position, null);
+  if (ce !== null) return ce;
+  const moved = d.units.map((x) => (x.id === u.id ? { ...x, position: { ...position } } : x));
+  const pe = partialError(moved, rules, seat);
+  return pe ?? u;
+}
+
+export function checkLock(rules: Ruleset, seat: Seat, d: SeatDeployment): GameError | null {
+  const issues = validateCompleteDeployment(d.units, rules, seat);
+  if (issues.length === 0) return null;
+  const noKing = !d.units.some((u) => u.type === 'KING');
+  return gameError(noKing ? 'KING_REQUIRED' : 'INVALID_DEPLOYMENT', issues.join('; '));
+}
+
+export function checkPreset(
+  rules: Ruleset,
+  seat: Seat,
+  d: SeatDeployment,
+  presetId: Parameters<typeof presetPlacements>[2],
+): GameError | null {
+  return checkIdCapacity(d.unitIdCounter, presetPlacements(rules, seat, presetId).length);
+}
+
+/** The auto-completion plan of `seat` (no ids issued), or why it is impossible. */
+export function checkAutoComplete(
+  rules: Ruleset,
+  seat: Seat,
+  d: SeatDeployment,
+): { readonly added: readonly Placement[]; readonly usedPreset: boolean } | GameError {
+  const plan = autoCompletePlacements(rules, seat, d.units);
+  if (!plan.ok) return gameError('INVALID_DEPLOYMENT', plan.reason);
+  const cap = checkIdCapacity(d.unitIdCounter, plan.added.length);
+  if (cap !== null) return cap;
+  const final = [
+    ...d.units,
+    ...plan.added.map((p, i) =>
+      makeDeployedUnit(rules, seat, p.type, p.position, candidateId(seat, i)),
+    ),
+  ];
+  const issues = validateCompleteDeployment(final, rules, seat);
+  if (issues.length > 0) return gameError('INVALID_DEPLOYMENT', issues.join('; '));
+  return { added: plan.added, usedPreset: plan.usedPreset };
+}
+
 export function resolveDeploymentAction(
   state: DeploymentMatchState,
   rules: Ruleset,
@@ -131,33 +219,24 @@ export function resolveDeploymentAction(
     events,
     locked,
   });
-  // Unknown ids and ids of the other seat get the SAME answer (no existence leak).
-  const own = (unitId: string) => d.units.find((u) => u.id === unitId);
 
   switch (action.type) {
     case 'PLACE_UNIT': {
-      const ce = cellError(rules, seat, d.units, action.unitType, action.position, null);
-      if (ce !== null) return { ok: false, error: ce };
+      const e = checkPlacement(rules, seat, d, action.unitType, action.position);
+      if (e !== null) return { ok: false, error: e };
       const created = createUnits(rules, state.seed, seat, d.unitIdCounter, [
         { type: action.unitType, position: action.position },
       ]);
       if ('code' in created) return { ok: false, error: created };
       const unit = created.units[0] as Unit;
-      const units = [...d.units, unit];
-      const pe = partialError(units, rules, seat);
-      if (pe !== null) return { ok: false, error: pe };
-      return done(units, created.counter, [{ type: 'UNIT_DEPLOYED', seat, unit }]);
+      return done([...d.units, unit], created.counter, [{ type: 'UNIT_DEPLOYED', seat, unit }]);
     }
     case 'MOVE_DEPLOYED_UNIT': {
-      const u = own(action.unitId);
-      if (u === undefined) return fail('UNIT_NOT_FOUND', `no own deployed unit ${action.unitId}`);
-      const ce = cellError(rules, seat, d.units, u.type, action.position, null);
-      if (ce !== null) return { ok: false, error: ce };
+      const u = checkMove(rules, seat, d, action.unitId, action.position);
+      if ('code' in u) return { ok: false, error: u };
       const units = d.units.map((x) =>
         x.id === u.id ? { ...x, position: { ...action.position } } : x,
       );
-      const pe = partialError(units, rules, seat);
-      if (pe !== null) return { ok: false, error: pe };
       return done(units, d.unitIdCounter, [
         {
           type: 'DEPLOYED_UNIT_MOVED',
@@ -169,7 +248,7 @@ export function resolveDeploymentAction(
       ]);
     }
     case 'REMOVE_DEPLOYED_UNIT': {
-      const u = own(action.unitId);
+      const u = d.units.find((x) => x.id === action.unitId);
       if (u === undefined) return fail('UNIT_NOT_FOUND', `no own deployed unit ${action.unitId}`);
       const units = d.units.filter((x) => x.id !== u.id);
       return done(units, d.unitIdCounter, [{ type: 'DEPLOYED_UNIT_REMOVED', seat, unit: u }]);
@@ -177,6 +256,8 @@ export function resolveDeploymentAction(
     case 'CLEAR_DEPLOYMENT':
       return done([], d.unitIdCounter, [{ type: 'DEPLOYMENT_CLEARED', seat, removed: d.units }]);
     case 'APPLY_FORMATION_PRESET': {
+      const e = checkPreset(rules, seat, d, action.presetId);
+      if (e !== null) return { ok: false, error: e };
       const created = createUnits(
         rules,
         state.seed,
@@ -203,11 +284,8 @@ export function resolveDeploymentAction(
       return done(r.units, r.counter, [r.event]);
     }
     case 'LOCK_DEPLOYMENT': {
-      const issues = validateCompleteDeployment(d.units, rules, seat);
-      if (issues.length > 0) {
-        const noKing = !d.units.some((u) => u.type === 'KING');
-        return fail(noKing ? 'KING_REQUIRED' : 'INVALID_DEPLOYMENT', issues.join('; '));
-      }
+      const e = checkLock(rules, seat, d);
+      if (e !== null) return { ok: false, error: e };
       // Manual lock never adds units: an under-spent army stays exactly as placed.
       return done(d.units, d.unitIdCounter, [{ type: 'DEPLOYMENT_LOCKED', seat }], true);
     }
@@ -237,8 +315,8 @@ export function autoCompleteSeat(
       readonly event: Extract<DeploymentEvent, { type: 'DEPLOYMENT_AUTO_COMPLETED' }>;
     }
   | GameError {
-  const plan = autoCompletePlacements(rules, seat, d.units);
-  if (!plan.ok) return gameError('INVALID_DEPLOYMENT', plan.reason);
+  const plan = checkAutoComplete(rules, seat, d);
+  if ('code' in plan) return plan;
   const created = createUnits(rules, seed, seat, d.unitIdCounter, plan.added);
   if ('code' in created) return created;
   const units = [...d.units, ...created.units];
