@@ -1,0 +1,669 @@
+{
+  "version": "v1.2-baseline",
+  "results": [
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 5,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 3
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 3
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 5
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 5
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 6,
+      "('KING', 4)": 6,
+      "('KING', 5)": 6
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    }
+  ],
+  "witnesses": [
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(0, 0), C2@(3, 1) ｜ T1: GALLOP(C2→(3, 5)) ｜ T3: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), C2@(2, 1) ｜ T1: MOBILIZE(C2→(2, 4)) ｜ T3: CHARGE(C2→(2, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), C2@(2, 1) ｜ T1: MOBILIZE(C2→(2, 4)) ｜ T3: MOBILIZE(C2→(2, 6)); ASSAULT(C2⚔k1) ｜ T5: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(3, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 0), A2@(0, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: REPOSITION(A2→(0, 1)); CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 0), A2@(0, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: REPOSITION(A2→(0, 1)); CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 1), A2@(2, 0) ｜ T1: MOBILIZE(C1→(0, 4)) ｜ T3: BASIC_MOVE(A2→(1, 1)); MOBILIZE(C1→(0, 6)) ｜ T5: REPOSITION(A2→(1, 0)); CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); BASIC_ATTACK(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(4, 1) ｜ T1: BASIC_MOVE(A2→(5, 2)) ｜ T3: BASIC_MOVE(A2→(6, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 0), A2@(1, 0) ｜ T1: GALLOP(C1→(2, 4)) ｜ T3: BASIC_MOVE(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T5: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(0, 0), C2@(3, 1) ｜ T2: GALLOP(C2→(3, 5)) ｜ T4: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(0, 0), C2@(3, 1) ｜ T2: GALLOP(C2→(3, 5)); ASSAULT(C2⚔k1) ｜ T4: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(0, 0), C2@(3, 1) ｜ T2: GALLOP(C2→(3, 5)); ASSAULT(C2⚔k1) ｜ T4: HEAVY_STRIKE(C2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(3, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 6,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T2: BASIC_MOVE(A2→(2, 2)) ｜ T4: BASIC_MOVE(A2→(3, 3)) ｜ T6: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 6,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T2: BASIC_MOVE(A2→(2, 2)) ｜ T4: BASIC_MOVE(A2→(3, 3)); BASIC_ATTACK(A2⚔k1) ｜ T6: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 6,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T2: BASIC_MOVE(A2→(2, 2)) ｜ T4: BASIC_MOVE(A2→(3, 3)); ASSAULT(A2⚔k1) ｜ T6: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(3, 4)) ｜ T4: REPOSITION(A2→(0, 0)); CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(3, 4)) ｜ T4: REPOSITION(A2→(0, 0)); CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T4: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.2-baseline",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T4: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    }
+  ]
+}

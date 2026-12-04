@@ -1,0 +1,269 @@
+{
+  "seed": 20261204,
+  "profiles": {
+    "king": {
+      "avg_moves": 6.36734693877551,
+      "min_moves": 3,
+      "max_moves": 8,
+      "cov1": 0.1326530612244898,
+      "cov2": 0.336734693877551,
+      "cov3": 0.5612244897959183,
+      "region": {
+        "corner": 3,
+        "edge": 5,
+        "inner": 8
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 5,
+        "mean": 5.520408163265306,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "infantry": {
+      "avg_moves": 3.4285714285714284,
+      "min_moves": 2,
+      "max_moves": 4,
+      "cov1": 0.07142857142857142,
+      "cov2": 0.1921768707482993,
+      "cov3": 0.34183673469387754,
+      "region": {
+        "corner": 2,
+        "edge": 3,
+        "inner": 4
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 5,
+        "mean": 7.785714285714286,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "archer": {
+      "avg_moves": 2.938775510204082,
+      "min_moves": 1,
+      "max_moves": 4,
+      "cov1": 0.061224489795918366,
+      "cov2": 0.163265306122449,
+      "cov3": 0.272108843537415,
+      "region": {
+        "corner": 1,
+        "edge": 2,
+        "inner": 4
+      },
+      "unlimited_reach": 23.510204081632654,
+      "base": {
+        "best": 5,
+        "mean": 5.510204081632653,
+        "unreachable": 49,
+        "pairs": 98
+      }
+    },
+    "archer_reposition": {
+      "avg_moves": 6.36734693877551,
+      "min_moves": 3,
+      "max_moves": 8,
+      "cov1": 0.1326530612244898,
+      "cov2": 0.336734693877551,
+      "cov3": 0.5612244897959183,
+      "region": {
+        "corner": 3,
+        "edge": 5,
+        "inner": 8
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 5,
+        "mean": 5.520408163265306,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "cavalry_basic": {
+      "avg_moves": 3.4285714285714284,
+      "min_moves": 2,
+      "max_moves": 4,
+      "cov1": 0.07142857142857142,
+      "cov2": 0.1921768707482993,
+      "cov3": 0.34183673469387754,
+      "region": {
+        "corner": 2,
+        "edge": 3,
+        "inner": 4
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 5,
+        "mean": 7.785714285714286,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "cavalry_normal": {
+      "avg_moves": 8.571428571428571,
+      "min_moves": 6,
+      "max_moves": 12,
+      "cov1": 0.17857142857142858,
+      "cov2": 0.6326530612244898,
+      "cov3": 0.9387755102040817,
+      "region": {
+        "corner": 6,
+        "edge": 7.8,
+        "inner": 9.6
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 2,
+        "mean": 3.1020408163265305,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "cavalry_gallop": {
+      "avg_moves": 10.285714285714286,
+      "min_moves": 8,
+      "max_moves": 12,
+      "cov1": 0.21428571428571427,
+      "cov2": 0.8010204081632653,
+      "cov3": 0.9846938775510204,
+      "region": {
+        "corner": 8,
+        "edge": 9.6,
+        "inner": 11.2
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 2,
+        "mean": 2.979591836734694,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "v10_basic": {
+      "avg_moves": 3.4285714285714284,
+      "min_moves": 2,
+      "max_moves": 4,
+      "cov1": 0.07142857142857142,
+      "cov2": 0.1921768707482993,
+      "cov3": 0.34183673469387754,
+      "region": {
+        "corner": 2,
+        "edge": 3,
+        "inner": 4
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 5,
+        "mean": 7.785714285714286,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    },
+    "v10_cavalry_card": {
+      "avg_moves": 16.408163265306122,
+      "min_moves": 9,
+      "max_moves": 24,
+      "cov1": 0.34183673469387754,
+      "cov2": 0.7857142857142857,
+      "cov3": 0.9744897959183674,
+      "region": {
+        "corner": 9,
+        "edge": 13.4,
+        "inner": 20
+      },
+      "unlimited_reach": 48,
+      "base": {
+        "best": 2,
+        "mean": 2.9183673469387754,
+        "unreachable": 0,
+        "pairs": 98
+      }
+    }
+  },
+  "blocked": {
+    "king@0.15": [
+      5.3935,
+      22.485
+    ],
+    "king@0.3": [
+      4.3635,
+      16.7085
+    ],
+    "infantry@0.15": [
+      2.917,
+      12.9235
+    ],
+    "infantry@0.3": [
+      2.344,
+      8.7145
+    ],
+    "archer@0.15": [
+      2.512,
+      10.17
+    ],
+    "archer@0.3": [
+      1.989,
+      6.8505
+    ],
+    "archer_reposition@0.15": [
+      5.4745,
+      22.4195
+    ],
+    "archer_reposition@0.3": [
+      4.4015,
+      16.905
+    ],
+    "cavalry_basic@0.15": [
+      2.9345,
+      12.7475
+    ],
+    "cavalry_basic@0.3": [
+      2.32,
+      8.7575
+    ],
+    "cavalry_normal@0.15": [
+      6.4175,
+      33.4605
+    ],
+    "cavalry_normal@0.3": [
+      4.468,
+      18.565
+    ],
+    "cavalry_gallop@0.15": [
+      7.1735,
+      36.322
+    ],
+    "cavalry_gallop@0.3": [
+      4.819,
+      20.2205
+    ]
+  },
+  "cavalry_zoc": {
+    "0": {
+      "zoc_on": 2.7305,
+      "zoc_off": 2.7305,
+      "unreachable_on": 0,
+      "unreachable_off": 0
+    },
+    "1": {
+      "zoc_on": 2.8365,
+      "zoc_off": 2.78,
+      "unreachable_on": 0,
+      "unreachable_off": 0
+    },
+    "2": {
+      "zoc_on": 2.982948846539619,
+      "zoc_off": 2.8505516549648946,
+      "unreachable_on": 0,
+      "unreachable_off": 0
+    },
+    "4": {
+      "zoc_on": 3.28,
+      "zoc_off": 2.9651948051948054,
+      "unreachable_on": 16,
+      "unreachable_off": 16
+    }
+  }
+}

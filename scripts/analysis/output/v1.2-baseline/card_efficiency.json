@@ -1,0 +1,239 @@
+{
+  "version": "v1.2-baseline",
+  "rows": [
+    {
+      "card": "ASSAULT",
+      "zh": "破軍",
+      "count": 6,
+      "mode": "唯一",
+      "ap": 1,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": 2.0,
+      "unique": [
+        "+1 傷害"
+      ],
+      "verdict": "+1 傷害"
+    },
+    {
+      "card": "HEAVY_STRIKE",
+      "zh": "重擊",
+      "count": 2,
+      "mode": "唯一",
+      "ap": 2,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": -1,
+      "dmg_per_ap": 1.5,
+      "unique": [
+        "+2 傷害"
+      ],
+      "verdict": "+2 傷害"
+    },
+    {
+      "card": "PINCER",
+      "zh": "夾擊",
+      "count": 2,
+      "mode": "唯一",
+      "ap": 1,
+      "target": "2 枚不同棋子、同一目標",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "dmg_per_ap": 2.0,
+      "unique": [],
+      "verdict": "省 1 AP"
+    },
+    {
+      "card": "MOBILIZE",
+      "zh": "調兵",
+      "count": 3,
+      "mode": "唯一",
+      "ap": 1,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "僅騎兵：3 格 vs 1 格"
+      ],
+      "verdict": "只對騎兵有收益"
+    },
+    {
+      "card": "MARCH",
+      "zh": "行軍",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "≤2 步兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "dmg_per_ap": null,
+      "unique": [],
+      "verdict": "省 1 AP"
+    },
+    {
+      "card": "MARCH",
+      "zh": "行軍",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "僅騎兵：3 格 vs 1 格"
+      ],
+      "verdict": "只對騎兵有收益"
+    },
+    {
+      "card": "GALLOP",
+      "zh": "疾行",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "1 騎兵",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "騎兵直線 4"
+      ],
+      "verdict": "騎兵直線 4"
+    },
+    {
+      "card": "GALLOP",
+      "zh": "疾行",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "僅騎兵：3 格 vs 1 格"
+      ],
+      "verdict": "只對騎兵有收益"
+    },
+    {
+      "card": "REPOSITION",
+      "zh": "轉陣",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "≤2 弓兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "dmg_per_ap": null,
+      "unique": [
+        "弓兵十字一格（換色）"
+      ],
+      "verdict": "省 1 AP＋弓兵十字一格（換色）"
+    },
+    {
+      "card": "REPOSITION",
+      "zh": "轉陣",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "target": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "僅騎兵：3 格 vs 1 格"
+      ],
+      "verdict": "只對騎兵有收益"
+    },
+    {
+      "card": "ARROW_VOLLEY",
+      "zh": "萬箭齊發",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "≤2 弓兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "dmg_per_ap": 2.0,
+      "unique": [],
+      "verdict": "省 1 AP"
+    },
+    {
+      "card": "ARROW_VOLLEY",
+      "zh": "萬箭齊發",
+      "count": 3,
+      "mode": "通用",
+      "ap": 0,
+      "target": "0 AP：棄此卡抽 1（每回合共用 1 次）",
+      "basic_equiv_ap": 0,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "循環 1 張牌（不耗 AP）"
+      ],
+      "verdict": "資源轉換：不增加行動，換一張可能有用的牌"
+    },
+    {
+      "card": "CAVALRY_CHARGE",
+      "zh": "鐵騎衝鋒",
+      "count": 2,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "1 騎兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "dmg_per_ap": 1.0,
+      "unique": [
+        "騎兵直線 3"
+      ],
+      "verdict": "省 1 AP＋騎兵直線 3"
+    },
+    {
+      "card": "CAVALRY_CHARGE",
+      "zh": "鐵騎衝鋒",
+      "count": 2,
+      "mode": "通用",
+      "ap": 0,
+      "target": "0 AP：棄此卡抽 1（每回合共用 1 次）",
+      "basic_equiv_ap": 0,
+      "ap_saved": 0,
+      "dmg_per_ap": null,
+      "unique": [
+        "循環 1 張牌（不耗 AP）"
+      ],
+      "verdict": "資源轉換：不增加行動，換一張可能有用的牌"
+    },
+    {
+      "card": "FORTIFY",
+      "zh": "堅守陣地",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "target": "1 步兵",
+      "basic_equiv_ap": 0,
+      "ap_saved": -1,
+      "dmg_per_ap": null,
+      "unique": [
+        "護盾 2"
+      ],
+      "verdict": "護盾 2"
+    },
+    {
+      "card": "FORTIFY",
+      "zh": "堅守陣地",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "target": "任意 1（含主帥）",
+      "basic_equiv_ap": 0,
+      "ap_saved": -1,
+      "dmg_per_ap": null,
+      "unique": [
+        "護盾 1"
+      ],
+      "verdict": "護盾 1"
+    }
+  ]
+}

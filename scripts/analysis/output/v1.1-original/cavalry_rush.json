@@ -1,0 +1,2645 @@
+{
+  "version": "v1.1-original",
+  "results": [
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 5,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 6,
+      "('KING', 4)": 6,
+      "('KING', 5)": 6
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 7,
+      "('KING', 4)": 9,
+      "('KING', 5)": 11
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 8,
+      "('KING', 4)": 10,
+      "('KING', 5)": 12
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 9,
+      "('KING', 4)": 9,
+      "('KING', 5)": 9
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 10,
+      "('KING', 4)": 10,
+      "('KING', 5)": 10
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 5,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 6,
+      "('KING', 4)": 6,
+      "('KING', 5)": 6
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 7,
+      "('KING', 4)": 9,
+      "('KING', 5)": 11
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 8,
+      "('KING', 4)": 10,
+      "('KING', 5)": 12
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 9,
+      "('KING', 4)": 9,
+      "('KING', 5)": 9
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 10,
+      "('KING', 4)": 10,
+      "('KING', 5)": 10
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 5,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 6,
+      "('KING', 4)": 6,
+      "('KING', 5)": 6
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 13,
+      "('KING', 4)": null,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 14,
+      "('KING', 4)": null,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 5,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 6,
+      "('KING', 4)": 6,
+      "('KING', 5)": 6
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 7,
+      "('KING', 4)": 9,
+      "('KING', 5)": 11
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 8,
+      "('KING', 4)": 10,
+      "('KING', 5)": 12
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 9,
+      "('KING', 4)": 11,
+      "('KING', 5)": 11
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 10,
+      "('KING', 4)": 12,
+      "('KING', 5)": 12
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 13,
+      "('KING', 4)": null,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 14,
+      "('KING', 4)": null,
+      "('KING', 5)": null
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 4,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 4,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 3
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null,
+      "BASE": 9
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null,
+      "BASE": 10
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 3
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null,
+      "BASE": 9
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null,
+      "BASE": 10
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null,
+      "BASE": 11
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null,
+      "BASE": 12
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 3,
+      "('KING', 4)": 5,
+      "('KING', 5)": 5,
+      "BASE": 5
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 4,
+      "('KING', 4)": 4,
+      "('KING', 5)": 4,
+      "BASE": 4
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "max_own_turns": 7,
+      "('KING', 3)": 11,
+      "('KING', 4)": 13,
+      "('KING', 5)": null,
+      "BASE": 13
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "max_own_turns": 7,
+      "('KING', 3)": 12,
+      "('KING', 4)": 14,
+      "('KING', 5)": null,
+      "BASE": 14
+    }
+  ],
+  "witnesses": [
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 1) ｜ T1: GALLOP(C1→(3, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 1) ｜ T1: MOBILIZE(C1→(2, 4)) ｜ T3: CHARGE(C1→(2, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 1) ｜ T1: MOBILIZE(C1→(2, 4)) ｜ T3: MOBILIZE(C1→(2, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 7,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 9,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 11,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1) ｜ T11: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 8,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 10,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 12,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1) ｜ T12: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T9: BASIC_ATTACK(I1⚔k1) ｜ T11: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T9: BASIC_ATTACK(I1⚔k1) ｜ T11: BASIC_ATTACK(I1⚔k1) ｜ T13: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T10: BASIC_ATTACK(I1⚔k1) ｜ T12: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T10: BASIC_ATTACK(I1⚔k1) ｜ T12: BASIC_ATTACK(I1⚔k1) ｜ T14: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 1) ｜ T1: GALLOP(C1→(3, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(3, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(3, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: BASIC_MOVE(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: ASSAULT(A1⚔i1); BASIC_MOVE(A1→(3, 3)) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: ASSAULT(A1⚔i1); BASIC_MOVE(A1→(3, 3)) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 7,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 9,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 11,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1) ｜ T11: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 8,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 10,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 12,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1) ｜ T12: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); ASSAULT(I1⚔k1) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T9: BASIC_ATTACK(I1⚔k1) ｜ T11: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)) ｜ T7: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T9: BASIC_ATTACK(I1⚔k1) ｜ T11: BASIC_ATTACK(I1⚔k1) ｜ T13: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T10: BASIC_ATTACK(I1⚔k1) ｜ T12: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)) ｜ T8: BASIC_MOVE(I1→(3, 5)); BASIC_ATTACK(I1⚔k1) ｜ T10: BASIC_ATTACK(I1⚔k1) ｜ T12: BASIC_ATTACK(I1⚔k1) ｜ T14: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 1) ｜ T1: GALLOP(C1→(2, 5)) ｜ T3: ASSAULT(C1⚔i1); BASIC_MOVE(C1→(2, 6)) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 1) ｜ T1: GALLOP(C1→(2, 5)) ｜ T3: BASIC_MOVE(C1→(2, 6)); BASIC_ATTACK(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 1) ｜ T1: GALLOP(C1→(2, 5)) ｜ T3: BASIC_MOVE(C1→(2, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 6,
+      "witness": "起點 C1@(3, 0) ｜ T2: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T4: ASSAULT(C1⚔i1); BASIC_MOVE(C1→(3, 5)) ｜ T6: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 6,
+      "witness": "起點 C1@(2, 1) ｜ T2: GALLOP(C1→(2, 5)) ｜ T4: BASIC_MOVE(C1→(2, 6)); BASIC_ATTACK(C1⚔k1) ｜ T6: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 6,
+      "witness": "起點 C1@(2, 1) ｜ T2: GALLOP(C1→(2, 5)) ｜ T4: BASIC_MOVE(C1→(2, 6)); ASSAULT(C1⚔k1) ｜ T6: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 13,
+      "witness": "起點 C1@(2, 1) ｜ T1: BASIC_MOVE(C1→(2, 2)) ｜ T3: BASIC_MOVE(C1→(2, 3)) ｜ T5: BASIC_MOVE(C1→(2, 4)) ｜ T7: BASIC_MOVE(C1→(2, 5)) ｜ T9: BASIC_MOVE(C1→(2, 6)); BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 14,
+      "witness": "起點 C1@(2, 1) ｜ T2: BASIC_MOVE(C1→(2, 2)) ｜ T4: BASIC_MOVE(C1→(2, 3)) ｜ T6: BASIC_MOVE(C1→(2, 4)) ｜ T8: BASIC_MOVE(C1→(2, 5)) ｜ T10: BASIC_MOVE(C1→(2, 6)); BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T5: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 6,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); ASSAULT(A1⚔k1) ｜ T6: HEAVY_STRIKE(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 7,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 9,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 11,
+      "witness": "起點 A1@(1, 1) ｜ T1: BASIC_MOVE(A1→(2, 2)) ｜ T3: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T5: BASIC_ATTACK(A1⚔k1) ｜ T7: BASIC_ATTACK(A1⚔k1) ｜ T9: BASIC_ATTACK(A1⚔k1) ｜ T11: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 8,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 10,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "弓",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 12,
+      "witness": "起點 A1@(1, 1) ｜ T2: BASIC_MOVE(A1→(2, 2)) ｜ T4: BASIC_MOVE(A1→(3, 3)); BASIC_ATTACK(A1⚔k1) ｜ T6: BASIC_ATTACK(A1⚔k1) ｜ T8: BASIC_ATTACK(A1⚔k1) ｜ T10: BASIC_ATTACK(A1⚔k1) ｜ T12: BASIC_ATTACK(A1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 9,
+      "witness": "起點 I1@(3, 1) ｜ T1: BASIC_MOVE(I1→(3, 2)) ｜ T3: BASIC_MOVE(I1→(3, 3)) ｜ T5: BASIC_MOVE(I1→(3, 4)); ASSAULT(I1⚔i1) ｜ T7: ASSAULT(I1⚔i1); BASIC_MOVE(I1→(3, 5)) ｜ T9: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 11,
+      "witness": "起點 I1@(2, 1) ｜ T1: BASIC_MOVE(I1→(2, 2)) ｜ T3: BASIC_MOVE(I1→(2, 3)) ｜ T5: BASIC_MOVE(I1→(2, 4)) ｜ T7: BASIC_MOVE(I1→(2, 5)) ｜ T9: BASIC_MOVE(I1→(2, 6)); ASSAULT(I1⚔k1) ｜ T11: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 11,
+      "witness": "起點 I1@(2, 1) ｜ T1: BASIC_MOVE(I1→(2, 2)) ｜ T3: BASIC_MOVE(I1→(2, 3)) ｜ T5: BASIC_MOVE(I1→(2, 4)) ｜ T7: BASIC_MOVE(I1→(2, 5)) ｜ T9: BASIC_MOVE(I1→(2, 6)); ASSAULT(I1⚔k1) ｜ T11: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 10,
+      "witness": "起點 I1@(3, 1) ｜ T2: BASIC_MOVE(I1→(3, 2)) ｜ T4: BASIC_MOVE(I1→(3, 3)) ｜ T6: BASIC_MOVE(I1→(3, 4)); ASSAULT(I1⚔i1) ｜ T8: ASSAULT(I1⚔i1); BASIC_MOVE(I1→(3, 5)) ｜ T10: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 12,
+      "witness": "起點 I1@(2, 1) ｜ T2: BASIC_MOVE(I1→(2, 2)) ｜ T4: BASIC_MOVE(I1→(2, 3)) ｜ T6: BASIC_MOVE(I1→(2, 4)) ｜ T8: BASIC_MOVE(I1→(2, 5)) ｜ T10: BASIC_MOVE(I1→(2, 6)); ASSAULT(I1⚔k1) ｜ T12: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 12,
+      "witness": "起點 I1@(2, 1) ｜ T2: BASIC_MOVE(I1→(2, 2)) ｜ T4: BASIC_MOVE(I1→(2, 3)) ｜ T6: BASIC_MOVE(I1→(2, 4)) ｜ T8: BASIC_MOVE(I1→(2, 5)) ｜ T10: BASIC_MOVE(I1→(2, 6)); ASSAULT(I1⚔k1) ｜ T12: HEAVY_STRIKE(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 13,
+      "witness": "起點 I1@(2, 1) ｜ T1: BASIC_MOVE(I1→(2, 2)) ｜ T3: BASIC_MOVE(I1→(2, 3)) ｜ T5: BASIC_MOVE(I1→(2, 4)) ｜ T7: BASIC_MOVE(I1→(2, 5)) ｜ T9: BASIC_MOVE(I1→(2, 6)); BASIC_ATTACK(I1⚔k1) ｜ T11: BASIC_ATTACK(I1⚔k1) ｜ T13: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+      "team": "步",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 14,
+      "witness": "起點 I1@(2, 1) ｜ T2: BASIC_MOVE(I1→(2, 2)) ｜ T4: BASIC_MOVE(I1→(2, 3)) ｜ T6: BASIC_MOVE(I1→(2, 4)) ｜ T8: BASIC_MOVE(I1→(2, 5)) ｜ T10: BASIC_MOVE(I1→(2, 6)); BASIC_ATTACK(I1⚔k1) ｜ T12: BASIC_ATTACK(I1⚔k1) ｜ T14: BASIC_ATTACK(I1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T1: GALLOP(C1→(3, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 0), A2@(1, 1) ｜ T1: BASIC_MOVE(A2→(2, 2)) ｜ T3: BASIC_MOVE(A2→(3, 3)); ASSAULT(A2⚔k1) ｜ T5: HEAVY_STRIKE(A2⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(1, 0) ｜ T2: BASIC_MOVE(A2→(0, 1)); GALLOP(C1→(3, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "K1 主帥獨守本陣",
+      "team": "馬+弓",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 1), A2@(0, 0) ｜ T2: GALLOP(C1→(3, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: CHARGE(C1→(5, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: MOBILIZE(C1→(5, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0) ｜ T2: GALLOP(C1→(3, 4)) ｜ T4: CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 9,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)) ｜ T9: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 10,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)) ｜ T10: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: CHARGE(C1→(5, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: MOBILIZE(C1→(5, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 3,
+      "witness": "起點 C1@(3, 0) ｜ T1: GALLOP(C1→(3, 4)) ｜ T3: CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0) ｜ T2: GALLOP(C1→(3, 4)) ｜ T4: CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 9,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)) ｜ T7: BASIC_MOVE(C1→(3, 5)) ｜ T9: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 10,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)) ｜ T8: BASIC_MOVE(C1→(3, 5)) ｜ T10: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: CHARGE(C1→(5, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: MOBILIZE(C1→(5, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 5,
+      "witness": "起點 C1@(0, 1) ｜ T1: MOBILIZE(C1→(0, 4)) ｜ T3: MOBILIZE(C1→(0, 6)) ｜ T5: CHARGE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0) ｜ T2: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T4: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 11,
+      "witness": "起點 C1@(2, 1) ｜ T1: BASIC_MOVE(C1→(2, 2)) ｜ T3: BASIC_MOVE(C1→(2, 3)) ｜ T5: BASIC_MOVE(C1→(2, 4)) ｜ T7: BASIC_MOVE(C1→(2, 5)) ｜ T9: BASIC_ATTACK(C1⚔i1); BASIC_MOVE(C1→(2, 6)) ｜ T11: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 12,
+      "witness": "起點 C1@(2, 1) ｜ T2: BASIC_MOVE(C1→(2, 2)) ｜ T4: BASIC_MOVE(C1→(2, 3)) ｜ T6: BASIC_MOVE(C1→(2, 4)) ｜ T8: BASIC_MOVE(C1→(2, 5)) ｜ T10: BASIC_ATTACK(C1⚔i1); BASIC_MOVE(C1→(2, 6)) ｜ T12: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 3,
+      "witness": "起點 C1@(6, 1) ｜ T1: GALLOP(C1→(6, 5)) ｜ T3: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: CHARGE(C1→(5, 6)⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "斬首 HP5",
+      "player_turn": 5,
+      "witness": "起點 C1@(5, 1) ｜ T1: MOBILIZE(C1→(5, 4)) ｜ T3: MOBILIZE(C1→(5, 6)); ASSAULT(C1⚔k1) ｜ T5: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 5,
+      "witness": "起點 C1@(2, 0) ｜ T1: BASIC_MOVE(C1→(3, 0)) ｜ T3: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T5: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "斬首 HP5",
+      "player_turn": 4,
+      "witness": "起點 C1@(6, 1) ｜ T2: GALLOP(C1→(6, 5)); ASSAULT(C1⚔k1) ｜ T4: HEAVY_STRIKE(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": true,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 4,
+      "witness": "起點 C1@(3, 0) ｜ T2: GALLOP(C1→(3, 4)); ASSAULT(C1⚔i1) ｜ T4: ASSAULT(C1⚔i1); GALLOP(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP3",
+      "player_turn": 11,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "斬首 HP4",
+      "player_turn": 13,
+      "witness": "起點 C1@(6, 1) ｜ T1: BASIC_MOVE(C1→(6, 2)) ｜ T3: BASIC_MOVE(C1→(6, 3)) ｜ T5: BASIC_MOVE(C1→(6, 4)) ｜ T7: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T9: BASIC_ATTACK(C1⚔k1) ｜ T11: BASIC_ATTACK(C1⚔k1) ｜ T13: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "先手",
+      "goal": "攻陷本陣",
+      "player_turn": 13,
+      "witness": "起點 C1@(3, 1) ｜ T1: BASIC_MOVE(C1→(3, 2)) ｜ T3: BASIC_MOVE(C1→(3, 3)) ｜ T5: BASIC_MOVE(C1→(3, 4)); BASIC_ATTACK(C1⚔i1) ｜ T7: BASIC_ATTACK(C1⚔i1) ｜ T9: BASIC_ATTACK(C1⚔i1) ｜ T11: BASIC_ATTACK(C1⚔i1); BASIC_MOVE(C1→(3, 5)) ｜ T13: BASIC_MOVE(C1→(3, 6))"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP3",
+      "player_turn": 12,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "斬首 HP4",
+      "player_turn": 14,
+      "witness": "起點 C1@(6, 1) ｜ T2: BASIC_MOVE(C1→(6, 2)) ｜ T4: BASIC_MOVE(C1→(6, 3)) ｜ T6: BASIC_MOVE(C1→(6, 4)) ｜ T8: BASIC_MOVE(C1→(6, 5)); BASIC_ATTACK(C1⚔k1) ｜ T10: BASIC_ATTACK(C1⚔k1) ｜ T12: BASIC_ATTACK(C1⚔k1) ｜ T14: BASIC_ATTACK(C1⚔k1)"
+    },
+    {
+      "version": "v1.1-original",
+      "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+      "team": "馬",
+      "cards": false,
+      "seat": "後手",
+      "goal": "攻陷本陣",
+      "player_turn": 14,
+      "witness": "起點 C1@(3, 1) ｜ T2: BASIC_MOVE(C1→(3, 2)) ｜ T4: BASIC_MOVE(C1→(3, 3)) ｜ T6: BASIC_MOVE(C1→(3, 4)); BASIC_ATTACK(C1⚔i1) ｜ T8: BASIC_ATTACK(C1⚔i1) ｜ T10: BASIC_ATTACK(C1⚔i1) ｜ T12: BASIC_ATTACK(C1⚔i1); BASIC_MOVE(C1→(3, 5)) ｜ T14: BASIC_MOVE(C1→(3, 6))"
+    }
+  ],
+  "damage": [
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "1 枚（步）",
+      "shield": 0,
+      "max_hp_loss": 3,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "1 枚（步）",
+      "shield": 1,
+      "max_hp_loss": 2,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "1 枚（步）",
+      "shield": 2,
+      "max_hp_loss": 1,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚（步+馬）",
+      "shield": 0,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚（步+馬）",
+      "shield": 1,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚（步+馬）",
+      "shield": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "3 枚（步+馬+步）",
+      "shield": 0,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(I3⚔t1); ASSAULT(C2⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "3 枚（步+馬+步）",
+      "shield": 1,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I3⚔t1); ASSAULT(C2⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "3 枚（步+馬+步）",
+      "shield": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(I3⚔t1); ASSAULT(C2⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（步×2+馬×2）",
+      "shield": 0,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(C4⚔t1); ASSAULT(C3⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（步×2+馬×2）",
+      "shield": 1,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(C4⚔t1); ASSAULT(C3⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（步×2+馬×2）",
+      "shield": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(C4⚔t1); ASSAULT(C3⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚弓",
+      "shield": 0,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(A2⚔t1); ASSAULT(A1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚弓",
+      "shield": 1,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(A2⚔t1); ASSAULT(A1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "2 枚弓",
+      "shield": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(A2⚔t1); ASSAULT(A1⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（弓×2+步×2）",
+      "shield": 0,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(I4⚔t1); ASSAULT(I3⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（弓×2+步×2）",
+      "shield": 1,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I4⚔t1); ASSAULT(I3⚔t1)"
+    },
+    {
+      "kind": "vs_king_any_hand",
+      "attackers": "4 枚（弓×2+步×2）",
+      "shield": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(I4⚔t1); ASSAULT(I3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 破軍",
+      "attackers": "步+馬+步",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(C2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 破軍",
+      "attackers": "步+馬+步",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 1,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(C2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 破軍",
+      "attackers": "步+馬+步",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(C2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 破軍",
+      "attackers": "步+馬+步",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 1,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(C2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 + 破軍",
+      "attackers": "弓+弓+步",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(A2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 + 破軍",
+      "attackers": "弓+弓+步",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 1,
+      "line": "ASSAULT(I3⚔t1); BASIC_ATTACK(A2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 + 破軍",
+      "attackers": "弓+弓+步",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 5,
+      "line": "ASSAULT(A2⚔t1); BASIC_ATTACK(A1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 + 破軍",
+      "attackers": "弓+弓+步",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(A2⚔t1); BASIC_ATTACK(A1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 ×2",
+      "attackers": "步+馬+步+馬",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "PINCER(C4⚔t1, I3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 ×2",
+      "attackers": "步+馬+步+馬",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 0,
+      "line": ""
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 ×2",
+      "attackers": "步+馬+步+馬",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "PINCER(C4⚔t1, I3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 ×2",
+      "attackers": "步+馬+步+馬",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 0,
+      "line": ""
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 ×2",
+      "attackers": "弓+弓+弓+弓",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 ×2",
+      "attackers": "弓+弓+弓+弓",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 0,
+      "line": ""
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 ×2",
+      "attackers": "弓+弓+弓+弓",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 4,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "萬箭齊發 ×2",
+      "attackers": "弓+弓+弓+弓",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 萬箭齊發",
+      "attackers": "步+步+弓+弓",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 萬箭齊發",
+      "attackers": "步+步+弓+弓",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 0,
+      "line": ""
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 萬箭齊發",
+      "attackers": "步+步+弓+弓",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 4,
+      "max_hp_loss": 4,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "夾擊 + 萬箭齊發",
+      "attackers": "步+步+弓+弓",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 4,
+      "max_hp_loss": 2,
+      "line": "ARROW_VOLLEY(A4⚔t1, A3⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "重擊",
+      "attackers": "步",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 3,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "重擊",
+      "attackers": "步",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 1,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "重擊",
+      "attackers": "步",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 3,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "重擊",
+      "attackers": "步",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 1,
+      "line": "HEAVY_STRIKE(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "破軍 ×2",
+      "attackers": "步+馬",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "破軍 ×2",
+      "attackers": "步+馬",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "破軍 ×2",
+      "attackers": "步+馬",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 4,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "破軍 ×2",
+      "attackers": "步+馬",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 2,
+      "line": "ASSAULT(C2⚔t1); ASSAULT(I1⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 破軍",
+      "attackers": "馬+步",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I2⚔t1); CHARGE(C1→(3, 2)⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 破軍",
+      "attackers": "馬+步",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 1,
+      "line": "ASSAULT(I2⚔t1); CHARGE(C1→(3, 2)⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 破軍",
+      "attackers": "馬+步",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 2,
+      "max_hp_loss": 3,
+      "line": "ASSAULT(I2⚔t1); CHARGE(C1→(3, 2)⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 破軍",
+      "attackers": "馬+步",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 2,
+      "max_hp_loss": 1,
+      "line": "ASSAULT(I2⚔t1); CHARGE(C1→(3, 2)⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 夾擊",
+      "attackers": "馬+步+步",
+      "target": "王",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 2,
+      "line": "PINCER(I3⚔t1, I2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 夾擊",
+      "attackers": "馬+步+步",
+      "target": "王",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 0,
+      "line": ""
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 夾擊",
+      "attackers": "馬+步+步",
+      "target": "步",
+      "shield": 0,
+      "hand_ap": 3,
+      "max_hp_loss": 2,
+      "line": "PINCER(I3⚔t1, I2⚔t1)"
+    },
+    {
+      "kind": "named",
+      "combo": "鐵騎衝鋒 + 夾擊",
+      "attackers": "馬+步+步",
+      "target": "步",
+      "shield": 2,
+      "hand_ap": 3,
+      "max_hp_loss": 0,
+      "line": ""
+    }
+  ]
+}

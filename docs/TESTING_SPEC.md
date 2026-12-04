@@ -1,0 +1,226 @@
+# 測試規格（TESTING_SPEC）
+
+> 規則基準：Ruleset `v1.2-baseline`。Engine 測試在 Phase 1 實作；§6 的分析腳本測試已在 Phase 0.1 實作並由 CI 執行。
+
+## 1. 測試分級
+
+| 等級 | 工具 | 範圍 | 執行時機 |
+|---|---|---|---|
+| L1 Unit | Vitest | Engine 純函數（移動、攻擊、傷害、卡牌、佈陣） | 每次 commit |
+| L2 Property / Fuzz | Vitest + fast-check | 隨機合法/非法 Action 序列下的不變式 | 每次 PR |
+| L3 Replay Regression | Vitest | 固定 100 個 seed 的 replay hash | 每次 PR |
+| L4 Simulation Smoke | `packages/sim` | Random vs Random 10,000 場、0 錯誤 | 每次 PR（規則相關） |
+| L5 Component | React Testing Library | 佈陣 UI、卡牌操作 | Phase 2+ |
+| L6 E2E | Playwright | 本機對戰、線上對戰、重連 | Phase 3+ / Phase 5 |
+| L7 Security | Vitest + Playwright + SQL 測試 | 投影、RLS、冪等、競態 | Phase 5 |
+
+## 2. 測試盤面標記法
+以 7 列字串描述棋盤，y=6 在最上方，大寫 = seat 0，小寫 = seat 1：`K/k` 王、`I/i` 步、`A/a` 弓、`C/c` 馬、`.` 空。`B`/`b` 標記本陣（可與棋子並存時以 fixture 參數表示）。Helper：`board(\`...\`)`。
+
+## 3. 不變式（L2，每個 Action 後檢查）
+1. 每格最多 1 枚棋子；所有棋子在棋盤內。
+2. 每枚棋子每回合 moved/attacked 各 ≤ 1。
+3. `ap ≥ 0`；hand ≤ 8（行動中）且回合結束後 ≤ 6。
+4. 每位玩家 `hand + deck + discard = 30`，`instanceId` 不重複。
+5. `hp > 0` 的棋子才在 `units` 中；王數量 = 1 或對局已結束。
+6. `status = FINISHED` 後 `state` 不再變化。
+7. 被拒絕的 Action 前後 state 深度相等。
+8. `projectPlayerState(s, seat)` 不含對手手牌 `cardId`、對手牌庫、任何 RNG 狀態。
+
+## 4. 測試案例
+
+格式：ID · 前置 · 操作 · 預期。
+
+### 4.1 Movement
+| ID | 前置 | 操作 | 預期 |
+|---|---|---|---|
+| MV-01 | K 在 (3,3)，空盤 | getLegalMoves BASIC | 8 格 |
+| MV-02 | K 在 (0,0) | 同上 | 3 格 |
+| MV-03 | I 在 (3,3) | BASIC_MOVE → (4,4) | `ILLEGAL_DESTINATION` |
+| MV-04 | A 在 (3,3) | BASIC_MOVE → (3,4) | `ILLEGAL_DESTINATION` |
+| MV-05 | A 在 (3,3) | 轉陣專屬 → (3,4) | 成功；(3+4) 奇偶改變 |
+| MV-06 | A 在 (0,0)，(1,1) 有己方棋子 | getLegalMoves BASIC | 空 |
+| MV-07 | C 在 (3,1) | 調兵 → (3,4) | 成功 |
+| MV-08 | C 在 (3,1) | 調兵 → (4,3) | `ILLEGAL_DESTINATION`（轉彎 / 斜向） |
+| MV-09 | C 在 (3,1)，(3,3) 有棋子 | 調兵 → (3,4) | 失敗（不可穿越）；→ (3,2) 成功 |
+| MV-10 | C 在 (3,1) | 調兵 → (3,5) | 失敗（超過 3） |
+| MV-11 | C 在 (3,1) | 疾行 → (3,5) | 成功 |
+| MV-12 | C 在 (3,1) | 疾行 → (3,6)（距離 5） | 失敗 |
+| MV-13 | C 在 (0,3) | 疾行 → (-1,3) | 失敗（邊界） |
+| MV-14 | C 在 (3,1)，敵 i 在 (4,3) | 調兵 getLegalMoves 向上 | 只到 (3,2)、(3,3)；(3,3) 標記 `stoppedByZoc` |
+| MV-15 | C 在 (3,3)（敵 i 在 (4,3)） | 調兵 → (3,4)、(3,5)、(3,6) | 可離開；若 (3,4) 不是阻擊格則可繼續 |
+| MV-16 | C 在 (3,3)，敵 i 在 (4,3) 與 (4,4) | 調兵向上 | 只到 (3,4)（再次阻擊） |
+| MV-17 | 兩敵 i 的阻擊區重疊 | getLegalMoves | 與單一阻擊結果相同 |
+| MV-18 | 敵 i 阻擊區覆蓋我方 I | 我方 I 移動 | 不受影響（阻擊只影響騎兵） |
+| MV-19 | 同一棋子本回合已移動 | 調兵 | `ALREADY_MOVED`，AP 與卡牌不變 |
+| MV-20 | 行軍專屬 兩枚 I，第一枚移動後擋住第二枚終點 | PLAY_CARD | `INVALID_SEQUENCE`，無效果 |
+
+### 4.2 Attack
+| ID | 前置 | 操作 | 預期 |
+|---|---|---|---|
+| AT-01 | K (3,3)，敵在 (4,4) | BASIC_ATTACK | 成功，傷害 1 |
+| AT-02 | I (3,3)，敵在 (4,4) | BASIC_ATTACK | `ILLEGAL_TARGET` |
+| AT-03 | C (3,3)，敵 a 在 (3,4) | BASIC_ATTACK | 傷害 2（相剋） |
+| AT-04 | A (3,3)，敵在 (3,4) | BASIC_ATTACK | `ILLEGAL_TARGET`（距離 1） |
+| AT-05 | A (3,3)，敵在 (4,4) | BASIC_ATTACK | 成功（斜角相鄰，距離 2） |
+| AT-06 | A (3,3)，敵 i 在 (3,6)，中間有棋子 | BASIC_ATTACK | 成功，傷害 2（無視阻擋 + 相剋） |
+| AT-07 | A (3,3)，敵在 (3,0)…距離 4 | BASIC_ATTACK | `ILLEGAL_TARGET` |
+| AT-08 | I 攻擊 c | — | 傷害 2 |
+| AT-09 | 任何兵種攻擊 k；k 攻擊任何兵種 | — | 傷害 1（不參與相剋） |
+| AT-10 | 目標 shield 2，受 1 傷 | — | shield 1，HP 不變 |
+| AT-11 | 目標 shield 2，受 3 傷 | — | shield 0，HP −1 |
+| AT-12 | 敵 k HP 1 | 任意攻擊 | `GAME_FINISHED(KING_KILLED)` |
+| AT-13 | 同一棋子本回合已攻擊 | 破軍 | `ALREADY_ATTACKED` |
+
+### 4.3 Deployment
+| ID | 情境 | 預期 |
+|---|---|---|
+| DP-01 | 步 4 + 馬 3 = 24 點 | 預算超出 |
+| DP-02 | 7 枚非王棋子 | 數量超出 |
+| DP-03 | 弓 5 | 兵種上限 |
+| DP-04 | 沒有主帥（鎖定時） | 缺少主帥 |
+| DP-05 | 主帥在 y=1（seat 0） | 位置非法 |
+| DP-06 | 棋子在 y=2 | 位置非法 |
+| DP-07 | 未放主帥、非王棋子已 6 枚 | 主帥列仍保留 ≥ 1 空格（驗證通過） |
+| DP-08 | 已放 (0,0,0) 超時 | 補足為 (2,2,2)，位置符合 §8.3 |
+| DP-09 | 已放 (2,1,0) 超時 | 補足結果唯一且可重現（§8.3 第 4、5 層） |
+| DP-10 | 已放 (0,0,4)（16 點）超時 | 不得移除或替換任何騎兵；補 1 枚（依 tie-break 得步兵） |
+| DP-11 | 完全空白 | 套用均衡陣預設位置 |
+| DP-12 | 同一輸入跑 1,000 次 | 輸出完全相同 |
+| DP-13 | 鎖定前呼叫 `projectPlayerState(s, opponent)` | 不含任何對手佈陣、數量、點數、本陣 |
+| DP-14 | 全部 65 種合法數量組合 × 隨機位置 | `autoCompleteDeployment` 永遠成功（無解狀態不存在） |
+
+### 4.4 Victory
+| ID | 情境 | 預期 |
+|---|---|---|
+| VC-01 | 擊殺敵主帥 | KING_KILLED |
+| VC-02 | 騎兵移動終點 = 空的敵方本陣 | BASE_CAPTURED |
+| VC-03 | 主帥離開本陣 | 本陣位置不變 |
+| VC-04 | 敵方本陣有棋子 | 移動目標非法 |
+| VC-05 | 騎兵直線經過敵方本陣停在後方 | 無勝負 |
+| VC-06 | 鐵騎衝鋒終點 = 敵方本陣 | 立即 BASE_CAPTURED，攻擊不結算，無 UNIT_ATTACKED 事件 |
+| VC-07 | 騎兵被阻擊停在敵方本陣 | BASE_CAPTURED |
+| VC-08 | 擊殺本陣守軍 | 不立即勝利；下一次合法移動入陣才勝 |
+| VC-09 | 我方主帥攻陷敵方本陣 | BASE_CAPTURED |
+| VC-10 | 連續 20 回合無進展 | DRAW_NO_PROGRESS（hpOnly） |
+| VC-11 | 第 60 回合結束 | DRAW_TURN_LIMIT |
+| VC-12 | 第 60 回合中斬首 | KING_KILLED 優先 |
+| VC-13 | 投降（含對手回合中） | SURRENDER |
+| VC-14 | FINISHED 後任何 Action | `GAME_FINISHED` |
+| VC-15 | 連續 3 次 AFK Timeout | AFK（詳見 §4.8） |
+
+### 4.5 Cards & Turn
+| ID | 情境 | 預期 |
+|---|---|---|
+| CT-01 | AP 1 使用重擊 | `INSUFFICIENT_AP` |
+| CT-02 | 使用不在手上的 instanceId | `CARD_NOT_IN_HAND` |
+| CT-03 | 夾擊第一擊擊殺目標 | 第二擊取消；a2.attacked = false；AP −1；卡牌進棄牌堆 |
+| CT-04 | 夾擊兩枚為同一棋子 | 非法 |
+| CT-05 | 萬箭齊發只指定 1 弓兵 | 合法，AP −1 |
+| CT-06 | 通用效果 vs 專屬效果 | 兩種 mode 各自驗證；不可同時使用 |
+| CT-07 | 鐵騎衝鋒終點無目標、非本陣 | 非法 |
+| CT-08 | 鐵騎衝鋒已移動過的騎兵 | `ALREADY_MOVED` |
+| CT-09 | 堅守陣地專屬於弓兵 | 非法；通用於主帥 → shield 1 |
+| CT-10 | 牌庫空、棄牌堆 5 張 | 抽牌觸發重洗事件，抽 2 |
+| CT-11 | 牌庫與棄牌堆皆空 | 抽牌 no-op，不報錯 |
+| CT-12 | 結束回合手牌 8 | 進入 DISCARD 階段；只接受 SELECT_DISCARDS（2 張）；其他行動 → `NOT_ALLOWED_IN_PHASE` |
+| CT-13 | 超時手牌 8 | 自動棄 acquiredSeq 最小的 2 張 |
+| CT-14 | 護盾於對手回合後、持有者回合開始時清除 | SHIELD_EXPIRED |
+| CT-15 | 先手第 1 回合 | AP 1、手牌 6（Q1） |
+| CT-16 | 後手第 1 回合 | AP 2 |
+| CT-17 | 相同 seed + 相同 Action 序列 | 相同 state hash 與事件 |
+| CT-18 | 剩餘 AP 結束回合 | 下回合 AP 不累積 |
+
+### 4.6 Tactical Conversion
+| ID | 情境 | 預期 |
+|---|---|---|
+| TC-01 | ACTION 階段、手上有萬箭齊發 | 0 AP；抽 1；來源卡進棄牌堆；`tacticalConversionUsed = true` |
+| TC-02 | 同回合第二次轉換（另一張鐵騎衝鋒） | `CONVERSION_ALREADY_USED`，狀態不變 |
+| TC-03 | AP = 0 時轉換 | 合法 |
+| TC-04 | 轉換抽到另一張萬箭齊發 | 本回合不可再轉換 |
+| TC-05 | 牌庫空、棄牌堆 3 張 | 先洗棄牌堆（不含來源卡）再抽；來源卡最後入棄牌堆 |
+| TC-06 | 牌庫空、棄牌堆空、手上只有來源卡 | `NO_CARD_TO_DRAW`，卡牌與次數不消耗 |
+| TC-07 | 轉換破軍 / 調兵 | `NOT_CONVERTIBLE` |
+| TC-08 | 對手回合、DISCARD 階段、REVEAL、FINISHED | `NOT_ALLOWED_IN_PHASE` / `NOT_YOUR_TURN` |
+| TC-09 | 有弓兵與騎兵的陣容轉換 | 合法（不要求缺少兵種） |
+| TC-10 | 轉換後 | 所有棋子 moved/attacked 不變；`hadProgressThisTurn` 不變；deadline 不變 |
+| TC-11 | 下一個己方回合 | `tacticalConversionUsed` 重置為 false |
+| TC-12 | 對手投影 | 只看到來源卡與手牌數，看不到抽到的牌 |
+
+### 4.7 Draw（hpOnly）
+| ID | 情境 | 預期 |
+|---|---|---|
+| DR-01 | 本回合造成 1 HP 損失 | 回合結束 `turnsWithoutProgress = 0` |
+| DR-02 | 攻擊完全被護盾吸收 | 計數 +1 |
+| DR-03 | 只有移動、抽牌、轉換、取得護盾 | 計數 +1 |
+| DR-04 | 計數 19 → 本回合無進展 | 本回合結束 DRAW_NO_PROGRESS |
+| DR-05 | 計數 19 → 本回合有 HP 損失 | 歸零，不和局（無 off-by-one） |
+| DR-06 | turnNumber 60 結束、無勝負 | DRAW_TURN_LIMIT |
+| DR-07 | turnNumber 60 中斬首 | KING_KILLED |
+| DR-08 | 同一回合多次 HP 損失 | 只歸零一次，計數 0 |
+
+### 4.8 AFK
+| ID | 情境 | 預期 |
+|---|---|---|
+| AFK-01 | 整回合無任何有效行動且超時 | `consecutiveAfkTimeouts += 1`，事件 `TURN_TIMEOUT{afk:true}` |
+| AFK-02 | 有一次有效行動（含戰術轉換）後超時 | Turn Timeout，計數歸零 |
+| AFK-03 | 主動 End Turn | 計數歸零 |
+| AFK-04 | 連續第 3 次 AFK Timeout | AFK 判負 |
+| AFK-05 | AFK, AFK, 正常回合, AFK | 計數 = 1 |
+| AFK-06 | 只送出非法行動後超時 | 算 AFK（非法行動不是有效行動） |
+| AFK-07 | 佈陣超時 | 不計入 AFK |
+| AFK-08 | 第 3 次 AFK 同時達和局條件 | AFK 判負優先 |
+| AFK-09 | 斷線但仍在時限內 | 不判負 |
+
+### 4.9 Server Timeout & Concurrency（Phase 5）
+| ID | 情境 | 預期 |
+|---|---|---|
+| ST-01 | `serverTime == deadline` 時送出行動 | 視為超時：先結算 TIMEOUT，行動 `TURN_EXPIRED` |
+| ST-02 | 客戶端在 payload 附上較早的時間 | 被忽略 |
+| ST-03 | 交易在等待鎖時跨過 deadline | 取鎖後以 `clock_timestamp()` 判定為超時（不用交易開始時間） |
+| ST-04 | 上一回合的 TIMEOUT 在新回合到達 | turnId 不符 → no-op，新回合不受影響 |
+| ST-05 | 同一 TIMEOUT 重送 3 次 | 只結算一次 |
+| ST-06 | TIMEOUT 與正常 END_TURN 同時 | 恰好一個生效；另一個 no-op 或 `STALE_VERSION` |
+| ST-07 | 佈陣 deadline 到期、雙方都未鎖定 | 雙方自動補足、鎖定、亮陣，且只發生一次 |
+| ST-08 | 惰性 / 對手領取 / 定期清掃同時觸發 | 結果相同且只結算一次 |
+
+### 4.10 Security（Phase 5）
+| ID | 情境 | 預期 |
+|---|---|---|
+| SC-01 | 非本人回合送 Action | 403 / `NOT_YOUR_TURN` |
+| SC-02 | 操作敵方棋子 | `UNIT_NOT_OWNED` |
+| SC-03 | 送出對手手牌中的 instanceId | `CARD_NOT_IN_HAND` |
+| SC-04 | payload 夾帶 damage 欄位 | 被忽略（schema 拒絕多餘欄位） |
+| SC-05 | 重送相同 actionId | 回傳第一次結果，version 不變 |
+| SC-06 | expectedVersion 過期 | `STALE_VERSION` |
+| SC-07 | 兩個請求同時提交 | 恰好一個成功 |
+| SC-08 | TIMEOUT 與玩家 Action 同時 | 恰好一個成功，另一個 `STALE_VERSION` |
+| SC-09 | 以對手 JWT 讀取 match_secret_state / 對手 player_view | RLS 拒絕 |
+| SC-10 | 佈陣期間訂閱 Realtime | 收不到對手任何佈陣資訊 |
+| SC-11 | 重連 | 只收到自己的 PlayerView |
+| SC-12 | 對局進行中請求 replay | 拒絕（含 seed） |
+
+## 5. Regression Strategy
+1. **Golden replays**：Phase 1 完成時產生 100 個固定 seed（Random AI + Balanced AI 各 50）的 replay 與 hash，存在 `packages/engine/test/golden/`。
+2. 任何改變 hash 的 PR 必須：(a) 標註為規則變更；(b) 更新 `rulesetVersion`；(c) 重新產生 golden 並在 PR 描述中說明差異。
+3. 分析腳本（`scripts/analysis`）輸出納入 CI 比對：規格數值變更時，腳本輸出差異必須隨 PR 一起更新。
+4. 模擬器 S0 縮小版（10,000 場）作為規則 PR 的必跑項目。
+
+## 6. Phase 0.1 分析腳本測試（已實作）
+
+位置：`scripts/analysis/tests/test_rules_and_analysis.py`（unittest，35 項）。執行：
+```bash
+python3 -m unittest discover -s scripts/analysis/tests -t scripts/analysis -v
+```
+
+| 類別 | 主要斷言 |
+|---|---|
+| Ruleset Config | 三個 ruleset 牌組皆 30 張 / 10 種；v1.2 數值（王 HP 4、夾擊/萬箭 1 AP、轉陣/調兵 3、戰術轉換每回合 1、hpOnly 20/60、AFK 3）；v1.1 對照保留；`CARD_CATALOG.md` 表格與 `GAME_RULES.md` 兵種表和 `rulesets.py` 一致 |
+| Army Composition | 65/12/5/17；預設陣容合法；自動補足組成唯一、不超預算 / 數量 / 兵種上限；空白 = 均衡陣；位置合法、決定性、不移動既有棋子；主帥中央優先；不接受敵方資訊 |
+| Movement / Parity / ZOC | 王 8/3 格；弓兵只到同色 25/24 格；轉陣可達全盤；騎兵不轉彎、不穿越；阻擊停止、可離開、重疊；v1.0 騎兵可轉彎 |
+| Sequential Action Search 最小反例 | 前一枚移開後可經過；前一枚移入後阻擋；步兵死亡立即解除阻擊；夾擊第一擊擊殺不消耗第二枚攻擊次數；衝鋒入陣即勝且無目標非本陣不合法；阻擊格 = 本陣仍攻陷；主帥死亡後無合法行動；每枚棋子每回合 1 次移動；v1.1 夾擊 2 AP；witness 以真實 HP 重播 |
+| Deck / Conversion | 超幾何；A/B utility 定義；轉換先抽後棄、不會抽回來源、牌庫空先重洗；被拒絕時狀態不變；MC 同 seed 結果相同 |
+| Card Efficiency | v1.1 零收益模式恰為 4 個；v1.2 為 0 |
+| Outputs | 每份報告標明自己的 ruleset，版本目錄互不覆蓋 |
+
+CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告與提交版本逐位元相同；同 seed 執行兩次輸出相同；任何失敗皆回傳非零 exit code。
