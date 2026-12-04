@@ -46,12 +46,7 @@ export { getStraightLinePath } from './board/path';
 export type { MoveMode } from './movement/movement-profile';
 export { resolveMovementProfile } from './movement/movement-profile';
 export type { MovementPathResult } from './movement/legal-moves';
-export {
-  getExecutableMoves,
-  getLegalMoves,
-  getMovementPath,
-  validateMovementPath,
-} from './movement/legal-moves';
+export { getLegalMoves, getMovementPath, validateMovementPath } from './movement/legal-moves';
 export {
   getFirstZoneOfControlStop,
   getZoneOfControlCells,
@@ -61,7 +56,6 @@ export {
 // Combat (queries + preview only)
 export {
   getAttackProfile,
-  getExecutableAttackTargets,
   getLegalAttackTargets,
   getThreatenedCells,
   isTargetInAttackRange,
@@ -71,6 +65,7 @@ export { calculateDamage, getCounterBonus } from './combat/damage';
 
 // Engine
 export { applyAction } from './engine/apply-action';
+export { getExecutableAttackTargets, getExecutableMoves } from './engine/executable-actions';
 export { parseAction, validateAction } from './engine/validate-action';
 export type { ValidationResult } from './engine/validate-action';
 export { resolveVictory } from './engine/victory-resolver';

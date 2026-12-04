@@ -194,7 +194,7 @@ describe('state validation rejects bad boards', () => {
     [
       'two kings',
       [KING0, KING1, { id: 'K2', owner: 0 as const, type: 'KING' as const, x: 1, y: 0 }],
-      /more than one king/,
+      /seat 0 has 2 KING \(max 1\)/,
     ],
   ])('%s', (_label, units, pattern) => {
     const s = createBattleState({ units, validate: false, bases: [P(0, 0), P(6, 6)] });

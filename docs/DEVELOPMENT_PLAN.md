@@ -15,6 +15,11 @@
 - **未包含**：見 ENGINE_IMPLEMENTATION §14。
 - **狀態**：完成，等待 PR review。
 
+## Phase 1A.1 — State Validation & API Consistency（同一 PR #2）
+- **範圍**：修正 review 的四項 P1：F01 首回合 AP 上限、F02 兵種護盾上限、F03 戰鬥中存活軍隊上限、F04 executable query 與 validator 一致；另補強列舉 / safe integer / 結果一致性驗證、`grantShield` 上限檢查、架構（無循環）測試。
+- **未改變**：任何遊戲規則、ruleset 數值、公開 API（`getExecutableMoves` / `getExecutableAttackTargets` 名稱與型別不變，只移到 `engine/executable-actions.ts` 匯出）。
+- **狀態**：完成，等待重新 review。
+
 ## Phase 1B — Cards, Deck & Turn Lifecycle（尚未開始）
 - **前置**：Phase 1A PR 經 review 並 merge。
 - **交付**：PlayerState、注入式 RNG、牌庫 / 抽牌 / 棄牌 / 手牌上限、`PLAY_CARD`（10 種卡專屬 / 通用效果）、戰術轉換、完整 TURN_START / ACTION / DISCARD / TURN_END、護盾到期、hpOnly 和局計數、AFK、投降；TESTING_SPEC §4.5~4.8。

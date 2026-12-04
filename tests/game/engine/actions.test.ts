@@ -76,7 +76,13 @@ describe('validation order and error codes', () => {
   it('1 GAME_FINISHED, 2 INVALID_PHASE, 3 INVALID_TURN_PHASE, 4 NOT_YOUR_TURN', () => {
     const s = base();
     rejects(
-      { ...s, phase: 'FINISHED', result: { kind: 'WIN', winner: 0, reason: 'KING_KILLED' } },
+      // a consistent finished state: the loser's king is gone
+      {
+        ...s,
+        units: s.units.filter((u) => u.id !== 'K1'),
+        phase: 'FINISHED',
+        result: { kind: 'WIN', winner: 0, reason: 'KING_KILLED' },
+      },
       attack('I', 'e'),
       'GAME_FINISHED',
     );

@@ -4,7 +4,7 @@ import { getUnitById } from '../board/occupancy';
 import type { AttackProfile, Ruleset } from '../config/ruleset';
 import type { GameState } from '../domain/game-state';
 import { comparePositions, type Position } from '../domain/position';
-import type { Seat, Unit, UnitType } from '../domain/unit';
+import type { Unit, UnitType } from '../domain/unit';
 
 /** Attack geometry is independent of movement (archers move diagonally but shoot any direction). */
 export function getAttackProfile(rules: Ruleset, unitType: UnitType): AttackProfile {
@@ -58,27 +58,4 @@ export function getLegalAttackTargets(
       (t) => t.owner !== unit.owner && isTargetInAttackRange(profile, unit.position, t.position),
     )
     .sort((a, b) => comparePositions(a.position, b.position));
-}
-
-/** Targets the seat could submit as BASIC_ATTACK right now (phase, turn, ownership, AP, attack limit). */
-export function getExecutableAttackTargets(
-  state: GameState,
-  rules: Ruleset,
-  seat: Seat,
-  unitId: string,
-): Unit[] {
-  const unit = getUnitById(state, unitId);
-  if (
-    unit === undefined ||
-    state.phase !== 'BATTLE' ||
-    state.result !== null ||
-    state.turn.phase !== 'ACTION' ||
-    state.turn.activeSeat !== seat ||
-    unit.owner !== seat ||
-    state.turn.actionPoints < rules.turn.basicAttackCost ||
-    state.turn.attackedUnitIds.includes(unitId)
-  ) {
-    return [];
-  }
-  return getLegalAttackTargets(state, rules, unitId);
 }

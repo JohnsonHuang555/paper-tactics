@@ -224,3 +224,11 @@ python3 -m unittest discover -s scripts/analysis/tests -t scripts/analysis -v
 | Outputs | 每份報告標明自己的 ruleset，版本目錄互不覆蓋 |
 
 CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告與提交版本逐位元相同；同 seed 執行兩次輸出相同；任何失敗皆回傳非零 exit code。
+
+## 7. Phase 1A.1 Engine 測試（已實作）
+
+| 檔案 | 案例 |
+|---|---|
+| `tests/game/engine/state-invariants.test.ts` | **F01**：turn 1 AP 0/1 合法、2 非法；turn 2/3 AP 2 合法；任意回合 AP 3、負數、小數、NaN、±Infinity 非法；非法首回合 AP 的 BASIC_MOVE / BASIC_ATTACK → `INVALID_STATE` 且狀態、AP、版本、事件不變；seat 1 先手時依全域 turnNumber 判定。**F02**：王 0/1 合法、2/999 非法；步兵 0/1/2 合法、3 非法；弓 / 馬 1 合法、2 非法；負數、小數、NaN、Infinity 非法；非法護盾 → `INVALID_STATE`；護盾完全吸收不設定進展。**F03**：均衡、鐵壁、突擊、箭雨、只有主帥、未用完預算合法（雙方 seat）；5 步、5 弓、5 馬（成本 20 仍非法）、4 馬 + 2 步（22 點）、4 步 + 3 弓（8 枚、21 點）、兩王、戰鬥中缺王非法；合法 KING_KILLED 結算與擊殺後剩餘軍隊合法；離開佈陣區合法；非法軍隊 → `INVALID_STATE`。**強化**：列舉、safe integer、結果一致性（含 BASE_CAPTURED、DRAW / SURRENDER 結構）。helper 以自訂 ruleset 驗證確實讀取設定 |
+| `tests/game/engine/executable-consistency.test.ts` | **F04**：7 個情境（雙方 seat、首回合 1 AP、AP 0/1/2、已移動 / 已攻擊、阻擊與阻擋、角落 / 邊 / 中央、四兵種）× 雙方 seat × 每枚棋子 + 不存在的 id：`getExecutableMoves` == 49 格（另加 4 個非法座標）逐一 `validateAction` 的結果；`getExecutableAttackTargets` == 所有棋子 id（另加不存在的 id）逐一 `validateAction` 的結果；無重複、(y, x) 排序、不修改輸入。9 種非法狀態 → `[]` 與 `INVALID_STATE`；7 種資格不符 → `[]`；幾何查詢在簡化棋盤上仍可用 |
+| `tests/game/regression/architecture.test.ts` | 無循環 import；`domain` / `config` / `board` / `movement` / `combat` 不 import `engine` 或 `testing`；index 不 import fixtures |

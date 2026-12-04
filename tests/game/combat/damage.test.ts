@@ -98,10 +98,17 @@ describe('internal card bonus (+1 / +2) and shields', () => {
     expect(absorbWithShield(2, 5)).toEqual({ absorbed: 2, remainingShield: 0, passThrough: 3 });
     expect(absorbWithShield(3, 1)).toEqual({ absorbed: 1, remainingShield: 2, passThrough: 0 });
     const u = unit('INFANTRY');
-    expect(grantShield(u, RULES.shields.fortifyExclusive).shield).toBe(2);
-    expect(grantShield(grantShield(u, 2), RULES.shields.fortifyGeneric).shield).toBe(2);
-    expect(grantShield(grantShield(u, 1), 2).shield).toBe(2);
-    expect(() => grantShield(u, -1)).toThrow(RangeError);
+    expect(grantShield(RULES, u, RULES.shields.fortifyExclusive).shield).toBe(2);
+    expect(grantShield(RULES, grantShield(RULES, u, 2), RULES.shields.fortifyGeneric).shield).toBe(
+      2,
+    );
+    expect(grantShield(RULES, grantShield(RULES, u, 1), 2).shield).toBe(2);
+    expect(() => grantShield(RULES, u, -1)).toThrow(RangeError);
+    // ruleset per-type limit: infantry 2, others 1 — never stored above the limit
+    expect(() => grantShield(RULES, u, 3)).toThrow(/exceeds limit 2/);
+    expect(() => grantShield(RULES, unit('ARCHER'), 2)).toThrow(/exceeds limit 1/);
+    expect(() => grantShield(RULES, unit('KING'), Number.NaN)).toThrow(RangeError);
+    expect(grantShield(RULES, unit('CAVALRY'), 1).shield).toBe(1);
     expect(u.shield).toBe(0);
   });
 });

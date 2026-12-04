@@ -9,15 +9,15 @@
 src/game/
 ├── index.ts                 公開 API（唯一對外出口）
 ├── domain/                  型別：Position、Unit、GameState/TurnState、GameAction、GameEvent、GameError、ActionResult
-├── config/                  Ruleset 型別、deepFreeze、v1.2-baseline（唯一隨 Engine 發佈的 ruleset）
+├── config/                  Ruleset 型別、deepFreeze、v1.2-baseline（唯一隨 Engine 發佈的 ruleset）、limits（由 ruleset 推導的上限）
 ├── board/                   座標驗證、鄰格、距離、直線路徑、occupancy（由 units 推導）
 ├── movement/                Movement Profile 解析、路徑規劃、合法移動、可執行移動、Zone of Control
 ├── combat/                  Attack Profile、威脅格 / 目標 / 可執行目標、傷害、護盾
-├── engine/                  parseAction、validateAction、applyAction、resolveVictory、validateGameState
+├── engine/                  eligibility（共用資格驗證）、validateAction、applyAction、executable-actions、resolveVictory、validateGameState
 └── testing/fixtures.ts      測試專用：建立 BATTLE 狀態、模擬「對手跳過」的下一個己方回合（不對外輸出）
 ```
 
-依賴方向：`domain` ← `config` ← `board` ← `movement` / `combat` ← `engine` ← `index`。Engine 沒有任何 runtime dependency。
+依賴方向：`domain` ← `config` ← `board` ← `movement` / `combat` ← `engine` ← `index`。下層不得 import `engine` 或 `testing`，且不得有循環依賴（`tests/game/regression/architecture.test.ts` 以靜態 import 圖檢查）。Engine 沒有任何 runtime dependency。
 
 ## 2. 純度與決定性
 - 禁止：React、Zustand、Next.js、DOM、Browser API、Node.js API、資料庫、網路、`Math.random`、`Date.now`、`new Date`、`crypto.randomUUID`、可變全域狀態。
@@ -63,11 +63,11 @@ interface GameState {
 |---|---|
 | Ruleset | `V1_2_BASELINE`、`DEFAULT_RULESET` |
 | Board | `isInsideBoard`、`isSamePosition`、`getUnitAt`、`getUnitById`、`isOccupied`、`getOrthogonalNeighbors`、`getDiagonalNeighbors`、`getEightDirectionNeighbors`、`manhattanDistance`、`chebyshevDistance`、`getStraightLinePath`、`comparePositions` |
-| Movement（查詢） | `resolveMovementProfile`、`getMovementPath`、`validateMovementPath`、`getLegalMoves`、`getExecutableMoves`、`getZoneOfControlCells`、`isInEnemyZoneOfControl`、`getFirstZoneOfControlStop` |
-| Combat（查詢 / 預覽） | `getAttackProfile`、`getThreatenedCells`、`isTargetInAttackRange`、`getLegalAttackTargets`、`getExecutableAttackTargets`、`getCounterBonus`、`calculateDamage` |
-| Engine | `parseAction`、`validateAction`、`applyAction`、`resolveVictory`、`validateGameState` |
+| Movement（幾何查詢） | `resolveMovementProfile`、`getMovementPath`、`validateMovementPath`、`getLegalMoves`、`getZoneOfControlCells`、`isInEnemyZoneOfControl`、`getFirstZoneOfControlStop` |
+| Combat（幾何查詢 / 預覽） | `getAttackProfile`、`getThreatenedCells`、`isTargetInAttackRange`、`getLegalAttackTargets`、`getCounterBonus`、`calculateDamage` |
+| Engine | `parseAction`、`validateAction`、`applyAction`、`getExecutableMoves`、`getExecutableAttackTargets`、`resolveVictory`、`validateGameState` |
 
-**刻意不公開**（測試 `public API boundary` 鎖定）：`computeDamage`（任意卡牌加成）、`resolveDamage`（直接改 HP）、`grantShield`（直接設定護盾）、`planMovement`（任意 profile）、`createBattleState` / `nextOwnTurnForTesting`（建立狀態、重置回合）、`deepFreeze`。沒有任何公開方式可以增加 AP、重置行動次數或強制移動。
+**刻意不公開**（測試 `public API boundary` 鎖定）：`getTurnActionPointLimit` / `getUnitShieldLimit` / `validateArmyLimits`（`config/limits.ts`）、`checkActionContext` / `checkUnitEligibility`（`engine/eligibility.ts`）、`computeDamage`（任意卡牌加成）、`resolveDamage`（直接改 HP）、`grantShield`（直接設定護盾）、`planMovement`（任意 profile）、`createBattleState` / `nextOwnTurnForTesting`（建立狀態、重置回合）、`deepFreeze`。沒有任何公開方式可以增加 AP、重置行動次數或強制移動。
 
 ### 結果型別
 ```ts
@@ -150,6 +150,49 @@ remainingHp    = hp − hpLoss ≥ 0；remainingShield ≥ 0；killed = remainin
 ## 12. State Version
 每個成功的公開 Action `stateVersion + 1`（不論產生幾個事件）；失敗的 Action 回傳**原本的 state 物件**，版本不變、無事件。成功結果是全新的 deep-frozen 物件（先完整複製再凍結，因此不會凍結或修改呼叫端傳入的物件）。
 
+## 12A. GameState Runtime Invariants（Phase 1A.1）
+
+`validateGameState(state, rules)` 的輸入契約：**已具備 GameState 結構**的物件（由本 Engine 或受信任的 loader 產生）。它在執行期檢查所有欄位的**值**（不依賴 TypeScript 型別），但不是任意 `unknown` JSON 的 schema 驗證器；未來的 replay / DB loader 必須先驗證結構。它從不修改或 clamp 輸入，只回傳問題清單。
+
+| 類別 | 規則（全部由 ruleset 推導，不 hard-code） |
+|---|---|
+| 列舉 | `phase` ∈ 4 種 GamePhase；`turn.phase` ∈ 4 種 TurnPhase；`activeSeat`、`owner`、`winner` ∈ {0,1}；`result.kind` ∈ {WIN, DRAW}；reason 屬於對應列舉；`hadProgressThisTurn` 為 boolean |
+| 數值 | `stateVersion` 為非負 safe integer；`turnNumber` 為 ≥1 safe integer；`hp` 為 1..ruleset HP 的 safe integer，`maxHp` = ruleset HP；位置為棋盤內整數 |
+| **AP（F01）** | `0 ≤ actionPoints ≤ getTurnActionPointLimit(rules, turnNumber)`；全域 `turnNumber === 1` 為 `firstTurnActionPoints`（1），其餘為 `actionPoints`（2）。後手第一次行動是 turn 2，享有正常 2 AP。拒絕 NaN、Infinity、小數、負數 |
+| **護盾（F02）** | `0 ≤ shield ≤ getUnitShieldLimit(rules, type)`：步兵 = max(專屬, 通用) = 2，其他 = 通用 = 1 |
+| **軍隊（F03）** | 每個 seat 的存活棋子經 `validateArmyLimits`：總數 ≤ `army.maxUnits`（7）、王 ≤ `army.kingCount`、各兵種 ≤ `maxCount`、成本 ≤ `army.budget`（20）。不要求滿編、不要求用完預算、不要求每種兵、不要求留在佈陣區；只有主帥也合法 |
+| 主帥 | `BATTLE` 時每方恰好 1 王；`FINISHED` 允許合法的主帥死亡結果 |
+| 棋盤 | id 唯一、無重疊、本陣在主帥列、每回合紀錄只指向 active seat 的存活棋子 |
+| 結果一致性 | 未結束：無 result、沒有棋子站在敵方本陣；結束：必有 result。`KING_KILLED`：敗方無王、勝方有王。`BASE_CAPTURED`：勝方有棋子在敵方本陣、雙方王都在。`SURRENDER` / `AFK` / `DRAW_*` 在 Phase 1A 沒有 resolver，只檢查結構，不會被任何程式碼產生 |
+| DEPLOYMENT / REVEAL | 只套用上述通用檢查；完整佈陣狀態模型留待 Phase 1C |
+
+`grantShield(rules, unit, value)`（內部）現在需要 ruleset，超過該兵種上限即丟出 `RangeError`，避免 Phase 1B 的卡牌錯誤產生非法狀態。
+
+## 12B. Executable Query 契約與共用資格驗證（Phase 1A.1）
+
+| 層級 | 函式 | 考慮 |
+|---|---|---|
+| Geometric / Tactical | `getLegalMoves`、`getMovementPath`、`getThreatenedCells`、`getLegalAttackTargets` | 只看棋盤、兵種、路徑、阻擊、射程；不要求輪到該玩家、不要求 AP、不驗證整個狀態。可用於 UI 威脅範圍、AI 評估、簡化棋盤分析、Python 交叉驗證 |
+| Executable | `getExecutableMoves`、`getExecutableAttackTargets`（`engine/executable-actions.ts`） | 另外考慮：完整 GameState 合法性、Game Phase、Result、Turn Phase、Active Seat、所有權、AP、行動次數 |
+
+**契約**（`executable-consistency.test.ts` 以窮舉驗證）：
+- **Soundness**：每個結果轉成 BASIC action 後一定通過 `validateAction`。
+- **Completeness**：對合法 Battle State，每個通過 `validateAction` 的 BASIC action 都在結果中。
+- 非法 GameState 或資格不符 → 回傳 `[]`（公開型別不變）；詳細原因用 `validateGameState` / `validateAction` 取得。
+
+**共用資格驗證**（`engine/eligibility.ts`，內部）：
+- `checkActionContext(state, rules, seat)`：`INVALID_STATE` → `GAME_FINISHED` → `INVALID_PHASE` → `INVALID_TURN_PHASE` → `NOT_YOUR_TURN`。**每次呼叫只執行一次完整 GameState 驗證。**
+- `checkUnitEligibility(state, rules, seat, unitId, kind)`：`UNIT_NOT_FOUND` → `UNIT_NOT_OWNED` → `INSUFFICIENT_AP` → `ALREADY_MOVED` / `ALREADY_ATTACKED`。
+- `validateAction` 與兩個 executable query 都呼叫這兩個函式，再各自使用同一個 movement / attack primitive（`planMovement` + BASIC profile、`getLegalAttackTargets`）。驗證順序與錯誤碼與 Phase 1A 相同。
+- 依賴：`engine/executable-actions` → `engine/eligibility` → `engine/state-validation` → `config/limits`；`movement` / `combat` 不再依賴 engine，沒有循環。
+
+**效能**（實測，非估計）：本沙箱 Node 22.23.5，RICH 測試盤面（13 枚棋子），每個己方棋子輪流呼叫 `getExecutableMoves` + `getExecutableAttackTargets`，20,000 次 × 3 輪：
+| 版本 | 每組（moves + targets）平均 |
+|---|---:|
+| Phase 1A（`21006cf`，不驗證整體狀態） | 11.6 / 18.3 / 17.2 µs |
+| Phase 1A.1（每個 query 驗證一次） | 35.5 / 28.4 / 30.4 µs |
+增加的時間來自每個 query 一次的完整狀態驗證（每組兩次）；格子 / 目標迴圈內沒有重複驗證。若 Phase 1C 的 AI 需要更高吞吐量，可提供「一次驗證、多次查詢」的內部 API，但不提供跳過驗證的入口。
+
 ## 13. 測試方式
 ```bash
 npm ci
@@ -169,6 +212,9 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 | `tests/game/engine/victory-and-events.test.ts` | 斬首、攻陷本陣各情境、事件順序與內容 |
 | `tests/game/regression/ruleset-and-api.test.ts` | TS ruleset == Python snapshot、凍結、公開 API 清單、純度掃描 |
 | `tests/game/regression/determinism-and-witnesses.test.ts` | 決定性、不可變性、Python witness 重播 |
+| `tests/game/engine/state-invariants.test.ts` | F01 首回合 AP、F02 護盾上限、F03 軍隊上限、列舉 / 數值 / 結果一致性、helper 使用自訂 ruleset |
+| `tests/game/engine/executable-consistency.test.ts` | F04：7 個情境 × 雙方 seat × 每枚棋子，executable 結果 == `validateAction` 窮舉結果；非法狀態與不符資格回傳 `[]` |
+| `tests/game/regression/architecture.test.ts` | 靜態 import 圖：無循環、分層方向正確 |
 
 ### 與 Phase 0 Python 模型的交叉驗證
 - `scripts/analysis/export_fixtures.py` 從 Python 參考實作匯出 `fixtures/`（ruleset snapshot、移動、攻擊、傷害矩陣、no-card witness）；analysis-ci 驗證重新匯出的結果與提交的版本相同。
@@ -184,5 +230,7 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 2. 新增 Action：`PLAY_CARD`（含 mode 與參數）、`TACTICAL_CONVERSION`、`END_TURN`、`SELECT_DISCARDS`、`TIMEOUT`（由伺服器發出）。`parseAction` 依 type 擴充嚴格 schema。
 3. 卡牌效果由 Engine 內部授權：例如調兵 → `planMovement(…, rules.units[t].movement.normal)`；破軍 → `computeDamage(…, 1)`。這些內部函式仍不對外輸出。
 4. 多原子行動卡牌：每個原子行動後呼叫 `resolveVictory`；勝負成立即丟棄剩餘效果（與目前單一行動相同的機制）。
-5. 回合生命週期：TURN_START 清除到期護盾、重設 AP 與每回合紀錄；TURN_END 依 `hadProgressThisTurn` 更新和局計數、AFK 判定。
+5. 回合生命週期：TURN_START 清除到期護盾、以 `getTurnActionPointLimit(rules, turnNumber)` 重設 AP 與每回合紀錄；TURN_END 依 `hadProgressThisTurn` 更新和局計數、AFK 判定。
+7. 卡牌給予護盾一律經 `grantShield(rules, …)`；新的狀態欄位（手牌、牌庫、PlayerState）必須同步加入 `validateGameState`，並讓 `checkActionContext` / `checkUnitEligibility` 成為卡牌 Action 的共用前置驗證，避免 executable query 與 validator 再次分歧。
+8. `SURRENDER` / `AFK` / `DRAW_*` 的 resolver 實作時，在 `validateResult` 補上對應的一致性檢查。
 6. 取代 `testing/fixtures.ts` 中的 `nextOwnTurnForTesting`；測試改用正式回合流程。

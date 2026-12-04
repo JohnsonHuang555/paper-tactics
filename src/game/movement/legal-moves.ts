@@ -5,7 +5,7 @@ import type { MovementProfile, Ruleset } from '../config/ruleset';
 import { gameError, type GameError } from '../domain/error';
 import type { GameState } from '../domain/game-state';
 import { comparePositions, type Position } from '../domain/position';
-import type { Seat, Unit } from '../domain/unit';
+import type { Unit } from '../domain/unit';
 import { isGameError, resolveMovementProfile, type MoveMode } from './movement-profile';
 import { getFirstZoneOfControlStop } from './zone-of-control';
 
@@ -123,7 +123,7 @@ export function validateMovementPath(
 /**
  * Geometric / tactical destinations: board rules only (occupancy, path, ZoC).
  * Does NOT consider turn, AP, ownership or moves already used — see
- * `getExecutableMoves`. Sorted by (y, x), unique, start excluded.
+ * `getExecutableMoves` (engine/executable-actions.ts). Sorted by (y, x), unique, start excluded.
  */
 export function getLegalMoves(
   state: Pick<GameState, 'units'>,
@@ -142,30 +142,4 @@ export function getLegalMoves(
     }
   }
   return out.sort(comparePositions);
-}
-
-/**
- * Destinations the given seat could submit as BASIC_MOVE right now
- * (phase, turn, ownership, AP and per-unit move limit included).
- */
-export function getExecutableMoves(
-  state: GameState,
-  rules: Ruleset,
-  seat: Seat,
-  unitId: string,
-): Position[] {
-  const unit = getUnitById(state, unitId);
-  if (
-    unit === undefined ||
-    state.phase !== 'BATTLE' ||
-    state.result !== null ||
-    state.turn.phase !== 'ACTION' ||
-    state.turn.activeSeat !== seat ||
-    unit.owner !== seat ||
-    state.turn.actionPoints < rules.turn.basicMoveCost ||
-    state.turn.movedUnitIds.includes(unitId)
-  ) {
-    return [];
-  }
-  return getLegalMoves(state, rules, unitId, 'BASIC');
 }

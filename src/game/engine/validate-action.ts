@@ -9,7 +9,7 @@ import type { GameState } from '../domain/game-state';
 import type { Position } from '../domain/position';
 import type { Unit } from '../domain/unit';
 import { planMovement } from '../movement/legal-moves';
-import { validateGameState } from './state-validation';
+import { actionPointCost, checkActionContext, checkUnitEligibility } from './eligibility';
 
 export type ActionPlan =
   | {
@@ -98,28 +98,16 @@ export function validateAction(state: GameState, rules: Ruleset, input: unknown)
   const parsed = parseAction(input);
   if ('code' in parsed) return { ok: false, error: parsed };
   const action = parsed;
-  if (validateGameState(state, rules).length > 0)
-    return fail('INVALID_STATE', 'game state violates invariants');
+  const contextError = checkActionContext(state, rules, action.seat);
+  if (contextError !== null) return { ok: false, error: contextError };
 
-  if (state.result !== null || state.phase === 'FINISHED')
-    return fail('GAME_FINISHED', 'the game is over');
-  if (state.phase !== 'BATTLE')
-    return fail('INVALID_PHASE', `actions are not allowed in ${state.phase}`);
-  if (state.turn.phase !== 'ACTION')
-    return fail('INVALID_TURN_PHASE', `actions are not allowed in ${state.turn.phase}`);
-  if (action.seat !== state.turn.activeSeat)
-    return fail('NOT_YOUR_TURN', `seat ${action.seat} is not active`);
-
-  const unit = getUnitById(state, action.unitId);
-  if (unit === undefined) return fail('UNIT_NOT_FOUND', `no unit ${action.unitId}`);
-  if (unit.owner !== action.seat)
-    return fail('UNIT_NOT_OWNED', `${unit.id} belongs to the other seat`);
+  const kind = action.type === 'BASIC_MOVE' ? 'MOVE' : 'ATTACK';
+  const eligible = checkUnitEligibility(state, rules, action.seat, action.unitId, kind);
+  if (!eligible.ok) return { ok: false, error: eligible.error };
+  const unit = eligible.unit;
+  const apCost = actionPointCost(rules, kind);
 
   if (action.type === 'BASIC_MOVE') {
-    const apCost = rules.turn.basicMoveCost;
-    if (state.turn.actionPoints < apCost) return fail('INSUFFICIENT_AP', 'not enough AP');
-    if (state.turn.movedUnitIds.includes(unit.id))
-      return fail('ALREADY_MOVED', `${unit.id} already moved`);
     if (
       !isWellFormedPosition(action.destination) ||
       !isInsideBoard(action.destination, rules.board)
@@ -147,10 +135,6 @@ export function validateAction(state: GameState, rules: Ruleset, input: unknown)
     };
   }
 
-  const apCost = rules.turn.basicAttackCost;
-  if (state.turn.actionPoints < apCost) return fail('INSUFFICIENT_AP', 'not enough AP');
-  if (state.turn.attackedUnitIds.includes(unit.id))
-    return fail('ALREADY_ATTACKED', `${unit.id} already attacked`);
   if (action.targetId === unit.id) return fail('INVALID_TARGET', 'a unit cannot attack itself');
   const target = getUnitById(state, action.targetId);
   if (target === undefined) return fail('TARGET_NOT_FOUND', `no unit ${action.targetId}`);
