@@ -88,16 +88,28 @@ describe('validation order and error codes', () => {
     );
     rejects({ ...s, phase: 'DEPLOYMENT' }, attack('I', 'e'), 'INVALID_PHASE');
     rejects({ ...s, phase: 'REVEAL' }, attack('I', 'e'), 'INVALID_PHASE');
-    rejects(
-      { ...s, turn: { ...s.turn, phase: 'DISCARD' } },
-      attack('I', 'e'),
-      'INVALID_TURN_PHASE',
-    );
-    rejects(
-      { ...s, turn: { ...s.turn, phase: 'TURN_START' } },
-      move('I', 2, 2),
-      'INVALID_TURN_PHASE',
-    );
+    // Phase 1B: a DISCARD state must really need a discard (hand > 6, after END_TURN).
+    const discarding = {
+      ...s,
+      // Phase 1B.1: END_TURN forfeits AP, so a stored DISCARD state has 0 AP.
+      turn: {
+        ...s.turn,
+        phase: 'DISCARD' as const,
+        actionPoints: 0,
+        hadPlayerActionThisTurn: true,
+      },
+      players: [
+        {
+          ...s.players[0],
+          hand: [...s.players[0].hand, ...s.players[0].deck.slice(0, 3)],
+          deck: s.players[0].deck.slice(3),
+        },
+        s.players[1],
+      ] as const,
+    };
+    rejects(discarding, attack('I', 'e'), 'INVALID_TURN_PHASE');
+    // TURN_START / TURN_END are transient and can never be stored (Phase 1B).
+    rejects({ ...s, turn: { ...s.turn, phase: 'TURN_START' } }, move('I', 2, 2), 'INVALID_STATE');
     rejects(s, attack('e', 'I', 1), 'NOT_YOUR_TURN');
   });
 

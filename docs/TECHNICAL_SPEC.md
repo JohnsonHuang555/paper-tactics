@@ -187,6 +187,23 @@ type GameEvent =
 
 `CardParams` 依卡牌而異（例 `CAVALRY_CHARGE: { unitId, to, targetId? }`、`PINCER: { attackerIds: [a1, a2], targetId }`）。每張卡的 schema 由 `CardDefinition.paramsSchema` 驗證。
 
+### 3.1.2 Phase 1B 實作對照（與上方設計的差異）
+本節記錄 Phase 1B 實作與本規格草案的差異；規則本身沒有改變。詳細見 `CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`。
+
+| 草案 | 實作 | 理由 |
+|---|---|---|
+| `Rng`：SplitMix64 / xoshiro128** | mulberry32（uint32 狀態），每席一條串流（`deriveSeatRngState`） | JSON 安全、不需 BigInt；介面同為「可序列化狀態 + 純函式」，可替換。**非密碼學安全**，抗預測靠 seed / rngState 不外流 |
+| `deckRngState` / `setupRngState` | `players[seat].rngState`（佈陣 RNG 於 Phase 1C 加入） | 1B 只有牌庫需要亂數 |
+| `players[seat].turn.tacticalConversionUsed` | `state.turn.tacticalConversionUsed`（只有行動方有回合紀錄） | 與 Phase 1A 的 `TurnState` 一致 |
+| `NOT_ALLOWED_IN_PHASE` | `INVALID_PHASE` / `INVALID_TURN_PHASE` | 沿用 Phase 1A 錯誤碼 |
+| 戰術轉換檢查順序（已使用 → 手牌） | context → `CARD_NOT_IN_HAND` → `NOT_CONVERTIBLE` → `CONVERSION_ALREADY_USED` → `NO_CARD_TO_DRAW` | 與 `PLAY_CARD` 一致：先確認卡牌，再檢查次數 |
+| `CardDefinition.paramsSchema`、`CAVALRY_CHARGE {unitId, to, targetId?}` | `cards/card-registry.ts` 依「卡種 + mode」選 schema；`{unitId, destination, targetId: string \| null}` | 欄位名稱與 `BASIC_MOVE` 一致；`null` 明確表示「攻陷本陣不需目標」 |
+| `acquiredSeq` | 手牌陣列順序（index 0 = 最早取得） | 抽牌一律 append，不需另存序號 |
+| CardInstance ID（未規定） | （1B.1）`s{seat}-` + 8 hex，由獨立的卡牌 ID 串流產生；`ENGINE_RANDOM_VERSION = 2` 存在 `GameState.engineRandomVersion` | ID 不得暴露卡種、牌庫位置或抽牌順序；版本號保護日後的 replay 相容性 |
+| 事件投影（§9「`CARD_DRAWN` 對手版本不含 cardId」） | （1B.1）`projectEventsForPlayer(events, viewerSeat)` allowlist 投影；對手看 `CARDS_DRAWN_COUNT`，公開卡牌事件只有卡種 | 內部權威事件與玩家事件分離 |
+| `createGame(config, seed)` → DEPLOYMENT | `createBattle(rules, setup)` → BATTLE（trusted） | 佈陣屬於 Phase 1C；`createBattle` 是佈陣完成後的介面 |
+| `TIMEOUT` 為一般 Action | 獨立的 trusted `applyTimeout`，綁定 `{matchId, turnNumber, seat}` | 玩家無法提交 TIMEOUT；stale / 重複的計時器不影響新回合 |
+
 ### 3.2 State Machine
 
 ```
@@ -370,3 +387,18 @@ COMMIT;
 | 敵方手牌 / 佈陣外洩 | 秘密表不開放 RLS；PlayerView 投影；事件投影（`CARD_DRAWN` 對手版本不含 cardId） |
 | seed 外洩 | 正式對局 seed 只存在 secret 表；replay 在對局結束後才公開 |
 | 重連資訊隔離 | 重連只回傳該 seat 的 PlayerView |
+
+### 9.1 隨機性安全：Phase 5 必要工作（Phase 1B.1 記錄，尚未實作）
+目前的 mulberry32 只用於本機對局、決定性 Engine、模擬與回歸測試。它**不是**密碼學安全的 PRNG；32-bit seed 可被暴力搜尋，因此正式線上競技**不得**只依賴隱藏的 32-bit seed 作為防作弊方案。Phase 1B.1 的不透明 CardInstance ID 只消除「ID 直接洩漏牌庫順序 / 卡種」，**不是**完成的線上防作弊。
+
+Phase 5 必須完成：
+1. **伺服器安全亂數來源**：seed 由伺服器以 CSPRNG（如 Node.js `crypto`）產生，永不由客戶端提供。
+2. **足夠的 seed entropy**：至少 128-bit；32-bit seed 只保留給本機 / 模擬。必要時以 CSPRNG 直接做伺服器權威洗牌。
+3. **隨機狀態隔離**：牌庫 RNG 狀態、seed、卡牌 ID 串流只存在伺服器的 secret 表，與玩家可讀資料分表；RLS 不開放。
+4. **客戶端不可取得完整 RNG state**：任何 API、事件、PlayerView、錯誤訊息都不含 `rngState` / seed。
+5. **不公開可還原牌庫的內部資訊**：牌庫順序、對手手牌、對手 CardInstance ID、尚未抽出的卡都只在伺服器（`projectPlayerState` + `projectEventsForPlayer`）。
+6. **可信任的 replay randomness record**：對局中保存的 seed / 洗牌紀錄只在對局結束後公開，並可由第三方重算驗證（必要時加上 commit–reveal：開局公布 seed 的 hash，結束後公開 seed）。
+7. **安全的伺服器權威洗牌**：所有洗牌、抽牌只在伺服器執行；客戶端只收到投影後的結果。
+
+本階段**不實作**：密碼學 PRNG、Node.js crypto 整合、Browser Crypto API、commit–reveal、Supabase secret table。
+

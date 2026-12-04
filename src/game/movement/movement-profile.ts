@@ -3,9 +3,9 @@ import { gameError, type GameError } from '../domain/error';
 import type { UnitType } from '../domain/unit';
 
 /**
- * Movement modes known to the rules. Phase 1A players can only trigger BASIC
- * (via BASIC_MOVE). NORMAL / REPOSITION / GALLOP are internal query modes until
- * Phase 1B adds card authorization.
+ * Movement modes known to the rules. Players trigger BASIC via BASIC_MOVE;
+ * NORMAL / REPOSITION / GALLOP are only authorized by cards (Phase 1B,
+ * cards/card-registry.ts). Players never submit a mode or profile directly.
  */
 export type MoveMode = 'BASIC' | 'NORMAL' | 'REPOSITION' | 'GALLOP';
 

@@ -23,6 +23,21 @@
 | Q14 | ✅ 連續 3 次己方回合 AFK Timeout 判負 | 同 | GAME_RULES §7.3 |
 | Q15 | ✅ TypeScript Engine + Next.js + Supabase | 同 | TECHNICAL_SPEC |
 
+## 1.1 Phase 1B.1 產品決策（2026-12-04，已確認）
+
+PR #3 提出的四項規則釐清，經 Phase 1B.1 審查確認採用。未改變任何數值或核心玩法。
+
+| ID | 決策 | 落實位置 |
+|---|---|---|
+| Q16 | ✅ 堅守陣地通用效果只能指定**己方存活**棋子（含主帥）；不得對敵方棋子授予護盾 | CARD_CATALOG 堅守陣地、CARD_ENGINE_IMPLEMENTATION §5.1 |
+| Q17 | ✅ 鐵騎衝鋒移動終點直接攻陷敵方本陣：`targetId` 必須為 `null`、不執行攻擊、立即獲勝、正常消耗卡牌與 1 AP | CARD_CATALOG 鐵騎衝鋒、CARD_ENGINE_IMPLEMENTATION §5.1 |
+| Q18 | ✅ ACTION 與 DISCARD 共用原本的 30 秒回合期限：進入 DISCARD 不延長、不另開棄牌倒數；超時自動棄最早取得的牌。End Turn 時剩餘 AP 立即放棄，DISCARD 中 AP 恆為 0 | GAME_RULES §5.2、§5.3、TURN_ENGINE_IMPLEMENTATION §2–3 |
+| Q19 | ✅ BATTLE 階段任一方合法參與者可隨時投降（己方 / 對手回合、ACTION / DISCARD）；FINISHED 後不可再投降 | GAME_RULES §7.3、TURN_ENGINE_IMPLEMENTATION §6 |
+
+資訊公開政策（依既有 GAME_RULES §6.3 / §6.4，非新決策，Phase 1B.1 只是落實到事件投影）：
+- 棄牌堆內容公開 → 手牌上限棄牌（主動或超時）對手可得知**卡種**與張數，但不取得 CardInstance ID。
+- 戰術轉換來源卡進入公開棄牌堆 → 對手可得知來源**卡種**；替換抽到的牌只對持有者公開。
+
 ## 2. 已確認的核心規則 ✅
 | ID | 規則 |
 |---|---|

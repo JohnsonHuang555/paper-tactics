@@ -1,15 +1,20 @@
+import type { PlayerState } from './card';
 import type { Position } from './position';
 import type { Seat, Unit } from './unit';
 
 export type GamePhase = 'DEPLOYMENT' | 'REVEAL' | 'BATTLE' | 'FINISHED';
 
-/** GAME_RULES §5.2. Phase 1A only executes actions in ACTION. */
+/**
+ * GAME_RULES §5.2. TURN_START and TURN_END are transient steps inside a
+ * single engine transition and are never persisted: a stored BATTLE state is
+ * always in ACTION or DISCARD.
+ */
 export type TurnPhase = 'TURN_START' | 'ACTION' | 'DISCARD' | 'TURN_END';
 
 /**
- * Every reason the rules define. Phase 1A can only PRODUCE `KING_KILLED` and
- * `BASE_CAPTURED`; the others are reserved for Phase 1B/1C and are never set
- * by any code path in this phase.
+ * Every reason the rules define. For WIN results the loser is always
+ * `otherSeat(winner)`: SURRENDER = the loser surrendered, AFK = the loser
+ * reached the consecutive AFK-timeout limit.
  */
 export type WinReason = 'KING_KILLED' | 'BASE_CAPTURED' | 'SURRENDER' | 'AFK';
 export type DrawReason = 'DRAW_NO_PROGRESS' | 'DRAW_TURN_LIMIT';
@@ -31,11 +36,17 @@ export interface TurnState {
   readonly attackedUnitIds: readonly string[];
   /** hpOnly draw rule: true once any unit lost >= 1 real HP this turn. */
   readonly hadProgressThisTurn: boolean;
+  /** Tactical Conversion used this turn (limit: ruleset.tacticalConversion.perTurn = 1). */
+  readonly tacticalConversionUsed: boolean;
+  /** Any successful player action this turn (AFK rule: GAME_RULES §7.3). */
+  readonly hadPlayerActionThisTurn: boolean;
 }
 
 export interface GameState {
   readonly matchId: string;
   readonly rulesetVersion: string;
+  /** ENGINE_RANDOM_VERSION the decks / ids were generated with (replay compatibility). */
+  readonly engineRandomVersion: number;
   /** +1 per successfully applied public action; unchanged by rejected actions. */
   readonly stateVersion: number;
   readonly phase: GamePhase;
@@ -44,5 +55,18 @@ export interface GameState {
   readonly units: readonly Unit[];
   /** Fixed bases, index = seat. Locked at deployment; never follow the king. */
   readonly bases: readonly [Position, Position];
+  /** Seat that took global turn 1. Active seat = firstSeat on odd turns, the other on even turns. */
+  readonly firstSeat: Seat;
+  /** Card zones, AFK counter and RNG per seat (index = seat). */
+  readonly players: readonly [PlayerState, PlayerState];
+  /** Consecutive completed player turns without real HP loss (hpOnly). */
+  readonly noProgressTurnCount: number;
   readonly result: GameResult | null;
+}
+
+/** Turn identity used by TIMEOUT commands: a stale identity never affects a newer turn. */
+export interface TurnIdentity {
+  readonly matchId: string;
+  readonly turnNumber: number;
+  readonly seat: Seat;
 }

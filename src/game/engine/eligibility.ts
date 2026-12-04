@@ -1,7 +1,7 @@
 import { getUnitById } from '../board/occupancy';
 import type { Ruleset } from '../config/ruleset';
 import { gameError, type GameError } from '../domain/error';
-import type { GameState } from '../domain/game-state';
+import type { GameState, TurnPhase } from '../domain/game-state';
 import type { Seat, Unit } from '../domain/unit';
 import { validateGameState } from './state-validation';
 
@@ -10,23 +10,39 @@ import { validateGameState } from './state-validation';
  * executable queries, so the two can never drift apart. Internal module.
  *
  * Steps (same order and codes as validateAction):
- *   context: INVALID_STATE → GAME_FINISHED → INVALID_PHASE → INVALID_TURN_PHASE → NOT_YOUR_TURN
+ *   context: INVALID_STATE → STATE_VERSION_OVERFLOW → GAME_FINISHED → INVALID_PHASE
+ *            → INVALID_TURN_PHASE → NOT_YOUR_TURN
  *   unit:    UNIT_NOT_FOUND → UNIT_NOT_OWNED → INSUFFICIENT_AP → ALREADY_MOVED | ALREADY_ATTACKED
  */
 export type ActionKind = 'MOVE' | 'ATTACK';
 
-/** Runs the full GameState validation exactly once. */
-export function checkActionContext(state: GameState, rules: Ruleset, seat: Seat): GameError | null {
+/** Common prefix for every state-changing input: valid state and a version that can still grow. */
+export function checkStateIntegrity(state: GameState, rules: Ruleset): GameError | null {
   if (validateGameState(state, rules).length > 0) {
     return gameError('INVALID_STATE', 'game state violates invariants');
   }
+  if (state.stateVersion >= Number.MAX_SAFE_INTEGER) {
+    return gameError('STATE_VERSION_OVERFLOW', 'stateVersion cannot be incremented safely');
+  }
+  return null;
+}
+
+/** Runs the full GameState validation exactly once. `turnPhase`: the phase the action requires. */
+export function checkActionContext(
+  state: GameState,
+  rules: Ruleset,
+  seat: Seat,
+  turnPhase: TurnPhase = 'ACTION',
+): GameError | null {
+  const integrity = checkStateIntegrity(state, rules);
+  if (integrity !== null) return integrity;
   if (state.result !== null || state.phase === 'FINISHED') {
     return gameError('GAME_FINISHED', 'the game is over');
   }
   if (state.phase !== 'BATTLE') {
     return gameError('INVALID_PHASE', `actions are not allowed in ${state.phase}`);
   }
-  if (state.turn.phase !== 'ACTION') {
+  if (state.turn.phase !== turnPhase) {
     return gameError('INVALID_TURN_PHASE', `actions are not allowed in ${state.turn.phase}`);
   }
   if (seat !== state.turn.activeSeat)

@@ -16,7 +16,7 @@
 | `REPOSITION` | 轉陣 | 移動 | 3 | 1 | 1~2 枚弓兵各八方向 1 格 | 1 AP：任意一枚 Normal Move |
 | `ARROW_VOLLEY` | 萬箭齊發 | 戰術 | 3 | 1 | 1~2 枚不同弓兵各普通攻擊一次 | 0 AP：戰術轉換 |
 | `CAVALRY_CHARGE` | 鐵騎衝鋒 | 戰術 | 2 | 1 | 一枚騎兵 Normal Move 後立即普通攻擊 | 0 AP：戰術轉換 |
-| `FORTIFY` | 堅守陣地 | 戰術 | 3 | 1 | 一枚步兵獲得 2 護盾 | 1 AP：任意一枚獲得 1 護盾 |
+| `FORTIFY` | 堅守陣地 | 戰術 | 3 | 1 | 一枚步兵獲得 2 護盾 | 1 AP：任意一枚**己方**棋子獲得 1 護盾 |
 
 攻擊 10 張、移動 12 張、戰術 8 張，合計 30。AP 欄為專屬（或唯一）效果的 AP。
 
@@ -55,14 +55,14 @@
 
 ### 鐵騎衝鋒 CAVALRY_CHARGE（×2，1 AP）
 - 專屬：一枚本回合**未移動也未攻擊**的騎兵；一次宣告 `{destination, target}`（Q3）。
-  1. 驗證：`destination` 為合法 Normal Move 終點（含阻擊）；`target` 為從 `destination` 可合法攻擊的目標；**例外**：`destination` 是敵方本陣時不需目標。
-  2. 移動 → 檢查勝負（攻陷則立即結束，不攻擊）。
+  1. 驗證：`destination` 為合法 Normal Move 終點（含阻擊）；`target` 為從 `destination` 可合法攻擊的目標；**例外**：`destination` 是敵方本陣時不需目標，且 `targetId` **必須為 `null`**（Q17）。
+  2. 移動 → 檢查勝負（攻陷則立即獲勝並結束，不攻擊；卡牌與 1 AP 照常消耗）。
   3. 普通攻擊 → 檢查勝負。
 - 通用：戰術轉換（0 AP，見下）。
 
 ### 堅守陣地 FORTIFY（×3，1 AP）
 - 專屬：一枚步兵 `shield = max(shield, 2)`。
-- 通用：任意一枚棋子（含主帥）`shield = max(shield, 1)`。
+- 通用：任意一枚**己方存活**棋子（含主帥）`shield = max(shield, 1)`；不得指定敵方棋子（Q16）。
 - 到期：持有者下一個回合開始時清除。不計入移動或攻擊次數。
 
 ## 戰術轉換 Tactical Conversion（萬箭齊發 / 鐵騎衝鋒的通用效果）

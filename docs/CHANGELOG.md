@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Phase 1B.1 — Card & Turn Engine Hardening（2026-12-04）
+Ruleset 仍為 `v1.2-baseline`，沒有數值或核心玩法變更。
+- 產品決策 Q16–Q19（堅守陣地通用限己方、鐵騎衝鋒攻陷本陣 `targetId = null`、DISCARD 共用回合期限、BATTLE 中隨時投降）同步至 GAME_RULES / CARD_CATALOG / DECISION_LOG。
+- F01：公開 Action 解析拒絕稀疏陣列與非 plain 物件（修正前會在結算中拋出 `TypeError`）。
+- F02：合法卡牌查詢先驗證 GameState；`validateGameState` 對損壞的 players 不再拋例外；`null` 與 `"null"` 的選擇不再混淆；低風險預先過濾（附 benchmark）。
+- F03：END_TURN 立即放棄剩餘 AP；DISCARD 狀態 AP 必須為 0。
+- F04：終局 Result Invariant Matrix；無進展計數不得超過已完成回合數。
+- F05：CardInstance ID 改為獨立串流產生的不透明 ID（`ENGINE_RANDOM_VERSION = 2`，`GameState.engineRandomVersion`；同 seed 的卡種順序不變）；新增 `projectEventsForPlayer`（allowlist 玩家事件投影）。
+
+## Phase 1B — Card System & Turn Engine（2026-12-04）
+Ruleset 仍為 `v1.2-baseline`，**沒有任何數值或規則變更**。
+- 新增：卡牌系統、seeded PRNG、牌庫、戰術轉換、完整回合引擎、超時（trusted）、AFK、hpOnly 和局、投降、合法卡牌查詢、私密事件標記（`CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`）。
+- 公開 API：新增卡牌查詢、`createBattle` / `applyTimeout`（trusted）、`isPrivateEvent`；`ValidationResult` 改為 `{ok:true} | {ok:false, error}`。
+- 實作釐清（待確認）：堅守陣地通用效果限己方棋子；鐵騎衝鋒攻陷本陣時不得帶目標；DISCARD 共用回合期限；AFK 判負時不更新無進展計數（GAME_RULES §7.4 原文）。
+
 ## v1.2-baseline — Phase 0.1 Ruleset Finalization（2026-12-04）
 
 正式 MVP 開發基準。所有數值為 **MVP Baseline**，未經實戰驗證。
