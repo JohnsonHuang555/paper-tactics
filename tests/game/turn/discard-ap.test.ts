@@ -118,7 +118,14 @@ describe('F03: END_TURN → DISCARD with 0 AP', () => {
   });
 
   it('DISCARD timeout auto-discards the two earliest cards and is not AFK', () => {
-    const s = battle(units, { hands: [EIGHT, []], actionPoints: 2, afk: [2, 0] });
+    // Phase 1C: an AFK streak of 2 needs 2 completed own turns → turn 6.
+    const s = battle(units, {
+      hands: [EIGHT, []],
+      actionPoints: 2,
+      afk: [2, 0],
+      turnNumber: 6,
+      activeSeat: 0,
+    });
     const d = ok(s, END).state;
     const earliest = d.players[0].hand.slice(0, 2);
     const t = applyTimeout(d, RULES, {
@@ -168,7 +175,7 @@ describe('AFK counter semantics (Phase 1B.1 §11)', () => {
   // The stored counter = consecutive AFK timeouts over COMPLETED own turns.
   // It is evaluated once, at TURN_END (GAME_RULES §7.3 single update point).
   it('a valid action breaks the streak at the end of that turn; a rejected one does not', () => {
-    const s = battle(units, { afk: [2, 0] });
+    const s = battle(units, { afk: [2, 0], turnNumber: 6, activeSeat: 0 });
     const moved = ok(s, { type: 'BASIC_MOVE', seat: 0, unitId: 'A', destination: P(2, 2) });
     expect(moved.state.players[0].consecutiveAfkTimeouts).toBe(2); // not yet: turn still running
     const t = applyTimeout(moved.state, RULES, {
@@ -201,6 +208,8 @@ describe('AFK counter semantics (Phase 1B.1 §11)', () => {
   it('surrender or an immediate win mid-turn with a streak of 2 gives a consistent final state', () => {
     const s = battle([...units, { id: 'K1', owner: 1, type: 'KING', x: 4, y: 3, hp: 1 }], {
       afk: [2, 2],
+      turnNumber: 6,
+      activeSeat: 0,
     });
     const sur = ok(s, { type: 'SURRENDER', seat: 0 });
     expect(sur.state.players[0].consecutiveAfkTimeouts).toBe(2);

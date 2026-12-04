@@ -285,7 +285,15 @@ export interface BattleSetup {
  * `firstSeat` (draws 2, has 1 AP).
  * Events: DECK_INITIALIZED/DECK_SHUFFLED per seat → CARDS_DRAWN per seat → TURN_STARTED → CARDS_DRAWN.
  */
-export function createBattleFromSetup(rules: Ruleset, setup: BattleSetup): TurnResolution {
+export function createBattleFromSetup(
+  rules: Ruleset,
+  setup: BattleSetup,
+  /** Phase 1C: the match version continues across phases (never reset to 0). */
+  initialStateVersion = 0,
+): TurnResolution {
+  if (!Number.isSafeInteger(initialStateVersion) || initialStateVersion < 0) {
+    return fail('INVALID_SETUP', 'initial state version must be a non-negative integer');
+  }
   if (typeof setup.matchId !== 'string' || setup.matchId.length === 0) {
     return fail('INVALID_SETUP', 'matchId must be a non-empty string');
   }
@@ -337,7 +345,7 @@ export function createBattleFromSetup(rules: Ruleset, setup: BattleSetup): TurnR
     matchId: setup.matchId,
     rulesetVersion: rules.version,
     engineRandomVersion: ENGINE_RANDOM_VERSION,
-    stateVersion: 0,
+    stateVersion: initialStateVersion,
     phase: 'BATTLE',
     turn: {
       activeSeat: setup.firstSeat,

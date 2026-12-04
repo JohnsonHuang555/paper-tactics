@@ -112,3 +112,81 @@ export { parseAction, validateAction } from './engine/validate-action';
 export type { ValidationResult } from './engine/validate-action';
 export { resolveVictory } from './engine/victory-resolver';
 export { validateGameState } from './engine/state-validation';
+
+// Phase 1C — match lifecycle (deployment → reveal → battle → finished)
+export type {
+  ApplyFormationPresetAction,
+  AutoCompleteDeploymentAction,
+  ClearDeploymentAction,
+  DeploymentAction,
+  DeploymentTimeoutCommand,
+  LockDeploymentAction,
+  MatchAction,
+  MatchSystemCommand,
+  MoveDeployedUnitAction,
+  PlaceUnitAction,
+  RemoveDeployedUnitAction,
+  RevealCompleteCommand,
+} from './domain/action';
+export type {
+  BattleMatchState,
+  DeploymentMatchState,
+  MatchPhase,
+  MatchState,
+  RevealMatchState,
+  SeatDeployment,
+} from './domain/match';
+export { getMatchStateVersion } from './domain/match';
+export type { DeploymentEvent, MatchEvent } from './domain/match-event';
+export type { CreateMatchInput, MatchResult } from './match/match-engine';
+export { applyMatchAction, applyMatchSystemCommand, createMatch } from './match/match-engine';
+export { validateMatchState } from './match/match-validation';
+
+// Phase 1C — army builder / deployment (pure queries)
+export type { ArmyComposition } from './deployment/army';
+export {
+  enumerateLegalArmies,
+  validateCompleteDeployment,
+  validatePartialDeployment,
+} from './deployment/army';
+export type { FormationPresetId } from './deployment/presets';
+export { FORMATION_PRESET_IDS, FORMATION_PRESETS } from './deployment/presets';
+
+// Phase 1C — player projection (the only data a player may receive)
+export type {
+  BattleView,
+  DeploymentView,
+  OwnCardsView,
+  OwnDeploymentView,
+  PlayerView,
+  RevealView,
+  SeatCardsPublicView,
+  UnitCounts,
+  ViewUnit,
+} from './view/player-view';
+export { projectPlayerState } from './view/player-view';
+
+// Phase 1C — AI information boundary (trusted host only)
+export type { AgentContext, AgentContextResult, AgentStrategy } from './ai/agent-context';
+export { createAgentContext } from './ai/agent-context';
+
+// Phase 1C — replay (INTERNAL authoritative data: contains the seed and secrets)
+export type {
+  ReplayEntry,
+  ReplayError,
+  ReplayFinal,
+  ReplayLimits,
+  ReplayRecord,
+  ReplayResult,
+  ReplaySession,
+} from './replay/replay';
+export {
+  DEFAULT_REPLAY_LIMITS,
+  ENGINE_VERSION,
+  REPLAY_SCHEMA_VERSION,
+  parseReplay,
+  recordStep,
+  replayGame,
+  serializeReplay,
+  startReplay,
+} from './replay/replay';

@@ -185,6 +185,17 @@ function validatePlayerSeat(
     issues.push(`AFK result requires seat ${seat} to have ${afkLimit} consecutive AFK timeouts`);
   }
   if (state.phase !== 'BATTLE' && state.phase !== 'FINISHED') return issues;
+  // Phase 1C (1B.1 P2): a streak can never exceed the seat's COMPLETED own turns.
+  const ownDone = completedOwnTurns(state, seat);
+  if (
+    ownDone !== null &&
+    isNonNegSafeInt(p.consecutiveAfkTimeouts) &&
+    p.consecutiveAfkTimeouts > ownDone
+  ) {
+    issues.push(
+      `seat ${seat} consecutiveAfkTimeouts ${p.consecutiveAfkTimeouts} exceeds its ${ownDone} completed turns`,
+    );
+  }
   const limit = rules.turn.handLimit;
   const maxActive = limit + Math.max(rules.turn.drawPerTurn, rules.turn.firstTurnDraw);
   const hand = p.hand.length;
@@ -202,6 +213,24 @@ function validatePlayerSeat(
 
 /** Results that are decided at TURN_END (the current turn counts as completed). */
 const TURN_END_REASONS: readonly string[] = ['AFK', 'DRAW_NO_PROGRESS', 'DRAW_TURN_LIMIT'];
+
+/**
+ * Completed global turns: turnNumber − 1 while the turn is running (or ended
+ * mid-turn by a win / surrender), turnNumber when the game ended at TURN_END.
+ */
+function completedTurns(state: GameState): number | null {
+  const n = state.turn.turnNumber;
+  if (!Number.isSafeInteger(n) || n < 1) return null;
+  const r = state.result;
+  return r !== null && TURN_END_REASONS.includes(r.reason) ? n : n - 1;
+}
+
+/** Completed own turns of `seat` (the first seat plays the odd global turns). */
+function completedOwnTurns(state: GameState, seat: Seat): number | null {
+  const done = completedTurns(state);
+  if (done === null || !isSeat(state.firstSeat)) return null;
+  return seat === state.firstSeat ? Math.ceil(done / 2) : Math.floor(done / 2);
+}
 
 /**
  * No-progress counter snapshot invariants:
@@ -319,6 +348,10 @@ function validateResult(state: GameState, rules: Ruleset): string[] {
         requireNoBase('AFK');
         requireActionPhase('AFK');
         if (t.activeSeat !== loser) issues.push('AFK loser must be the seat whose turn timed out');
+        // Phase 1C (1B.1 P2): an AFK turn had no successful player action and ended with AP 0.
+        if (t.hadPlayerActionThisTurn)
+          issues.push('AFK result cannot follow a player action this turn');
+        if (t.actionPoints !== 0) issues.push('AFK result requires actionPoints = 0 (turn ended)');
         break;
       default:
         break;
@@ -331,6 +364,8 @@ function validateResult(state: GameState, rules: Ruleset): string[] {
     requireBothKings(r.reason);
     requireNoBase(r.reason);
     requireActionPhase(r.reason);
+    // Phase 1C (1B.1 P2): draws are decided at TURN_END, after AP was set to 0.
+    if (t.actionPoints !== 0) issues.push(`${r.reason} requires actionPoints = 0 (turn ended)`);
     const npLimit = rules.draw.noProgressTurnLimit;
     if (r.reason === 'DRAW_NO_PROGRESS' && state.noProgressTurnCount !== npLimit) {
       issues.push(`DRAW_NO_PROGRESS requires noProgressTurnCount = ${npLimit}`);

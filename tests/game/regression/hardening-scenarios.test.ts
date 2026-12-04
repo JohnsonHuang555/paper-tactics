@@ -80,7 +80,13 @@ describe('Scenario B — discard timeout', () => {
       'REPOSITION',
       'ASSAULT',
     ];
-    const s = battle([], { hands: [hand, []], actionPoints: 2, afk: [1, 0] });
+    const s = battle([], {
+      hands: [hand, []],
+      actionPoints: 2,
+      afk: [1, 0],
+      turnNumber: 4,
+      activeSeat: 0,
+    });
     const earliest = s.players[0].hand.slice(0, 2).map((c) => c.id);
     const d = ok(s, { type: 'END_TURN', seat: 0 }).state;
     expect(d.turn).toMatchObject({ phase: 'DISCARD', actionPoints: 0 });

@@ -164,12 +164,84 @@ def _act(a):
     raise ValueError(a)
 
 
+def deployment():
+    """Phase 1C: army enumeration, auto-complete composition and placement reference results."""
+    import random
+    from itertools import product as iproduct
+    from army_composition import SCHEMES, enumerate_armies
+    from auto_deploy import PRESETS, auto_complete, choose_additions, validate
+
+    rs = rulesets.get(VERSION)
+    cost = SCHEMES["S0 現行 步3/弓3/馬4, 20點"]
+    armies = enumerate_armies(cost)
+    budget = rs["army"]["budget"]
+    comps = [(a["I"], a["A"], a["C"]) for a in armies]
+
+    def can_add(i, a, c):
+        u = i + a + c
+        pts = 3 * i + 3 * a + 4 * c
+        return u < rs["army"]["max_non_king"] and any(
+            n < 4 and budget - pts >= k for n, k in ((i, 3), (a, 3), (c, 4)))
+
+    additions = []
+    for i, a, c in comps:
+        add, _, _ = choose_additions({"INFANTRY": i, "ARCHER": a, "CAVALRY": c}, rs)
+        additions.append({"placed": [i, a, c], "add": [add["INFANTRY"], add["ARCHER"], add["CAVALRY"]]})
+
+    def enc(army):
+        return [[t, x, y] for t, (x, y) in army]
+
+    rng = random.Random(20261205)
+    deploy = [(x, y) for y in (0, 1) for x in range(7)]
+    cases = []
+    for (i, a, c), k in iproduct(comps, range(4)):
+        with_king = k % 2 == 0
+        units = ["INFANTRY"] * i + ["ARCHER"] * a + ["CAVALRY"] * c
+        rng.shuffle(units)
+        cells = deploy[:]
+        rng.shuffle(cells)
+        placed = []
+        if with_king:
+            kx = rng.randrange(7)
+            placed.append(("KING", (kx, 0)))
+            cells.remove((kx, 0))
+        else:
+            back = [cc for cc in cells if cc[1] == 0]
+            cells.remove(back[0])  # king slot reservation
+        for t, pos in zip(units, cells):
+            placed.append((t, pos))
+        out = auto_complete(placed, rs)
+        assert not validate(out, rs) and out[:len(placed)] == placed
+        cases.append({"placed": enc(placed), "result": enc(out)})
+    empty = auto_complete([], rs)
+    presets = {}
+    for name, army in PRESETS.items():
+        assert not validate(army, rs), name
+        presets[name] = enc(army)
+    return {
+        "version": VERSION,
+        "coordinates": "seat 0 (y 0 = king row, y 1 = front); seat 1 mirrors y -> 6 - y",
+        "summary": {
+            "legalArmies": len(armies),
+            "fullStrength": sum(1 for a in armies if a["units"] == rs["army"]["max_non_king"]),
+            "maxPoints": sum(1 for a in armies if a["points"] == budget),
+            "saturated": sum(1 for a in armies if not can_add(a["I"], a["A"], a["C"])),
+        },
+        "armies": [{"composition": [a["I"], a["A"], a["C"]], "cost": a["points"], "units": a["units"]} for a in armies],
+        "additions": additions,
+        "presets": presets,
+        "emptyResult": enc(empty),
+        "placementCases": cases,
+    }
+
+
 def main():
     dump(OUT / "ruleset" / f"{VERSION}.json", ruleset_snapshot())
     dump(OUT / "cross-validation" / "movement.json", movement(), compact=True)
     dump(OUT / "cross-validation" / "attack.json", attack())
     dump(OUT / "cross-validation" / "damage.json", damage_matrix())
     dump(OUT / "cross-validation" / "witnesses.json", witnesses())
+    dump(OUT / "cross-validation" / "deployment.json", deployment())
     print("fixtures written to", OUT)
 
 

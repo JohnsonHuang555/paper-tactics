@@ -77,14 +77,18 @@ const LEGAL: [string, GameState][] = [
       W(0, 'SURRENDER'),
     ),
   ],
-  ['4. AFK', finish(withAfk(base(), 3, 2), W(1, 'AFK'))],
+  // Turn-end results (AFK / DRAW) are stored with AP 0; an AFK streak of 3 needs 3 completed own turns.
+  ['4. AFK', finish(withAfk(base({ turnNumber: 6, actionPoints: 0 }), 3, 2), W(1, 'AFK'))],
   [
     '5. DRAW_NO_PROGRESS',
-    finish(base({ turnNumber: 20, noProgressTurnCount: 20 }), D('DRAW_NO_PROGRESS')),
+    finish(
+      base({ turnNumber: 20, noProgressTurnCount: 20, actionPoints: 0 }),
+      D('DRAW_NO_PROGRESS'),
+    ),
   ],
   [
     '6. DRAW_TURN_LIMIT',
-    finish(base({ turnNumber: 60, noProgressTurnCount: 7 }), D('DRAW_TURN_LIMIT')),
+    finish(base({ turnNumber: 60, noProgressTurnCount: 7, actionPoints: 0 }), D('DRAW_TURN_LIMIT')),
   ],
   [
     '18. turn 60 KING_KILLED',
@@ -94,15 +98,21 @@ const LEGAL: [string, GameState][] = [
   ['20. turn 60 SURRENDER', finish(base({ turnNumber: 60 }), W(1, 'SURRENDER'))],
   [
     '21. AFK while a draw would also hold (AFK wins; counter not updated)',
-    finish(withAfk(base({ turnNumber: 60, noProgressTurnCount: 19 }), 3, 0), W(1, 'AFK')),
+    finish(
+      withAfk(base({ turnNumber: 60, noProgressTurnCount: 19, actionPoints: 0 }), 3, 0),
+      W(1, 'AFK'),
+    ),
   ],
   [
     '22. no-progress and turn limit both hold → DRAW_NO_PROGRESS',
-    finish(base({ turnNumber: 60, noProgressTurnCount: 20 }), D('DRAW_NO_PROGRESS')),
+    finish(
+      base({ turnNumber: 60, noProgressTurnCount: 20, actionPoints: 0 }),
+      D('DRAW_NO_PROGRESS'),
+    ),
   ],
   [
     'KING_KILLED with an AFK streak below the limit',
-    finish(withAfk(withoutUnit(base(), 'K1'), 2, 2), W(0, 'KING_KILLED')),
+    finish(withAfk(withoutUnit(base({ turnNumber: 6 }), 'K1'), 2, 2), W(0, 'KING_KILLED')),
   ],
 ];
 
@@ -267,7 +277,10 @@ describe('F04: counter snapshot invariants', () => {
     ['no-progress 20 in BATTLE', base({ turnNumber: 30, noProgressTurnCount: 20 }), false],
     [
       'no-progress 20 at turn 20 in a DRAW_NO_PROGRESS (turn completed)',
-      finish(base({ turnNumber: 20, noProgressTurnCount: 20 }), D('DRAW_NO_PROGRESS')),
+      finish(
+        base({ turnNumber: 20, noProgressTurnCount: 20, actionPoints: 0 }),
+        D('DRAW_NO_PROGRESS'),
+      ),
       true,
     ],
     [

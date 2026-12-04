@@ -17,7 +17,11 @@ src/game/
 ├── combat/                  Attack Profile、威脅格 / 目標 / 可執行目標、傷害、護盾
 ├── random/                  (1B) mulberry32 PRNG、Fisher–Yates（純函式、可序列化狀態）
 ├── cards/                   (1B) deck-manager、card-registry、card-resolution（原子交易）、tactical-conversion、legal-card-actions
-├── view/                    (1B.1) event-projection：內部事件 → 玩家事件（allowlist）
+├── view/                    (1B.1) event-projection；(1C) player-view：projectPlayerState（allowlist）
+├── deployment/              (1C) geometry、army（部分 / 完整驗證、枚舉）、presets、auto-complete（純函式）
+├── match/                   (1C) match-engine（createMatch / applyMatchAction / applyMatchSystemCommand）、deployment-actions、match-validation、parse-match-input
+├── replay/                  (1C) Replay schema v1：record / serialize / parse / replayGame
+├── ai/                      (1C) agent-context：AI 資訊邊界（trusted host 產生觀察與合法行動）
 ├── turn/                    (1B) turn-manager：createBattle、TURN_START/END、END_TURN、SELECT_DISCARDS、TIMEOUT、SURRENDER、AFK / 和局
 ├── engine/                  parse-action、eligibility（共用前置驗證）、atomic（可信任原子效果）、basic-actions、resolve（dispatcher）、
 │                            validate-action、apply-action（applyAction / applyTimeout / createBattle）、executable-actions、victory-resolver、state-validation
@@ -275,3 +279,16 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 - **F05**：不透明 CardInstance ID（`ENGINE_RANDOM_VERSION = 2`，`GameState.engineRandomVersion`）與 `projectEventsForPlayer`（CARD_ENGINE_IMPLEMENTATION §11、TURN_ENGINE_IMPLEMENTATION §8）。
 - 公開 API 新增：`projectEventsForPlayer`、型別 `PlayerEvent` / `ViewerSeat`。`GameState` 新增 `engineRandomVersion`。
 
+## 17. Phase 1C 摘要
+- 完整對局生命週期：`MatchState`（DEPLOYMENT / REVEAL / BATTLE / FINISHED），見 DEPLOYMENT_ENGINE_IMPLEMENTATION.md。Phase 1A / 1B 的 `GameState` 與 API 不變；`createBattle` 內部新增延續版本的 `createBattleAtVersion`（不公開）。
+- 玩家資料唯一出口：`projectPlayerState` / `projectEventsForPlayer`（PLAYER_STATE_PROJECTION.md）。事件投影改為 fail-closed：未知事件型別丟棄。
+- Replay：REPLAY_SPEC.md。
+- `validateGameState` 追加（1B.1 P2-A）：AFK / DRAW 終局 AP 必須為 0、AFK 不得有玩家行動、AFK 計數 ≤ 已完成己方回合數（先手 = ⌈完成回合 / 2⌉、後手 = ⌊完成回合 / 2⌋；回合中途結束的結果不計入當前回合）。
+- 分層（architecture test）：`deployment` 屬於下層（不得 import engine / cards / turn / view / match / replay / ai）；`view` 只依賴 domain / config；`match` 不 import replay / ai；`replay` 不 import ai。
+
+## 18. Phase 1C.1 摘要
+- `eligibility.ts` 拆出 `checkTurnContext`（`checkActionContext` 去掉整體驗證的便宜部分）；`executable-actions.ts` 新增 `executableMovesInContext` / `executableAttackTargetsInContext`；`legal-card-actions.ts` 新增 `legalCardPlaysInContext`。公開 API 的行為不變（仍先完整驗證），新函式**不公開**，只供 trusted query host（`AI_INTEGRATION_SPEC.md`）在同一狀態驗證一次後使用。
+- `validateMatchState(input: unknown)`：結構層 + 領域層，對 JSON 相容輸入永不丟例外；REVEAL 整體棋子集合驗證（DEPLOYMENT_ENGINE_IMPLEMENTATION.md §10）。`validateGameState` 不變（仍以「已具 GameState 形狀」為輸入契約；MatchState 結構層負責 battle 的形狀）。
+- `createAgentContext` 回傳 result union；新增錯誤碼 `INVALID_SEAT`。
+- Replay：`ReplayLimits`、`DEFAULT_REPLAY_LIMITS`、錯誤碼 `REPLAY_LIMIT_EXCEEDED`（REPLAY_SPEC.md §8）。
+- 規則、數值、`ENGINE_RANDOM_VERSION`、`ENGINE_VERSION` 皆不變。

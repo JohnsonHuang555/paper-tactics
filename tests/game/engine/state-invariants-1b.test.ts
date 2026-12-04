@@ -133,7 +133,12 @@ describe('Phase 1B invariants', () => {
 
   it('legal finished states', () => {
     const afkLoser: GameState = finished(
-      { ...s, players: [{ ...s.players[0], consecutiveAfkTimeouts: 3 }, s.players[1]] },
+      // Phase 1C: AFK = turn end (AP 0) after 3 completed own turns (turn 6).
+      {
+        ...s,
+        turn: { ...s.turn, turnNumber: 6, actionPoints: 0 },
+        players: [{ ...s.players[0], consecutiveAfkTimeouts: 3 }, s.players[1]],
+      },
       { kind: 'WIN', winner: 1, reason: 'AFK' },
     );
     expect(issues(afkLoser)).toBe('');
@@ -141,7 +146,7 @@ describe('Phase 1B invariants', () => {
       issues(
         // 20 passive turns need at least 20 completed turns (Phase 1B.1 counter invariant).
         finished(
-          { ...s, turn: { ...s.turn, turnNumber: 20 }, noProgressTurnCount: 20 },
+          { ...s, turn: { ...s.turn, turnNumber: 20, actionPoints: 0 }, noProgressTurnCount: 20 },
           { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' },
         ),
       ),
