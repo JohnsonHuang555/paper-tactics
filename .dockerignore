@@ -1,0 +1,5 @@
+node_modules
+coverage
+.git
+scripts/analysis/output
+**/__pycache__

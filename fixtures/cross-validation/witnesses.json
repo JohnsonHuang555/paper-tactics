@@ -1,0 +1,6374 @@
+{
+ "model": "relaxed (defender never acts), cards=False",
+ "version": "v1.2-baseline",
+ "witnesses": [
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K1 主帥獨守本陣",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "K2 主帥 + 步兵 (2,5)(4,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "K3 主帥 + 步兵正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 3,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B1 主帥撤離到 (6,6)，本陣無守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i2",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i2",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B2 撤離 + 步兵守本陣兩側 (2,6)(4,6)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 6,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 6,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 6,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 6,
+   "scenario": "B3 撤離 + 步兵守本陣正前方 (3,5)",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "CAVALRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     },
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "C1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "C1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 3,
+     "id": "C1",
+     "owner": 0,
+     "type": "CAVALRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i2",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i3",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 5,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 5,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 4,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "ARCHER"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 5,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 0,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 1,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i2",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 2,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ],
+    [
+     {
+      "targetId": "i3",
+      "type": "BASIC_ATTACK",
+      "unitId": "A1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "A1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 2,
+     "id": "A1",
+     "owner": 0,
+     "type": "ARCHER",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": true,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "KING_KILLED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 6,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "k1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 6,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "attackers": [
+    "INFANTRY"
+   ],
+   "enemyBase": [
+    3,
+    6
+   ],
+   "firstPlayer": false,
+   "goal": "BASE_CAPTURED",
+   "ownTurns": 7,
+   "scenario": "B4 撤離 + 步兵 (3,5)(2,6)(4,6) 三面守",
+   "turns": [
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 2
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 3
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 4
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     },
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "targetId": "i1",
+      "type": "BASIC_ATTACK",
+      "unitId": "I1"
+     },
+     {
+      "destination": {
+       "x": 3,
+       "y": 5
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ],
+    [
+     {
+      "destination": {
+       "x": 3,
+       "y": 6
+      },
+      "type": "BASIC_MOVE",
+      "unitId": "I1"
+     }
+    ]
+   ],
+   "units": [
+    {
+     "hp": 4,
+     "id": "I1",
+     "owner": 0,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "hp": 4,
+     "id": "k1",
+     "owner": 1,
+     "type": "KING",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i1",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 3,
+     "y": 5
+    },
+    {
+     "hp": 4,
+     "id": "i2",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "hp": 4,
+     "id": "i3",
+     "owner": 1,
+     "type": "INFANTRY",
+     "x": 4,
+     "y": 6
+    }
+   ]
+  }
+ ]
+}

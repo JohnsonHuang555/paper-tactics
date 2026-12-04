@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: paper-tactics-engine:dev
+    working_dir: /app
+    volumes:
+      # Live-mount sources for local iteration, but keep the container's own node_modules.
+      - .:/app
+      - node_modules:/app/node_modules
+    # No ports: the engine is a library; nothing listens.
+
+volumes:
+  node_modules:

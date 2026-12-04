@@ -1,0 +1,49 @@
+name: engine-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: format, lint, typecheck, test, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Toolchain versions
+        run: node --version && npm --version
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run test:coverage
+
+  docker:
+    name: docker compose build + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker compose build
+      - name: Node version inside the container
+        run: docker compose run --rm app node --version
+      - name: Lint, typecheck and test inside the container
+        run: |
+          docker compose run --rm app npm run lint
+          docker compose run --rm app npm run typecheck
+          docker compose run --rm app npm run test
