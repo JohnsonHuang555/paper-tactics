@@ -1,0 +1,245 @@
+{
+  "rows": [
+    {
+      "id": "ASSAULT",
+      "zh": "破軍",
+      "count": 6,
+      "mode": "唯一",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "+1 傷害"
+      ],
+      "dmg_per_ap": 2.0,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "HEAVY_STRIKE",
+      "zh": "重擊",
+      "count": 2,
+      "mode": "唯一",
+      "ap": 2,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": -1,
+      "unique": [
+        "+2 傷害"
+      ],
+      "dmg_per_ap": 1.5,
+      "actions_per_ap": 0.5
+    },
+    {
+      "id": "PINCER",
+      "zh": "夾擊",
+      "count": 2,
+      "mode": "唯一",
+      "ap": 2,
+      "units": "2 枚不同棋子、同一目標",
+      "basic_equiv_ap": 2,
+      "ap_saved": 0,
+      "unique": [],
+      "dmg_per_ap": 1.0,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "MOBILIZE",
+      "zh": "調兵",
+      "count": 4,
+      "mode": "唯一",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "僅對騎兵有差異：3 格 vs 1 格"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "MARCH",
+      "zh": "行軍",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "units": "≤2 步兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "unique": [],
+      "dmg_per_ap": null,
+      "actions_per_ap": 2.0
+    },
+    {
+      "id": "MARCH",
+      "zh": "行軍",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "僅對騎兵有差異：3 格 vs 1 格"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "GALLOP",
+      "zh": "疾行",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "units": "1 騎兵",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "騎兵直線 4 格（基礎只有 1）"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "GALLOP",
+      "zh": "疾行",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "僅對騎兵有差異：3 格 vs 1 格"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "REPOSITION",
+      "zh": "轉陣",
+      "count": 2,
+      "mode": "專屬",
+      "ap": 1,
+      "units": "≤2 弓兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "unique": [
+        "弓兵十字 1 格（換色）",
+        "弓兵十字 1 格（換色）"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 2.0
+    },
+    {
+      "id": "REPOSITION",
+      "zh": "轉陣",
+      "count": 2,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [
+        "僅對騎兵有差異：3 格 vs 1 格"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "ARROW_VOLLEY",
+      "zh": "萬箭齊發",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 2,
+      "units": "≤2 弓兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 0,
+      "unique": [],
+      "dmg_per_ap": 1.0,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "ARROW_VOLLEY",
+      "zh": "萬箭齊發",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [],
+      "dmg_per_ap": 1.0,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "CAVALRY_CHARGE",
+      "zh": "鐵騎衝鋒",
+      "count": 2,
+      "mode": "專屬",
+      "ap": 1,
+      "units": "1 騎兵",
+      "basic_equiv_ap": 2,
+      "ap_saved": 1,
+      "unique": [
+        "騎兵直線 3 格（基礎只有 1）"
+      ],
+      "dmg_per_ap": 1.0,
+      "actions_per_ap": 2.0
+    },
+    {
+      "id": "CAVALRY_CHARGE",
+      "zh": "鐵騎衝鋒",
+      "count": 2,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 1,
+      "ap_saved": 0,
+      "unique": [],
+      "dmg_per_ap": 1.0,
+      "actions_per_ap": 1.0
+    },
+    {
+      "id": "FORTIFY",
+      "zh": "堅守陣地",
+      "count": 3,
+      "mode": "專屬",
+      "ap": 1,
+      "units": "1 步兵",
+      "basic_equiv_ap": 0,
+      "ap_saved": -1,
+      "unique": [
+        "護盾 2"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 0.0
+    },
+    {
+      "id": "FORTIFY",
+      "zh": "堅守陣地",
+      "count": 3,
+      "mode": "通用",
+      "ap": 1,
+      "units": "任意 1",
+      "basic_equiv_ap": 0,
+      "ap_saved": -1,
+      "unique": [
+        "護盾 1"
+      ],
+      "dmg_per_ap": null,
+      "actions_per_ap": 0.0
+    }
+  ],
+  "useful_cards_per_formation": {
+    "F01 均衡": 25,
+    "F02 鐵壁": 25,
+    "F03 騎兵": 25,
+    "F04 箭雨": 16,
+    "F05 重步兵": 16,
+    "F06 弓騎": 25,
+    "F07 步騎": 25,
+    "F08 混合突擊": 25
+  }
+}
