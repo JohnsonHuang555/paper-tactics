@@ -49,13 +49,22 @@ describe('module architecture', () => {
   });
 
   it('lower layers never import the engine layer or test fixtures', () => {
-    const lower = new Set(['domain', 'config', 'board', 'movement', 'combat', 'random']);
+    const lower = new Set([
+      'domain',
+      'config',
+      'board',
+      'movement',
+      'combat',
+      'random',
+      'deployment',
+    ]);
     for (const [file, deps] of graph) {
       if (!lower.has(layerOf(file))) continue;
       for (const d of deps) {
-        expect(['engine', 'cards', 'turn', 'view', 'testing'], `${file} → ${d}`).not.toContain(
-          layerOf(d),
-        );
+        expect(
+          ['engine', 'cards', 'turn', 'view', 'match', 'replay', 'ai', 'testing'],
+          `${file} → ${d}`,
+        ).not.toContain(layerOf(d));
       }
     }
   });
@@ -84,6 +93,16 @@ describe('module architecture', () => {
           drivers.some((x) => d.endsWith(x)),
           `${file} → ${d}`,
         ).toBe(false);
+      }
+    }
+  });
+
+  it('Phase 1C layering: match never imports replay / ai; replay never imports ai', () => {
+    for (const [file, deps] of graph) {
+      const layer = layerOf(file);
+      for (const d of deps) {
+        if (layer === 'match') expect(['replay', 'ai'], `${file} → ${d}`).not.toContain(layerOf(d));
+        if (layer === 'replay') expect(layerOf(d), `${file} → ${d}`).not.toBe('ai');
       }
     }
   });

@@ -32,8 +32,14 @@
 - **未改變**：任何 ruleset 數值、兵種、卡牌、軍隊點數、勝負條件；同 seed 的牌庫卡種順序與 1B 相同（只有 ID 改變，`ENGINE_RANDOM_VERSION` 1 → 2）。
 - **狀態**：完成，等待重新 Review。**不進入 Phase 1C，直到 PR #3 被確認。**
 
-## Phase 1C — Deployment, AI & Simulator（尚未開始）
-- **交付**：秘密佈陣與自動補足、`projectPlayerState`、replay、AI 策略、模擬器與 BALANCE_SIMULATION_SPEC 的實驗。
+## Phase 1C — Deployment Engine & Player State Projection（`feat/phase-1c-deployment-engine`，新 PR）
+- **實際完成範圍**：外層 `MatchState`（DEPLOYMENT / REVEAL / BATTLE / FINISHED）、`createMatch`、7 種佈陣 Action、部分 / 完整佈陣驗證、4 種固定預設陣型、決定性自動補足（與 Python 參考 cross-validation）、手動鎖定、trusted `DEPLOYMENT_TIMEOUT` / `REVEAL_COMPLETE`、同步亮陣、獨立先手串流、永久本陣、延續版本的戰鬥初始化、`projectPlayerState`、佈陣事件投影（fail-closed）、AI 資訊邊界（`createAgentContext`）、Replay（schema v1）、`validateMatchState`、Phase 1B.1 P2-A 計數器不變式。文件：`DEPLOYMENT_ENGINE_IMPLEMENTATION.md`、`PLAYER_STATE_PROJECTION.md`、`REPLAY_SPEC.md`。
+- **未包含（改到 Phase 1D）**：AI 戰術搜尋、AI 對戰模擬器、BALANCE_SIMULATION_SPEC 的正式實驗、canonical card action 去重（P2-B）。
+- **未改變**：任何 ruleset 數值、兵種、卡牌、軍備、勝負條件、秘密佈陣核心規則；`ENGINE_RANDOM_VERSION` 仍為 2。
+- **狀態**：完成，等待 PR review。**不進入 Phase 1D，直到 PR 被確認。**
+
+## Phase 1D — AI & Balance Simulator（尚未開始）
+- **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重。
 
 ## Phase 1（總體驗收，涵蓋 1A~1C）— Game Engine & Simulator
 

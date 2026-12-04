@@ -113,6 +113,18 @@ class TestArmyComposition(unittest.TestCase):
         self.assertEqual(auto_deploy.place_king({(3, 0)}), (2, 0))
         self.assertEqual(auto_deploy.place_king({(3, 0), (2, 0)}), (4, 0))
 
+    def test_phase1c_formation_presets_match_gdd(self):
+        expected = {"BALANCED": (2, 2, 2, 20), "DEFENSIVE": (4, 1, 1, 19),
+                    "CAVALRY_RUSH": (0, 1, 4, 19), "ARCHER_PRESSURE": (2, 4, 0, 18)}
+        cost = {"KING": 0, "INFANTRY": 3, "ARCHER": 3, "CAVALRY": 4}
+        for name, army in auto_deploy.PRESETS.items():
+            self.assertEqual(auto_deploy.validate(army, V12), [], name)
+            n = {t: sum(1 for tt, _ in army if tt == t) for t in ("INFANTRY", "ARCHER", "CAVALRY")}
+            got = (n["INFANTRY"], n["ARCHER"], n["CAVALRY"], sum(cost[t] for t, _ in army))
+            self.assertEqual(got, expected[name], name)
+            self.assertEqual(next(pos for t, pos in army if t == "KING"), (3, 0), name)
+        self.assertIs(auto_deploy.PRESETS["BALANCED"], auto_deploy.BALANCED_PRESET)
+
     def test_auto_deploy_takes_no_enemy_information(self):
         self.assertEqual(list(inspect.signature(auto_deploy.auto_complete).parameters), ["placed", "rs"])
 

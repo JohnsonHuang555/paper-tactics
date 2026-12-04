@@ -452,7 +452,8 @@ describe('runtime enum, numeric and result invariants', () => {
     valid(must(r.ok ? r.state : null));
     valid({
       ...s,
-      turn: { ...s.turn, turnNumber: RULES.draw.totalTurnLimit },
+      // Phase 1C: a turn-limit draw is decided at TURN_END → AP 0.
+      turn: { ...s.turn, turnNumber: RULES.draw.totalTurnLimit, actionPoints: 0 },
       firstSeat:
         RULES.draw.totalTurnLimit % 2 === 1
           ? s.turn.activeSeat

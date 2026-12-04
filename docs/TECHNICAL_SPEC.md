@@ -201,7 +201,10 @@ type GameEvent =
 | `acquiredSeq` | 手牌陣列順序（index 0 = 最早取得） | 抽牌一律 append，不需另存序號 |
 | CardInstance ID（未規定） | （1B.1）`s{seat}-` + 8 hex，由獨立的卡牌 ID 串流產生；`ENGINE_RANDOM_VERSION = 2` 存在 `GameState.engineRandomVersion` | ID 不得暴露卡種、牌庫位置或抽牌順序；版本號保護日後的 replay 相容性 |
 | 事件投影（§9「`CARD_DRAWN` 對手版本不含 cardId」） | （1B.1）`projectEventsForPlayer(events, viewerSeat)` allowlist 投影；對手看 `CARDS_DRAWN_COUNT`，公開卡牌事件只有卡種 | 內部權威事件與玩家事件分離 |
-| `createGame(config, seed)` → DEPLOYMENT | `createBattle(rules, setup)` → BATTLE（trusted） | 佈陣屬於 Phase 1C；`createBattle` 是佈陣完成後的介面 |
+| `createGame(config, seed)` → DEPLOYMENT | `createBattle(rules, setup)` → BATTLE（trusted）；Phase 1C：`createMatch(rules, {matchId, seed})` → DEPLOYMENT | 佈陣屬於 Phase 1C；`createBattle` 是佈陣完成後的介面，Phase 1C 由 `REVEAL_COMPLETE` 以延續版本呼叫 |
+| `autoCompleteDeployment(config, seat, draft)`、`revealDeployment` | （1C）`AUTO_COMPLETE_DEPLOYMENT` / `DEPLOYMENT_TIMEOUT`（內部 `autoCompletePlacements(rules, seat, ownUnits)`）；亮陣在第二位鎖定或超時的同一次轉移中發生 | 不需要獨立的亮陣 Action；不存在單方已看到的中間狀態 |
+| `PlayerView` | （1C）`projectPlayerState(state, rules, viewer)` allowlist discriminated union | 見 PLAYER_STATE_PROJECTION.md |
+| `serializeReplay` / `replayGame` | （1C）schema v1，見 REPLAY_SPEC.md | — |
 | `TIMEOUT` 為一般 Action | 獨立的 trusted `applyTimeout`，綁定 `{matchId, turnNumber, seat}` | 玩家無法提交 TIMEOUT；stale / 重複的計時器不影響新回合 |
 
 ### 3.2 State Machine
@@ -401,4 +404,8 @@ Phase 5 必須完成：
 7. **安全的伺服器權威洗牌**：所有洗牌、抽牌只在伺服器執行；客戶端只收到投影後的結果。
 
 本階段**不實作**：密碼學 PRNG、Node.js crypto 整合、Browser Crypto API、commit–reveal、Supabase secret table。
+
+### 9.2 Phase 1C 之後仍需 Phase 5 完成的信任邊界（Phase 1C 記錄，尚未實作）
+Phase 1C 完成的是純 Domain Engine 與資訊投影，**不是**線上防作弊。Phase 5 必須完成：
+1. 玩家身份認證；2. 對局參與者驗證（由伺服器決定 `projectPlayerState` 的 viewer，不信任客戶端）；3. Server-authoritative `MatchState`（前端**不得**下載完整 MatchState，只收 `PlayerView` 與投影後事件）；4. 權威 Ruleset；5. 原子資料庫交易；6. Deadline 驗證與 Timeout Scheduler（產生 `DEPLOYMENT_TIMEOUT` / `REVEAL_COMPLETE` / `TIMEOUT`）；7. CAS / State Version（DEPLOYMENT 由伺服器序列化；BATTLE 以 `revealVersion + publicVersion` 換算）；8. Action ID 冪等；9. Supabase RLS；10. 私密狀態儲存（seed、unit-id 計數器、牌庫、手牌、Replay 紀錄）；11. 密碼學安全亂數（§9.1）；12. 安全重連（只回傳該 seat 的 PlayerView）。
 

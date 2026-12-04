@@ -140,6 +140,26 @@ describe('public API boundary', () => {
         'validateAction',
         'validateGameState',
         'validateMovementPath',
+        // Phase 1C
+        'ENGINE_VERSION',
+        'FORMATION_PRESETS',
+        'FORMATION_PRESET_IDS',
+        'REPLAY_SCHEMA_VERSION',
+        'applyMatchAction',
+        'applyMatchSystemCommand',
+        'createAgentContext',
+        'createMatch',
+        'enumerateLegalArmies',
+        'getMatchStateVersion',
+        'parseReplay',
+        'projectPlayerState',
+        'recordStep',
+        'replayGame',
+        'serializeReplay',
+        'startReplay',
+        'validateCompleteDeployment',
+        'validateMatchState',
+        'validatePartialDeployment',
       ].sort(),
     );
   });
@@ -170,6 +190,17 @@ describe('public API boundary', () => {
       'randomInt',
       'deriveSeatRngState',
       'shuffle',
+      // Phase 1C: no direct deployment / id / first-seat / battle-version primitives
+      'resolveDeploymentAction',
+      'autoCompleteSeat',
+      'createUnits',
+      'makeDeployedUnit',
+      'deploymentUnitId',
+      'deploymentUnitIdValue',
+      'deriveFirstSeat',
+      'createBattleAtVersion',
+      'autoCompletePlacements',
+      'chooseAdditions',
     ]) {
       expect(api).not.toHaveProperty(name);
     }

@@ -121,3 +121,17 @@ def validate(army, rs):
 
 BALANCED_PRESET = [("KING", (3, 0)), ("INFANTRY", (2, 1)), ("INFANTRY", (4, 1)), ("ARCHER", (2, 0)),
                    ("ARCHER", (5, 0)), ("CAVALRY", (0, 1)), ("CAVALRY", (6, 1))]
+
+# Phase 1C: the four confirmed formation presets as FIXED tables (seat 0 coordinates;
+# seat 1 mirrors y -> 6 - y). Must stay identical to src/game/deployment/presets.ts
+# (cross-validated through fixtures/cross-validation/deployment.json).
+PRESETS = {
+    "BALANCED": BALANCED_PRESET,
+    "DEFENSIVE": [("KING", (3, 0)), ("INFANTRY", (2, 1)), ("INFANTRY", (3, 1)), ("INFANTRY", (4, 1)),
+                  ("INFANTRY", (1, 1)), ("ARCHER", (4, 0)), ("CAVALRY", (6, 1))],
+    "CAVALRY_RUSH": [("KING", (3, 0)), ("ARCHER", (4, 0)), ("CAVALRY", (0, 1)), ("CAVALRY", (6, 1)),
+                     ("CAVALRY", (1, 1)), ("CAVALRY", (5, 1))],
+    "ARCHER_PRESSURE": [("KING", (3, 0)), ("INFANTRY", (2, 1)), ("INFANTRY", (4, 1)), ("ARCHER", (1, 0)),
+                        ("ARCHER", (2, 0)), ("ARCHER", (4, 0)), ("ARCHER", (5, 0))],
+}
+

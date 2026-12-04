@@ -284,7 +284,7 @@ describe('timeout (trusted command)', () => {
     expect(r.state.players[0].consecutiveAfkTimeouts).toBe(1);
     expect(r.events[3]).toMatchObject({ endedBy: 'TIMEOUT' });
     // with a player action first: not AFK, counter resets
-    const acted = ok(battle([], { afk: [2, 0] }), {
+    const acted = ok(battle([], { turnNumber: 6, activeSeat: 0, afk: [2, 0] }), {
       type: 'BASIC_MOVE',
       seat: 0,
       unitId: 'K0',

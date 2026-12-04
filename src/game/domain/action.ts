@@ -1,6 +1,6 @@
 import type { CardMode } from './card';
 import type { Position } from './position';
-import type { Seat } from './unit';
+import type { Seat, UnitType } from './unit';
 
 /**
  * Public PLAYER actions. Every payload is parsed strictly: unknown keys are
@@ -125,3 +125,69 @@ export interface TimeoutCommand {
   readonly turnNumber: number;
   readonly seat: Seat;
 }
+
+// ---------------------------------------------------------------- Phase 1C: deployment
+
+/** Player deployment actions (DEPLOYMENT phase only; never cost AP). */
+export interface PlaceUnitAction {
+  readonly type: 'PLACE_UNIT';
+  readonly seat: Seat;
+  /** Id, HP, shield and cost are derived by the engine; the player only picks type and cell. */
+  readonly unitType: UnitType;
+  readonly position: Position;
+}
+export interface MoveDeployedUnitAction {
+  readonly type: 'MOVE_DEPLOYED_UNIT';
+  readonly seat: Seat;
+  readonly unitId: string;
+  readonly position: Position;
+}
+export interface RemoveDeployedUnitAction {
+  readonly type: 'REMOVE_DEPLOYED_UNIT';
+  readonly seat: Seat;
+  readonly unitId: string;
+}
+export interface ClearDeploymentAction {
+  readonly type: 'CLEAR_DEPLOYMENT';
+  readonly seat: Seat;
+}
+export interface ApplyFormationPresetAction {
+  readonly type: 'APPLY_FORMATION_PRESET';
+  readonly seat: Seat;
+  readonly presetId: 'BALANCED' | 'DEFENSIVE' | 'CAVALRY_RUSH' | 'ARCHER_PRESSURE';
+}
+export interface AutoCompleteDeploymentAction {
+  readonly type: 'AUTO_COMPLETE_DEPLOYMENT';
+  readonly seat: Seat;
+}
+export interface LockDeploymentAction {
+  readonly type: 'LOCK_DEPLOYMENT';
+  readonly seat: Seat;
+}
+
+export type DeploymentAction =
+  | PlaceUnitAction
+  | MoveDeployedUnitAction
+  | RemoveDeployedUnitAction
+  | ClearDeploymentAction
+  | ApplyFormationPresetAction
+  | AutoCompleteDeploymentAction
+  | LockDeploymentAction;
+
+/** Any player action accepted by `applyMatchAction`. */
+export type MatchAction = GameAction | DeploymentAction;
+
+/** TRUSTED: the 60 s deployment deadline passed (one per match). */
+export interface DeploymentTimeoutCommand {
+  readonly type: 'DEPLOYMENT_TIMEOUT';
+  readonly matchId: string;
+  readonly phase: 'DEPLOYMENT';
+}
+/** TRUSTED: the 3 s reveal is over; start the battle (one per match). */
+export interface RevealCompleteCommand {
+  readonly type: 'REVEAL_COMPLETE';
+  readonly matchId: string;
+  readonly phase: 'REVEAL';
+}
+/** Trusted system commands accepted by `applyMatchSystemCommand`. */
+export type MatchSystemCommand = DeploymentTimeoutCommand | RevealCompleteCommand | TimeoutCommand;

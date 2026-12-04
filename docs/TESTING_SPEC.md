@@ -263,3 +263,18 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Property | `tests/game/regression/complete-matches.test.ts` | 原 6 seeds × 160 步，另加：每 3 步一個格式錯誤 / 非法 Action 必須安全拒絕且不推進 RNG；DISCARD AP = 0；60 個 ID 全域唯一；每回合戰術轉換 ≤ 1；雙方投影不含對方任何 CardInstance ID |
 | Benchmark | `tests/bench/legal-card-queries.perf.ts`（`npm run bench`，不在 `npm test` 中） | 見 CARD_ENGINE_IMPLEMENTATION §8.2 |
 
+
+## 10. Phase 1C 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| B / D 軍備、預設陣型、自動補足 | `tests/game/deployment/army-and-autofill.test.ts` | 93 | Python ↔ TS 合法軍隊集合 / 成本 / 棋子數；65 / 12 / 5 / 17 兩邊各自計算；4 種預設陣型（雙席合法、GDD 數量、與 Python 表相同、多弓兵雙色）；部分 / 完整佈陣 12 種違規；65 種已放置組成的補足組成與 Python 相同；空白 → BALANCED；520 個 Python 參考盤面（seat 0 + 鏡射 seat 1）位置完全相同；2,000 個固定 seed 隨機部分盤面的 property test（合法、保留、決定性、不重疊）；主帥 tie-break；弓兵奇偶；騎兵側翼；不接受對手資料的簽名 |
+| A / C / D / E / F / G 生命週期 | `tests/game/match/lifecycle.test.ts` | 22 | 初始化；放置 / 移動 / 移除退點 / 清空；非法區域、前排主帥、重疊、超預算、第二主帥、第 5 步兵；主帥名額；對手 id 與不存在 id 同一錯誤；重放主帥換新 id；預設陣型不鎖定；鎖定後 7 種操作全部拒絕；鎖定需主帥且不補足；手動補足保留 id 且不鎖定、與對手無關；超時（雙方空白 / 一方鎖定 / 獨立補足 / stale / 重複 / 錯誤 match / 偽造）；超時不算 AFK；亮陣（一方鎖定不亮、同步亮陣、REVEAL 拒絕所有 Action）；400 seeds 先手比例 40–60% 且與陣型無關；戰鬥初始化（30 張、4 / 6 張、1 / 2 AP、id / 位置 / 本陣不變、版本延續、重複 REVEAL_COMPLETE stale）；版本溢位 |
+| 狀態驗證 | `tests/game/match/match-validation.test.ts` | 27 | DEPLOYMENT 13 種、REVEAL / BATTLE 8 種非法狀態；1B.1 P2-A（AFK 有玩家行動、AFK / DRAW AP > 0、AFK 計數 vs 先後手已完成回合、第 60 回合立即勝利仍合法） |
+| 解析 | `tests/game/match/parse-match-input.test.ts` | 41 | 8 種合法；24 種非法（未知兵種 / 預設、seat、NaN、Infinity、小數、陣列 / 稀疏座標、注入 hp / shield / cost / owner / id / phase / locked、偽造 3 種系統 Command…）皆不改變狀態、不消耗 id；系統 Command 解析 |
+| H 隱私 | `tests/game/match/privacy.test.ts` | 11 | 自己的佈陣視角；對手 / 觀戰 / 7 種非法 viewer 看不到秘密陣型、seed、版本、計數器；**non-interference**（兩組不同敵方陣型與編輯歷史 → 位元組相同的己方視角、相同的己方 id）；秘密事件只給擁有者；未知事件 fail-closed；REVEAL / BATTLE / FINISHED 投影；投影為 allowlist 複本；AI 邊界（合法行動與對手陣型無關、全部可接受、不含對手手牌） |
+| I Replay | `tests/game/replay/replay.test.ts` | 9 | 完整對局重播位元組相同；決定性；竄改偵測；非法 entry index；版本不相容；結構錯誤；不修改輸入 |
+| 完整對局 A–F | `tests/game/regression/match-scenarios.test.ts` | 6 | A 手動佈陣 → 斬首；B 雙方超時；C 手動低支出；D 非中央主帥移動後攻陷本陣；E 隱藏資訊端到端；F 過期系統 Command。全部重播比對 |
+| 架構 | `tests/game/regression/architecture.test.ts` | +1 | deployment 下層、view 只依賴 domain / config、match / replay / ai 分層 |
+
+既有測試：保留全部 648 個；其中 16 個因 Phase 1C 調整（含義不變）：公開 API 清單 / 不公開原語清單（2）、分層清單（1）、以及 1B.1 P2-A 新不變式使手工建立的 AFK / DRAW 終局 fixture 需要 AP 0 或足夠的已完成回合數（13）。

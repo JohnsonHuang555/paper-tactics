@@ -72,7 +72,19 @@ export type BattleResult =
 /** TRUSTED: create the BATTLE state from a completed deployment. Seed must stay server-side. */
 export type { BattleSetup };
 export function createBattle(rules: Ruleset, setup: BattleSetup): BattleResult {
-  const r = createBattleFromSetup(rules, setup);
+  return createBattleAtVersion(rules, setup, 0);
+}
+
+/**
+ * INTERNAL (Phase 1C match engine): create the battle with the continued match
+ * version. Not exported from the public index.
+ */
+export function createBattleAtVersion(
+  rules: Ruleset,
+  setup: BattleSetup,
+  stateVersion: number,
+): BattleResult {
+  const r = createBattleFromSetup(rules, setup, stateVersion);
   if (!r.ok) return r;
   return {
     ok: true,

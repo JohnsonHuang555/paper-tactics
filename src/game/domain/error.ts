@@ -34,7 +34,17 @@ export type GameErrorCode =
   | 'NO_CARD_TO_DRAW'
   | 'INVALID_DISCARD_SELECTION'
   | 'STALE_TIMEOUT'
-  | 'INVALID_SETUP';
+  | 'INVALID_SETUP'
+  // Phase 1C
+  | 'DEPLOYMENT_ALREADY_LOCKED'
+  | 'OUTSIDE_DEPLOYMENT_AREA'
+  | 'KING_ROW_REQUIRED'
+  | 'ARMY_LIMIT_EXCEEDED'
+  | 'KING_SLOT_RESERVED'
+  | 'KING_REQUIRED'
+  | 'INVALID_DEPLOYMENT'
+  | 'UNIT_ID_EXHAUSTED'
+  | 'STALE_COMMAND';
 
 export interface GameError {
   readonly code: GameErrorCode;

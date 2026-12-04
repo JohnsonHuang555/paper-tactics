@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 1C — Deployment Engine & Player State Projection（2026-12-05）
+Ruleset 仍為 `v1.2-baseline`，`ENGINE_RANDOM_VERSION` 仍為 2；沒有數值或核心玩法變更。
+- 新增完整對局生命週期 `MatchState`：`createMatch`、`applyMatchAction`、trusted `applyMatchSystemCommand`（`DEPLOYMENT_TIMEOUT`、`REVEAL_COMPLETE`、`TIMEOUT`）、`validateMatchState`。
+- 秘密佈陣：7 種佈陣 Action、部分 / 完整驗證、4 種固定預設陣型、決定性自動補足（Python cross-validation）、手動鎖定、超時、同步亮陣、獨立先手串流、永久本陣、延續版本的 `createBattle`。
+- 資訊邊界：`projectPlayerState`（allowlist `PlayerView`）、佈陣事件投影（owner-only、fail-closed）、`createAgentContext`（AI 邊界）。
+- Replay：schema v1（`startReplay` / `recordStep` / `serializeReplay` / `parseReplay` / `replayGame`）。
+- 1B.1 P2-A：AFK / DRAW 終局 AP = 0、AFK 不得有玩家行動、AFK 計數 ≤ 已完成己方回合數（部分既有測試 fixture 的回合數因此調整，語意不變）。
+- Python：`auto_deploy.PRESETS`、`fixtures/cross-validation/deployment.json`、新增 1 個 unittest。
+
 ## Phase 1B.1 — Card & Turn Engine Hardening（2026-12-04）
 Ruleset 仍為 `v1.2-baseline`，沒有數值或核心玩法變更。
 - 產品決策 Q16–Q19（堅守陣地通用限己方、鐵騎衝鋒攻陷本陣 `targetId = null`、DISCARD 共用回合期限、BATTLE 中隨時投降）同步至 GAME_RULES / CARD_CATALOG / DECISION_LOG。
