@@ -49,11 +49,31 @@ describe('module architecture', () => {
   });
 
   it('lower layers never import the engine layer or test fixtures', () => {
-    const lower = new Set(['domain', 'config', 'board', 'movement', 'combat']);
+    const lower = new Set(['domain', 'config', 'board', 'movement', 'combat', 'random']);
     for (const [file, deps] of graph) {
       if (!lower.has(layerOf(file))) continue;
       for (const d of deps) {
-        expect(['engine', 'testing'], `${file} → ${d}`).not.toContain(layerOf(d));
+        expect(['engine', 'cards', 'turn', 'testing'], `${file} → ${d}`).not.toContain(layerOf(d));
+      }
+    }
+  });
+
+  it('random depends on nothing but itself (no game state, no platform)', () => {
+    for (const [file, deps] of graph) {
+      if (layerOf(file) !== 'random') continue;
+      for (const d of deps) expect(layerOf(d), `${file} → ${d}`).toBe('random');
+    }
+  });
+
+  it('cards / turn never import the public drivers (apply / validate / resolve)', () => {
+    const drivers = ['engine/apply-action.ts', 'engine/validate-action.ts', 'engine/resolve.ts'];
+    for (const [file, deps] of graph) {
+      if (!['cards', 'turn'].includes(layerOf(file))) continue;
+      for (const d of deps) {
+        expect(
+          drivers.some((x) => d.endsWith(x)),
+          `${file} → ${d}`,
+        ).toBe(false);
       }
     }
   });

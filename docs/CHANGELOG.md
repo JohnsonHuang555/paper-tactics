@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 1B — Card System & Turn Engine（2026-12-04）
+Ruleset 仍為 `v1.2-baseline`，**沒有任何數值或規則變更**。
+- 新增：卡牌系統、seeded PRNG、牌庫、戰術轉換、完整回合引擎、超時（trusted）、AFK、hpOnly 和局、投降、合法卡牌查詢、私密事件標記（`CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`）。
+- 公開 API：新增卡牌查詢、`createBattle` / `applyTimeout`（trusted）、`isPrivateEvent`；`ValidationResult` 改為 `{ok:true} | {ok:false, error}`。
+- 實作釐清（待確認）：堅守陣地通用效果限己方棋子；鐵騎衝鋒攻陷本陣時不得帶目標；DISCARD 共用回合期限；AFK 判負時不更新無進展計數（GAME_RULES §7.4 原文）。
+
 ## v1.2-baseline — Phase 0.1 Ruleset Finalization（2026-12-04）
 
 正式 MVP 開發基準。所有數值為 **MVP Baseline**，未經實戰驗證。

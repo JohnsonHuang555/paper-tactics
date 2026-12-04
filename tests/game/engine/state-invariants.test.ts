@@ -438,7 +438,7 @@ describe('runtime enum, numeric and result invariants', () => {
     invalid(state, pattern);
   });
 
-  it('a legal BASE_CAPTURED state is valid; DRAW / SURRENDER pass structural checks only', () => {
+  it('a legal BASE_CAPTURED state is valid; DRAW / SURRENDER semantics are checked', () => {
     const cap = createBattleState({
       units: [KING0, KING1, { id: 'C', owner: 0, type: 'CAVALRY', x: 3, y: 5 }],
       bases: [P(0, 0), P(3, 6)],
@@ -450,7 +450,21 @@ describe('runtime enum, numeric and result invariants', () => {
       destination: P(3, 6),
     });
     valid(must(r.ok ? r.state : null));
-    valid({ ...s, phase: 'FINISHED', result: { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' } });
+    valid({
+      ...s,
+      turn: { ...s.turn, turnNumber: RULES.draw.totalTurnLimit },
+      firstSeat:
+        RULES.draw.totalTurnLimit % 2 === 1
+          ? s.turn.activeSeat
+          : ((1 - s.turn.activeSeat) as 0 | 1),
+      phase: 'FINISHED',
+      result: { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' },
+    });
+    // Phase 1B: DRAW_TURN_LIMIT before turn 60 is no longer accepted.
+    invalid(
+      { ...s, phase: 'FINISHED', result: { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' } },
+      /DRAW_TURN_LIMIT requires turnNumber/,
+    );
     valid({ ...s, phase: 'FINISHED', result: { kind: 'WIN', winner: 1, reason: 'SURRENDER' } });
   });
 

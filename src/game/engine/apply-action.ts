@@ -1,13 +1,11 @@
 import { deepFreeze, type Ruleset } from '../config/ruleset';
-import { resolveDamage } from '../combat/damage';
+import type { GameError } from '../domain/error';
 import type { GameEvent } from '../domain/event';
-import type { GameState, TurnState } from '../domain/game-state';
+import type { GameState } from '../domain/game-state';
 import type { ActionResult } from '../domain/result';
-import type { Unit } from '../domain/unit';
-import { validateAction, type ActionPlan } from './validate-action';
-import { resolveVictory } from './victory-resolver';
-
-const addId = (list: readonly string[], id: string): string[] => [...list, id].sort();
+import { createBattleFromSetup, resolveTimeout, type BattleSetup } from '../turn/turn-manager';
+import { parseTimeoutCommand } from './parse-action';
+import { resolveAction, withGameFinished, type Resolution } from './resolve';
 
 /** Fresh copy of every nested object so freezing the result never touches the input. */
 function cloneState(s: GameState): GameState {
@@ -20,105 +18,65 @@ function cloneState(s: GameState): GameState {
     },
     units: s.units.map((u) => ({ ...u, position: { ...u.position } })),
     bases: [{ ...s.bases[0] }, { ...s.bases[1] }],
+    players: [s.players[0], s.players[1]].map((p) => ({
+      ...p,
+      deck: p.deck.map((c) => ({ ...c })),
+      hand: p.hand.map((c) => ({ ...c })),
+      discardPile: p.discardPile.map((c) => ({ ...c })),
+    })) as unknown as GameState['players'],
     result: s.result === null ? null : { ...s.result },
   };
 }
 
-function finish(
-  state: GameState,
-  events: GameEvent[],
-  actingSeat: GameState['turn']['activeSeat'],
-): GameState {
-  const result = resolveVictory(state, actingSeat);
-  if (result === null) return state;
-  events.push({ type: 'GAME_FINISHED', result });
-  return { ...state, phase: 'FINISHED', result };
+function commit(state: GameState, r: Resolution): ActionResult {
+  if (!r.ok) return { ok: false, error: r.error, state, events: [] };
+  const events = withGameFinished(state, r.state, r.events);
+  const next = cloneState({ ...r.state, stateVersion: state.stateVersion + 1 });
+  return {
+    ok: true,
+    state: deepFreeze(next),
+    events: deepFreeze(events.map((e) => structuredCloneEvent(e))),
+  };
 }
 
-function applyMove(
-  state: GameState,
-  plan: ActionPlan & { kind: 'MOVE' },
-): { state: GameState; events: GameEvent[] } {
-  const seat = state.turn.activeSeat;
-  const from = plan.unit.position;
-  const to = plan.path[plan.path.length - 1] ?? from;
-  const events: GameEvent[] = [];
-  const turn: TurnState = {
-    ...state.turn,
-    actionPoints: state.turn.actionPoints - plan.apCost,
-    movedUnitIds: addId(state.turn.movedUnitIds, plan.unit.id),
-  };
-  events.push({ type: 'AP_SPENT', seat, amount: plan.apCost, remaining: turn.actionPoints });
-  const units = state.units.map((u): Unit =>
-    u.id === plan.unit.id ? { ...u, position: { ...to } } : u,
-  );
-  events.push({
-    type: 'UNIT_MOVED',
-    unitId: plan.unit.id,
-    seat,
-    from: { ...from },
-    to: { ...to },
-    path: plan.path.map((p) => ({ ...p })),
-    stoppedByZoneOfControl: plan.stoppedByZoneOfControl,
-  });
-  const next = finish({ ...state, turn, units }, events, seat);
-  return { state: next, events };
-}
-
-function applyAttack(
-  state: GameState,
-  plan: ActionPlan & { kind: 'ATTACK' },
-): { state: GameState; events: GameEvent[] } {
-  const seat = state.turn.activeSeat;
-  const { attacker, target, damage } = plan;
-  const events: GameEvent[] = [];
-  const updatedTarget = resolveDamage(target, damage);
-  let turn: TurnState = {
-    ...state.turn,
-    actionPoints: state.turn.actionPoints - plan.apCost,
-    attackedUnitIds: addId(state.turn.attackedUnitIds, attacker.id),
-    hadProgressThisTurn: state.turn.hadProgressThisTurn || damage.hpLoss >= 1,
-  };
-  events.push({ type: 'AP_SPENT', seat, amount: plan.apCost, remaining: turn.actionPoints });
-  events.push({ type: 'UNIT_ATTACKED', seat, attackerId: attacker.id, targetId: target.id });
-  events.push({ type: 'DAMAGE_RESOLVED', attackerId: attacker.id, targetId: target.id, ...damage });
-  let units: Unit[];
-  if (updatedTarget === null) {
-    units = state.units.filter((u) => u.id !== target.id);
-    // A removed unit can no longer appear in per-turn usage records.
-    turn = {
-      ...turn,
-      movedUnitIds: turn.movedUnitIds.filter((id) => id !== target.id),
-      attackedUnitIds: turn.attackedUnitIds.filter((id) => id !== target.id),
-    };
-    events.push({
-      type: 'UNIT_REMOVED',
-      unitId: target.id,
-      owner: target.owner,
-      unitType: target.type,
-      position: { ...target.position },
-      reason: 'KILLED',
-    });
-  } else {
-    units = state.units.map((u) => (u.id === target.id ? updatedTarget : u));
-  }
-  const next = finish({ ...state, turn, units }, events, seat);
-  return { state: next, events };
+/** Events may share objects with the state; copy so freezing events never freezes the input. */
+function structuredCloneEvent<T>(e: T): T {
+  return JSON.parse(JSON.stringify(e)) as T;
 }
 
 /**
- * The only way to change a GameState in Phase 1A. Never mutates `state`.
- * Success: new frozen state with stateVersion + 1 and the ordered events.
- * Failure: the SAME state object, an error, and no events.
+ * The only way for a PLAYER to change a GameState. Never mutates `state`.
+ * Success: new frozen state with stateVersion + 1 and the ordered events
+ * (GAME_FINISHED always last). Failure: the SAME state object, an error and
+ * no events — a rejected action consumes nothing (card, AP, RNG, usage, version).
  */
 export function applyAction(state: GameState, rules: Ruleset, input: unknown): ActionResult {
-  const validation = validateAction(state, rules, input);
-  if (!validation.ok) return { ok: false, error: validation.error, state, events: [] };
-  const { plan } = validation;
-  const applied = plan.kind === 'MOVE' ? applyMove(state, plan) : applyAttack(state, plan);
-  const nextState: GameState = cloneState({
-    ...applied.state,
-    stateVersion: state.stateVersion + 1,
-  });
-  return { ok: true, state: deepFreeze(nextState), events: deepFreeze(applied.events) };
+  return commit(state, resolveAction(state, rules, input));
+}
+
+/**
+ * TRUSTED: apply a turn-timeout decided by the match server/simulator
+ * (`serverTime >= deadline`). Stale or duplicate commands → STALE_TIMEOUT, no change.
+ * The engine never reads a clock; online timing security is the server's job.
+ */
+export function applyTimeout(state: GameState, rules: Ruleset, command: unknown): ActionResult {
+  const parsed = parseTimeoutCommand(command);
+  if ('code' in parsed) return { ok: false, error: parsed, state, events: [] };
+  return commit(state, resolveTimeout(state, rules, parsed));
+}
+
+export type BattleResult =
+  | { readonly ok: true; readonly state: GameState; readonly events: readonly GameEvent[] }
+  | { readonly ok: false; readonly error: GameError };
+
+/** TRUSTED: create the BATTLE state from a completed deployment. Seed must stay server-side. */
+export type { BattleSetup };
+export function createBattle(rules: Ruleset, setup: BattleSetup): BattleResult {
+  const r = createBattleFromSetup(rules, setup);
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    state: deepFreeze(cloneState(r.state)),
+    events: deepFreeze(r.events.map(structuredCloneEvent)),
+  };
 }

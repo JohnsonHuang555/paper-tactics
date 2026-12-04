@@ -3,8 +3,9 @@ import type { GameResult, GameState } from '../domain/game-state';
 import { otherSeat, type Seat } from '../domain/unit';
 
 /**
- * Checked after EVERY atomic action. Phase 1A can only produce KING_KILLED and
- * BASE_CAPTURED. The acting seat is checked first, so the side that just acted
+ * Checked after EVERY atomic action (basic or card step). Only KING_KILLED and
+ * BASE_CAPTURED come from here; SURRENDER / AFK / DRAW_* come from the turn
+ * manager (turn/turn-manager.ts). The acting seat is checked first, so the side that just acted
  * wins if (impossibly) both conditions held.
  *   KING_KILLED   — the opponent has no living king.
  *   BASE_CAPTURED — a unit of the seat stands on the opponent's FIXED base.

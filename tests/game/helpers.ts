@@ -1,3 +1,6 @@
+import type { CardId } from '../../src/game/config/ruleset';
+import type { CardMode } from '../../src/game/domain/card';
+import type { Seat } from '../../src/game/domain/unit';
 import { V1_2_BASELINE } from '../../src/game/config/v1.2-baseline';
 import type { GameState } from '../../src/game/domain/game-state';
 import type { Position } from '../../src/game/domain/position';
@@ -33,3 +36,33 @@ export function battle(
 
 /** Snapshot helper: JSON round-trip for deep equality / mutation checks. */
 export const snapshot = (v: unknown): string => JSON.stringify(v);
+
+/** Id of the first card of `def` in `seat`'s hand (throws if absent). */
+export function cardId(state: GameState, seat: Seat, def: CardId): string {
+  return must(
+    state.players[seat].hand.find((c) => c.definitionId === def),
+    `seat ${seat} has no ${def} in hand`,
+  ).id;
+}
+
+export function playCard(
+  state: GameState,
+  seat: Seat,
+  def: CardId,
+  mode: CardMode,
+  params: unknown,
+): { type: 'PLAY_CARD'; seat: Seat; cardInstanceId: string; mode: CardMode; params: unknown } {
+  return { type: 'PLAY_CARD', seat, cardInstanceId: cardId(state, seat, def), mode, params };
+}
+
+/** Battle state where seat 0 holds the given hand (by definition). */
+export function cardBattle(
+  units: readonly UnitSpec[],
+  hand0: readonly CardId[],
+  extra: Parameters<typeof battle>[1] = {},
+): GameState {
+  return battle(units, { hands: [hand0, []], ...extra });
+}
+
+/** Event types in order. */
+export const types = (events: readonly { type: string }[]): string[] => events.map((e) => e.type);

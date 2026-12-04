@@ -1,7 +1,9 @@
-# Engine Implementation — Phase 1A
+# Engine Implementation — Phase 1A / 1B
 
 > 規則基準：Ruleset `v1.2-baseline`（`GAME_RULES.md`）。本文件描述 `src/game/` 的實作與邊界。
-> Phase 1A = 決定性的核心規則引擎：棋盤、移動、阻擊、攻擊、傷害、護盾、移除、勝負、原子行動。**不含**卡牌、抽牌、完整回合、佈陣、AI、線上。
+> Phase 1A = 決定性的核心規則引擎：棋盤、移動、阻擊、攻擊、傷害、護盾、移除、勝負、原子行動。
+> Phase 1B = 卡牌系統（`CARD_ENGINE_IMPLEMENTATION.md`）與完整回合引擎（`TURN_ENGINE_IMPLEMENTATION.md`）：牌庫、決定性 PRNG、10 種卡、戰術轉換、回合生命週期、手牌上限、超時、AFK、和局、投降。
+> **仍不含**：秘密佈陣、自動補足、`projectPlayerState`、replay、AI、模擬器、UI、線上（Phase 1C 以後）。
 
 ## 1. 模組架構
 
@@ -13,11 +15,15 @@ src/game/
 ├── board/                   座標驗證、鄰格、距離、直線路徑、occupancy（由 units 推導）
 ├── movement/                Movement Profile 解析、路徑規劃、合法移動、可執行移動、Zone of Control
 ├── combat/                  Attack Profile、威脅格 / 目標 / 可執行目標、傷害、護盾
-├── engine/                  eligibility（共用資格驗證）、validateAction、applyAction、executable-actions、resolveVictory、validateGameState
-└── testing/fixtures.ts      測試專用：建立 BATTLE 狀態、模擬「對手跳過」的下一個己方回合（不對外輸出）
+├── random/                  (1B) mulberry32 PRNG、Fisher–Yates（純函式、可序列化狀態）
+├── cards/                   (1B) deck-manager、card-registry、card-resolution（原子交易）、tactical-conversion、legal-card-actions
+├── turn/                    (1B) turn-manager：createBattle、TURN_START/END、END_TURN、SELECT_DISCARDS、TIMEOUT、SURRENDER、AFK / 和局
+├── engine/                  parse-action、eligibility（共用前置驗證）、atomic（可信任原子效果）、basic-actions、resolve（dispatcher）、
+│                            validate-action、apply-action（applyAction / applyTimeout / createBattle）、executable-actions、victory-resolver、state-validation
+└── testing/fixtures.ts      測試專用：建立 BATTLE 狀態（含 canonical 牌庫）、模擬「對手跳過」的下一個己方回合（不對外輸出）
 ```
 
-依賴方向：`domain` ← `config` ← `board` ← `movement` / `combat` ← `engine` ← `index`。下層不得 import `engine` 或 `testing`，且不得有循環依賴（`tests/game/regression/architecture.test.ts` 以靜態 import 圖檢查）。Engine 沒有任何 runtime dependency。
+依賴方向：`domain` ← `config` ← `board` ← `movement` / `combat` ← `engine`(atomic/eligibility) ← `cards` / `turn` ← `engine`(resolve/apply/validate) ← `index`；`random` 不依賴任何模組。下層（domain/config/board/movement/combat/random）不得 import `engine`、`cards`、`turn` 或 `testing`；`cards` / `turn` 不得 import 公開驅動程式（apply/validate/resolve），且不得有循環依賴（`tests/game/regression/architecture.test.ts` 以靜態 import 圖檢查）。Engine 沒有任何 runtime dependency。
 
 ## 2. 純度與決定性
 - 禁止：React、Zustand、Next.js、DOM、Browser API、Node.js API、資料庫、網路、`Math.random`、`Date.now`、`new Date`、`crypto.randomUUID`、可變全域狀態。
@@ -26,7 +32,7 @@ src/game/
   2. ESLint（`src/game/**`）：`no-restricted-globals`、`no-restricted-properties`、`no-restricted-imports`。
   3. 測試靜態掃描 `src/game/**/*.ts` 原始碼（`ruleset-and-api.test.ts`）。
 - Ruleset 為 deep-frozen 常數；任何寫入會丟出 `TypeError`（已測試）。
-- 所有清單查詢以 `(y, x)` 排序；事件順序固定；無任何隨機來源。
+- 所有清單查詢以 `(y, x)` 排序；事件順序固定。唯一的隨機來源是 Phase 1B 的 seeded PRNG：狀態存在 `GameState.players[seat].rngState`，相同 seed + 相同 Action 序列 → 相同狀態與事件（property test 以固定 seed 重播驗證）。
 
 ## 3. Domain Model
 
@@ -66,8 +72,12 @@ interface GameState {
 | Movement（幾何查詢） | `resolveMovementProfile`、`getMovementPath`、`validateMovementPath`、`getLegalMoves`、`getZoneOfControlCells`、`isInEnemyZoneOfControl`、`getFirstZoneOfControlStop` |
 | Combat（幾何查詢 / 預覽） | `getAttackProfile`、`getThreatenedCells`、`isTargetInAttackRange`、`getLegalAttackTargets`、`getCounterBonus`、`calculateDamage` |
 | Engine | `parseAction`、`validateAction`、`applyAction`、`getExecutableMoves`、`getExecutableAttackTargets`、`resolveVictory`、`validateGameState` |
+| Cards（1B，查詢） | `getPlayableCards`、`getAvailableCardModes`、`getNextCardChoices`、`getLegalCardTargets`、`getLegalCardDestinations`、`validateCardAction`、`isPrivateEvent` |
+| Trusted（1B，只給伺服器 / 模擬器） | `createBattle`（持有秘密 seed）、`applyTimeout`（期限由伺服器判定） |
 
 **刻意不公開**（測試 `public API boundary` 鎖定）：`getTurnActionPointLimit` / `getUnitShieldLimit` / `validateArmyLimits`（`config/limits.ts`）、`checkActionContext` / `checkUnitEligibility`（`engine/eligibility.ts`）、`computeDamage`（任意卡牌加成）、`resolveDamage`（直接改 HP）、`grantShield`（直接設定護盾）、`planMovement`（任意 profile）、`createBattleState` / `nextOwnTurnForTesting`（建立狀態、重置回合）、`deepFreeze`。沒有任何公開方式可以增加 AP、重置行動次數或強制移動。
+
+Phase 1B 追加的「刻意不公開」：`atomicMove` / `atomicAttack` / `atomicShield`（不扣 AP 的效果）、`drawCards` / `discardCards` / `createDeck` / `shuffleDeck` / `reshuffleDiscardPile`（任意抽牌、換手牌、洗牌）、`startTurn` / `completeTurn`（任意重置回合、補 AP）、`resolvePlayCard*`、`enumerateLegalCardPlays`（內部，AI/模擬器用）、`nextUint32` / `randomInt` / `deriveSeatRngState` / `shuffle`（任意 RNG 結果）。測試鎖定這份清單。
 
 ### 結果型別
 ```ts
@@ -78,11 +88,11 @@ type ActionResult =
 
 ## 5. Action Validation Order
 
-公開 Action 只有 `BASIC_MOVE {type, seat, unitId, destination}` 與 `BASIC_ATTACK {type, seat, unitId, targetId}`。`parseAction` 要求**欄位完全相符**：任何多餘欄位（`damage`、`cardBonus`、`counterBonus`、`targetHp`、`remainingHp`、`movementProfile`、`maxDistance`、`mode`…）→ `MALFORMED_ACTION`。
+Phase 1A 的公開 Action 為 `BASIC_MOVE {type, seat, unitId, destination}` 與 `BASIC_ATTACK {type, seat, unitId, targetId}`；Phase 1B 追加 `PLAY_CARD`、`TACTICAL_CONVERSION`、`END_TURN`、`SELECT_DISCARDS`、`SURRENDER`（驗證順序見 CARD / TURN 文件）。`TIMEOUT` 不是玩家 Action（`applyAction` 回傳 `MALFORMED_ACTION`），只能經由 trusted `applyTimeout`。`parseAction` 要求**欄位完全相符**：任何多餘欄位（`damage`、`cardBonus`、`counterBonus`、`targetHp`、`remainingHp`、`movementProfile`、`maxDistance`、`mode`…）→ `MALFORMED_ACTION`。
 
 | 順序 | 檢查 | 錯誤碼 |
 |---:|---|---|
-| 0 | 格式 / 狀態不變式 | `MALFORMED_ACTION` / `INVALID_STATE` |
+| 0 | 格式 / 狀態不變式 / 版本可遞增 | `MALFORMED_ACTION` / `INVALID_STATE` / `STATE_VERSION_OVERFLOW` |
 | 1 | 對局未結束 | `GAME_FINISHED` |
 | 2 | Game Phase = BATTLE | `INVALID_PHASE` |
 | 3 | Turn Phase = ACTION | `INVALID_TURN_PHASE` |
@@ -138,6 +148,12 @@ remainingHp    = hp − hpLoss ≥ 0；remainingShield ≥ 0；killed = remainin
 |---|---|
 | BASIC_MOVE | `AP_SPENT` → `UNIT_MOVED`（from / to / path / stoppedByZoneOfControl）→ [`GAME_FINISHED`] |
 | BASIC_ATTACK | `AP_SPENT` → `UNIT_ATTACKED` → `DAMAGE_RESOLVED`（完整傷害拆解）→ [`UNIT_REMOVED`] → [`GAME_FINISHED`] |
+| PLAY_CARD（1B） | `CARD_PLAYED` → `AP_SPENT` → 原子事件（宣告順序；`SHIELD_GRANTED` 等）→ [`GAME_FINISHED`] |
+| TACTICAL_CONVERSION（1B） | [`DECK_SHUFFLED`] → `CARDS_DRAWN`（私密）→ `TACTICAL_CONVERTED` |
+| END_TURN（1B） | `DISCARD_REQUIRED` ‖ [`AFK_COUNT_UPDATED`] → `TURN_ENDED` → (`TURN_STARTED` → `SHIELD_EXPIRED`* → [`DECK_SHUFFLED`] `CARDS_DRAWN`) ‖ `GAME_FINISHED` |
+| SELECT_DISCARDS（1B） | `CARDS_DISCARDED` → 同 END_TURN 的回合結束事件 |
+| TIMEOUT（1B，trusted） | `TURN_TIMED_OUT` → [`CARDS_DISCARDED`] → 回合結束事件 |
+| SURRENDER（1B） | `PLAYER_SURRENDERED` → `GAME_FINISHED` |
 
 `GAME_FINISHED` 若存在必為最後一個事件。UI 不得自行計算傷害或勝負，只讀事件。
 
@@ -148,7 +164,7 @@ remainingHp    = hp − hpLoss ≥ 0；remainingShield ≥ 0；killed = remainin
 勝負成立 → `phase = FINISHED`、`result` 設定；之後任何 Action → `GAME_FINISHED`。
 
 ## 12. State Version
-每個成功的公開 Action `stateVersion + 1`（不論產生幾個事件）；失敗的 Action 回傳**原本的 state 物件**，版本不變、無事件。成功結果是全新的 deep-frozen 物件（先完整複製再凍結，因此不會凍結或修改呼叫端傳入的物件）。
+每個成功的公開 Action（以及 trusted TIMEOUT）`stateVersion + 1`（不論產生幾個事件）；`stateVersion ≥ Number.MAX_SAFE_INTEGER` 時拒絕（`STATE_VERSION_OVERFLOW`），查詢回傳空結果；失敗的 Action 回傳**原本的 state 物件**，版本不變、無事件。成功結果是全新的 deep-frozen 物件（先完整複製再凍結，因此不會凍結或修改呼叫端傳入的物件）。
 
 ## 12A. GameState Runtime Invariants（Phase 1A.1）
 
@@ -215,6 +231,14 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 | `tests/game/engine/state-invariants.test.ts` | F01 首回合 AP、F02 護盾上限、F03 軍隊上限、列舉 / 數值 / 結果一致性、helper 使用自訂 ruleset |
 | `tests/game/engine/executable-consistency.test.ts` | F04：7 個情境 × 雙方 seat × 每枚棋子，executable 結果 == `validateAction` 窮舉結果；非法狀態與不符資格回傳 `[]` |
 | `tests/game/regression/architecture.test.ts` | 靜態 import 圖：無循環、分層方向正確 |
+| `tests/game/random/prng-and-deck.test.ts`（1B） | mulberry32 參考值、uint32、rejection sampling 均勻性、shuffle、建牌庫 / 抽牌 / 重洗 / 棄牌 / 守恆檢查 |
+| `tests/game/cards/card-effects.test.ts`（1B） | 10 種卡 × 專屬 / 通用效果、錯誤碼、驗證順序 |
+| `tests/game/cards/transaction-and-conversion.test.ts`（1B） | 原子交易回滾、AP 只扣一次、提前勝利、不可變性；戰術轉換全部邊界 |
+| `tests/game/cards/legal-queries.test.ts`（1B） | 合法卡牌查詢 vs 獨立暴力 oracle（soundness + completeness）、部分選擇 |
+| `tests/game/turn/turn-lifecycle.test.ts`（1B） | createBattle、回合生命週期、手牌上限 / DISCARD、護盾到期、TIMEOUT（stale / 自動棄牌 / AFK）、和局、投降、版本溢位 |
+| `tests/game/engine/state-invariants-1b.test.ts`（1B） | Phase 1B 不變式逐條反例 |
+| `tests/game/engine/parse-action-1b.test.ts`（1B） | 新 Action 的嚴格解析（拒絕注入欄位） |
+| `tests/game/regression/complete-matches.test.ts`（1B） | 8 個完整對局回歸 + 6 個固定 seed 的隨機合法序列（每步檢查不變式、重播一致） |
 
 ### 與 Phase 0 Python 模型的交叉驗證
 - `scripts/analysis/export_fixtures.py` 從 Python 參考實作匯出 `fixtures/`（ruleset snapshot、移動、攻擊、傷害矩陣、no-card witness）；analysis-ci 驗證重新匯出的結果與提交的版本相同。
@@ -222,15 +246,13 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 - Witness：Python relaxed-model（防守方不行動、只用 BASIC 行動）找到的最早勝利序列，在 TS Engine 中逐步重播；兩個模型都判定為合法且在相同回合勝利。這只驗證**規則一致性**，不代表完整實戰。
 - 結果：未發現差異。Python 模型沒有攻擊方主帥，重播時在第 0 列加一個不干擾的主帥；這是模型差異，不是規則差異。
 
-## 14. 本階段尚未實作
-卡牌（`PLAY_CARD`、卡牌授權的 NORMAL / REPOSITION / GALLOP 移動、+1/+2 加成、夾擊、萬箭齊發、鐵騎衝鋒、堅守陣地）、抽牌 / 棄牌 / 手牌上限、戰術轉換、完整回合生命週期（TURN_START / DISCARD / TURN_END、換手、護盾到期）、和局計數與判定、AFK、投降、秘密佈陣與自動補足、AI、模擬器、UI、Supabase、線上。
+## 14. 尚未實作（Phase 1B 之後）
+秘密佈陣與自動補足、亮陣、`projectPlayerState`（玩家視角投影）、replay 序列化、AI、模擬器與平衡實驗（Phase 1C）；UI（Phase 2~3）；線上、伺服器權威時間、`TURN_EXPIRED`、併發與重連（Phase 5）。
 
-## 15. Phase 1B 整合方式
-1. 新增 `PlayerState`（手牌、牌庫、棄牌、`tacticalConversionUsed`、`consecutiveAfkTimeouts`）與注入式 RNG（seed → 可序列化狀態）。
-2. 新增 Action：`PLAY_CARD`（含 mode 與參數）、`TACTICAL_CONVERSION`、`END_TURN`、`SELECT_DISCARDS`、`TIMEOUT`（由伺服器發出）。`parseAction` 依 type 擴充嚴格 schema。
-3. 卡牌效果由 Engine 內部授權：例如調兵 → `planMovement(…, rules.units[t].movement.normal)`；破軍 → `computeDamage(…, 1)`。這些內部函式仍不對外輸出。
-4. 多原子行動卡牌：每個原子行動後呼叫 `resolveVictory`；勝負成立即丟棄剩餘效果（與目前單一行動相同的機制）。
-5. 回合生命週期：TURN_START 清除到期護盾、以 `getTurnActionPointLimit(rules, turnNumber)` 重設 AP 與每回合紀錄；TURN_END 依 `hadProgressThisTurn` 更新和局計數、AFK 判定。
-7. 卡牌給予護盾一律經 `grantShield(rules, …)`；新的狀態欄位（手牌、牌庫、PlayerState）必須同步加入 `validateGameState`，並讓 `checkActionContext` / `checkUnitEligibility` 成為卡牌 Action 的共用前置驗證，避免 executable query 與 validator 再次分歧。
-8. `SURRENDER` / `AFK` / `DRAW_*` 的 resolver 實作時，在 `validateResult` 補上對應的一致性檢查。
-6. 取代 `testing/fixtures.ts` 中的 `nextOwnTurnForTesting`；測試改用正式回合流程。
+## 15. Phase 1B 實作摘要
+- `GameState` 新增 `firstSeat`、`players[2]`（`PlayerState`）、`noProgressTurnCount`；`TurnState` 新增 `tacticalConversionUsed`、`hadPlayerActionThisTurn`。
+- `BASIC_MOVE` / `BASIC_ATTACK` 與所有卡牌效果共用 `engine/atomic.ts`；基本行動成功時也設定 `hadPlayerActionThisTurn`。
+- `validateAction` 與 `applyAction` 走同一條 resolve 路徑；`ValidationResult` 改為 `{ok:true} | {ok:false, error}`。
+- `validateGameState` 追加：卡牌守恆（每席 30 張、各卡種張數、id 唯一且屬於該席）、RNG 為 uint32、儲存的 turn phase 只能是 ACTION / DISCARD、`activeSeat` 與 `firstSeat` + 回合奇偶一致、`turnNumber ≤ 60`、手牌上限（非行動方 ≤ 6、ACTION ≤ 8、DISCARD 7~8 且本回合已 END_TURN）、AFK 計數範圍與 AFK 結果、no-progress 計數範圍與 `DRAW_NO_PROGRESS` / `DRAW_TURN_LIMIT` 語意、雙方同時站在敵方本陣永不合法。
+- Phase 1A 的兩個測試依新語意調整（含義不變）：DISCARD 狀態 fixture 改為真的需要棄牌（手牌 7 張）；儲存 `TURN_START` 的狀態現在是 `INVALID_STATE`。`DRAW_TURN_LIMIT` 結構測試改為第 60 回合（並新增「第 2 回合不合法」的斷言）。
+- 詳細：`CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`。

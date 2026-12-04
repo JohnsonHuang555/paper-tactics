@@ -10,7 +10,7 @@ export default defineConfig({
       // Type-only modules contain no executable code.
       exclude: [
         'src/game/domain/action.ts',
-        'src/game/domain/event.ts',
+        'src/game/domain/card.ts',
         'src/game/domain/result.ts',
         'src/game/domain/game-state.ts',
       ],

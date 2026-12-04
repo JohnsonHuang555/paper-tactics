@@ -20,9 +20,11 @@
 - **未改變**：任何遊戲規則、ruleset 數值、公開 API（`getExecutableMoves` / `getExecutableAttackTargets` 名稱與型別不變，只移到 `engine/executable-actions.ts` 匯出）。
 - **狀態**：完成，等待重新 review。
 
-## Phase 1B — Cards, Deck & Turn Lifecycle（尚未開始）
-- **前置**：Phase 1A PR 經 review 並 merge。
-- **交付**：PlayerState、注入式 RNG、牌庫 / 抽牌 / 棄牌 / 手牌上限、`PLAY_CARD`（10 種卡專屬 / 通用效果）、戰術轉換、完整 TURN_START / ACTION / DISCARD / TURN_END、護盾到期、hpOnly 和局計數、AFK、投降；TESTING_SPEC §4.5~4.8。
+## Phase 1B — Card System & Turn Engine（`feat/phase-1b-card-and-turn-engine`，新 PR）
+- **實際完成範圍**：Card Instance / PlayerState、seeded PRNG（mulberry32，per-seat 串流）、建牌庫 / 洗牌 / 抽牌 / 中途重洗 / 棄牌、10 種卡專屬與通用效果、戰術轉換、`PLAY_CARD` 原子交易（失敗完整回滾、勝利提前結束、AP 只扣一次）、完整回合引擎（createBattle、TURN_START / ACTION / DISCARD / TURN_END、手牌上限、SELECT_DISCARDS、trusted TIMEOUT 與 stale 防護、護盾到期）、hpOnly 和局（20 / 60）、AFK（3）、投降、合法卡牌查詢（含部分選擇）、私密事件標記、`validateGameState` 擴充、版本溢位拒絕；`CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`。
+- **未改變**：任何 ruleset 數值、兵種、卡牌、軍隊點數、勝負條件。
+- **實作釐清（待確認，非 Blocking）**：堅守陣地通用效果只能給己方棋子；鐵騎衝鋒攻陷本陣時 `targetId` 必須為 `null`；DISCARD 與 ACTION 共用 30 秒期限；投降在 BATTLE 任何時刻（含 DISCARD）可用。
+- **狀態**：完成，等待 PR review。**不進入 Phase 1C，直到 PR 被確認。**
 
 ## Phase 1C — Deployment, AI & Simulator（尚未開始）
 - **交付**：秘密佈陣與自動補足、`projectPlayerState`、replay、AI 策略、模擬器與 BALANCE_SIMULATION_SPEC 的實驗。

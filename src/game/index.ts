@@ -1,22 +1,50 @@
 /**
- * Public API of the Paper Tactics core engine (Phase 1A).
+ * Public API of the Paper Tactics core engine (Phase 1A + 1B).
  *
  * Deliberately NOT exported (internal / trusted primitives):
  *   computeDamage (arbitrary card bonus), resolveDamage (direct HP write),
  *   grantShield (direct shield write), planMovement (arbitrary profile),
+ *   atomic effects (move/attack/shield without AP), deck operations
+ *   (arbitrary draw / hand replacement / reshuffle), startTurn / completeTurn
+ *   (arbitrary turn reset, AP refill), PRNG primitives (arbitrary RNG results),
  *   testing/fixtures (state construction, turn reset).
+ * Trusted-only (server / simulator, never reachable from player input):
+ *   createBattle (holds the secret seed), applyTimeout (deadline decided by the server).
  * tests/game/engine/public-api.test.ts locks this list.
  */
 
 // Domain types
-export type { GameAction, BasicAttackAction, BasicMoveAction } from './domain/action';
+export type {
+  AttackStep,
+  BasicAttackAction,
+  BasicMoveAction,
+  CardParams,
+  ChargeParams,
+  EndTurnAction,
+  GameAction,
+  MoveStep,
+  MultiMoveParams,
+  PincerParams,
+  PlayCardAction,
+  SelectDiscardsAction,
+  SurrenderAction,
+  TacticalConversionAction,
+  TargetedAttackParams,
+  TimeoutCommand,
+  UnitMoveParams,
+  UnitParams,
+  VolleyParams,
+} from './domain/action';
+export type { CardInstance, CardMode, PlayerState } from './domain/card';
 export type { GameError, GameErrorCode } from './domain/error';
 export type { GameEvent } from './domain/event';
+export { isPrivateEvent } from './domain/event';
 export type {
   DrawReason,
   GamePhase,
   GameResult,
   GameState,
+  TurnIdentity,
   TurnPhase,
   TurnState,
   WinReason,
@@ -63,8 +91,20 @@ export {
 export type { DamageResult } from './combat/damage';
 export { calculateDamage, getCounterBonus } from './combat/damage';
 
+// Cards (queries only)
+export type { CardChoice, CardPlayOption } from './cards/legal-card-actions';
+export {
+  getAvailableCardModes,
+  getLegalCardDestinations,
+  getLegalCardTargets,
+  getNextCardChoices,
+  getPlayableCards,
+} from './cards/legal-card-actions';
+export { validateCardAction } from './engine/validate-action';
+
 // Engine
-export { applyAction } from './engine/apply-action';
+export type { BattleResult, BattleSetup } from './engine/apply-action';
+export { applyAction, applyTimeout, createBattle } from './engine/apply-action';
 export { getExecutableAttackTargets, getExecutableMoves } from './engine/executable-actions';
 export { parseAction, validateAction } from './engine/validate-action';
 export type { ValidationResult } from './engine/validate-action';

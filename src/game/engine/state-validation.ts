@@ -1,6 +1,8 @@
 import { isInsideBoard, isSamePosition, isWellFormedPosition } from '../board/coordinates';
 import { getTurnActionPointLimit, getUnitShieldLimit, validateArmyLimits } from '../config/limits';
+import { validateCardConservation } from '../cards/deck-manager';
 import type { Ruleset } from '../config/ruleset';
+import { isValidRngState } from '../random/prng';
 import type { GamePhase, GameState, TurnPhase } from '../domain/game-state';
 import { positionKey } from '../domain/position';
 import { SEATS, UNIT_TYPES, otherSeat, type Seat } from '../domain/unit';
@@ -41,6 +43,11 @@ export function validateGameState(state: GameState, rules: Ruleset): string[] {
   if (!TURN_PHASES.includes(t.phase)) issues.push('turn phase is not valid');
   if (typeof t.hadProgressThisTurn !== 'boolean')
     issues.push('hadProgressThisTurn must be boolean');
+  if (typeof t.tacticalConversionUsed !== 'boolean')
+    issues.push('tacticalConversionUsed must be boolean');
+  if (typeof t.hadPlayerActionThisTurn !== 'boolean')
+    issues.push('hadPlayerActionThisTurn must be boolean');
+  issues.push(...validateTurnAndCards(state, rules));
   const apLimit = getTurnActionPointLimit(rules, t.turnNumber);
   if (!isNonNegSafeInt(t.actionPoints) || t.actionPoints > apLimit) {
     issues.push(`actionPoints out of range (turn ${t.turnNumber} allows 0..${apLimit})`);
@@ -106,6 +113,85 @@ export function validateGameState(state: GameState, rules: Ruleset): string[] {
   return issues;
 }
 
+/** Phase 1B: turn lifecycle, card zones, AFK, draw counters and RNG. */
+function validateTurnAndCards(state: GameState, rules: Ruleset): string[] {
+  const issues: string[] = [];
+  const t = state.turn;
+  const inBattle = state.phase === 'BATTLE' || state.phase === 'FINISHED';
+  if (!isSeat(state.firstSeat)) issues.push('firstSeat must be 0 or 1');
+  if (inBattle) {
+    if (t.phase !== 'ACTION' && t.phase !== 'DISCARD') {
+      issues.push(`turn phase ${t.phase} is transient and cannot be stored`);
+    }
+    if (isSeat(state.firstSeat) && Number.isSafeInteger(t.turnNumber)) {
+      const expected = t.turnNumber % 2 === 1 ? state.firstSeat : otherSeat(state.firstSeat);
+      if (t.activeSeat !== expected)
+        issues.push('activeSeat does not match firstSeat and turnNumber parity');
+    }
+    if (t.turnNumber > rules.draw.totalTurnLimit) {
+      issues.push(`turnNumber exceeds the total turn limit ${rules.draw.totalTurnLimit}`);
+    }
+    if (t.phase === 'DISCARD' && !t.hadPlayerActionThisTurn) {
+      issues.push('DISCARD phase requires a player action (END_TURN) this turn');
+    }
+  }
+  const limit = rules.turn.handLimit;
+  const maxActive = limit + Math.max(rules.turn.drawPerTurn, rules.turn.firstTurnDraw);
+  const afkLimit = rules.afk.consecutiveAfkTimeoutLimit;
+  const r = state.result;
+  const players: unknown = state.players;
+  if (!Array.isArray(players) || players.length !== 2) {
+    issues.push('players must hold exactly two seats');
+    return issues;
+  }
+  for (const seat of SEATS) {
+    const p = state.players[seat];
+    issues.push(...validateCardConservation(p, rules, seat));
+    if (!isValidRngState(p.rngState)) issues.push(`seat ${seat} rngState must be a uint32`);
+    const afkLoser =
+      r !== null && r.kind === 'WIN' && r.reason === 'AFK' && otherSeat(r.winner) === seat;
+    const maxAfk = afkLoser ? afkLimit : afkLimit - 1;
+    if (!isNonNegSafeInt(p.consecutiveAfkTimeouts) || p.consecutiveAfkTimeouts > maxAfk) {
+      issues.push(`seat ${seat} consecutiveAfkTimeouts out of range 0..${maxAfk}`);
+    }
+    if (afkLoser && p.consecutiveAfkTimeouts !== afkLimit) {
+      issues.push(`AFK result requires seat ${seat} to have ${afkLimit} consecutive AFK timeouts`);
+    }
+    if (!inBattle) continue;
+    const hand = p.hand.length;
+    if (seat !== t.activeSeat) {
+      if (hand > limit) issues.push(`inactive seat ${seat} holds ${hand} cards (limit ${limit})`);
+    } else if (t.phase === 'DISCARD') {
+      if (hand <= limit || hand > maxActive) {
+        issues.push(
+          `DISCARD phase requires ${limit + 1}..${maxActive} cards in hand (has ${hand})`,
+        );
+      }
+    } else if (hand > maxActive) {
+      issues.push(`active seat ${seat} holds ${hand} cards (max ${maxActive} during ACTION)`);
+    }
+  }
+  const np = state.noProgressTurnCount;
+  const npLimit = rules.draw.noProgressTurnLimit;
+  if (!isNonNegSafeInt(np)) issues.push('noProgressTurnCount must be a non-negative integer');
+  else if (np > npLimit || (state.phase !== 'FINISHED' && np >= npLimit)) {
+    issues.push(`noProgressTurnCount ${np} out of range`);
+  }
+  if (r !== null && r.kind === 'DRAW') {
+    if (r.reason === 'DRAW_NO_PROGRESS' && np !== npLimit) {
+      issues.push(`DRAW_NO_PROGRESS requires noProgressTurnCount = ${npLimit}`);
+    }
+    if (r.reason === 'DRAW_TURN_LIMIT') {
+      if (t.turnNumber !== rules.draw.totalTurnLimit) {
+        issues.push(`DRAW_TURN_LIMIT requires turnNumber = ${rules.draw.totalTurnLimit}`);
+      }
+      if (np >= npLimit)
+        issues.push('DRAW_TURN_LIMIT cannot hold when the no-progress draw applies');
+    }
+  }
+  return issues;
+}
+
 function standsOnEnemyBase(state: GameState, seat: Seat): boolean {
   const enemyBase = state.bases[otherSeat(seat)];
   return (
@@ -114,7 +200,7 @@ function standsOnEnemyBase(state: GameState, seat: Seat): boolean {
   );
 }
 
-/** Phase ↔ result consistency. Only the two Phase 1A results can be fully verified. */
+/** Phase ↔ result consistency (win reasons; counter semantics live in validateTurnAndCards). */
 function validateResult(state: GameState): string[] {
   const issues: string[] = [];
   const r = state.result;
@@ -129,6 +215,9 @@ function validateResult(state: GameState): string[] {
     return issues;
   }
   if (!finished) issues.push('only a FINISHED game may have a result');
+  if (standsOnEnemyBase(state, 0) && standsOnEnemyBase(state, 1)) {
+    issues.push('both seats stand on the enemy base');
+  }
   const kind: unknown = (r as { kind: unknown }).kind;
   if (kind === 'WIN' && r.kind === 'WIN') {
     if (!WIN_REASONS.includes(r.reason)) issues.push('result reason is not a valid win reason');
@@ -148,10 +237,10 @@ function validateResult(state: GameState): string[] {
       }
       if (!loserKing || !winnerKing) issues.push('BASE_CAPTURED requires both kings alive');
     }
-    // SURRENDER / AFK: no resolver exists in Phase 1A; only the structure is checked.
+    // SURRENDER: any time in BATTLE; AFK: loser counter checked in validateTurnAndCards.
   } else if (kind === 'DRAW' && r.kind === 'DRAW') {
     if (!DRAW_REASONS.includes(r.reason)) issues.push('result reason is not a valid draw reason');
-    // Draw resolvers arrive in Phase 1B; only the structure is checked.
+    // Counter / turn-number semantics are checked in validateTurnAndCards.
   } else {
     issues.push('result kind must be WIN or DRAW');
   }

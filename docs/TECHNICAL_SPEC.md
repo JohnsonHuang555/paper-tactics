@@ -187,6 +187,21 @@ type GameEvent =
 
 `CardParams` 依卡牌而異（例 `CAVALRY_CHARGE: { unitId, to, targetId? }`、`PINCER: { attackerIds: [a1, a2], targetId }`）。每張卡的 schema 由 `CardDefinition.paramsSchema` 驗證。
 
+### 3.1.2 Phase 1B 實作對照（與上方設計的差異）
+本節記錄 Phase 1B 實作與本規格草案的差異；規則本身沒有改變。詳細見 `CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`。
+
+| 草案 | 實作 | 理由 |
+|---|---|---|
+| `Rng`：SplitMix64 / xoshiro128** | mulberry32（uint32 狀態），每席一條串流（`deriveSeatRngState`） | JSON 安全、不需 BigInt；介面同為「可序列化狀態 + 純函式」，可替換。**非密碼學安全**，抗預測靠 seed / rngState 不外流 |
+| `deckRngState` / `setupRngState` | `players[seat].rngState`（佈陣 RNG 於 Phase 1C 加入） | 1B 只有牌庫需要亂數 |
+| `players[seat].turn.tacticalConversionUsed` | `state.turn.tacticalConversionUsed`（只有行動方有回合紀錄） | 與 Phase 1A 的 `TurnState` 一致 |
+| `NOT_ALLOWED_IN_PHASE` | `INVALID_PHASE` / `INVALID_TURN_PHASE` | 沿用 Phase 1A 錯誤碼 |
+| 戰術轉換檢查順序（已使用 → 手牌） | context → `CARD_NOT_IN_HAND` → `NOT_CONVERTIBLE` → `CONVERSION_ALREADY_USED` → `NO_CARD_TO_DRAW` | 與 `PLAY_CARD` 一致：先確認卡牌，再檢查次數 |
+| `CardDefinition.paramsSchema`、`CAVALRY_CHARGE {unitId, to, targetId?}` | `cards/card-registry.ts` 依「卡種 + mode」選 schema；`{unitId, destination, targetId: string \| null}` | 欄位名稱與 `BASIC_MOVE` 一致；`null` 明確表示「攻陷本陣不需目標」 |
+| `acquiredSeq` | 手牌陣列順序（index 0 = 最早取得） | 抽牌一律 append，不需另存序號 |
+| `createGame(config, seed)` → DEPLOYMENT | `createBattle(rules, setup)` → BATTLE（trusted） | 佈陣屬於 Phase 1C；`createBattle` 是佈陣完成後的介面 |
+| `TIMEOUT` 為一般 Action | 獨立的 trusted `applyTimeout`，綁定 `{matchId, turnNumber, seat}` | 玩家無法提交 TIMEOUT；stale / 重複的計時器不影響新回合 |
+
 ### 3.2 State Machine
 
 ```

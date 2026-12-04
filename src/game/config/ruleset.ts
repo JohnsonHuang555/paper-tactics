@@ -42,7 +42,7 @@ export interface UnitDefinition {
   readonly movement: {
     readonly basic: MovementProfile;
     readonly normal: MovementProfile;
-    /** Card-only profiles (Reposition for archers, Gallop for cavalry). Phase 1A: query-only. */
+    /** Card-only profiles (Reposition for archers, Gallop for cavalry), authorized by cards. */
     readonly reposition?: MovementProfile;
     readonly gallop?: MovementProfile;
   };
