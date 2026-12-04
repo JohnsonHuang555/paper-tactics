@@ -139,7 +139,11 @@ describe('Phase 1B invariants', () => {
     expect(issues(afkLoser)).toBe('');
     expect(
       issues(
-        finished({ ...s, noProgressTurnCount: 20 }, { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' }),
+        // 20 passive turns need at least 20 completed turns (Phase 1B.1 counter invariant).
+        finished(
+          { ...s, turn: { ...s.turn, turnNumber: 20 }, noProgressTurnCount: 20 },
+          { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' },
+        ),
       ),
     ).toBe('');
     expect(issues(finished(s, { kind: 'WIN', winner: 0, reason: 'SURRENDER' }))).toBe('');

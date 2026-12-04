@@ -31,7 +31,7 @@ interface PlayerState {
   readonly rngState: number;                     // uint32，秘密
 }
 ```
-- 每位玩家自己的 30 張牌（`GameState.players[seat]`）。id 格式 `s{seat}-{01..30}`，在**洗牌之後**依位置指派，因此 id 不洩漏卡種。
+- 每位玩家自己的 30 張牌（`GameState.players[seat]`）。CardInstance ID 的生成方式見 §11（Phase 1B.1 起為不透明 ID）。
 - 手牌陣列順序就是「取得順序」（GAME_RULES §5.3 的 `acquiredSeq`）：抽牌一律 append；超時自動棄牌取 index 0 起。不需要另存序號。
 - 卡牌只在三個區域之間移動，Engine 沒有任何建立或銷毀卡牌的路徑；`validateGameState` 每次檢查：每席 30 張、各卡種張數 == ruleset、id 唯一、id 屬於該席。
 
@@ -41,7 +41,9 @@ interface PlayerState {
 - `randomInt(state, n)`：rejection sampling（`limit = 2^32 − 2^32 mod n`），無取模偏差。
 - 雙席獨立串流：`deriveSeatRngState(matchSeed, seat) = fmix32(seed XOR 常數[seat])`；一方洗牌不會改變另一方的未來。
 - RNG 狀態只存在 `PlayerState.rngState`，所有使用都回傳新狀態；沒有全域狀態、沒有 `Math.random`。
-- **不是密碼學安全的 PRNG**。它只保證決定性與可重播；防止玩家預測牌序靠的是「seed 與 rngState 永遠不送到客戶端」（Phase 1C 的 `projectPlayerState`、Phase 5 的 secret table）。正式線上對局若需要抗預測，應由伺服器以安全亂數產生 seed。
+- 每席另有一條**卡牌 ID 串流**（`deriveSeatCardIdRngState`，不同 salt），只在建牌庫時用來產生 ID，與洗牌串流完全分離（§11）。
+- **不是密碼學安全的 PRNG**，也不是防作弊機制。它只保證決定性與可重播；32-bit seed 可被暴力搜尋，因此正式線上競技**不能**只靠隱藏 seed（Phase 5 必要工作見 TECHNICAL_SPEC §9.1）。目前防止玩家預測牌序靠的是「seed 與 rngState 永遠不送到客戶端」，而完整的玩家狀態投影（`projectPlayerState`）尚未實作（Phase 1C）。
+- `ENGINE_RANDOM_VERSION`（目前 2）標示所有決定性亂數契約（PRNG、串流衍生、洗牌、卡牌 ID 方案）；存在 `GameState.engineRandomVersion`，`validateGameState` 要求等於目前版本。
 - 與 TECHNICAL_SPEC 的差異：TECHNICAL_SPEC §3 建議 SplitMix64 / xoshiro128**；本實作改用 mulberry32，理由：單一 uint32 狀態易於驗證與序列化（JSON 安全），JS 實作不需 BigInt。介面相同（可序列化狀態 + 純函式），日後可替換。
 
 ## 4. 牌庫操作
@@ -73,9 +75,9 @@ interface PlayerState {
 - 所有數值（AP、加成、護盾值、移動距離、射程、相剋）都來自 ruleset 與 card-registry；玩家無法提供。
 - 以 `PLAY_CARD` + `GENERIC` 使用萬箭齊發 / 鐵騎衝鋒 → `INVALID_CARD_MODE`（通用效果只能透過 `TACTICAL_CONVERSION`）。沒有通用效果的卡（破軍、重擊、夾擊、調兵）使用 `GENERIC` 同樣 `INVALID_CARD_MODE`。
 
-### 5.1 規則釐清（非玩法變更，實作時採用的解讀，PR 中列出待確認）
-1. **堅守陣地通用效果只能給己方棋子**。CARD_CATALOG 寫「任意一枚棋子（含主帥）」；給敵方護盾在規則上沒有意義且會讓護盾到期時間（持有者下一回合）變成對手控制的資源，因此解讀為「任意一枚己方棋子」。敵方 → `UNIT_NOT_OWNED`。
-2. **鐵騎衝鋒終點為敵方本陣時，`targetId` 必須為 `null`**。Q3 規定「攻陷本陣不需目標」且攻陷後立即結束、不攻擊；若允許帶目標，宣告會包含一個永遠不結算的攻擊。規定為 `null` 讓每個合法衝鋒只有一種寫法（合法查詢的完整性因此可測）。帶目標 → `INVALID_CARD_PARAMS`；終點不是本陣卻沒有目標 → `CHARGE_TARGET_REQUIRED`。
+### 5.1 已確認的規則（DECISION_LOG Q16、Q17，Phase 1B.1 確認）
+1. **堅守陣地通用效果只能給己方存活棋子**（Q16，CARD_CATALOG 已同步）。敵方 → `UNIT_NOT_OWNED`；不存在 → `UNIT_NOT_FOUND`。
+2. **鐵騎衝鋒終點為敵方本陣時，`targetId` 必須為 `null`**（Q17）：不攻擊、立即獲勝、正常消耗卡牌與 1 AP。帶目標 → `INVALID_CARD_PARAMS`；終點不是本陣卻沒有目標 → `CHARGE_TARGET_REQUIRED`。每個合法衝鋒因此只有一種寫法（合法查詢的完整性可測）。
 3. **MARCH / REPOSITION 宣告時**檢查每個單位都存在、屬於己方、兵種正確、終點在棋盤內（即使前一步已攻陷本陣而跳過後一步）。這避免「勝利後的無效宣告」被接受。
 
 ## 6. 原子交易（`resolvePlayCard`）
@@ -109,17 +111,59 @@ interface PlayerState {
 |---|---|
 | `getPlayableCards(state, rules, seat)` | 手牌中至少有一種合法用法的卡（取得順序） |
 | `getAvailableCardModes(state, rules, seat, cardId)` | `{mode, action: 'PLAY_CARD' \| 'TACTICAL_CONVERSION'}[]` |
-| `getNextCardChoices(…, mode, prefix)` | 下一步可選的 `UNIT` / `CELL` / `TARGET` 與「目前前綴是否已是完整合法宣告」 |
+| `getNextCardChoices(…, mode, prefix)` | `{choices, canFinish}`：下一步可選的 `UNIT` / `CELL` / `TARGET` 與「目前前綴是否已是完整合法宣告」 |
 | `getLegalCardTargets(…, prefix)` | 下一步可選的單位 / 目標 id（`null` = 衝鋒攻陷本陣不需目標） |
-| `getLegalCardDestinations(…, prefix)` | 下一步可選的格子 |
+| `getLegalCardDestinations(…, prefix)` | 下一步可選的格子（(y, x) 排序） |
 | `validateCardAction(state, rules, input)` | 只接受卡牌 Action 的 `validateAction` |
+| 內部：`enumerateLegalCardPlays` / `hasLegalCardPlay` | 完整合法宣告清單 / 是否存在（AI、模擬器） |
 
-- 實作：以**所有**己方 / 敵方單位 id × 所有棋盤格建構候選，再用與 `applyAction` 相同的交易程式碼逐一結算（只做一次 context 檢查）。因此：
-  - **Soundness**：列出的每個宣告都通過 `validateAction`。
-  - **Completeness**：任何通過 `validateAction` 的 `PLAY_CARD` 都會被列出。
-  - 測試以**獨立的暴力 oracle**（含不存在的 id 與棋盤外座標）逐一比對 10 種卡 × 2 種 mode。
-- 部分選擇：每種效果的 params 都線性化為選擇序列（例：衝鋒 = 單位 → 格子 → 目標；行軍 = 單位 → 格子 →〔單位 → 格子〕）。給定前綴後，下一步選項由完整合法集合推得，所以鐵騎衝鋒的目標一定是「從選定終點」可攻擊的敵人。
-- 成本：暴力枚舉，代表性中盤（10 枚棋子、8 張手牌）`getPlayableCards` 約 14 ms（本機量測，early-exit 版本）。UI 可依 `stateVersion` 快取；AI / 模擬器可直接用內部 `enumerateLegalCardPlays`。
+### 8.1 Legal Card Query Contract（Phase 1B.1 F02）
+- **先驗證、再讀取**：每個查詢一開始就執行與 `applyAction` 相同的 `checkActionContext`（完整 `validateGameState`、版本、階段、回合階段、行動方），**每個查詢只做一次**；通過之後才讀取 `state.players[seat]`。seat 不是 0/1、card id 不是字串、mode 不合法也直接回傳空結果。
+- 無法查詢時：陣列 → `[]`；布林 → `false`；部分選擇 → `{ choices: [], canFinish: false }`。不拋例外（即使 `players` 長度錯誤、缺席位、手牌有空洞或 `null`）。
+- 驗證後以內部 `CardQuery` context 結算候選（`resolvePlayCardInContext`），不為每個候選重新驗證完整狀態；沒有公開的 skipValidation 參數。
+- **Soundness / Completeness**：列出的每個宣告都通過 `validateAction`；任何通過 `validateAction` 的 `PLAY_CARD` 都會被列出。測試以**獨立的暴力 oracle**（含不存在的 id 與棋盤外座標）逐一比對 10 種卡 × 2 種 mode。
+- **部分選擇**：每種效果的 params 線性化為選擇序列（衝鋒 = 單位 → 格子 → 目標；行軍 = 單位 → 格子 →〔單位 → 格子〕）。下一步選項由完整合法集合推得，因此：每個被提供的選項都能完成（沒有死路）、每個合法宣告的每個前綴都可達、非法 / 過長 / 格式錯誤 / 種類不相容的前綴回傳 `{[], false}`。
+- **穩定排序、無重複**：`UNIT`（依 id）< `CELL`（依 (y, x)）< `TARGET`（`null` 在前，再依 id）。
+- **Choice key**：以 JSON tuple（`["TARGET", null]` vs `["TARGET", "null"]`）比較，`null` 與字串 `"null"` 永不混淆。
+- **低風險預先過濾**（不改變結果集合）：卡牌所需兵種、已移動 / 已攻擊（依效果）、AP 不足直接回傳空、找到第一個合法宣告即停止（`hasLegalCardPlay`）。
+
+### 8.2 Benchmark（`npm run bench`，`tests/bench/legal-card-queries.perf.ts`）
+環境：Node v22.23.5，Linux 雲端工作區，2 vCPU Intel Xeon @ 2.10GHz。場景：中盤 10 枚棋子、8 張手牌、2 AP。每項 3 次暖身後量測 30 次（n=30），單位 ms。
+
+| 查詢 | 1B.1 前 mean / median | 1B.1 後 mean / median |
+|---|---|---|
+| `getPlayableCards` | 7.25 / 5.18 | 2.44 / 1.95 |
+| `enumerateLegalCardPlays` PINCER | 0.73 / 0.70 | 0.93 / 0.75 |
+| `enumerateLegalCardPlays` MARCH | 4.91 / 4.73 | 2.29 / 2.07 |
+| `enumerateLegalCardPlays` ARROW_VOLLEY | 2.40 / 2.38 | 0.42 / 0.39 |
+| `enumerateLegalCardPlays` CAVALRY_CHARGE | 4.49 / 4.23 | 1.91 / 1.72 |
+| `enumerateLegalCardPlays` MOBILIZE | 0.84 / 0.81 | 0.83 / 0.90 |
+| `enumerateLegalCardPlays` REPOSITION | 11.04 / 10.92 | 3.26 / 2.65 |
+| `getNextCardChoices` CAVALRY_CHARGE [unit, cell] | 3.86 / 3.66 | 2.78 / 2.68 |
+
+雲端共享機器上的單次量測有雜訊（PINCER 的差異在雜訊範圍內）；僅供量級參考。完整效能最佳化留待 Phase 1D。
 
 ## 9. 錯誤碼（Phase 1B 新增）
 `STATE_VERSION_OVERFLOW`、`CARD_NOT_IN_HAND`、`INVALID_CARD_MODE`、`INVALID_CARD_PARAMS`、`INVALID_CARD_TARGET`（兵種不符）、`DUPLICATE_UNIT`、`CHARGE_TARGET_REQUIRED`、`CONVERSION_ALREADY_USED`、`NOT_CONVERTIBLE`、`NO_CARD_TO_DRAW`、`INVALID_DISCARD_SELECTION`、`STALE_TIMEOUT`、`INVALID_SETUP`。
+
+## 10. Runtime Input Validation（Phase 1B.1 F01）
+公開的玩家 Action 輸入型別是 `unknown`。所有守衛集中在 `domain/input.ts`：
+- **物件**：plain record（prototype 為 `Object.prototype` 或 `null`）；只看 own enumerable string keys，且必須**剛好**等於 schema；有 symbol key 即拒絕。class instance、Date、陣列都不是 record。
+- **陣列**：必須是真正的**稠密**陣列：以索引迴圈逐項檢查 `Object.hasOwn(arr, i)`，空洞、`undefined`、`null`、錯誤型別、巢狀格式錯誤、未知欄位都使整個輸入被拒。刻意**不用** `map` / `some` / `every` / `filter` 解析輸入（它們會略過空洞）。
+- 適用範圍：`MARCH` / `REPOSITION` 的 `moves`、`ARROW_VOLLEY` 的 `attacks`、`PINCER` 的 `attackerIds`、`SELECT_DISCARDS` 的 `cardInstanceIds`（長度上限 64，實際張數由規則檢查）、所有座標物件。
+- 錯誤碼契約不變：外層形狀 → `MALFORMED_ACTION`；卡牌 params → `INVALID_CARD_PARAMS`；`SELECT_DISCARDS` 的重複 / 非手牌 id → `INVALID_DISCARD_SELECTION`。
+- 不在 `applyAction` 外層加 try/catch：解析器本身對 JSON-like 輸入保證不拋例外。
+- **不支援**（資料契約外）：Proxy、會執行程式的 getter。伺服器在進入 Engine 前應只傳入 `JSON.parse` 產生的資料。
+- 回歸（以舊程式碼實測）：修正前 `input-hardening.test.ts` 有 9 個案例失敗 — MARCH `new Array(1)`、ARROW_VOLLEY 稀疏、「前合法後空洞」、「前空洞後合法」4 例在結算中拋出 `TypeError`；REPOSITION `new Array(2)` 回傳錯誤的 `DUPLICATE_UNIT`；symbol key 與 class instance params 被接受；SELECT_DISCARDS 稀疏陣列回傳 `INVALID_DISCARD_SELECTION` 而非格式錯誤；`Date` 等非 plain 物件通過外層解析。修正後全部回傳正確錯誤碼、原 state reference、零副作用。
+
+## 11. CardInstance Identity（Phase 1B.1 F05，`ENGINE_RANDOM_VERSION = 2`）
+- ID 格式：`s{seat}-` + 8 位十六進位（例 `s0-9f3a01c2`）。Seat prefix 不敏感，保證雙席 ID 不相交。
+- 生成：每席獨立的**卡牌 ID 串流**（`deriveSeatCardIdRngState(seed, seat)`）連續抽 uint32；與洗牌用的牌庫串流分離，因此 ID **不編碼**卡種、初始牌庫位置、洗牌後位置或抽牌順序。
+- 流程：先把隨機 ID 依 ruleset 卡種順序附到 30 張牌上（ID 的**值**是隨機的，順序不帶資訊），再用牌庫串流洗牌（與 version 1 相同的 Fisher–Yates）。
+- 碰撞：若抽到已用過的值就抽下一個（決定性）；測試以人工重複序列驗證。
+- ID 在洗牌、重洗、抽牌、棄牌過程中**永不改變**；卡牌守恆、所有權、唯一性由 `validateGameState` 檢查。
+- 不使用 `Math.random`、`Date.now`、`crypto.randomUUID`、全域計數器。
+- **相容性**：version 1（PR #3 @4bbd369）以洗牌後位置指派 `s{seat}-01..30`。version 2 的牌庫串流與洗牌演算法不變，所以**相同 seed 的卡種順序與 version 1 完全相同**（測試鎖定），只有 ID 不同。Replay 尚未推出，version 1 的狀態會因 `engineRandomVersion` 不符而被 `validateGameState` 拒絕，不會被誤用。
+- 測試 fixture（`testing/fixtures.ts`）預設使用可讀的 `s{seat}-01..30`（**只限測試**，會洩漏卡種）；隱私測試使用 `opaqueIds: true` 走真正的生成器。
+- 這**不是**防作弊機制：持有 seed 的人可以重算全部 ID。
+

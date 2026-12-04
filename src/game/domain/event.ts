@@ -190,7 +190,12 @@ export type GameEvent =
   | AfkCountUpdatedEvent
   | PlayerSurrenderedEvent;
 
-/** True when the event carries information only its owner may see. */
+/**
+ * True for events whose whole payload is private to one seat (CARDS_DRAWN).
+ * NOT an information-isolation mechanism: public events still carry internal
+ * fields (card instance ids) that must be filtered per viewer. Anything sent
+ * to a player must go through `projectEventsForPlayer` (view/event-projection.ts).
+ */
 export function isPrivateEvent(e: GameEvent): boolean {
   return e.type === 'CARDS_DRAWN';
 }

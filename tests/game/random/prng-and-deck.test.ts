@@ -13,6 +13,7 @@ import {
 } from '../../../src/game/cards/deck-manager';
 import type { PlayerState } from '../../../src/game/domain/card';
 import {
+  deriveSeatCardIdRngState,
   deriveSeatRngState,
   isValidRngState,
   nextUint32,
@@ -86,12 +87,16 @@ describe('PRNG (mulberry32, not cryptographically secure)', () => {
 });
 
 describe('deck manager', () => {
-  it('createDeck: 30 cards, ruleset counts, ids s{seat}-01..30 assigned after shuffle', () => {
-    const { deck, rngState } = createDeck(RULES, 1, deriveSeatRngState(7, 1));
-    expect(deck).toHaveLength(30);
-    expect(deck.map((c) => c.id)).toEqual(
-      Array.from({ length: 30 }, (_, i) => `s1-${String(i + 1).padStart(2, '0')}`),
+  it('createDeck: 30 cards, ruleset counts, opaque unique ids with the seat prefix', () => {
+    const { deck, rngState } = createDeck(
+      RULES,
+      1,
+      deriveSeatRngState(7, 1),
+      deriveSeatCardIdRngState(7, 1),
     );
+    expect(deck).toHaveLength(30);
+    expect(deck.every((c) => /^s1-[0-9a-f]{8}$/.test(c.id))).toBe(true);
+    expect(new Set(deck.map((c) => c.id)).size).toBe(30);
     expect(deck.map((c) => c.definitionId).sort()).toEqual(deckDefinitions(RULES).sort());
     expect(deck.map((c) => c.definitionId)).not.toEqual(deckDefinitions(RULES));
     expect(isValidRngState(rngState)).toBe(true);

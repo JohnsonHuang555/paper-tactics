@@ -10,6 +10,7 @@ import {
   getExecutableAttackTargets,
   getExecutableMoves,
   getPlayableCards,
+  projectEventsForPlayer,
   validateGameState,
   type BattleSetup,
   type GameEvent,
@@ -203,9 +204,22 @@ function randomMatch(seed: number, maxSteps: number): { final: GameState; log: s
     return xs[r.value] as T;
   };
   const log: string[] = [];
+  const conversionsPerTurn = new Map<number, number>();
   for (let i = 0; i < maxSteps && s.result === null; i += 1) {
     const seat = s.turn.activeSeat;
     const before = snapshot(s);
+    // Phase 1B.1: every few steps, a malformed action must be rejected safely.
+    if (i % 3 === 0) {
+      const bad = pick(malformedActions(s));
+      let rejected: ReturnType<typeof applyAction> | undefined;
+      expect(() => {
+        rejected = applyAction(s, RULES, bad);
+      }).not.toThrow();
+      expect(rejected?.ok).toBe(false);
+      expect(rejected?.state).toBe(s);
+      expect(rejected?.events).toEqual([]);
+      expect(snapshot(s)).toBe(before); // RNG, AP, hand, board, version untouched
+    }
     let action: unknown;
     let timeout = false;
     if (s.turn.phase === 'DISCARD') {
@@ -264,10 +278,48 @@ function randomMatch(seed: number, maxSteps: number): { final: GameState; log: s
     const finishedIdx = r.events.findIndex((e) => e.type === 'GAME_FINISHED');
     if (finishedIdx >= 0) expect(finishedIdx).toBe(r.events.length - 1);
     expect(finishedIdx >= 0).toBe(r.state.result !== null); // s.result is null inside the loop
+    // Phase 1B.1 invariants
+    if (r.state.turn.phase === 'DISCARD') expect(r.state.turn.actionPoints).toBe(0);
+    const ids0 = allCardIds(r.state, 0);
+    const ids1 = allCardIds(r.state, 1);
+    expect(new Set([...ids0, ...ids1]).size).toBe(60);
+    const conv = r.events.filter((e) => e.type === 'TACTICAL_CONVERTED').length;
+    const tn = s.turn.turnNumber;
+    conversionsPerTurn.set(tn, (conversionsPerTurn.get(tn) ?? 0) + conv);
+    expect(conversionsPerTurn.get(tn) ?? 0).toBeLessThanOrEqual(1);
+    for (const viewer of [0, 1] as const) {
+      const json = JSON.stringify(projectEventsForPlayer(r.events, viewer));
+      for (const id of viewer === 0 ? ids1 : ids0) expect(json).not.toContain(id);
+    }
     log.push(types(r.events).join(','));
     s = r.state;
   }
   return { final: s, log: log.join('\n') };
+}
+
+const allCardIds = (s: GameState, seat: 0 | 1) =>
+  [...s.players[seat].deck, ...s.players[seat].hand, ...s.players[seat].discardPile].map(
+    (c) => c.id,
+  );
+
+/** Malformed / illegal player inputs that must always be rejected without side effects. */
+function malformedActions(s: GameState): unknown[] {
+  const seat = s.turn.activeSeat;
+  const card = s.players[seat].hand[0]?.id ?? 'none';
+  const sparse = new Array(2);
+  sparse[1] = { unitId: 'x', destination: { x: 0, y: 0 } };
+  return [
+    { type: 'PLAY_CARD', seat, cardInstanceId: card, mode: 'EXCLUSIVE', params: { moves: sparse } },
+    { type: 'PLAY_CARD', seat, cardInstanceId: card, mode: 'EXCLUSIVE', params: null },
+    { type: 'SELECT_DISCARDS', seat, cardInstanceIds: new Array(1) },
+    { type: 'END_TURN', seat, actionPoints: 5 },
+    { type: 'END_TURN', seat: seat === 0 ? 1 : 0 },
+    { type: 'TIMEOUT', matchId: s.matchId, turnNumber: s.turn.turnNumber, seat },
+    { type: 'BASIC_ATTACK', seat, unitId: 'ghost', targetId: 'ghost' },
+    new Array(3),
+    'END_TURN',
+    null,
+  ];
 }
 
 const STATS: string[] = [];

@@ -16,7 +16,12 @@ import type { Position } from '../domain/position';
 import { SEATS, otherSeat, type Seat, type Unit } from '../domain/unit';
 import { checkActionContext, checkStateIntegrity } from '../engine/eligibility';
 import { validateGameState } from '../engine/state-validation';
-import { deriveSeatRngState, isValidRngState } from '../random/prng';
+import {
+  ENGINE_RANDOM_VERSION,
+  deriveSeatCardIdRngState,
+  deriveSeatRngState,
+  isValidRngState,
+} from '../random/prng';
 
 /**
  * Turn lifecycle (GAME_RULES §5): TURN_START → ACTION → [DISCARD] → TURN_END.
@@ -143,7 +148,7 @@ export function completeTurn(
   return { state: next.state, events: [...events, ...next.events] };
 }
 
-/** END_TURN: over the hand limit → DISCARD phase; otherwise the turn ends. */
+/** END_TURN: AP → 0 (forfeit); over the hand limit → DISCARD (same turn, same deadline, no draw); otherwise TURN_END. */
 export function resolveEndTurn(
   state: GameState,
   rules: Ruleset,
@@ -151,7 +156,9 @@ export function resolveEndTurn(
 ): TurnResolution {
   const ctx = checkActionContext(state, rules, action.seat);
   if (ctx !== null) return { ok: false, error: ctx };
-  const turn = { ...state.turn, hadPlayerActionThisTurn: true };
+  // Ending the turn forfeits every remaining AP immediately (also before a DISCARD step).
+  // Forfeiting is not spending: no AP_SPENT event; UI reads AP from the new state.
+  const turn = { ...state.turn, actionPoints: 0, hadPlayerActionThisTurn: true };
   const excess = state.players[action.seat].hand.length - rules.turn.handLimit;
   if (excess > 0) {
     return ok({ ...state, turn: { ...turn, phase: 'DISCARD' } }, [
@@ -308,7 +315,12 @@ export function createBattleFromSetup(rules: Ruleset, setup: BattleSetup): TurnR
   }
   const events: GameEvent[] = [];
   const players = SEATS.map((seat): PlayerState => {
-    const { deck, rngState } = createDeck(rules, seat, deriveSeatRngState(setup.seed, seat));
+    const { deck, rngState } = createDeck(
+      rules,
+      seat,
+      deriveSeatRngState(setup.seed, seat),
+      deriveSeatCardIdRngState(setup.seed, seat),
+    );
     events.push(
       { type: 'DECK_INITIALIZED', seat, size: deck.length },
       { type: 'DECK_SHUFFLED', seat, reason: 'INITIAL', size: deck.length },
@@ -324,6 +336,7 @@ export function createBattleFromSetup(rules: Ruleset, setup: BattleSetup): TurnR
   const base: GameState = {
     matchId: setup.matchId,
     rulesetVersion: rules.version,
+    engineRandomVersion: ENGINE_RANDOM_VERSION,
     stateVersion: 0,
     phase: 'BATTLE',
     turn: {

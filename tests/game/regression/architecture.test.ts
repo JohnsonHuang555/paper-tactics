@@ -53,7 +53,9 @@ describe('module architecture', () => {
     for (const [file, deps] of graph) {
       if (!lower.has(layerOf(file))) continue;
       for (const d of deps) {
-        expect(['engine', 'cards', 'turn', 'testing'], `${file} → ${d}`).not.toContain(layerOf(d));
+        expect(['engine', 'cards', 'turn', 'view', 'testing'], `${file} → ${d}`).not.toContain(
+          layerOf(d),
+        );
       }
     }
   });
@@ -62,6 +64,14 @@ describe('module architecture', () => {
     for (const [file, deps] of graph) {
       if (layerOf(file) !== 'random') continue;
       for (const d of deps) expect(layerOf(d), `${file} → ${d}`).toBe('random');
+    }
+  });
+
+  it('view (event projection) depends only on domain / config types', () => {
+    for (const [file, deps] of graph) {
+      if (layerOf(file) !== 'view') continue;
+      for (const d of deps)
+        expect(['domain', 'config', 'view'], `${file} → ${d}`).toContain(layerOf(d));
     }
   });
 

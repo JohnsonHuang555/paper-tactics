@@ -39,6 +39,8 @@ export type { CardInstance, CardMode, PlayerState } from './domain/card';
 export type { GameError, GameErrorCode } from './domain/error';
 export type { GameEvent } from './domain/event';
 export { isPrivateEvent } from './domain/event';
+export type { PlayerEvent, ViewerSeat } from './view/event-projection';
+export { projectEventsForPlayer } from './view/event-projection';
 export type {
   DrawReason,
   GamePhase,

@@ -8,13 +8,17 @@
  */
 import { deepFreeze, type Ruleset } from '../config/ruleset';
 import { V1_2_BASELINE } from '../config/v1.2-baseline';
-import { cardInstanceId, deckDefinitions } from '../cards/deck-manager';
+import { cardInstanceId, deckDefinitions, generateCardIds } from '../cards/deck-manager';
 import type { CardId } from '../config/ruleset';
 import type { CardInstance, PlayerState } from '../domain/card';
 import type { GameState, TurnState } from '../domain/game-state';
 import type { Position } from '../domain/position';
 import { otherSeat, type Seat, type Unit, type UnitType } from '../domain/unit';
-import { deriveSeatRngState } from '../random/prng';
+import {
+  ENGINE_RANDOM_VERSION,
+  deriveSeatCardIdRngState,
+  deriveSeatRngState,
+} from '../random/prng';
 import { validateGameState } from '../engine/state-validation';
 
 export interface UnitSpec {
@@ -48,14 +52,18 @@ export interface BattleSpec {
   readonly deckSizes?: readonly [number, number];
   readonly afk?: readonly [number, number];
   readonly seed?: number;
+  /** Use the real opaque card-id generator instead of readable s{seat}-NN ids. */
+  readonly opaqueIds?: boolean;
   readonly rules?: Ruleset;
   readonly validate?: boolean;
 }
 
 /**
- * Canonical, UNSHUFFLED deck of a seat with ids s{seat}-01..30 in ruleset
- * order, then `hand` / `discard` definitions are pulled out of it (first
- * matching card each time). Deterministic and easy to reason about in tests.
+ * Canonical, UNSHUFFLED deck of a seat, then `hand` / `discard` definitions are
+ * pulled out of it (first matching card each time). Deterministic and easy to
+ * reason about in tests. Ids are `s{seat}-01..30` in ruleset order (readable,
+ * TEST-ONLY: they encode the definition) unless `opaqueIds` is set, in which
+ * case the real opaque id generator is used (privacy tests).
  */
 export function makePlayer(
   rules: Ruleset,
@@ -65,9 +73,14 @@ export function makePlayer(
   deckSize?: number,
   afk = 0,
   seed = 12345,
+  opaqueIds = false,
 ): PlayerState {
-  let deck: CardInstance[] = deckDefinitions(rules).map((definitionId, i) => ({
-    id: cardInstanceId(seat, i),
+  const defs = deckDefinitions(rules);
+  const ids = opaqueIds
+    ? generateCardIds(seat, defs.length, deriveSeatCardIdRngState(seed, seat)).ids
+    : defs.map((_, i) => cardInstanceId(seat, i));
+  let deck: CardInstance[] = defs.map((definitionId, i) => ({
+    id: ids[i] ?? cardInstanceId(seat, i),
     definitionId,
   }));
   const take = (def: CardId): CardInstance => {
@@ -135,6 +148,7 @@ export function createBattleState(spec: BattleSpec): GameState {
       spec.deckSizes?.[0],
       spec.afk?.[0],
       spec.seed,
+      spec.opaqueIds,
     ),
     makePlayer(
       rules,
@@ -144,11 +158,13 @@ export function createBattleState(spec: BattleSpec): GameState {
       spec.deckSizes?.[1],
       spec.afk?.[1],
       spec.seed,
+      spec.opaqueIds,
     ),
   ];
   const state: GameState = {
     matchId: 'test-match',
     rulesetVersion: rules.version,
+    engineRandomVersion: ENGINE_RANDOM_VERSION,
     stateVersion: 0,
     phase: 'BATTLE',
     turn,

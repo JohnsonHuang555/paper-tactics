@@ -17,6 +17,7 @@ src/game/
 ├── combat/                  Attack Profile、威脅格 / 目標 / 可執行目標、傷害、護盾
 ├── random/                  (1B) mulberry32 PRNG、Fisher–Yates（純函式、可序列化狀態）
 ├── cards/                   (1B) deck-manager、card-registry、card-resolution（原子交易）、tactical-conversion、legal-card-actions
+├── view/                    (1B.1) event-projection：內部事件 → 玩家事件（allowlist）
 ├── turn/                    (1B) turn-manager：createBattle、TURN_START/END、END_TURN、SELECT_DISCARDS、TIMEOUT、SURRENDER、AFK / 和局
 ├── engine/                  parse-action、eligibility（共用前置驗證）、atomic（可信任原子效果）、basic-actions、resolve（dispatcher）、
 │                            validate-action、apply-action（applyAction / applyTimeout / createBattle）、executable-actions、victory-resolver、state-validation
@@ -209,6 +210,26 @@ remainingHp    = hp − hpLoss ≥ 0；remainingShield ≥ 0；killed = remainin
 | Phase 1A.1（每個 query 驗證一次） | 35.5 / 28.4 / 30.4 µs |
 增加的時間來自每個 query 一次的完整狀態驗證（每組兩次）；格子 / 目標迴圈內沒有重複驗證。若 Phase 1C 的 AI 需要更高吞吐量，可提供「一次驗證、多次查詢」的內部 API，但不提供跳過驗證的入口。
 
+## 12C. Result Invariant Matrix（Phase 1B.1 F04）
+`validateGameState` 對每種終局原因檢查**快照不變式**（`engine/state-validation.ts` 的 `validateResult`，註解內有完整表格）：
+
+| 原因 | 主帥 | 敵方本陣被佔 | 儲存的回合階段 | 其他 |
+|---|---|---|---|---|
+| KING_KILLED | 勝方存活、敗方不存在 | 無 | ACTION | 勝方 = activeSeat |
+| BASE_CAPTURED | 雙方存活 | 只有勝方佔領 | ACTION | 勝方 = activeSeat |
+| SURRENDER | 雙方存活 | 無 | ACTION / DISCARD | 勝方可為任一席（可在對手回合投降） |
+| AFK | 雙方存活 | 無 | ACTION | 敗方 = activeSeat、敗方計數 = 3、勝方 < 3 |
+| DRAW_NO_PROGRESS | 雙方存活 | 無 | ACTION | 無進展計數 = 20 |
+| DRAW_TURN_LIMIT | 雙方存活 | 無 | ACTION | turnNumber = 60、無進展計數 < 20 |
+
+所有原因共通：只有 AFK 敗方的計數可以達到門檻；無進展計數只有 `DRAW_NO_PROGRESS` 可以等於門檻；無進展計數 ≤ **已完成**的回合數（回合進行中 = `turnNumber − 1`；AFK / DRAW 於 TURN_END 結束 = `turnNumber`）；`kind` 與 `reason` 必須相符；winner 必須是 0 或 1。
+第 60 回合中的斬首、攻陷、投降、以及第 60 回合 AFK 都是合法終局（不因 turnNumber = 60 而被視為和局）。
+
+**三種不變式的區分**
+- *Snapshot invariants*：只看單一 GameState 即可判斷（上表、卡牌守恆、手牌上限、DISCARD AP = 0…）。由 `validateGameState` 檢查，**本階段完成**。
+- *Transition invariants*：一次轉移前後的關係（版本 +1、失敗不改變任何東西、`GAME_FINISHED` 最後、AFK / 和局判定順序）。由 Engine 實作保證並以測試（含固定 seed 的隨機序列）驗證，**本階段完成**。
+- *Replay invariants*：完整歷史的因果（誰投降、哪個 Action 擊殺主帥）。**無法**只從最終 GameState 證明，需要 Replay Loader 重播 Action 序列；留待後續階段。
+
 ## 13. 測試方式
 ```bash
 npm ci
@@ -239,20 +260,18 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 | `tests/game/engine/state-invariants-1b.test.ts`（1B） | Phase 1B 不變式逐條反例 |
 | `tests/game/engine/parse-action-1b.test.ts`（1B） | 新 Action 的嚴格解析（拒絕注入欄位） |
 | `tests/game/regression/complete-matches.test.ts`（1B） | 8 個完整對局回歸 + 6 個固定 seed 的隨機合法序列（每步檢查不變式、重播一致） |
+| `tests/game/engine/input-hardening.test.ts`（1B.1） | F01：稀疏陣列、`undefined` / `null` / 錯誤型別 / 未知欄位、PINCER 與 SELECT_DISCARDS，全部不拋例外且零副作用 |
+| `tests/game/cards/legal-queries-hardening.test.ts`（1B.1） | F02：16 種非法狀態及非法 seat / 卡牌 / mode 下所有查詢回傳空、前綴驗證、`null` vs `"null"`、衝鋒、多步移動、每張卡的選擇樹走訪 |
+| `tests/game/turn/discard-ap.test.ts`（1B.1） | F03：END_TURN 後 DISCARD AP = 0、DISCARD 拒絕戰鬥操作、超時、投降；AFK 計數語意 |
+| `tests/game/engine/result-matrix.test.ts`（1B.1） | F04：14 個合法終局、29 個矛盾終局、無進展計數快照不變式 |
+| `tests/game/view/card-identity-and-privacy.test.ts`（1B.1） | F05：不透明 ID、決定性、version 1 卡種順序相容、碰撞處理、事件投影隱私 |
+| `tests/game/regression/hardening-scenarios.test.ts`（1B.1） | 情境 A–E 端到端回歸 |
 
-### 與 Phase 0 Python 模型的交叉驗證
-- `scripts/analysis/export_fixtures.py` 從 Python 參考實作匯出 `fixtures/`（ruleset snapshot、移動、攻擊、傷害矩陣、no-card witness）；analysis-ci 驗證重新匯出的結果與提交的版本相同。
-- TS 測試的預期值來自 Python fixtures、手寫規格表或測試內獨立 oracle，不由被測函式產生。
-- Witness：Python relaxed-model（防守方不行動、只用 BASIC 行動）找到的最早勝利序列，在 TS Engine 中逐步重播；兩個模型都判定為合法且在相同回合勝利。這只驗證**規則一致性**，不代表完整實戰。
-- 結果：未發現差異。Python 模型沒有攻擊方主帥，重播時在第 0 列加一個不干擾的主帥；這是模型差異，不是規則差異。
+## 16. Phase 1B.1 Hardening 摘要
+- **F01**：`domain/input.ts` 提供不拋例外的 runtime 守衛（plain record、精確欄位、稠密陣列）；所有公開 Action 解析器改用它（詳見 CARD_ENGINE_IMPLEMENTATION §10）。
+- **F02**：合法卡牌查詢先做一次 `checkActionContext` 才讀取玩家資料；`validateGameState` 對缺席位、非陣列牌區、空洞 / `null` 卡牌也不再拋例外；typed choice key（CARD_ENGINE_IMPLEMENTATION §8.1）。
+- **F03**：END_TURN 放棄 AP；DISCARD 狀態 AP 必須為 0（TURN_ENGINE_IMPLEMENTATION §2）。
+- **F04**：Result Invariant Matrix 與無進展計數快照不變式（§12C）。
+- **F05**：不透明 CardInstance ID（`ENGINE_RANDOM_VERSION = 2`，`GameState.engineRandomVersion`）與 `projectEventsForPlayer`（CARD_ENGINE_IMPLEMENTATION §11、TURN_ENGINE_IMPLEMENTATION §8）。
+- 公開 API 新增：`projectEventsForPlayer`、型別 `PlayerEvent` / `ViewerSeat`。`GameState` 新增 `engineRandomVersion`。
 
-## 14. 尚未實作（Phase 1B 之後）
-秘密佈陣與自動補足、亮陣、`projectPlayerState`（玩家視角投影）、replay 序列化、AI、模擬器與平衡實驗（Phase 1C）；UI（Phase 2~3）；線上、伺服器權威時間、`TURN_EXPIRED`、併發與重連（Phase 5）。
-
-## 15. Phase 1B 實作摘要
-- `GameState` 新增 `firstSeat`、`players[2]`（`PlayerState`）、`noProgressTurnCount`；`TurnState` 新增 `tacticalConversionUsed`、`hadPlayerActionThisTurn`。
-- `BASIC_MOVE` / `BASIC_ATTACK` 與所有卡牌效果共用 `engine/atomic.ts`；基本行動成功時也設定 `hadPlayerActionThisTurn`。
-- `validateAction` 與 `applyAction` 走同一條 resolve 路徑；`ValidationResult` 改為 `{ok:true} | {ok:false, error}`。
-- `validateGameState` 追加：卡牌守恆（每席 30 張、各卡種張數、id 唯一且屬於該席）、RNG 為 uint32、儲存的 turn phase 只能是 ACTION / DISCARD、`activeSeat` 與 `firstSeat` + 回合奇偶一致、`turnNumber ≤ 60`、手牌上限（非行動方 ≤ 6、ACTION ≤ 8、DISCARD 7~8 且本回合已 END_TURN）、AFK 計數範圍與 AFK 結果、no-progress 計數範圍與 `DRAW_NO_PROGRESS` / `DRAW_TURN_LIMIT` 語意、雙方同時站在敵方本陣永不合法。
-- Phase 1A 的兩個測試依新語意調整（含義不變）：DISCARD 狀態 fixture 改為真的需要棄牌（手牌 7 張）；儲存 `TURN_START` 的狀態現在是 `INVALID_STATE`。`DRAW_TURN_LIMIT` 結構測試改為第 60 回合（並新增「第 2 回合不合法」的斷言）。
-- 詳細：`CARD_ENGINE_IMPLEMENTATION.md`、`TURN_ENGINE_IMPLEMENTATION.md`。

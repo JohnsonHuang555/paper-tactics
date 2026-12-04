@@ -1,6 +1,7 @@
 import type { Ruleset } from '../config/ruleset';
 import type { TacticalConversionAction } from '../domain/action';
-import { gameError } from '../domain/error';
+import type { CardInstance } from '../domain/card';
+import { gameError, type GameError } from '../domain/error';
 import type { GameEvent } from '../domain/event';
 import type { GameState } from '../domain/game-state';
 import { checkActionContext } from '../engine/eligibility';
@@ -24,30 +25,11 @@ export function resolveTacticalConversion(
 ): CardResolution {
   const ctx = checkActionContext(state, rules, action.seat);
   if (ctx !== null) return { ok: false, error: ctx };
+  const checked = checkTacticalConversionInContext(state, rules, action);
+  if ('code' in checked) return { ok: false, error: checked };
   const seat = action.seat;
   const player = state.players[seat];
-  const card = validateCardOwnership(player, action.cardInstanceId);
-  if (card === undefined) {
-    return {
-      ok: false,
-      error: gameError('CARD_NOT_IN_HAND', `${action.cardInstanceId} is not in hand`),
-    };
-  }
-  if (!isConvertible(card.definitionId, rules)) {
-    return {
-      ok: false,
-      error: gameError('NOT_CONVERTIBLE', `${card.definitionId} cannot be converted`),
-    };
-  }
-  if (state.turn.tacticalConversionUsed) {
-    return {
-      ok: false,
-      error: gameError('CONVERSION_ALREADY_USED', 'tactical conversion already used this turn'),
-    };
-  }
-  if (player.deck.length + player.discardPile.length === 0) {
-    return { ok: false, error: gameError('NO_CARD_TO_DRAW', 'no replacement card available') };
-  }
+  const card = checked;
   const withoutSource = { ...player, hand: player.hand.filter((c) => c.id !== card.id) };
   const drawn = drawCards(withoutSource, seat, 1);
   const after = { ...drawn.player, discardPile: [...drawn.player.discardPile, card] };
@@ -64,4 +46,32 @@ export function resolveTacticalConversion(
     },
     events,
   };
+}
+
+/**
+ * Conversion rules after the context check (CARD_NOT_IN_HAND → NOT_CONVERTIBLE →
+ * CONVERSION_ALREADY_USED → NO_CARD_TO_DRAW). INTERNAL: only call when
+ * `checkActionContext(state, rules, action.seat)` already passed for this state.
+ * Returns the source card, or the error.
+ */
+export function checkTacticalConversionInContext(
+  state: GameState,
+  rules: Ruleset,
+  action: TacticalConversionAction,
+): CardInstance | GameError {
+  const player = state.players[action.seat];
+  const card = validateCardOwnership(player, action.cardInstanceId);
+  if (card === undefined) {
+    return gameError('CARD_NOT_IN_HAND', `${action.cardInstanceId} is not in hand`);
+  }
+  if (!isConvertible(card.definitionId, rules)) {
+    return gameError('NOT_CONVERTIBLE', `${card.definitionId} cannot be converted`);
+  }
+  if (state.turn.tacticalConversionUsed) {
+    return gameError('CONVERSION_ALREADY_USED', 'tactical conversion already used this turn');
+  }
+  if (player.deck.length + player.discardPile.length === 0) {
+    return gameError('NO_CARD_TO_DRAW', 'no replacement card available');
+  }
+  return card;
 }

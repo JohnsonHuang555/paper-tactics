@@ -58,3 +58,24 @@ export function deriveSeatRngState(matchSeed: number, seat: 0 | 1): RngState {
     throw new RangeError(`match seed must be a uint32, got ${String(matchSeed)}`);
   return mix32((matchSeed ^ (seat === 0 ? 0x9e3779b9 : 0x7f4a7c15)) >>> 0);
 }
+
+/**
+ * Version of every deterministic random contract (PRNG, stream derivation,
+ * shuffle, card-id scheme). Same seed + same version + same actions → same
+ * game. Bump whenever any of them changes; old replays then need the old engine.
+ *   1 — Phase 1B (PR #3 @4bbd369): card ids = position after the initial shuffle.
+ *   2 — Phase 1B.1: opaque card ids from a separate per-seat id stream; the deck
+ *       stream and shuffle are unchanged, so the same seed gives the same card
+ *       ORDER (definitions) as version 1, only the ids differ.
+ */
+export const ENGINE_RANDOM_VERSION = 2;
+
+/**
+ * Per-seat card-identity stream, independent of the deck stream (different
+ * salt), so ids reveal nothing about shuffle positions.
+ */
+export function deriveSeatCardIdRngState(matchSeed: number, seat: 0 | 1): RngState {
+  if (!isValidRngState(matchSeed))
+    throw new RangeError(`match seed must be a uint32, got ${String(matchSeed)}`);
+  return mix32((matchSeed ^ (seat === 0 ? 0x3c6ef372 : 0xa54ff53a) ^ 0x5be0cd19) >>> 0);
+}

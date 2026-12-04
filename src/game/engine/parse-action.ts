@@ -1,5 +1,6 @@
 import type { CardParams, GameAction, TimeoutCommand } from '../domain/action';
 import { gameError, type GameError } from '../domain/error';
+import { hasExactKeys, isNonEmptyString, isPlainRecord, parseDenseArray } from '../domain/input';
 
 /**
  * Strict parser for untrusted player input. Any extra field (damage,
@@ -10,14 +11,10 @@ import { gameError, type GameError } from '../domain/error';
  * object and is parsed strictly against the card definition + mode once the
  * card is known (INVALID_CARD_PARAMS, see cards/card-resolution.ts).
  */
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
-function hasExactKeys(o: Obj, keys: readonly string[]): boolean {
-  const own = Object.keys(o).sort();
-  const want = [...keys].sort();
-  return own.length === want.length && own.every((k, i) => k === want[i]);
-}
-const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const isObj = isPlainRecord;
+const isId = isNonEmptyString;
+/** Generous upper bound for SELECT_DISCARDS (the exact count is a rule check). */
+const MAX_DISCARD_IDS = 64;
 
 export function parseAction(input: unknown): GameAction | GameError {
   const bad = (m: string) => gameError('MALFORMED_ACTION', m);
@@ -79,10 +76,11 @@ export function parseAction(input: unknown): GameAction | GameError {
       if (!hasExactKeys(o, ['type', 'seat', 'cardInstanceIds'])) {
         return bad('SELECT_DISCARDS accepts only type, seat, cardInstanceIds');
       }
-      const ids = o['cardInstanceIds'];
-      if (!Array.isArray(ids) || !ids.every(isId))
-        return bad('cardInstanceIds must be a string array');
-      return { type: 'SELECT_DISCARDS', seat, cardInstanceIds: [...ids] };
+      const ids = parseDenseArray(o['cardInstanceIds'], 0, MAX_DISCARD_IDS, (x) =>
+        isId(x) ? x : null,
+      );
+      if (ids === null) return bad('cardInstanceIds must be a dense array of card ids');
+      return { type: 'SELECT_DISCARDS', seat, cardInstanceIds: ids };
     }
     case 'SURRENDER':
       if (!hasExactKeys(o, ['type', 'seat'])) return bad('SURRENDER accepts only type, seat');

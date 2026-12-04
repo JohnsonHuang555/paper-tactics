@@ -40,12 +40,19 @@ TURN_START → ACTION → (DISCARD) → TURN_END
 接受 `BASIC_MOVE`、`BASIC_ATTACK`、`PLAY_CARD`、`TACTICAL_CONVERSION`、`END_TURN`、`SURRENDER`。AP 0 不會自動結束回合。ACTION 中手牌最多 8 張（上一回合結束 ≤ 6 + 抽 2；戰術轉換不改變張數）。
 
 ### END_TURN
-- 手牌 > 6 → 進入 `DISCARD`，事件 `DISCARD_REQUIRED{count}`；回合尚未結束。
+- 成功時**立即放棄所有剩餘 AP**（`actionPoints = 0`）並設定 `hadPlayerActionThisTurn = true`（Phase 1B.1 F03、DECISION_LOG Q18）。
+- 手牌 > 6 → 進入 `DISCARD`，事件 `DISCARD_REQUIRED{count}`；回合尚未結束：不抽牌、不換手、不重置 HP 進展、不延長期限。
 - 否則 → TURN_END。
+- 放棄 AP **不是**使用 AP：不發 `AP_SPENT`，也沒有額外事件；只增加一次 `stateVersion`。UI 一律以最新 `GameState.turn.actionPoints` 顯示 AP（END_TURN 後為 0）。
+
+```
+ACTION (AP 2, hand 8) ──END_TURN──▶ DISCARD (AP 0, hand 8) ──SELECT_DISCARDS──▶ TURN_END ──▶ 對方 ACTION (AP 2)
+```
 
 ### DISCARD（`SELECT_DISCARDS {cardInstanceIds}`）
 - 只在 DISCARD 階段接受；必須剛好 `hand − 6` 張、彼此不同、都在自己手牌中，否則 `INVALID_DISCARD_SELECTION`。
-- 此階段其他 Action（出牌、轉換、移動、END_TURN）→ `INVALID_TURN_PHASE`；`SURRENDER` 仍可。
+- 此階段其他 Action（移動、攻擊、出牌、轉換、END_TURN）→ `INVALID_TURN_PHASE`；`SURRENDER` 仍可。
+- DISCARD 狀態不變式（`validateGameState`）：`actionPoints === 0`、`hadPlayerActionThisTurn === true`、`activeSeat` 與回合奇偶一致、`handLimit < 手牌 ≤ handLimit + 每回合抽牌數`。
 - 依指定順序入棄牌堆（`CARDS_DISCARDED{reason:'HAND_LIMIT'}`）→ TURN_END。
 
 ### TURN_END（`completeTurn`，內部）
@@ -71,9 +78,10 @@ interface TimeoutCommand { type: 'TIMEOUT'; matchId: string; turnNumber: number;
 - 事件：`TURN_TIMED_OUT{afk}` → [`CARDS_DISCARDED`] → TURN_END 事件 → [下一回合事件 | `GAME_FINISHED`]。
 
 ## 4. AFK
-- `hadPlayerActionThisTurn` 由任何**成功**的 `BASIC_MOVE`、`BASIC_ATTACK`、`PLAY_CARD`、`TACTICAL_CONVERSION`、`END_TURN`、`SELECT_DISCARDS` 設定。被拒絕的 Action 不算。
+- `hadPlayerActionThisTurn` 由任何**成功**的 `BASIC_MOVE`、`BASIC_ATTACK`、`PLAY_CARD`、`TACTICAL_CONVERSION`、`END_TURN`、`SELECT_DISCARDS` 設定。被拒絕的 Action 不算（不能中斷連續 AFK）。
 - 玩家主動 END_TURN（含之後在 DISCARD 超時）不是 AFK。
-- 計數器範圍 0..2；只有 AFK 判負的輸家可以是 3（`validateGameState` 檢查）。
+- **語意**：`consecutiveAfkTimeouts` = 「已完成的己方回合」中連續 AFK Timeout 的次數。它只在 TURN_END 更新一次（GAME_RULES §7.3 的「有效行動 → 歸零」在該回合結束時生效）。因此回合進行中，即使已有有效行動，儲存值仍是上一個回合結束時的值；中途投降或立即獲勝時保留該值（< 3），與結果不矛盾（測試覆蓋）。
+- 計數器範圍 0..2；只有 AFK 判負的輸家可以是 3，且獲勝方必須 < 3（`validateGameState` 檢查）。
 
 ## 5. 和局（hpOnly）
 - 進展 = 本回合任一棋子實際損失 ≥ 1 HP（含擊殺）。護盾吸收、移動、出牌、轉換都不是進展。
@@ -81,7 +89,7 @@ interface TimeoutCommand { type: 'TIMEOUT'; matchId: string; turnNumber: number;
 - `DRAW_TURN_LIMIT` 只在第 60 回合結束時成立，且此時 no-progress 規則不成立（兩者同時成立 → `DRAW_NO_PROGRESS`）。
 
 ## 6. 投降（`SURRENDER {type, seat}`）
-- BATTLE 中**任何時刻**都可（含對手回合、DISCARD 階段；GAME_RULES §7.3「任何時刻（含對手回合）」）。
+- BATTLE 中**任何時刻**、任一方都可（含己方 / 對手回合、ACTION / DISCARD；DECISION_LOG Q19）。
 - 結果：對手 `WIN/SURRENDER`；事件 `PLAYER_SURRENDERED` → `GAME_FINISHED`。
 - 已結束 → `GAME_FINISHED`；DEPLOYMENT / REVEAL → `INVALID_PHASE`（佈陣中投降屬於 Phase 1C）。
 
@@ -90,17 +98,27 @@ interface TimeoutCommand { type: 'TIMEOUT'; matchId: string; turnNumber: number;
 - `validateAction` 走**同一條** resolve 路徑，只是丟棄結果；因此驗證與執行不可能分歧。回傳型別改為 `{ok:true} | {ok:false, error}`（Phase 1A 的 `plan` 是內部細節，已移除）。
 - 所有改變狀態的輸入（玩家 Action 與 TIMEOUT）共用前置檢查：`INVALID_STATE` → `STATE_VERSION_OVERFLOW`（`stateVersion ≥ MAX_SAFE_INTEGER` 時拒絕，因為 +1 會失去精度）。
 
-## 8. 事件與私密資訊
-| 事件 | 可見性 |
-|---|---|
-| `CARDS_DRAWN{seat, cards, visibility:'OWNER_ONLY'}` | **只給 seat 本人**（`isPrivateEvent` 回傳 true） |
-| `DECK_INITIALIZED` / `DECK_SHUFFLED` | 公開（只含張數，不含順序） |
-| `CARD_PLAYED` / `TACTICAL_CONVERTED` / `CARDS_DISCARDED` | 公開（打出 / 棄掉的牌本來就公開） |
-| 其他 | 公開 |
-`rngState` 與 seed 不在任何事件中。Phase 1C 的 `projectPlayerState` 與事件過濾必須依 `isPrivateEvent` 對另一席隱藏抽到的牌，並隱藏對手的手牌、雙方牌庫順序與 `rngState`。
+## 8. 事件：內部權威事件 vs 玩家事件（Phase 1B.1 F05）
+`applyAction` / `applyTimeout` / `createBattle` 回傳的是**內部權威事件**（含 CardInstance ID、抽到的牌、完整結算資料），給 Engine、Replay、伺服器稽核、模擬器與除錯使用，**不得直接送給玩家**。送給玩家的必須經過 `projectEventsForPlayer(events, viewerSeat)`（`src/game/view/event-projection.ts`）：
+
+| 內部事件 | 持有者看到 | 對手 / 觀戰者看到 |
+|---|---|---|
+| `CARDS_DRAWN` | `CARDS_DRAWN{seat, cards}`（ID + 卡種） | `CARDS_DRAWN_COUNT{seat, count}`（只有張數，手牌數 UI 仍可更新） |
+| `CARD_PLAYED` | 卡種 + mode + 自己的 `cardInstanceId` | 卡種 + mode，`cardInstanceId: null` |
+| `CARDS_DISCARDED` | 卡種 + 自己的 ID | 卡種（棄牌堆公開，GAME_RULES §6.3），`cardInstanceIds: null` |
+| `TACTICAL_CONVERTED` | 來源卡種 + 來源 ID | 來源卡種（來源卡進公開棄牌堆），`sourceCardInstanceId: null`；替換牌只出現在持有者的 `CARDS_DRAWN` |
+| `DECK_INITIALIZED` / `DECK_SHUFFLED` | 張數（無順序） | 同左 |
+| 其他（移動、攻擊、傷害、護盾、回合、AFK、投降、結束） | 公開 | 公開 |
+
+- 投影是 **allowlist**：每個玩家事件逐欄建構，不 spread 內部事件；日後內部事件新增欄位不會自動外洩（測試鎖定）。
+- `viewerSeat` 不是 0 或 1（`'SPECTATOR'`、2、`'0'`、`null`…）→ 觀戰者視角，沒有任何私密資料。
+- 純函式、決定性、不修改輸入、輸出不與輸入共用物件。
+- `rngState` 與 seed 不在任何事件中。
+- `isPrivateEvent` **不是**資訊隔離機制（公開事件也帶有需要依觀看者過濾的欄位）；保留只為相容。
+- 尚未完成：**GameState** 的玩家投影（隱藏對手手牌、雙方牌庫順序、`rngState`）屬於 Phase 1C 的 `projectPlayerState`。目前不得把完整 `GameState` 送給玩家。
 
 ## 9. Phase 1C 整合注意
 1. 佈陣 / 亮陣完成後呼叫 `createBattle`；本陣 = 亮陣時主帥的位置。
-2. `projectPlayerState(state, seat)`：移除對手 `hand` 內容（保留張數）、雙方 `deck` 順序（保留張數）、雙方 `rngState`。
+2. `projectPlayerState(state, seat)`：移除對手 `hand` 內容（保留張數）、雙方 `deck` 內容與順序（保留張數）、雙方 `rngState`、對手所有 CardInstance ID；棄牌堆只給卡種。事件一律經 `projectEventsForPlayer`。
 3. 模擬器 / AI 可使用內部 `enumerateLegalCardPlays`、`getExecutableMoves`、`getExecutableAttackTargets`；超時由模擬器以 `applyTimeout` 注入。
 4. `testing/fixtures.ts` 的 `nextOwnTurnForTesting` 只保留給 Phase 1A 的舊測試；新測試使用 `END_TURN`。

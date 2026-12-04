@@ -248,3 +248,18 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | 解析 | `tests/game/engine/parse-action-1b.test.ts` | 新 Action 的合法形狀與 16 種注入 / 錯誤形狀 |
 | J. 回歸 | `tests/game/regression/complete-matches.test.ts` | 卡牌斬首、衝鋒攻陷、萬箭集火、護盾擋傷與到期、牌庫耗盡重洗、無進展和局、AFK 判負、投降；6 個固定 seed × 160 步隨機合法序列：每步不變式、版本 +1、輸入不變、`GAME_FINISHED` 最後、同 seed 重播完全相同，且序列實際涵蓋出牌、轉換、超時、棄牌、護盾與結束 |
 | 架構 / API | `architecture.test.ts`、`ruleset-and-api.test.ts` | `random` 不依賴任何模組；下層不 import engine / cards / turn；cards / turn 不 import 公開驅動程式；公開 API 清單；17 個新的不公開原語 |
+
+## 9. Phase 1B.1 Hardening 測試（已實作）
+
+| 項目 | 檔案 | 案例 |
+|---|---|---|
+| F01 稀疏陣列 / runtime 輸入 | `tests/game/engine/input-hardening.test.ts` | 規格要求的 18 項：MARCH `new Array(1)`、REPOSITION `new Array(2)`、ARROW_VOLLEY 稀疏、前合法後空洞、前空洞後合法、`undefined` / `null` / 數字 / 字串元素、未知欄位、PINCER 空洞、SELECT_DISCARDS 稀疏 / 非法元素 / 重複 ID；另含巢狀座標、超長清單、array-like、symbol key、class instance、null-prototype（合法）。每案：`validateAction` / `applyAction` 不拋例外、錯誤碼正確、回傳原 state reference、RNG / AP / 手牌 / 棋盤 / 行動次數 / 版本完全不變、payload 不被修改 |
+| F02 查詢驗證 | `tests/game/cards/legal-queries-hardening.test.ts` | 16 種非法狀態（players 長度、空洞 / null / undefined 席位、手牌非陣列 / 空洞 / null、ruleset / random 版本、重複棋子 ID、卡牌數量、外來 ID、AP 超出、暫態階段、FINISHED）× 7 個查詢；非法 seat / 非己方回合 / 未持有 / 牌庫中的卡 / 錯誤 mode；DISCARD；AP 不足；非法 / 過長 / 格式錯誤 / 種類不相容前綴；`null` vs `"null"`；衝鋒攻陷本陣與移動後目標；多步移動第一步改變第二步；5 卡 × 2 mode 選擇樹完整走訪（穩定、無重複、無死路、完整） |
+| F02 oracle | `tests/game/cards/legal-queries.test.ts`（保留） | 10 卡 × 2 mode 與獨立暴力 oracle 完整比對 |
+| F03 DISCARD AP | `tests/game/turn/discard-ap.test.ts` | 2 / 1 / 0 AP END_TURN、HP 進展保留、未超限直接換手、DISCARD 有 AP 非法、拒絕 BASIC_MOVE / BASIC_ATTACK / PLAY_CARD / TACTICAL_CONVERSION / END_TURN、超時自動棄最早兩張且非 AFK、雙方在 DISCARD 投降、版本只 +1、AFK 計數語意 |
+| F04 終局矩陣 | `tests/game/engine/result-matrix.test.ts` | 規格 24 項（合法 6 種原因、第 60 回合斬首 / 攻陷 / 投降、AFK 優先、NO_PROGRESS 優先、所有矛盾組合）+ 勝方 / 敗方與 activeSeat、DISCARD 中斬首、雙方 AFK 達門檻、非 AFK 結果帶門檻計數、無進展計數 ≤ 已完成回合 |
+| F05 ID 與隱私 | `tests/game/view/card-identity-and-privacy.test.ts` | ID 唯一、雙席不相交、格式、不依牌庫順序、不編碼卡種（40 seeds）、同 seed 重現、version 1 卡種順序相容、重洗不改 ID、碰撞處理；自己 / 對手 / 觀戰 / 非法 viewer 的抽牌、出牌、轉換、棄牌投影；投影純度；allowlist 不轉發未知欄位 |
+| 情境 A–E | `tests/game/regression/hardening-scenarios.test.ts` | A 稀疏行軍後合法重送；B DISCARD 超時；C DISCARD 中投降（雙方）；D 第 60 回合卡牌斬首 / 衝鋒攻陷；E createBattle → 出牌 → 轉換 → 棄牌 → 重洗的私密資訊、守恆與決定性 |
+| Property | `tests/game/regression/complete-matches.test.ts` | 原 6 seeds × 160 步，另加：每 3 步一個格式錯誤 / 非法 Action 必須安全拒絕且不推進 RNG；DISCARD AP = 0；60 個 ID 全域唯一；每回合戰術轉換 ≤ 1；雙方投影不含對方任何 CardInstance ID |
+| Benchmark | `tests/bench/legal-card-queries.perf.ts`（`npm run bench`，不在 `npm test` 中） | 見 CARD_ENGINE_IMPLEMENTATION §8.2 |
+

@@ -26,6 +26,12 @@
 - **實作釐清（待確認，非 Blocking）**：堅守陣地通用效果只能給己方棋子；鐵騎衝鋒攻陷本陣時 `targetId` 必須為 `null`；DISCARD 與 ACTION 共用 30 秒期限；投降在 BATTLE 任何時刻（含 DISCARD）可用。
 - **狀態**：完成，等待 PR review。**不進入 Phase 1C，直到 PR 被確認。**
 
+## Phase 1B.1 — Card & Turn Engine Hardening（同一 branch / PR #3）
+- **範圍**：PR #3 Code Review 的五項 P1：F01 稀疏陣列與 runtime 輸入驗證、F02 合法卡牌查詢先驗證狀態 + typed choice key、F03 END_TURN 放棄 AP / DISCARD AP = 0、F04 終局 Result Invariant Matrix、F05 不透明 CardInstance ID 與玩家事件投影。
+- **產品決策**：PR #3 的四項釐清確認為 DECISION_LOG Q16–Q19，已同步 GAME_RULES / CARD_CATALOG。
+- **未改變**：任何 ruleset 數值、兵種、卡牌、軍隊點數、勝負條件；同 seed 的牌庫卡種順序與 1B 相同（只有 ID 改變，`ENGINE_RANDOM_VERSION` 1 → 2）。
+- **狀態**：完成，等待重新 Review。**不進入 Phase 1C，直到 PR #3 被確認。**
+
 ## Phase 1C — Deployment, AI & Simulator（尚未開始）
 - **交付**：秘密佈陣與自動補足、`projectPlayerState`、replay、AI 策略、模擬器與 BALANCE_SIMULATION_SPEC 的實驗。
 

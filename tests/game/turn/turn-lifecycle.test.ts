@@ -327,7 +327,8 @@ describe('AFK, draw and surrender resolution', () => {
   });
 
   it('20 completed turns without HP loss → DRAW_NO_PROGRESS', () => {
-    const s = battle([], { noProgressTurnCount: 19 });
+    // Turn 20 (19 completed passive turns so far; Phase 1B.1 counter ≤ completed turns).
+    const s = battle([], { turnNumber: 20, activeSeat: 0, noProgressTurnCount: 19 });
     const r = ok(s, endTurn(0));
     expect(r.state.result).toEqual({ kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' });
     expect(types(r.events)).toEqual(['TURN_ENDED', 'GAME_FINISHED']);
@@ -337,9 +338,7 @@ describe('AFK, draw and surrender resolution', () => {
         { id: 'I', owner: 0, type: 'INFANTRY', x: 5, y: 5 },
         { id: 'e', owner: 1, type: 'INFANTRY', x: 5, y: 4 },
       ],
-      {
-        noProgressTurnCount: 19,
-      },
+      { turnNumber: 20, activeSeat: 0, noProgressTurnCount: 19 },
     );
     const a = ok(hit, { type: 'BASIC_ATTACK', seat: 0, unitId: 'I', targetId: 'e' });
     expect(ok(a.state, endTurn(0)).state.noProgressTurnCount).toBe(0);

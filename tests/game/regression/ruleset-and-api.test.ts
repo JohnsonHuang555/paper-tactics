@@ -107,6 +107,7 @@ describe('public API boundary', () => {
         'getNextCardChoices',
         'getPlayableCards',
         'isPrivateEvent',
+        'projectEventsForPlayer',
         'validateCardAction',
         'calculateDamage',
         'chebyshevDistance',

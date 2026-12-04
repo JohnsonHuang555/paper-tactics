@@ -91,7 +91,13 @@ describe('validation order and error codes', () => {
     // Phase 1B: a DISCARD state must really need a discard (hand > 6, after END_TURN).
     const discarding = {
       ...s,
-      turn: { ...s.turn, phase: 'DISCARD' as const, hadPlayerActionThisTurn: true },
+      // Phase 1B.1: END_TURN forfeits AP, so a stored DISCARD state has 0 AP.
+      turn: {
+        ...s.turn,
+        phase: 'DISCARD' as const,
+        actionPoints: 0,
+        hadPlayerActionThisTurn: true,
+      },
       players: [
         {
           ...s.players[0],

@@ -13,6 +13,13 @@ import type {
   UnitParams,
 } from '../domain/action';
 import { gameError, type GameError } from '../domain/error';
+import {
+  hasExactKeys,
+  isNonEmptyString,
+  isPlainRecord,
+  parseDenseArray,
+  parsePositionInput,
+} from '../domain/input';
 import type { GameEvent } from '../domain/event';
 import type { GameState } from '../domain/game-state';
 import type { Position } from '../domain/position';
@@ -47,35 +54,26 @@ const err = (code: GameError['code'], message: string): CardResolution => ({
 });
 
 // ---------------------------------------------------------------- strict parameter parsing
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
-const exactKeys = (o: Obj, keys: readonly string[]) => {
-  const own = Object.keys(o).sort();
-  const want = [...keys].sort();
-  return own.length === want.length && own.every((k, i) => k === want[i]);
-};
-const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
-const asPosition = (v: unknown): Position | null =>
-  isObj(v) && exactKeys(v, ['x', 'y']) && typeof v['x'] === 'number' && typeof v['y'] === 'number'
-    ? { x: v['x'], y: v['y'] }
-    : null;
+// All guards come from domain/input.ts: dense arrays only (holes rejected), exact keys.
+const isObj = isPlainRecord;
+const exactKeys = hasExactKeys;
+const isId = isNonEmptyString;
+const asPosition = (v: unknown): Position | null => parsePositionInput(v);
 
 function parseMoveStep(v: unknown): MoveStep | null {
-  if (!isObj(v) || !exactKeys(v, ['unitId', 'destination']) || !isId(v['unitId'])) return null;
+  if (!isObj(v) || !exactKeys(v, ['unitId', 'destination'])) return null;
+  const unitId = v['unitId'];
   const destination = asPosition(v['destination']);
-  return destination === null ? null : { unitId: v['unitId'], destination };
+  return isId(unitId) && destination !== null ? { unitId, destination } : null;
 }
 function parseAttackStep(v: unknown): AttackStep | null {
   if (!isObj(v) || !exactKeys(v, ['attackerId', 'targetId'])) return null;
-  return isId(v['attackerId']) && isId(v['targetId'])
-    ? { attackerId: v['attackerId'], targetId: v['targetId'] }
-    : null;
+  const attackerId = v['attackerId'];
+  const targetId = v['targetId'];
+  return isId(attackerId) && isId(targetId) ? { attackerId, targetId } : null;
 }
-function parseList<T>(v: unknown, max: number, item: (x: unknown) => T | null): T[] | null {
-  if (!Array.isArray(v) || v.length < 1 || v.length > max) return null;
-  const out = v.map(item);
-  return out.some((x) => x === null) ? null : (out as T[]);
-}
+const parseList = <T>(v: unknown, max: number, item: (x: unknown) => T | null): T[] | null =>
+  parseDenseArray(v, 1, max, item);
 
 /** Parse `params` against the schema of the effect. Unknown keys → null. */
 export function parseCardParams(effect: CardEffect, params: unknown): CardParams | null {
@@ -85,12 +83,10 @@ export function parseCardParams(effect: CardEffect, params: unknown): CardParams
       return parseAttackStep(params) satisfies TargetedAttackParams | null;
     case 'PINCER': {
       if (!exactKeys(params, ['attackerIds', 'targetId']) || !isId(params['targetId'])) return null;
-      const ids = params['attackerIds'];
-      if (!Array.isArray(ids) || ids.length !== 2) return null;
-      const pair: readonly unknown[] = ids;
-      const a = pair[0];
-      const b = pair[1];
-      if (!isId(a) || !isId(b)) return null;
+      const ids = parseDenseArray(params['attackerIds'], 2, 2, (x) => (isId(x) ? x : null));
+      const a = ids?.[0];
+      const b = ids?.[1];
+      if (a === undefined || b === undefined) return null;
       return { attackerIds: [a, b], targetId: params['targetId'] } satisfies PincerParams;
     }
     case 'NORMAL_MOVE':

@@ -45,6 +45,8 @@ export interface TurnState {
 export interface GameState {
   readonly matchId: string;
   readonly rulesetVersion: string;
+  /** ENGINE_RANDOM_VERSION the decks / ids were generated with (replay compatibility). */
+  readonly engineRandomVersion: number;
   /** +1 per successfully applied public action; unchanged by rejected actions. */
   readonly stateVersion: number;
   readonly phase: GamePhase;

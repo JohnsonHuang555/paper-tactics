@@ -128,13 +128,16 @@ TURN_START → ACTION → (DISCARD) → TURN_END
    4. 抽 2 張。
 2. **ACTION**：任意順序執行 Basic Move、Basic Attack、使用卡牌、戰術轉換、End Turn。每個原子行動後檢查勝負。
    - **AP 歸零不會自動結束回合**；玩家仍可使用一次合法的戰術轉換，再主動 End Turn 或等待超時。
-3. **DISCARD**（只有 End Turn 時手牌 > 6 才進入）：玩家選擇要棄的牌；此階段只接受棄牌選擇，**不可**出牌或戰術轉換。
+3. **DISCARD**（只有 End Turn 時手牌 > 6 才進入）：玩家選擇要棄的牌；此階段只接受棄牌選擇（與投降），**不可**移動、攻擊、出牌或戰術轉換。
+   - 玩家主動 End Turn 的當下即**放棄**所有剩餘 AP（AP = 0；放棄不是使用，不計入任何 AP 消耗統計）。因此 DISCARD 中 AP 恆為 0（Q18）。
+   - 進入 DISCARD 不抽牌、不換手、不重置本回合的 HP 進展，也**不延長**回合期限（見 §5.3）。
 4. **TURN_END**（系統自動）：剩餘 AP 清零 → AFK 判定（§7.3）→ 和局判定（§7.4）→ 換對方，`turnNumber += 1`。
 
 ### 5.3 超時
 - `serverTime ≥ turnDeadline` 即超時（相等視為超時），之後該玩家的任何行動都被拒絕（`TURN_EXPIRED`）。
 - 超時處理：若手牌 > 6，自動棄 `acquiredSeq` 最小（最早取得）的牌至 6 張；**不**自動攻擊或出牌；接著進入 TURN_END。
 - 戰術轉換不重置回合倒數。
+- **ACTION 與 DISCARD 共用同一個 30 秒回合期限**（Q18）：進入 DISCARD 不延長期限、不另開棄牌倒數；期限到時自動棄最早取得的牌（同上）。已主動 End Turn 的玩家在 DISCARD 超時，不算「完全無操作」的 AFK Timeout。
 
 ### 5.4 非法操作
 任何驗證失敗的 Action 被拒絕：狀態完全不變、不消耗 AP、不消耗卡牌、不消耗戰術轉換次數、不產生事件。`status = FINISHED` 後拒絕一切 Action。
@@ -154,6 +157,9 @@ TURN_START → ACTION → (DISCARD) → TURN_END
 
 ### 6.3 公開資訊
 對手可見：手牌數、牌庫數、棄牌堆內容。對手不可見：手牌內容、牌庫順序、戰術轉換抽到的牌。
+- **棄牌堆內容公開**包含：打出的卡、手牌上限棄掉的卡（主動或超時自動）、戰術轉換的來源卡。對手得知的是**卡種**與張數。
+- **抽牌**：持有者看到抽到的卡；對手只得知抽了幾張。
+- **CardInstance ID** 是引擎內部識別碼，不屬於公開資訊；對手不會收到對方任何卡牌的 ID（Phase 1B.1 事件投影，見 TURN_ENGINE_IMPLEMENTATION §8）。
 
 ### 6.4 戰術轉換 Tactical Conversion
 - **來源卡**：萬箭齊發（ARROW_VOLLEY）或鐵騎衝鋒（CAVALRY_CHARGE）的通用效果。
@@ -183,7 +189,7 @@ TURN_START → ACTION → (DISCARD) → TURN_END
 - 經過本陣不算。主帥也可攻陷。本陣不隨主帥移動。
 
 ### 7.3 投降與 AFK（Q14）
-- 投降：任何時刻（含對手回合）可投降，立即判負。
+- 投降：戰鬥階段（BATTLE）任何時刻、任一方合法參與者皆可投降，立即判負（Q19）：含己方回合、對手回合、ACTION 與 DISCARD。對局結束（FINISHED）後不可再投降。
 - **Turn Timeout**：回合時間耗盡。若本回合 `hadPlayerActionThisTurn == true`，只是一般超時，`consecutiveAfkTimeouts = 0`。
 - **AFK Timeout**：回合時間耗盡**且**本回合沒有任何有效玩家行動 → `consecutiveAfkTimeouts += 1`。
 - 玩家主動完成 End Turn，或本回合任一有效玩家行動 → `consecutiveAfkTimeouts = 0`。
