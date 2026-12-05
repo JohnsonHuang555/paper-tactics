@@ -90,11 +90,16 @@ createMatch ─▶ DEPLOYMENT ──(雙方 LOCK_DEPLOYMENT，或 DEPLOYMENT_TIM
 
 原則：主帥後排中央；步兵前排 / 主帥前方；弓兵後排，多於一枚時兩種奇偶色都有；騎兵側翼。套用預設：原子取代未鎖定陣型、不碰對手、不扣 AP、不延長時間、不自動鎖定；所有預設陣型都通過完整驗證（測試）。
 
+### 5.1 實驗 Ruleset 下的預設陣型（Phase 1D.1 P2-01）
+- 預設陣型是**固定表**。`checkPreset`（正式 resolver 與 AI 查詢共用）現在先以 `presetIssues(rules, seat, presetId)` 對**目前 Ruleset** 驗證整張表是否為合法完整陣型（預算、兵種上限、棋子數、區域、主帥列），再檢查 id 容量；不消耗 unit id、不建立 MatchState。
+- 例：騎兵成本 4 → 5 時，均衡陣 = 22 點、突擊陣 = 23 點，兩者都不會出現在 AgentContext，送出也會被 `INVALID_DEPLOYMENT` 拒絕（狀態不變、未消耗 id）。測試：`tests/game/match/experimental-presets.test.ts`（含非 baseline Ruleset 的 legacy oracle 比對）。
+- `v1.2-baseline` 下四種預設陣型全部合法，行為不變。
+
 ## 6. Auto Fill Algorithm（GAME_RULES §8.3）
 
 `autoCompletePlacements(rules, seat, ownUnits)`（`deployment/auto-complete.ts`）是純函式，**只**讀取己方棋子與 ruleset：不讀對手、seed、先手、時間或操作速度（簽名鎖定為 3 個參數，測試檢查）。與 Python 參考 `scripts/analysis/auto_deploy.py` 逐步相同。
 
-1. 完全空白 → 固定 BALANCED。
+1. 完全空白 → 固定 BALANCED（正式規則）。**實驗用陣型適配政策**（Phase 1D.1 P2-01，DECISION_LOG T-1D1-2）：只有在固定均衡陣在目前 Ruleset **不合法**時，空白佈陣改走下列第 3~6 步的一般演算法（`usedPreset = false`）；`v1.2-baseline` 永遠走固定均衡陣，Python 參考與 cross-validation fixture 不變。
 2. 保留所有已放置棋子（不移動、不刪除、不改兵種、不改 id）。
 3. 主帥未放置 → 主帥列空格依 `(|x − 3|, x)` 最小（中央優先；等距取 x 較小）；不移動他人騰位置。
 4. **兵種組成**：枚舉所有可加入的 (步, 弓, 馬)，最終軍隊必須合法；依序取最大：
@@ -200,3 +205,6 @@ createMatch ─▶ DEPLOYMENT ──(雙方 LOCK_DEPLOYMENT，或 DEPLOYMENT_TIM
 - AI / 模擬器只透過 `createAgentContext`（`AI_INTEGRATION_SPEC.md`）取得觀察與合法行動。
 - 模擬器以 `DEPLOYMENT_TIMEOUT`、`REVEAL_COMPLETE`、`TIMEOUT` 系統 Command 推進時間。
 - 平衡模擬的「預設陣容」可直接套用 `APPLY_FORMATION_PRESET`。
+
+## 13. FIXED_COMPOSITION 放置（Phase 1D.1）
+`placementsForComposition(rules, seat, composition)`：給定非主帥組成（必須在目前 Ruleset 合法，否則 `ok: false`），從空白佈陣以 §6 第 3、5 步的**同一套**放置規則產生完整陣型（主帥後排中央、步兵靠主帥、弓兵依顏色、騎兵兩翼）。AI 的 `FIXED_COMPOSITION` 佈陣模式使用它（`AI_STRATEGY_SPEC.md` §6）；測試對所有合法 baseline 組成 × 雙方驗證結果合法且組成相同。

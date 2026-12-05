@@ -43,7 +43,19 @@
 - **未包含**：AI 策略 / 搜尋、模擬、平衡數據、UI、Supabase、CSPRNG。規則與數值不變。
 - **狀態**：完成，等待重新 review。**不進入 Phase 1D，直到 PR 被確認。**
 
-## Phase 1D — AI & Balance Simulator（尚未開始）
+## Phase 1D — AI & Balance Simulator（拆成三階段）
+
+### Phase 1D.1 — AI Strategy Engine（本階段，完成，等待 review）
+- **完成範圍**：P2-01 實驗 Ruleset 預設陣型驗證；P2-02 Replay recorder 邊界；Strategy API、獨立 AI 亂數、Action Policy、佈陣三模式、局勢評估、威脅分類、卡牌效用、Canonical Action、觀察式 Search Sandbox、Beam Search、診斷、六種策略、96 場 smoke、benchmark。文件：AI_STRATEGY_SPEC、AI_EVALUATION_SPEC、AI_SEARCH_SPEC、AI_BENCHMARK_REPORT。
+- **未包含**：Batch Simulator、worker、實驗排程、7,200 場實驗、勝率結論、UI、Supabase、任何規則 / 數值修改。
+
+### Phase 1D.2 — Battle Simulator（下一階段，尚未開始）
+Headless runner、batch、parallel workers、實驗設定、seed 管理、統計彙整、Replay 取樣、重現性、CSV / JSON / Markdown 報表、simulator benchmark。前置：1D.1 PR 確認；評估效能優化（AI_SEARCH_SPEC §8）視需要先做。
+
+### Phase 1D.3 — Balance Experiments（尚未開始）
+8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。
+
+### 原 Phase 1D 交付清單（保留供對照）
 - **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重（canonical key、語意去重、搜尋分支縮減、對應、一致性測試；AI_INTEGRATION_SPEC.md §9）。
 - **Replay 保留政策**：只保留摘要、代表性、異常與失敗對局的 Replay（REPLAY_SPEC.md §8）。
 

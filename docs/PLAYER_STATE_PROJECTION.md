@@ -85,3 +85,6 @@ FINISHED 採保守政策：未使用的手牌與牌庫**不**因對局結束而�
 
 ## 8. 尚未完成（Phase 5）
 身分驗證、參與者驗證（決定 `viewer`）、伺服器權威狀態、只把 `PlayerView` 送到前端、私密狀態儲存、RLS、CSPRNG、安全重連。**前端不得下載完整 `MatchState`**，玩家也不得自行指定 `viewer` 取得對手資訊。
+
+## 8. Phase 1D.1 新增欄位
+`BattleView.turn` 新增兩個**公開**布林值：`hadProgressThisTurn`（本回合是否有棋子失去實際 HP，和局規則用）與 `hadPlayerActionThisTurn`（行動方本回合是否已有有效行動，AFK 規則用）。兩者都是雙方都能觀察到的事實；加入它們是為了讓 AI 的觀察式 sandbox 能從 view 重建結構合法的盤面（`AI_SEARCH_SPEC.md` §2）。沒有新增任何私人資訊。

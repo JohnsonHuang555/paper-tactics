@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 1D.1 — AI Strategy Engine（2026-12-05）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
+- P2-01：預設陣型依目前 Ruleset 完整驗證（resolver 與 AI 查詢共用）；實驗 Ruleset 下空白自動補足的適配政策；`placementsForComposition`。
+- P2-02：`recordStep` 筆數上限；Replay 位元組上界與 1D.2 處理計畫（REPLAY_SPEC §9）。
+- 新增 AI 策略引擎：`chooseAgentAction`、`createStrategy`、`getStrategyConfig`、`createStrategyConfig`、`createAgentRandomState`、`STRATEGY_IDS`；六種策略（Random、Aggressive、Defensive、Cavalry Rush、Balanced、Tactical）；佈陣三模式；評估函式；威脅分類；卡牌效用；Canonical Action；觀察式 Search Sandbox；Beam Search；診斷。
+- 相容性：Phase 1C 的 `AgentStrategy {chooseAction}` 型別（沒有實作）改為 `{id, config, decide}`；`BattleView.turn` 新增兩個公開布林值。
+- 測試 +68（Vitest 994 → 1062）；`npm run smoke:ai`（96 場，CI 獨立 job）；`npm run bench` 新增 AI benchmark。
+- 新文件：AI_STRATEGY_SPEC、AI_EVALUATION_SPEC、AI_SEARCH_SPEC、AI_BENCHMARK_REPORT。
+
 ## Phase 1C.1 — Match Hardening & AI Readiness（2026-12-05）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
 - F01：`createAgentContext` 改為三層架構（一次完整驗證 → 共用資格檢查的列舉 → `{seat, observation, legalActions}`），不再對每個候選執行 `applyMatchAction`。回傳型別改為 `AgentContextResult`（新錯誤碼 `INVALID_SEAT`）。測試用 legacy oracle 證明清單相同；benchmark 見 AI_INTEGRATION_SPEC.md §6。

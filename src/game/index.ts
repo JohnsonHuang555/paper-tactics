@@ -167,8 +167,30 @@ export type {
 export { projectPlayerState } from './view/player-view';
 
 // Phase 1C — AI information boundary (trusted host only)
-export type { AgentContext, AgentContextResult, AgentStrategy } from './ai/agent-context';
+export type { AgentContext, AgentContextResult } from './ai/agent-context';
 export { createAgentContext } from './ai/agent-context';
+
+// ---- Phase 1D.1: AI strategy engine (information-safe; decisions from AgentContext only)
+export type { AgentRandomState } from './ai/agent-random';
+export { createAgentRandomState } from './ai/agent-random';
+export type {
+  CardPreference,
+  DeploymentPolicy,
+  EvaluationWeights,
+  SearchBudget,
+  StrategyConfig,
+  StrategyId,
+} from './ai/ai-config';
+export { createStrategyConfig, STRATEGY_IDS } from './ai/ai-config';
+export type { CandidateTrace, DecisionDiagnostics } from './ai/diagnostics/decision-trace';
+export type { EvaluationBreakdown, ThreatClass } from './ai/evaluation/board-evaluation';
+export type {
+  AgentDecisionFailure,
+  AgentDecisionInput,
+  AgentDecisionResult,
+  AgentStrategy,
+} from './ai/strategy';
+export { chooseAgentAction, createStrategy, getStrategyConfig } from './ai/strategy';
 
 // Phase 1C — replay (INTERNAL authoritative data: contains the seed and secrets)
 export type {

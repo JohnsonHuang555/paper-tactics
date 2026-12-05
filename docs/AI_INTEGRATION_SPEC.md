@@ -7,7 +7,7 @@
 | 角色 | 可以持有 | 不可以持有 |
 |---|---|---|
 | Trusted Host（伺服器、模擬器、測試） | 完整 `MatchState`、seed、RNG、Replay Record、內部查詢 context | — |
-| AI Strategy（Phase 1D 的 `AgentStrategy`） | 只有 `AgentContext`：`{seat, observation, legalActions}` | `MatchState`、`GameState`、seed、RNG、對手手牌 / 牌庫順序、對手秘密陣型、unit id 計數器、Replay Record、任何 closure / 函式 |
+| AI Strategy（Phase 1D.1 的 `chooseAgentAction` / `AgentStrategy`，見 `AI_STRATEGY_SPEC.md`） | 只有 `AgentContext`：`{seat, observation, legalActions}` | `MatchState`、`GameState`、seed、RNG、對手手牌 / 牌庫順序、對手秘密陣型、unit id 計數器、Replay Record、任何 closure / 函式 |
 
 Host 的循環：`createAgentContext(state, rules, seat)` → `strategy.chooseAction(context)` → Host 以 `applyMatchAction` 正式套用（正式驗證**永遠**再跑一次，查詢層不取代它）。
 
@@ -148,14 +148,19 @@ function createAgentContext(state: MatchState, rules: Ruleset, seat: Seat): Agen
 8. 伺服器權威洗牌與私密狀態儲存（RLS / secret storage）。
 9. 正式威脅模型與安全測試（含暴力搜尋 seed 的攻擊模擬）。
 
-## 9. Phase 1D 方向（F07，延後）
-- Canonical card action：定義 canonical key、語意去重（同結果的不同宣告）、搜尋分支縮減、canonical ↔ 原始宣告的對應，以及與正式 Engine 結果的一致性測試。
-- 對手隱藏手牌：只能從公開資訊集合（手牌數、公開棄牌、牌組組成）抽樣，不得讀取真實隱藏資料。
-- 本階段**沒有** Beam Search / AI Engine / 7,200 場模擬 / 勝率數據。
+## 9. Phase 1D 方向（F07）→ Phase 1D.1 已實作
+- Canonical card action（Exact / Semantic / Search-equivalence key）、觀察式 sandbox、Beam Search、六種策略：見 `AI_STRATEGY_SPEC.md`、`AI_EVALUATION_SPEC.md`、`AI_SEARCH_SPEC.md`、`AI_BENCHMARK_REPORT.md`。
+- 對手隱藏手牌只以公開資訊建立**近似**信念（不抽樣、不讀真實資料）。
+- 仍**沒有** 7,200 場模擬或勝率數據（Phase 1D.2 / 1D.3）。
+
+### 9.1 Phase 1D.1 的資訊邊界補充
+- 決策輸入只有 `AgentContext`、公開 Ruleset、Host 給的 AI 亂數狀態與設定；沒有 callback、沒有捕獲權威狀態的 closure。Ruleset 只用來讀公開規則。
+- 非干擾測試（`tests/game/ai/ai-privacy-canonical.test.ts`、`ai-deployment.test.ts`）：不同的敵方秘密佈陣、敵方手牌、敵方牌庫排列，甚至**己方**牌庫排列 → 決策、分數、搜尋節點數、診斷與下一個 AI 亂數狀態全部位元組相同；sandbox 是 view 的函式。
+- 診斷資料只含 AI 自己看到 / 算出的東西（計數、分數、己方合法行動 key、威脅分類），不含隱藏手牌、牌庫、seed、Engine RNG 或權威狀態。
 
 ## 10. Replay 與 AI
 Replay Record 是內部權威資料（含 seed 與所有秘密編輯），不得交給 AI Strategy。資源限制見 `REPLAY_SPEC.md` §8。
 
 ## 11. 尚未完成 / 不宣稱
 - 沒有 AI 搜尋、沒有平衡驗證、沒有線上防作弊、沒有密碼學安全的隨機性。
-- 戰鬥卡牌查詢仍是 per-candidate 乾跑（§6），Phase 1D 再處理。
+- 戰鬥卡牌查詢仍是 per-candidate 乾跑（§6）；AI 搜尋以 search-equivalence key 減少重複分支（Phase 1D.1），查詢本身的成本未變。

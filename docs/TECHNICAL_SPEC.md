@@ -289,6 +289,7 @@ OrthogonalMelee = Manhattan 1；EightDirectionMelee = Chebyshev 1；ManhattanRan
 
 ## 7. AI 架構
 > Phase 1C.1：AI 取得資訊的唯一入口與效能設計見 `AI_INTEGRATION_SPEC.md`（三層：trusted query context → 合法行動列舉 → `AgentContext`）。
+> **Phase 1D.1 已實作**（`AI_STRATEGY_SPEC.md` / `AI_EVALUATION_SPEC.md` / `AI_SEARCH_SPEC.md`）。與本節原始設計的差異：預算以**計數**（節點 / 候選 / 深度 / 寬度）而非毫秒設定；TACTICAL 只搜尋己方回合（對手回合搜尋停用）；不做未見牌決定化取樣（觀察式 sandbox）；AI 亂數由 Host 提供的 agent seed 衍生；Web Worker 屬於 UI 階段。下表是設計目標，實際特徵以 AI_EVALUATION_SPEC 為準。
 - 輸入：`PlayerView` + `aiRng` + 預算（節點數或毫秒）。輸出：`GameAction`（一次一個，直到 END_TURN）。
 - 評估函式（線性加權，權重存在 AI config，可由模擬調整）：
 

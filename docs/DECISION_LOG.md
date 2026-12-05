@@ -118,6 +118,23 @@ PR #3 提出的四項規則釐清，經 Phase 1B.1 審查確認採用。未改�
 
 O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策，非 Blocking）。
 
+## 5.3 Phase 1D.1 技術決策（2026-12-05）
+> 「暫定」= AI 技術參數或建議政策，不是遊戲規則；不得以 smoke 結果修改正式數值。
+
+| ID | 決策 | 原因 | 何時可能重新決定 |
+|---|---|---|---|
+| T-1D1-1 | `checkPreset` 驗證整張預設陣型（目前 Ruleset），resolver 與 AI 查詢共用 | P2-01：實驗 Ruleset 會讓固定表失效 | — |
+| T-1D1-2 | 實驗用陣型適配政策：固定均衡陣在目前 Ruleset 不合法時，空白自動補足改走一般演算法（`usedPreset=false`）；baseline 不變 | 讓實驗 Ruleset 的超時 / 自動補足仍能進入戰鬥，又不改正式行為 | 1D.3 若需要不同的實驗陣型模板 |
+| T-1D1-3 | `recordStep` 加筆數上限；位元組上限以「matchId ≤ 256 + 嚴格輸入」的最壞估計保證，不每步序列化；O(n²) 複製留給 1D.2 統一處理 | P2-02，低風險 | 1D.2 |
+| T-1D1-4 | AI 決策 API = `chooseAgentAction({context, rules, randomState, config})`；舊 `AgentStrategy.chooseAction` 介面（無實作）取代 | 亂數、設定、診斷、失敗結果都要明確 | — |
+| T-1D1-5 | AI 亂數由 Host 提供的 agent seed + 席位 salt 衍生，與 Engine RNG 完全分離 | 資訊邊界、可重現 | Phase 5（若需要 CSPRNG） |
+| T-1D1-6 | 觀察式 sandbox（Approach A）；只模擬確定性己方行動；轉換 / 回合結束是葉節點 | 不破壞資訊邊界即可做己方回合多步搜尋 | 需要對手回合搜尋時（決定化取樣須補齊測試） |
+| T-1D1-7 | 搜尋預算 beam 8 / depth 3 / nodes 256 / candidates 2,048（暫定）；以計數停止，不以時間 | 決定性 | 1D.2 效能量測後 |
+| T-1D1-8 | 初始評估權重與卡牌偏好（AI_EVALUATION_SPEC §8，暫定）；BALANCED 為 1D.3 主要控制實驗候選 | 風格差異，非強度宣稱 | 1D.3（調參 / 驗證樣本分離） |
+| T-1D1-9 | BALANCE_SIMULATION_SPEC 的 Archer Pressure AI 不在 1D.1 範圍（指令只要求六種） | 範圍控制；**非 Blocking** | 1D.2 / 1D.3 若需要 |
+| T-1D1-10 | `BattleView.turn` 新增公開 `hadProgressThisTurn` / `hadPlayerActionThisTurn` | sandbox 需要重建合法盤面；兩者都是公開事實 | — |
+| T-1D1-11 | Smoke 安全上限 2,000 次操作；超過 = `ENGINE_OR_AGENT_FAILURE`，不算和局 | 指令 §35 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

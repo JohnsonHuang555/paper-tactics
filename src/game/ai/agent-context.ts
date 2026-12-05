@@ -1,7 +1,8 @@
 import { legalCardPlaysInContext } from '../cards/legal-card-actions';
 import { checkTacticalConversionInContext } from '../cards/tactical-conversion';
 import type { Ruleset } from '../config/ruleset';
-import type { MatchAction } from '../domain/action';
+import type { GameAction, MatchAction } from '../domain/action';
+import type { GameState } from '../domain/game-state';
 import { gameError, type GameError } from '../domain/error';
 import {
   getMatchStateVersion,
@@ -56,11 +57,6 @@ export type AgentContextResult =
   | { readonly ok: true; readonly context: AgentContext }
   | { readonly ok: false; readonly error: GameError };
 
-/** A decision policy: pure function of the context (Phase 1D implements these). */
-export interface AgentStrategy {
-  chooseAction(context: AgentContext): MatchAction;
-}
-
 function deploymentActions(state: DeploymentMatchState, rules: Ruleset, seat: Seat): MatchAction[] {
   const d = state.deployments[seat];
   if (d.locked) return [];
@@ -95,10 +91,19 @@ function deploymentActions(state: DeploymentMatchState, rules: Ruleset, seat: Se
 }
 
 function battleActions(state: BattleMatchState, rules: Ruleset, seat: Seat): MatchAction[] {
-  const b = state.battle;
-  if (state.kind !== 'BATTLE' || b.result !== null) return [];
+  if (state.kind !== 'BATTLE') return [];
+  return enumerateBattleActions(state.battle, rules, seat);
+}
+
+/**
+ * INTERNAL (trusted query host / AI search sandbox): the legal battle actions
+ * of `seat` in a GameState that was ALREADY validated once (or was produced
+ * from a validated state by the engine). Never exported publicly.
+ */
+export function enumerateBattleActions(b: GameState, rules: Ruleset, seat: Seat): GameAction[] {
+  if (b.phase !== 'BATTLE' || b.result !== null) return [];
   // Surrender: either seat, any time in BATTLE (Q19).
-  const out: MatchAction[] = [{ type: 'SURRENDER', seat }];
+  const out: GameAction[] = [{ type: 'SURRENDER', seat }];
   const hand = b.players[seat].hand;
   if (checkTurnContext(b, seat, 'DISCARD') === null) {
     const k = hand.length - rules.turn.handLimit;

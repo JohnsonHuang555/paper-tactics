@@ -121,3 +121,28 @@ export function validateCompleteDeployment(
   }
   return issues;
 }
+
+/**
+ * Hypothetical units for a placement list (Phase 1D.1 P2-01): full ruleset HP,
+ * no shield, placeholder ids OUTSIDE the engine id format (`u{seat}-candidate-i`),
+ * so nothing is issued or consumed. Only for validation / queries.
+ */
+export function hypotheticalUnits(
+  rules: Ruleset,
+  seat: Seat,
+  placements: readonly { readonly type: UnitType; readonly position: { x: number; y: number } }[],
+  offset = 0,
+): Unit[] {
+  return placements.map((p, i) => {
+    const hp = rules.units[p.type].hp;
+    return {
+      id: `u${seat}-candidate-${offset + i}`,
+      owner: seat,
+      type: p.type,
+      position: { x: p.position.x, y: p.position.y },
+      hp,
+      maxHp: hp,
+      shield: 0,
+    };
+  });
+}

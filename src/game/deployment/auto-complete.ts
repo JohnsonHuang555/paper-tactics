@@ -17,7 +17,7 @@ import {
   toWorld,
   type RelativeCell,
 } from './geometry';
-import { presetPlacements } from './presets';
+import { presetIssues, presetPlacements } from './presets';
 
 /**
  * Deterministic auto-completion (GAME_RULES §8.3). Pure; uses ONLY the seat's
@@ -93,9 +93,42 @@ export function autoCompletePlacements(
   seat: Seat,
   units: readonly Unit[],
 ): AutoCompleteResult {
-  if (units.length === 0) {
+  return completePlacements(rules, seat, units, null);
+}
+
+/**
+ * Phase 1D.1 FIXED_COMPOSITION: a complete formation for a GIVEN non-king
+ * composition, placed from an empty deployment with exactly the auto-complete
+ * placement rules (king back-row centre, infantry next to the king, archers by
+ * colour, cavalry on the flanks). Pure, deterministic; the caller validates
+ * the composition against the ruleset (illegal → `ok: false`).
+ */
+export function placementsForComposition(
+  rules: Ruleset,
+  seat: Seat,
+  composition: ArmyComposition,
+): AutoCompleteResult {
+  if (!isLegalComposition(rules, composition)) {
+    return { ok: false, reason: 'composition is not a legal army under this ruleset' };
+  }
+  return completePlacements(rules, seat, [], composition);
+}
+
+function completePlacements(
+  rules: Ruleset,
+  seat: Seat,
+  units: readonly Unit[],
+  forced: ArmyComposition | null,
+): AutoCompleteResult {
+  if (forced === null && units.length === 0 && presetIssues(rules, seat, 'BALANCED').length === 0) {
+    // Formal rule (GAME_RULES §8.3 step 6): an empty deployment gets 均衡陣.
     return { ok: true, added: presetPlacements(rules, seat, 'BALANCED'), usedPreset: true };
   }
+  // Otherwise the general algorithm below. For an EMPTY deployment this only
+  // happens under an experimental ruleset where the fixed 均衡陣 table is
+  // illegal (Phase 1D.1 P2-01 "experimental adaptation policy", DECISION_LOG
+  // T-1D1-2): king + chooseAdditions + the same placement rules, with
+  // usedPreset = false. v1.2-baseline never reaches this branch when empty.
   const occ = new Set(units.map((u) => positionKey(u.position)));
   const rel = (p: Position): RelativeCell => toRelative(rules, seat, p) ?? { rx: p.x, ry: BACK };
   const world = (c: RelativeCell) => toWorld(rules, seat, c);
@@ -131,7 +164,7 @@ export function autoCompletePlacements(
   }
 
   // 2. Composition.
-  const add = chooseAdditions(rules, compositionOf(units));
+  const add = forced ?? chooseAdditions(rules, compositionOf(units));
 
   // 3. Infantry: king's front / left / right / back neighbours, then front row
   //    by (|x − c|, x), then everything by (front first, |x − c|, x).

@@ -206,13 +206,29 @@ export function startReplay(rules: Ruleset, input: CreateMatchInput): RecordResu
   return { ok: true, session: { record, state: c.state, events: c.events }, events: c.events };
 }
 
-/** Apply one input; only ACCEPTED inputs are appended to the record. */
+/**
+ * Apply one input; only ACCEPTED inputs are appended to the record.
+ * Phase 1D.1 P2-02: the recorder never produces a replay the default parser
+ * would refuse by entry count — when the record already holds
+ * `limits.maxEntries` entries the step is refused with REPLAY_LIMIT_EXCEEDED
+ * BEFORE the engine runs (nothing applied, session unchanged). The byte limit
+ * is not re-measured per step (REPLAY_SPEC.md §9: bounded entry size).
+ */
 export function recordStep(
   rules: Ruleset,
   session: ReplaySession,
   kind: 'ACTION' | 'SYSTEM',
   input: unknown,
+  limits: ReplayLimits = DEFAULT_REPLAY_LIMITS,
 ): RecordResult {
+  const bad = checkLimits(limits);
+  if (bad !== null) return { ok: false, error: bad };
+  if (session.record.entries.length >= limits.maxEntries) {
+    return {
+      ok: false,
+      error: limitExceeded(`replay already holds ${limits.maxEntries} entries`),
+    };
+  }
   const r =
     kind === 'ACTION'
       ? applyMatchAction(session.state, rules, input)

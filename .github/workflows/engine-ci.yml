@@ -32,6 +32,19 @@ jobs:
       - run: npm run test
       - run: npm run test:coverage
 
+  ai-smoke:
+    name: AI smoke matrix (84 + 12 fixed-seed matches, not balance evidence)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run smoke:ai
+
   docker:
     name: docker compose build + test
     runs-on: ubuntu-latest

@@ -114,3 +114,83 @@ describe('F05 replay resource limits', () => {
     expect(text.length).toBeGreaterThan(1000);
   });
 });
+
+describe('Phase 1D.1 P2-02 recorder ↔ parser boundary', () => {
+  it('recordStep refuses to grow a record past maxEntries (nothing applied)', async () => {
+    const { startReplay, recordStep } = await import('../../../src/game');
+    const started = startReplay(RULES, { matchId: 'cap', seed: 5 });
+    if (!started.ok) throw new Error('start');
+    const lim = { maxEntries: 2, maxSerializedBytes: 5 * 1024 * 1024 };
+    const a = recordStep(
+      RULES,
+      started.session,
+      'ACTION',
+      {
+        type: 'APPLY_FORMATION_PRESET',
+        seat: 0,
+        presetId: 'BALANCED',
+      },
+      lim,
+    );
+    if (!a.ok) throw new Error('a');
+    const b = recordStep(RULES, a.session, 'ACTION', { type: 'LOCK_DEPLOYMENT', seat: 0 }, lim);
+    if (!b.ok) throw new Error('b');
+    const before = JSON.stringify(b.session.record);
+    const c = recordStep(RULES, b.session, 'ACTION', { type: 'CLEAR_DEPLOYMENT', seat: 1 }, lim);
+    expect(c.ok ? 'OK' : c.error.code).toBe('REPLAY_LIMIT_EXCEEDED');
+    expect(JSON.stringify(b.session.record)).toBe(before);
+    // what was recorded loads with the same limits
+    expect(code(replayGame(b.session.record, RULES, lim))).toBe('OK');
+    const p = parseReplay(serializeReplay(b.session.record), lim);
+    expect('code' in p).toBe(false);
+    const bad = recordStep(
+      RULES,
+      b.session,
+      'ACTION',
+      {},
+      { maxEntries: 0, maxSerializedBytes: 1 },
+    );
+    expect(bad.ok ? 'OK' : bad.error.code).toBe('REPLAY_MALFORMED');
+  });
+
+  it('worst-case entry size × default entry limit stays under the default byte limit', () => {
+    // The longest accepted inputs (strict parsing: no extra keys; ids are engine ids).
+    const id = (p: string) => `${p}-ffffffff`;
+    const matchId = 'm'.repeat(256); // REPLAY_SPEC.md §9: hosts keep matchId ≤ 256 chars
+    const inputs: unknown[] = [
+      {
+        type: 'PLAY_CARD',
+        seat: 1,
+        cardInstanceId: id('s1'),
+        mode: 'EXCLUSIVE',
+        params: {
+          moves: [
+            { unitId: id('u1'), destination: { x: 6, y: 6 } },
+            { unitId: id('u1'), destination: { x: 6, y: 5 } },
+          ],
+        },
+      },
+      {
+        type: 'PLAY_CARD',
+        seat: 1,
+        cardInstanceId: id('s1'),
+        mode: 'EXCLUSIVE',
+        params: { unitId: id('u1'), destination: { x: 6, y: 6 }, targetId: id('u0') },
+      },
+      { type: 'SELECT_DISCARDS', seat: 1, cardInstanceIds: Array(30).fill(id('s1')) },
+      { type: 'TIMEOUT', matchId, turnNumber: 60, seat: 1 },
+      { type: 'DEPLOYMENT_TIMEOUT', matchId, phase: 'DEPLOYMENT' },
+    ];
+    const maxEntry = Math.max(
+      ...inputs.map(
+        (input) =>
+          JSON.stringify({ kind: 'SYSTEM', input, stateVersion: 10_000 })
+            .length /* ASCII: bytes = chars */ + 1,
+      ),
+    );
+    const header = 2048 + matchId.length;
+    expect(maxEntry * DEFAULT_REPLAY_LIMITS.maxEntries + header).toBeLessThan(
+      DEFAULT_REPLAY_LIMITS.maxSerializedBytes,
+    );
+  });
+});

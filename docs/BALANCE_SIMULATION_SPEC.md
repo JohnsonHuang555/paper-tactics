@@ -56,6 +56,8 @@ packages/sim
 
 所有 AI 只讀 `PlayerView`。戰術轉換政策需在 AI 設定中明示（例如「只轉換對本陣容無價值的卡」）。
 
+> **Phase 1D.1 實作狀態**（`AI_STRATEGY_SPEC.md`）：已實作 Random、Aggressive、Defensive、Cavalry Rush、Balanced、Tactical 六種。與上表的差異：Random 預設是**分層**抽樣（族 → 卡 → 模式 → 宣告），均勻抽樣保留為研究對照；Tactical 只搜尋己方回合（對手 1 層停用）；Archer Pressure **尚未實作**（DECISION_LOG T-1D1-9）。所有正式 AI 預設不投降。控制實驗必須使用 Host 指定陣容（`FIXED_PRESET` / `FIXED_COMPOSITION`），策略不得覆寫；戰術轉換政策 = 期望效用比較（AI_EVALUATION_SPEC §6）。AI 亂數：Host 為每場每席提供獨立 agent seed（不是 match seed 本身）。
+
 **重要限制**：固定陣容的 AI 對戰只能產生**條件式勝率**（給定雙方陣容與 AI），不能推論真人玩家的陣容選擇率。陣容使用率必須由真人測試或具有組軍策略的 AI 實驗提供。
 
 ## 4. 測試矩陣
@@ -141,3 +143,9 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 
 ## 9. Regression
 規則 PR 必跑 S0 縮小版（10,000 場）與 golden replay hash；hash 改變需在 PR 說明並更新 `rulesetVersion`。平衡數值變更需附 S2 精簡矩陣結果。
+
+## Phase 1D.2 整合說明（Phase 1D.1 記錄）
+- Host 迴圈：`createAgentContext` → `chooseAgentAction` → `applyMatchAction`；REVEAL 由 Host 送 `REVEAL_COMPLETE`；等待方回 `NO_LEGAL_ACTION`。最小參考實作：`tests/game/ai/smoke-runner.ts`（測試專用，不是 simulator）。
+- 每場需要：match seed、每席 agent seed、兩席 `StrategyConfig`（含指定陣容）、Ruleset、安全上限（超過 → `ENGINE_OR_AGENT_FAILURE`，不算和局）。
+- 大量模擬時 `diagnostics: 'OFF'`；Replay 只為取樣對局建立（REPLAY_SPEC §9）。
+- 時間估算見 `AI_BENCHMARK_REPORT.md` §4（理論推估）。Phase 1D.1 的 96 場 smoke 是工程驗證，**不是**平衡證據。

@@ -292,3 +292,23 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Benchmark | `tests/bench/agent-context.perf.ts`（`npm run bench`） | — | 10 情境 before / after，見 AI_INTEGRATION_SPEC.md §6；斷言 after 0 次 `applyMatchAction`、1 次 MatchState 驗證 |
 
 既有測試調整（含義不變）：`createAgentContext` 呼叫改用測試 helper `agentContext()`（回傳型別變更）；版本溢位 fixture 改為滿足 `r₀ + r₁ = stateVersion`；未知 kind 的訊息；Replay「final 版本竄改」改為在重播前以 `REPLAY_MALFORMED` 偵測、「插入非法 entry」同步更新 final 版本；公開 API / 不公開清單。
+
+## 12. Phase 1D.1 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| A Strategy contract | `tests/game/ai/strategies.test.ts` | 5 | 六種策略初始化；未知 id / 11 種非法設定拒絕；回傳一定在合法清單、不是系統 Command、不投降；`NO_LEGAL_ACTION` / `INVALID_CONTEXT` / `INVALID_CONFIG`；`allowSurrender` 只給測試策略；`createStrategy().decide` = `chooseAgentAction` |
+| §31 戰術情境 A–H | 同上 | 10 | 移動後攻擊、解除阻擋、立即攻陷、卡牌勝利（破軍 / 衝鋒 / 萬箭第一箭）、護盾、提前勝利、AP 0、無可用專屬卡、防禦危機、條件式威脅 |
+| §37 差異化 | 同上 | 5 | 攻防取捨、本陣壓力 vs 物質、多步組合、RANDOM seed、六策略簽章 |
+| B Randomness | `agent-random.test.ts` | 5 | 固定 seed 重現、席位 / seed 不同串流、≠ Engine 牌庫串流、不修改輸入、抽樣順序、分層 vs 均勻 |
+| C Deployment | `ai-deployment.test.ts` | 7 | 六策略 × 雙方合法完成並鎖定（≤ 3 步）、風格預設、Host 指定陣容優先（6 種極端組成 × 6 策略）、CLEAR 只一次、非法指定 → `INVALID_CONFIG`、實驗 Ruleset fallback、不讀敵方陣型 |
+| D Evaluation | `evaluation.test.ts` | 12 | 主帥價值、HP / 護盾、相剋、可達格 = 正式合法移動、ZoC 與直線、本陣固定、三種威脅分類、席位鏡射、終局支配、卡牌效用、信念、有限分數 |
+| E/F/G Canonical & Privacy | `ai-privacy-canonical.test.ts` | 7 | 不同敵方手牌 / 牌庫 → 決策 / 分數 / 節點 / 亂數相同；己方牌庫順序不影響（不偷看抽牌）；sandbox 只依 view；決策不碰權威狀態；exact / search / semantic key；代表者被 Engine 接受；同群組結果相同 |
+| §41 Property | `ai-properties.test.ts` | 4 | 3 場 smoke 對局取樣：六策略合法、凍結輸入不變、決定性（含診斷與亂數）、有限分數、預算不超過、Host 執行後狀態合法；極小預算耗盡；同 seed 重現整場 |
+| H Full match (CI) | `smoke.test.ts` | 3 | 3 場全流程（佈陣 → 亮陣 → 戰鬥 → 結果）、極端陣容、無騎兵的 Cavalry Rush、KING_KILLED / BASE_CAPTURED / DRAW 終局 |
+| P2-01 | `tests/game/match/experimental-presets.test.ts` | 8 | 實驗 Ruleset 預設陣型驗證、oracle 比對、空白自動補足、超時、FIXED_COMPOSITION 放置 |
+| P2-02 | `tests/game/replay/replay-limits.test.ts` | +2 | recorder 筆數上限、最壞 entry 大小上界 |
+| Full smoke | `tests/smoke/ai-smoke.smoke.ts`（`npm run smoke:ai`，CI 獨立 job） | 1（96 場） | 84 場矩陣 + 12 場極端陣容；0 失敗 / 0 非法 / 0 投降 / 0 超過上限；十種卡牌都被使用 |
+| Benchmark | `tests/bench/ai-strategy.perf.ts`（`npm run bench`） | — | 10 情境 × 6 策略，見 AI_BENCHMARK_REPORT.md |
+
+既有測試修改：`tests/game/regression/ruleset-and-api.test.ts`（公開 / 不公開清單）。其餘既有測試未修改。
