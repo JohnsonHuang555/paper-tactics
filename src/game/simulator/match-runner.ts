@@ -170,6 +170,21 @@ export interface RunnerHooks {
   readonly transformDecision?: (seat: 0 | 1, d: AgentDecision) => AgentDecision;
 }
 
+/**
+ * The single digest definition of a match result: SHA-256 of the canonical
+ * JSON of every field except `digest` itself (timing and replay are not part
+ * of the result object). Shared by the runner and every loader that
+ * re-verifies stored results (Phase 1D.2a F02). Not a signature: it detects
+ * inconsistent content, it does not prove where a result came from.
+ */
+export function computeResultDigest(
+  r: Omit<MatchSimulationResult, 'digest'> | MatchSimulationResult,
+): string {
+  const body: Record<string, unknown> = { ...r };
+  delete body['digest'];
+  return hashJson(body);
+}
+
 const emptyBudget = (): {
   checkedDecisions: number;
   exhaustions: number;
@@ -498,7 +513,7 @@ export function runHeadlessMatch(
     },
     detailedDecisions: detailed,
   };
-  const result: MatchSimulationResult = { ...body, digest: hashJson(body) };
+  const result: MatchSimulationResult = { ...body, digest: computeResultDigest(body) };
 
   let replay: ReplayRecord | null = null;
   let replayError: string | null = null;
@@ -558,5 +573,5 @@ export function hostFailureResult(
     },
     detailedDecisions: null,
   };
-  return { ...body, digest: hashJson(body) };
+  return { ...body, digest: computeResultDigest(body) };
 }

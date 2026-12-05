@@ -20,6 +20,10 @@ const send = (m: WorkerToHost) => {
 port.on('message', (m: HostToWorker) => {
   if (m.type === 'init') {
     init = m;
+    if (m.testHooks?.initErrorOnWorker === m.workerId) {
+      send({ type: 'init-error', workerId: m.workerId, message: 'test hook: init failure' });
+      return;
+    }
     const p = parseExperimentConfig(m.config);
     if (!p.ok) {
       send({ type: 'init-error', workerId: m.workerId, message: p.issues.join('; ') });
@@ -50,11 +54,14 @@ port.on('message', (m: HostToWorker) => {
   if (init.testHooks?.exitOnIndex === m.index) process.exit(3);
   const t = performance.now();
   const output = runManifestCase(ctx, m.index, { clock: () => performance.now() });
-  send({
+  const hooks = init.testHooks;
+  const msg: WorkerToHost = {
     type: 'result',
     workerId: init.workerId,
-    index: m.index,
+    index: hooks?.wrongIndexOnIndex === m.index ? m.index + 1 : m.index,
     output,
     busyMs: performance.now() - t,
-  });
+  };
+  send(msg);
+  if (hooks?.duplicateResultOnIndex === m.index) send(msg);
 });

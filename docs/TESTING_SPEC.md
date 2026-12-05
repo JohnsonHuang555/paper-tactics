@@ -353,3 +353,13 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | I Search regression | `tests/game/ai/search-budget.test.ts`（修改） | — | 根合法集合測試改為重建 context 後比較完整 action key 集合，並逐卡與 `enumerateLegalCardPlays` 比對 |
 
 Vitest 1173 → 1318（+145）。Python unittest 39（不變）。CI 新增 `simulator` job（所有設定驗證、負面範例必須被拒、7,200 dry run、1 / 2 workers digest 相同、0 違規 / 0 失敗）。
+
+## 16. Phase 1D.2a 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F02 結果驗證 / F05 樣本範圍 | `tests/simulator/result-validation.test.ts` | 7 | 真實 runner 結果（和局、勝利、失敗，JSON 往返）通過；身分不符 5 類（case id、match id、ruleset hash、random 版本、AI policy 版本）與換 case；改 winner / 統計但保留舊 digest；COMPLETED + null、失敗 + WIN、COMPLETED + 預算違規、非法 / 不符先手；**突變表 40 條規則逐一觸發**（每個突變重新計算 digest，證明是規則本身拒絕）；`assertValidResults`（報表邊界）；競賽 / 行為 / 失敗分母（鏡像一場兩席觀察）、預算分開、CSV 欄位名稱、Not attempted、子集合標示 |
+| F01 / F03 / F04 / F06 / F07 / §12 | `tests/simulator/node/reliability.test.ts` | 37 | JSONL：完整、不完整尾端（位元組位移 ≠ 字串長度）、截斷的 UTF-8 字元、無換行的完整紀錄、中間壞行 / 有換行的壞行 / 空行 / 非 UTF-8 / 非紀錄、只有壞的第一行、掃描後檔案被改動、關閉後寫入；checkpoint schema（v1 / v2、14 類錯誤、磁碟上無效 checkpoint 檔案不變）；artifact 檔名（穩定、雜湊完整 id、前綴相同不碰撞、長度上限、路徑安全、模擬碰撞拒絕、retry 移除舊失敗檔）；**Experiment B**（resume → 中斷 → resume 越過兩次壞尾端，digest = 未中斷；再 resume 兩次不增加行）；保留舊 digest 的修改被拒且檔案不變；重複行（相同計一次、不同拒絕）；checkpoint 落後 / 超前 / 其他 manifest；resume / retry 沿用子集合選擇；報表拒絕損壞結果；**pool 注入**（假 worker：正常、建構子例外、多 worker 之一初始化失敗 + 失控 worker、`onResult` 例外、6 種協定違規不重複計入、exit 0 / ≠ 0 / error + exit 只替換一次、替換上限、execArgv、stop）；**Experiment C**（真實 worker：初始化失敗、錯誤 index、重複結果、JSONL 寫入失敗、artifact 寫入失敗、handler 例外、竄改結果 → 拒絕、INTERRUPTED checkpoint、lock 已釋放、resume 得到參考 digest）；**子行程**：三種 abort + 真實 SIGINT 後無殘留 Worker / MessagePort、行程自行結束、resume digest 相同；**F04**：11 種危險 id、restart 建立 / 重建、5 種非本實驗目錄 × 3 模式拒絕且快照不變、symbolic link 逃逸、root 本身是 link、fresh 拒絕無 checkpoint 的結果 / 接管空目錄、兩個執行同時寫入、stale lock 四種情況 |
+
+Vitest 1318 → 1362（+44：result-validation 7、reliability 37）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）；`result-validation.ts` 100 % statements / 99 % branches。
+

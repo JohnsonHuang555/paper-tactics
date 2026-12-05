@@ -81,7 +81,7 @@ export const MATCHUP_HEADER = [
 export const SIDE_HEADER = [
   'ruleset',
   'id',
-  'matches',
+  'competitive_matches',
   'wins',
   'losses',
   'draws',
@@ -94,13 +94,18 @@ export const SIDE_HEADER = [
   'draw_rate_ci_high',
   'king_kill_wins',
   'base_capture_wins',
-  'average_turns',
+  'competitive_average_turns',
   'mirror_matches_excluded',
-  'ap_utilization',
-  'cards_played',
-  'budget_exhaustions',
-  'budget_violations',
-  'max_generated_candidates',
+  'behavior_matches',
+  'behavior_seat_samples',
+  'behavior_ap_utilization',
+  'behavior_cards_played',
+  'behavior_budget_exhaustions',
+  'behavior_budget_violations',
+  'behavior_max_generated_candidates',
+  'failed_matches',
+  'failed_seat_budget_exhaustions',
+  'failed_seat_budget_violations',
 ] as const;
 export const CARD_HEADER = [
   'ruleset',
@@ -184,13 +189,18 @@ export function sideCsv(s: ExperimentSummary, kind: 'formations' | 'strategies')
         hi(f.drawRateCI),
         f.kingKillWins,
         f.baseCaptureWins,
-        f.averageTurns,
+        f.competitiveAverageTurns,
         f.mirrorMatchesExcluded,
+        f.behaviorMatchCount,
+        f.behaviorSeatSampleCount,
         f.apUtilization,
         f.cardsPlayed,
         f.budgetExhaustions,
         f.budgetViolations,
         f.maxGeneratedCandidates,
+        f.failedMatchCount,
+        f.failedSeatBudgetExhaustions,
+        f.failedSeatBudgetViolations,
       ]),
     ),
   );
@@ -284,10 +294,12 @@ export function summaryMarkdown(
   L.push(
     `- Experiment \`${s.experimentId}\`; manifest \`${s.manifestHash.slice(0, 16)}…\`; config \`${s.configHash.slice(0, 16)}…\``,
     `- Engine ${s.versions.engine}, random v${s.versions.engineRandom}, AI policy ${s.versions.aiPolicy}; rulesets ${s.versions.rulesets.map((r) => `${r.id} (\`${r.hash.slice(0, 12)}…\`)`).join(', ')}`,
-    `- Cases: ${s.subset.attemptedCases} of ${s.subset.manifestCases}${s.subset.isSubset ? ' — **SUBSET of the manifest**' : ''}`,
-    `- Search budget: ${s.budget.checkedDecisions} decisions checked, ${s.budget.exhaustions} exhaustions (normal), **${s.budget.violations} violations**; max generated ${s.budget.maxObservedWork.generated}, max dry-runs ${s.budget.maxObservedWork.dryRuns}`,
+    `- Cases: ${s.subset.attemptedCases} attempted of ${s.subset.manifestCases} (${s.subset.notAttemptedCases} not attempted)${s.subset.isSubset ? ' — **SUBSET of the manifest**' : ''}`,
+    `- Search budget: ${s.budget.checkedDecisions} decisions checked, ${s.budget.exhaustions} exhaustions (normal), **${s.budget.violations} violations**; max generated ${s.budget.maxObservedWork.generated}, max dry-runs ${s.budget.maxObservedWork.dryRuns}. Completed matches: ${s.budget.completedMatches.exhaustions} exhaustions / ${s.budget.completedMatches.violations} violations; failed matches (reported separately): ${s.budget.failedMatches.exhaustions} / ${s.budget.failedMatches.violations}`,
     '',
     `**Definitions.** Decisive Win Rate = W / (W + L). Match Score Rate = (W + 0.5·D) / Completed. Draw Rate = D / Completed. 95 % Wilson intervals. ${s.sampleUnit}`,
+    '',
+    `**Sample scopes.** Competitive: ${s.sampleScopes.competitive} Behavioural: ${s.sampleScopes.behavioral} Failed: ${s.sampleScopes.failed}`,
     '',
   );
   for (const r of s.rulesets) {
@@ -297,7 +309,10 @@ export function summaryMarkdown(
       table(
         ['Metric', 'Value'],
         [
-          ['Attempted / Completed / Failed', `${o.attempted} / ${o.completed} / ${o.failed}`],
+          [
+            'Attempted / Completed / Failed / Not attempted',
+            `${o.attempted} / ${o.completed} / ${o.failed} / ${o.notAttempted}`,
+          ],
           ['Completion rate', pct(o.completionRate)],
           ['Decisive / Draws', `${o.decisiveMatches} / ${o.draws}`],
           ['Draw rate (95 % CI)', `${pct(o.drawRate)} ${ci(o.drawRateCI)}`],
@@ -339,12 +354,12 @@ export function summaryMarkdown(
       '',
     );
     const sides = (name: string, list: typeof r.formations) => {
-      L.push(`### ${name} (mirror matches excluded)`, '');
+      L.push(`### ${name} (competitive scope: mirror matches excluded from W / L / D)`, '');
       L.push(
         table(
           [
             'Id',
-            'Matches',
+            'Competitive matches',
             'W',
             'L',
             'D',
@@ -352,9 +367,9 @@ export function summaryMarkdown(
             'Match score rate',
             'Draw rate',
             'KK / BC wins',
-            'Avg turns',
-            'AP util',
-            'Mirrors',
+            'Avg turns (competitive)',
+            'AP util (behavioural sample)',
+            'Mirrors excluded',
           ],
           list.map((f) => [
             f.id,
@@ -366,8 +381,8 @@ export function summaryMarkdown(
             pct(f.matchScoreRate),
             pct(f.drawRate),
             `${f.kingKillWins} / ${f.baseCaptureWins}`,
-            num(f.averageTurns),
-            pct(f.apUtilization),
+            num(f.competitiveAverageTurns),
+            `${pct(f.apUtilization)} (${f.behaviorSeatSampleCount} seats / ${f.behaviorMatchCount} games)`,
             String(f.mirrorMatchesExcluded),
           ]),
         ),

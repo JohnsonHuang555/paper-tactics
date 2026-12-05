@@ -77,3 +77,18 @@ Manifest 完整性（三者皆是）：case id 唯一、唯一輸入數 = case �
 - Simulator 在三種矩陣下全部正常完成、0 非法行動、0 預算違規，可以支撐正式實驗。
 - **BALANCED AI 校準是正式實驗的前置條件**：Pilot A 約一半和局、鏡像約三分之二和局，條件式勝率會被「不交戰」主導（DEVELOPMENT_PLAN 1D.3）。
 - F06 / F07 的極端結果、DEFENSIVE / BALANCED 鏡像的高和局率、RANDOM 全敗都只是工程觀察，需要在 1D.3 以足夠樣本、隔離的驗證 seed 與多策略交叉驗證確認。
+
+## 7. Phase 1D.2a 補充（2026-12-05；上面 §1–§6 是 1D.2 的歷史結果，未改動）
+1D.2a 只修正資料持久化、結果驗證、worker 生命週期、輸出目錄安全與統計分母，不改變 AI 策略或戰鬥結算。以下是 1D.2a 程式碼上**實際重新量測**的部分；其他數字仍是 1D.2 的歷史量測，沒有重跑：
+
+| 檢查 | 結果 |
+|---|---|
+| 新的結果驗證器（身分、結構、統計、重算 digest）套用到 1D.2 存下的 300 筆 pilot 原始結果（A 144 / B 84 / C 72） | 300 / 300 通過 |
+| 以 1D.2a 的 `sim:report`（驗證載入器 + aggregate schema 2）由 300 筆原始結果重建三份 pilot 報表 | results digest A `4b50b375…`、B `740460b4…`、C `47458e96…`，與歷史值相同；matchup / card / draw CSV 位元組相同；formation / strategy CSV 每個既有欄位（依新名稱對照）0 差異 |
+| Pilot C 完整重跑（72 場，2 workers，1D.2a 程式碼） | results digest `47458e960a6d568f5b219a4eef3dea841ea7892d643cdd528aaf84379bdee3a1`，與 1D.2 歷史值**完全相同**；0 失敗、0 預算違規 |
+| Pilot A 前 16 個 case，1 / 2 / 4 workers | 三者 results digest 相同（`101c7ee548759d50…`） |
+| 正式 S1 manifest dry run | hash 不變 `d4c508c0…`；7,200 唯一、0 重複、先手 3,600 / 3,600、四種組合各 1,400 |
+
+- `docs/reports/simulator/<pilot>/` 的 summary / CSV 是 aggregate schema 1 的歷史產物，保留不改。上表的重建證明 1D.2a 下所有既有數字相同（pilot 沒有失敗對局），差別只在新增的樣本範圍欄位（EXPERIMENT_REPORT_SPEC §2.1）與 CSV 欄位名稱。
+- 結論不變：仍是 Engineering Pilot，不是平衡證據。
+

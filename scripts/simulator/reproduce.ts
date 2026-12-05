@@ -15,7 +15,7 @@ import {
 } from '../../src/game/simulator/match-runner';
 import { resolveRuleset, type RulesetPatch } from '../../src/game/simulator/rulesets';
 import { loadExperiment } from './batch-runner';
-import { readJson, safeFileName, writeAtomic } from './io';
+import { artifactFileName, readJson, writeAtomic } from './io';
 
 export interface CaseFile {
   readonly kind: 'paper-tactics-simulation-case';
@@ -46,7 +46,7 @@ export function reproduceCaseFile(path: string, outDir: string = dirname(path)):
   const out = runHeadlessMatch({ ...c.matchConfig, recordReplay: true }, rs.ruleset.rules);
   let replayPath: string | null = null;
   if (out.replay !== null) {
-    replayPath = join(outDir, `${safeFileName(c.caseId)}.reproduced.replay.json`);
+    replayPath = join(outDir, artifactFileName(c.caseId, '.reproduced.replay.json'));
     writeAtomic(replayPath, serializeReplay(out.replay));
   }
   return {

@@ -13,7 +13,7 @@ import type { ExperimentManifest, ManifestCase } from '../experiment-manifest';
 import type { MatchSimulationResult, SimulationStatus } from '../match-runner';
 import { mean, percentile, ratio, wilson, type Interval } from './confidence-interval';
 
-export const AGGREGATE_SCHEMA_VERSION = 1;
+export const AGGREGATE_SCHEMA_VERSION = 2;
 
 export interface WinLoss {
   readonly matches: number;
@@ -82,7 +82,7 @@ function apOf(rows: readonly Row[]) {
   };
 }
 
-function overall(rows: readonly Row[]) {
+function overall(rows: readonly Row[], manifestCases: number) {
   const done = rows.filter((x) => x.r.status === 'COMPLETED');
   const failed = rows.length - done.length;
   const byStatus: Partial<Record<SimulationStatus, number>> = {};
@@ -107,7 +107,9 @@ function overall(rows: readonly Row[]) {
   }
   const fd = done.map((x) => x.r.report?.totals.firstHpDamageTurn ?? null);
   return {
+    manifestCases,
     attempted: rows.length,
+    notAttempted: manifestCases - rows.length,
     completed: done.length,
     failed,
     completionRate: ratio(done.length, rows.length),
@@ -128,27 +130,44 @@ function overall(rows: readonly Row[]) {
   };
 }
 
-/** Per side attribute (formation / strategy profile). Mirror cases (same value on both sides) are excluded and counted. */
+/**
+ * Per side attribute (formation / strategy profile), Phase 1D.2a F05. Two
+ * explicitly separated sample scopes:
+ *
+ *  COMPETITIVE (wins, losses, draws, rates, competitive average turns):
+ *    completed NON-mirror matches in which the side plays; one observation
+ *    per match. A mirror (same value on both sides) has no winner "for" the
+ *    side and is excluded (`mirrorMatchesExcluded`).
+ *  BEHAVIOURAL (AP utilisation, cards played, search budget):
+ *    completed matches in which the side plays, mirrors INCLUDED, observed per
+ *    SEAT: a mirror contributes two seat observations of ONE game
+ *    (`behaviorSeatSampleCount` vs `behaviorMatchCount`).
+ *  FAILED matches never enter either scope; their search budget figures are
+ *    reported separately (`failedSeatBudget*`).
+ */
 function bySide(rows: readonly Row[], key: (c: ManifestCase, seat: 0 | 1) => string) {
-  const acc = new Map<
-    string,
-    {
-      w: number;
-      l: number;
-      d: number;
-      kk: number;
-      bc: number;
-      turns: number[];
-      mirror: number;
-      apG: number;
-      apS: number;
-      cards: Record<string, number>;
-      exhaust: number;
-      violations: number;
-      maxGenerated: number;
-    }
-  >();
-  const get = (k: string) => {
+  interface Acc {
+    w: number;
+    l: number;
+    d: number;
+    kk: number;
+    bc: number;
+    turns: number[];
+    mirror: number;
+    behaviorMatches: number;
+    behaviorSeats: number;
+    failed: number;
+    apG: number;
+    apS: number;
+    cards: Record<string, number>;
+    exhaust: number;
+    violations: number;
+    maxGenerated: number;
+    failedExhaust: number;
+    failedViolations: number;
+  }
+  const acc = new Map<string, Acc>();
+  const get = (k: string): Acc => {
     let v = acc.get(k);
     if (v === undefined) {
       v = {
@@ -159,12 +178,17 @@ function bySide(rows: readonly Row[], key: (c: ManifestCase, seat: 0 | 1) => str
         bc: 0,
         turns: [],
         mirror: 0,
+        behaviorMatches: 0,
+        behaviorSeats: 0,
+        failed: 0,
         apG: 0,
         apS: 0,
         cards: {},
         exhaust: 0,
         violations: 0,
         maxGenerated: 0,
+        failedExhaust: 0,
+        failedViolations: 0,
       };
       acc.set(k, v);
     }
@@ -173,14 +197,29 @@ function bySide(rows: readonly Row[], key: (c: ManifestCase, seat: 0 | 1) => str
   for (const { c, r } of rows) {
     const k0 = key(c, 0);
     const k1 = key(c, 1);
-    for (const seat of [0, 1] as const) {
-      const k = seat === 0 ? k0 : k1;
+    const mirror = k0 === k1;
+    const sides = mirror ? [k0] : [k0, k1];
+    if (r.status !== 'COMPLETED') {
+      for (const k of sides) get(k).failed += 1;
+      for (const seat of [0, 1] as const) {
+        const v = get(seat === 0 ? k0 : k1);
+        v.failedExhaust += r.budget[seat].exhaustions;
+        v.failedViolations += r.budget[seat].violations;
+      }
+      continue;
+    }
+    for (const k of sides) {
       const v = get(k);
+      v.behaviorMatches += 1;
+      if (mirror) v.mirror += 1;
+    }
+    for (const seat of [0, 1] as const) {
+      const v = get(seat === 0 ? k0 : k1);
       const b = r.budget[seat];
+      v.behaviorSeats += 1;
       v.exhaust += b.exhaustions;
       v.violations += b.violations;
       v.maxGenerated = Math.max(v.maxGenerated, b.maxWork.generated);
-      if (r.status !== 'COMPLETED') continue;
       const sm = r.report?.seats[seat];
       if (sm !== undefined) {
         v.apG += sm.apGranted;
@@ -188,10 +227,7 @@ function bySide(rows: readonly Row[], key: (c: ManifestCase, seat: 0 | 1) => str
         for (const [card, n] of Object.entries(sm.cardsByDefinition))
           v.cards[card] = (v.cards[card] ?? 0) + n;
       }
-      if (k0 === k1) {
-        if (seat === 0) v.mirror += 1;
-        continue;
-      }
+      if (mirror) continue;
       v.turns.push(r.playerTurns);
       const w = winnerOf(r);
       if (w === null) v.d += 1;
@@ -206,16 +242,25 @@ function bySide(rows: readonly Row[], key: (c: ManifestCase, seat: 0 | 1) => str
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([id, v]) => ({
       id,
+      // competitive scope (`matches` = competitiveMatchCount)
       ...winLoss(v.w, v.l, v.d),
+      competitiveMatchCount: v.w + v.l + v.d,
       kingKillWins: v.kk,
       baseCaptureWins: v.bc,
-      averageTurns: mean(v.turns),
+      competitiveAverageTurns: mean(v.turns),
       mirrorMatchesExcluded: v.mirror,
+      // behavioural scope
+      behaviorMatchCount: v.behaviorMatches,
+      behaviorSeatSampleCount: v.behaviorSeats,
       apUtilization: ratio(v.apS, v.apG),
       cardsPlayed: v.cards,
       budgetExhaustions: v.exhaust,
       budgetViolations: v.violations,
       maxGeneratedCandidates: v.maxGenerated,
+      // failed matches (never in either scope)
+      failedMatchCount: v.failed,
+      failedSeatBudgetExhaustions: v.failedExhaust,
+      failedSeatBudgetViolations: v.failedViolations,
     }));
 }
 
@@ -357,7 +402,7 @@ function drawDiagnostics(rows: readonly Row[]) {
   };
 }
 
-function budgetSummary(rows: readonly Row[], manifest: ExperimentManifest) {
+function budgetBlock(rows: readonly Row[], manifest: ExperimentManifest) {
   const reasons: Record<string, number> = {};
   let exhaustions = 0;
   let violations = 0;
@@ -388,12 +433,29 @@ function budgetSummary(rows: readonly Row[], manifest: ExperimentManifest) {
     }
   }
   return {
+    matches: rows.length,
+    seatObservations: 2 * rows.length,
     checkedDecisions: checked,
     exhaustions,
     violations,
     exhaustionReasons: reasons,
     maxObservedWork: maxWork,
     byStrategy,
+  };
+}
+
+/** All attempted matches (health check), plus completed and failed matches SEPARATELY. */
+function budgetSummary(rows: readonly Row[], manifest: ExperimentManifest) {
+  return {
+    ...budgetBlock(rows, manifest),
+    completedMatches: budgetBlock(
+      rows.filter((x) => x.r.status === 'COMPLETED'),
+      manifest,
+    ),
+    failedMatches: budgetBlock(
+      rows.filter((x) => x.r.status !== 'COMPLETED'),
+      manifest,
+    ),
   };
 }
 
@@ -414,7 +476,7 @@ export function aggregate(manifest: ExperimentManifest, results: readonly MatchS
     return {
       rulesetId: id,
       rulesetHash: manifest.rulesets.find((r) => r.id === id)?.hash ?? null,
-      overall: overall(rs),
+      overall: overall(rs, manifest.cases.filter((c) => c.rulesetId === id).length),
       formations: bySide(rs, (c, s) => c.seats[s].formation),
       strategies: bySide(rs, (c, s) => c.seats[s].strategyProfile),
       matchupMatrix: matchupMatrix(rs),
@@ -444,10 +506,19 @@ export function aggregate(manifest: ExperimentManifest, results: readonly MatchS
     subset: {
       manifestCases: manifest.cases.length,
       attemptedCases: rows.length,
+      notAttemptedCases: manifest.cases.length - rows.length,
       isSubset: rows.length < manifest.cases.length,
     },
     sampleUnit:
       'One case = one game with its own seeds. Within a ruleset cases are independent samples (Wilson CIs assume this). Ruleset variants of the same slot share seeds (CRN, pairId): they are PAIRED, so figures are never pooled across rulesets. Mirror cases are excluded from per-formation / per-strategy win rates and reported as seat / first-player statistics.',
+    sampleScopes: {
+      competitive:
+        'wins / losses / draws / decisive win rate / match score rate / competitive average turns: completed NON-mirror matches in which the side plays, one observation per match (matches = competitiveMatchCount).',
+      behavioral:
+        'AP utilization / cards played / budget: completed matches in which the side plays, mirrors included, one observation per SEAT (a mirror = two seat observations of one game; behaviorSeatSampleCount vs behaviorMatchCount).',
+      failed:
+        'failed matches never enter either scope; failedMatchCount and failedSeatBudget* report them separately.',
+    },
     budget: budgetSummary(rows, manifest),
     rulesets: perRuleset,
     failures,

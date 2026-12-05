@@ -186,6 +186,25 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D2-15 | CLI 預設拒絕 > 1,000 case 的完整執行（需子集合或 `--allow-large`） | 避免意外啟動 7,200 場 | — |
 | T-1D2-16 | `candidates()` 不改為 lazy generator | 沒有 profiling 證據顯示為主要瓶頸（SIMULATOR_BENCHMARK_REPORT） | 1D.3 若 TACTICAL 為主 |
 
+## 5.7 Phase 1D.2a 技術決策（2026-12-05）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D2a-1 | JSONL 以位元組掃描；有換行的壞行一律是損壞（拒絕），只有沒有換行的尾端可能是中斷殘留；完整但不合法的最後一筆是錯誤 | writer 最後才寫換行，因此只有尾端可能被截斷；不可把損壞誤當殘留而靜默丟棄 | — |
+| T-1D2a-2 | 修復（ftruncate / 補換行）只在**全部**紀錄驗證通過後進行；檔案在掃描後變動則拒絕 | 驗證失敗時檔案不變；可以人工檢查 | — |
+| T-1D2a-3 | 單一 digest 定義 `computeResultDigest`，所有邊界重新計算，從不信任存檔中的 digest | 「兩個 digest 相同」不能證明內容一致 | — |
+| T-1D2a-4 | 驗證邊界：checkpoint 載入、worker 結果接受、報表載入、`writeReport`（聚合輸入）；不逐行動驗證 | 成本只在資料跨越信任邊界時發生 | — |
+| T-1D2a-5 | 主機處理順序：驗證 → artifact → JSONL（提交點） | 提交前任何失敗都會讓該 case 在 resume 時重跑並重寫 artifact；replay 寫入問題不改變對局結果 | — |
+| T-1D2a-6 | Pool 的所有非 case 層級失敗走同一個 idempotent abort：停止派工、忽略之後的訊息、終止並等待所有 worker、只 reject 一次；初始化失敗視為整體失敗（設定問題，替換無意義） | 不留下背景 worker、不寫入已關閉的資源 | — |
+| T-1D2a-7 | 協定違規（index / case id 不符、重複結果、未知訊息）abort 而不是忽略 | 違規代表程式錯誤；忽略會掩蓋資料問題 | — |
+| T-1D2a-8 | 目錄名稱 = experiment id（不正規化）；所有權 = 標記中的 id 完全相同；restart 只刪除已證明擁有的真實子目錄；沒有標記的 1D.2 舊目錄不被刪除 | 不以檔名推斷所有權；寧可拒絕也不誤刪 | — |
+| T-1D2a-9 | 單一寫入者 lock 放在實驗目錄外（`O_EXCL`）；只有同 host 且 pid 已不存在才自動視為 stale，其他情況由操作者處理 | restart 刪除目錄時 lock 仍有效；pid 重用與跨 host 時選擇安全方向 | Phase 5（多機） |
+| T-1D2a-10 | Checkpoint 是 JSONL 的索引而非真實來源：落後是正常；超前（聲稱完成但沒有結果）→ 重跑並回報 | 不把不存在的結果當成完成 | — |
+| T-1D2a-11 | Checkpoint schema v2（SUBSET_COMPLETE）；v1 以相同嚴格規則讀取；其他版本拒絕 | 子集合完成不應被標成整份 manifest 完成 | — |
+| T-1D2a-12 | Artifact 檔名 = 可讀前綴 + SHA-256(完整 case id) 前 16 hex；執行前檢查整份 manifest 不碰撞（不分大小寫） | 正規化 / 截斷不再造成覆蓋；碰撞時拒絕而非覆寫 | — |
+| T-1D2a-13 | 陣容 / 策略統計分成 competitive（排除鏡像、一場一筆）、behavioural（含鏡像、每席一筆）、failed 三個範圍，欄位與 CSV 名稱標明分母；aggregate schema 2 | 保留原政策但不再混用分母；鏡像不被當成兩場獨立對局 | 1D.3 |
+| T-1D2a-14 | 歷史 pilot 報表（schema 1）不重寫；以重建比對證明數字相同 | 不把歷史數據宣稱為新量測，也不覆蓋證據 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

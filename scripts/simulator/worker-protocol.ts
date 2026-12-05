@@ -11,7 +11,21 @@ export interface WorkerInit {
   readonly manifest: ExperimentManifest;
   readonly execution: ExperimentConfig['execution'];
   /** TEST-ONLY fault injection (never set by the CLI). */
-  readonly testHooks?: { readonly crashOnIndex?: number; readonly exitOnIndex?: number };
+  readonly testHooks?: WorkerTestHooks;
+}
+
+/** TEST-ONLY worker-side fault injection (Phase 1D.2 §39 D, 1D.2a F03). */
+export interface WorkerTestHooks {
+  /** Throw (uncaught) while running this case → 'error' + 'exit'. */
+  readonly crashOnIndex?: number;
+  /** process.exit(3) while running this case. */
+  readonly exitOnIndex?: number;
+  /** This worker id answers init with init-error. */
+  readonly initErrorOnWorker?: number;
+  /** Report the result of this case under another index (protocol violation). */
+  readonly wrongIndexOnIndex?: number;
+  /** Send the result of this case twice (protocol violation). */
+  readonly duplicateResultOnIndex?: number;
 }
 
 export interface WorkerRun {

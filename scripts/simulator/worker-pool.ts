@@ -1,22 +1,45 @@
 /**
- * Fixed-size worker_threads pool (Phase 1D.2 §19). Pull-based dispatch: an
- * idle worker receives the next pending case index. Workers are reused for
- * many matches (never one worker per match). If a worker dies while running a
- * case, that case gets a WORKER_FAILURE result (reproducible with
- * `sim:reproduce`) and the worker is replaced; after too many replacements
- * the pool stops with an error. `stop()` stops dispatching and waits for the
- * cases already running (used for SIGINT: completed results are kept).
+ * Fixed-size worker_threads pool (Phase 1D.2 §19; lifecycle hardened in
+ * Phase 1D.2a F03). Pull-based dispatch: an idle worker receives the next
+ * pending case index. Workers are reused for many matches.
+ *
+ * Normal failures (kept from 1D.2): a worker that dies while running a case
+ * yields WORKER_FAILURE for that case only and is replaced, up to
+ * `maxReplacements`. `stop()` (SIGINT) stops dispatching and waits for the
+ * cases already running.
+ *
+ * Pool failures (1D.2a): worker initialisation failure, a throwing worker
+ * factory / constructor, a protocol violation (malformed message, result for
+ * a case the worker was not given, duplicate result, wrong case id), a
+ * throwing `onResult` (e.g. a disk write failure in the host) or too many
+ * replacements all go through ONE idempotent `abort`:
+ *   1. mark the pool aborting (no further dispatch);
+ *   2. ignore every later message / exit (no further `onResult` call);
+ *   3. terminate every live worker and WAIT for the terminations;
+ *   4. reject the run promise exactly once with the first error.
+ * The promise settles once; results already accepted by `onResult` stay with
+ * the caller.
  */
 import { Worker } from 'node:worker_threads';
 import { availableParallelism, freemem } from 'node:os';
 import type { ExperimentManifest } from '../../src/game/simulator/experiment-manifest';
 import { hostFailureResult, type MatchRunOutput } from '../../src/game/simulator/match-runner';
 import { MAX_WORKERS } from '../../src/game/simulator/experiment-config';
-import type { WorkerInit, WorkerToHost } from './worker-protocol';
+import type { HostToWorker, WorkerInit } from './worker-protocol';
 
 /** Worker threads need the TS loader; add it when the parent was not started with it (e.g. under Vitest). */
-function workerExecArgv(): string[] {
-  const argv = process.execArgv.filter((a) => !a.startsWith('--inspect'));
+export function workerExecArgv(parent: readonly string[] = process.execArgv): string[] {
+  // drop flags that only make sense for the main entry point (debugger, eval input type)
+  const argv: string[] = [];
+  for (let i = 0; i < parent.length; i += 1) {
+    const a = parent[i] as string;
+    if (a.startsWith('--inspect') || a.startsWith('--input-type=')) continue;
+    if (a === '--input-type') {
+      i += 1;
+      continue;
+    }
+    argv.push(a);
+  }
   const hasTsx =
     argv.some((a, i) => a === 'tsx' && argv[i - 1] === '--import') || argv.includes('--import=tsx');
   return hasTsx ? argv : [...argv, '--import', 'tsx'];
@@ -28,6 +51,21 @@ export function defaultWorkerCount(): number {
   const byMem = Math.max(1, Math.floor(freemem() / (400 * 1024 * 1024)));
   return Math.min(8, byCpu, byMem, MAX_WORKERS);
 }
+
+/** The part of `worker_threads.Worker` the pool uses (injectable for fault-injection tests). */
+export interface WorkerLike {
+  postMessage(message: HostToWorker): void;
+  terminate(): Promise<number>;
+  on(event: 'message', listener: (message: unknown) => void): unknown;
+  on(event: 'error', listener: (error: Error) => void): unknown;
+  on(event: 'exit', listener: (code: number) => void): unknown;
+}
+
+export type WorkerFactory = (workerId: number) => WorkerLike;
+
+const ENTRY = new URL('./worker-entry.ts', import.meta.url);
+export const threadWorkerFactory: WorkerFactory = () =>
+  new Worker(ENTRY, { execArgv: workerExecArgv() });
 
 export interface PoolResult {
   readonly index: number;
@@ -42,18 +80,37 @@ export interface PoolStats {
   readonly busyMsByWorker: readonly number[];
 }
 
+export interface PoolOptions {
+  readonly maxReplacements?: number;
+  readonly createWorker?: WorkerFactory;
+}
+
+type SlotState = 'INIT' | 'IDLE' | 'BUSY' | 'DONE' | 'DEAD';
+interface Slot {
+  readonly id: number;
+  readonly w: WorkerLike;
+  state: SlotState;
+  current: number | null;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
 export class WorkerPool {
-  private readonly entry = new URL('./worker-entry.ts', import.meta.url);
   private stopping = false;
+  private readonly maxReplacements: number;
+  private readonly createWorker: WorkerFactory;
 
   constructor(
     private readonly size: number,
     private readonly init: Omit<WorkerInit, 'type' | 'workerId'>,
-    private readonly maxReplacements = Math.max(3, 2 * size),
+    opts: PoolOptions = {},
   ) {
     if (!Number.isSafeInteger(size) || size < 1 || size > MAX_WORKERS) {
       throw new RangeError(`worker count must be an integer in [1, ${MAX_WORKERS}]`);
     }
+    this.maxReplacements = opts.maxReplacements ?? Math.max(3, 2 * size);
+    this.createWorker = opts.createWorker ?? threadWorkerFactory;
   }
 
   /** Ask the pool to finish the in-flight cases and dispatch nothing more. */
@@ -64,59 +121,165 @@ export class WorkerPool {
   run(indices: readonly number[], onResult: (r: PoolResult) => void): Promise<PoolStats> {
     const manifest: ExperimentManifest = this.init.manifest;
     const queue = [...indices];
+    const assignable = new Set(indices);
     let replacements = 0;
     let nextId = 0;
     const busy: number[] = [];
-    const live = new Set<Worker>();
+    const slots = new Set<Slot>();
     return new Promise<PoolStats>((resolve, reject) => {
-      let failed = false;
-      const finishIfDone = () => {
-        if (live.size === 0 && !failed)
-          resolve({ workers: this.size, replacements, busyMsByWorker: busy });
+      let settled = false;
+      let aborting = false;
+      const stats = (): PoolStats => ({
+        workers: this.size,
+        replacements,
+        busyMsByWorker: busy,
+      });
+      const abort = (error: Error) => {
+        if (aborting || settled) return;
+        aborting = true;
+        const live = [...slots];
+        for (const s of live) s.state = 'DEAD';
+        slots.clear();
+        void Promise.allSettled(live.map((s) => s.w.terminate())).then(() => {
+          if (settled) return;
+          settled = true;
+          reject(error);
+        });
       };
+      const finishIfDone = () => {
+        if (aborting || settled || slots.size > 0) return;
+        settled = true;
+        resolve(stats());
+      };
+      /** Hand a result to the caller; a throwing handler aborts the pool. */
+      const deliver = (r: PoolResult): boolean => {
+        if (aborting || settled) return false;
+        try {
+          onResult(r);
+          return true;
+        } catch (e) {
+          abort(
+            new Error(
+              `result handling failed for case ${r.index}: ${e instanceof Error ? e.message : String(e)}`,
+              { cause: e },
+            ),
+          );
+          return false;
+        }
+      };
+
       const spawn = () => {
+        if (aborting) return;
         const id = nextId;
         nextId += 1;
         busy[id] = 0;
-        const w = new Worker(this.entry, { execArgv: workerExecArgv() });
-        live.add(w);
-        let current: number | null = null;
-        let done = false;
+        let w: WorkerLike;
+        try {
+          w = this.createWorker(id);
+        } catch (e) {
+          abort(
+            new Error(
+              `could not start worker ${id}: ${e instanceof Error ? e.message : String(e)}`,
+              {
+                cause: e,
+              },
+            ),
+          );
+          return;
+        }
+        const slot: Slot = { id, w, state: 'INIT', current: null };
+        slots.add(slot);
+        const violation = (msg: string) => {
+          abort(new Error(`worker ${id} protocol violation: ${msg}`));
+        };
         const dispatch = () => {
+          if (aborting) return;
           const next = this.stopping ? undefined : queue.shift();
           if (next === undefined) {
-            done = true;
+            slot.state = 'DONE';
             w.postMessage({ type: 'stop' });
             return;
           }
-          current = next;
+          slot.state = 'BUSY';
+          slot.current = next;
           w.postMessage({ type: 'run', index: next });
         };
-        w.on('message', (m: WorkerToHost) => {
-          if (m.type === 'ready') dispatch();
-          else if (m.type === 'init-error') {
-            failed = true;
-            reject(new Error(`worker ${id} could not initialise: ${m.message}`));
-            void w.terminate();
-          } else {
-            busy[id] = (busy[id] ?? 0) + m.busyMs;
-            current = null;
-            onResult({ index: m.index, output: m.output, workerId: id, busyMs: m.busyMs });
-            dispatch();
+        w.on('message', (m: unknown) => {
+          if (aborting || settled || slot.state === 'DEAD') return; // never dispatch after the end
+          if (!isRecord(m) || typeof m['type'] !== 'string') {
+            violation('malformed message');
+            return;
           }
+          if (m['type'] === 'ready') {
+            if (slot.state !== 'INIT') violation('unexpected ready');
+            else {
+              slot.state = 'IDLE';
+              dispatch();
+            }
+            return;
+          }
+          if (m['type'] === 'init-error') {
+            abort(new Error(`worker ${id} could not initialise: ${String(m['message'])}`));
+            return;
+          }
+          if (m['type'] !== 'result') {
+            violation(`unknown message type ${m['type']}`);
+            return;
+          }
+          const cur = slot.current;
+          if (slot.state !== 'BUSY' || cur === null) {
+            violation(
+              `result for case ${String(m['index'])} while no case is assigned (duplicate?)`,
+            );
+            return;
+          }
+          if (m['workerId'] !== id) {
+            violation(`result tagged with worker id ${String(m['workerId'])}`);
+            return;
+          }
+          if (m['index'] !== cur) {
+            violation(`result index ${String(m['index'])} ≠ assigned case ${cur}`);
+            return;
+          }
+          const c = manifest.cases[cur];
+          const out = m['output'];
+          if (
+            c === undefined ||
+            !assignable.has(cur) ||
+            !isRecord(out) ||
+            !isRecord(out['result']) ||
+            out['result']['caseId'] !== c.caseId
+          ) {
+            violation(`result for case ${cur} does not carry the manifest case id`);
+            return;
+          }
+          const busyMs = typeof m['busyMs'] === 'number' && m['busyMs'] >= 0 ? m['busyMs'] : 0;
+          busy[id] = (busy[id] ?? 0) + busyMs;
+          slot.current = null;
+          slot.state = 'IDLE';
+          if (
+            deliver({ index: cur, output: out as unknown as MatchRunOutput, workerId: id, busyMs })
+          )
+            dispatch();
         });
         const died = (why: string) => {
-          live.delete(w);
-          if (done || failed) {
+          if (slot.state === 'DEAD') return; // 'error' is followed by 'exit': handle once
+          const wasDone = slot.state === 'DONE';
+          const cur = slot.current;
+          slot.state = 'DEAD';
+          slot.current = null;
+          slots.delete(slot);
+          if (aborting || settled) return;
+          if (wasDone) {
             finishIfDone();
             return;
           }
-          if (current !== null) {
-            const c = manifest.cases[current];
+          if (cur !== null) {
+            const c = manifest.cases[cur];
             if (c !== undefined) {
               const rs = manifest.rulesets.find((r) => r.id === c.rulesetId);
-              onResult({
-                index: current,
+              const ok = deliver({
+                index: cur,
                 workerId: id,
                 busyMs: 0,
                 output: {
@@ -135,32 +298,46 @@ export class WorkerPool {
                   timing: null,
                 },
               });
+              if (!ok) return;
             }
-            current = null;
+          }
+          if (queue.length === 0 || this.stopping) {
+            finishIfDone();
+            return;
           }
           if (replacements >= this.maxReplacements) {
-            failed = true;
-            for (const x of live) void x.terminate();
-            reject(new Error(`too many worker failures (${replacements + 1}); last: ${why}`));
+            abort(new Error(`too many worker failures (${replacements + 1}); last: ${why}`));
             return;
           }
           replacements += 1;
           spawn();
         };
-        w.on('error', (e) => {
+        w.on('error', (e: Error) => {
           died(e.message);
         });
-        w.on('exit', (code) => {
-          if (live.has(w)) died(`exit code ${code}`);
+        w.on('exit', (code: number) => {
+          died(`exit code ${code}`);
         });
-        w.postMessage({ type: 'init', workerId: id, ...this.init } satisfies WorkerInit);
+        try {
+          w.postMessage({ type: 'init', workerId: id, ...this.init } satisfies WorkerInit);
+        } catch (e) {
+          abort(
+            new Error(
+              `could not initialise worker ${id}: ${e instanceof Error ? e.message : String(e)}`,
+              {
+                cause: e,
+              },
+            ),
+          );
+        }
       };
-      const n = Math.min(this.size, Math.max(1, queue.length));
       if (queue.length === 0) {
-        resolve({ workers: this.size, replacements: 0, busyMsByWorker: [] });
+        settled = true;
+        resolve(stats());
         return;
       }
-      for (let i = 0; i < n; i += 1) spawn();
+      const n = Math.min(this.size, queue.length);
+      for (let i = 0; i < n; i += 1) spawn(); // spawn() is a no-op once the pool aborts
     });
   }
 }

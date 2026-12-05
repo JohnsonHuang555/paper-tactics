@@ -3,11 +3,22 @@
  * produced by the same pure `runManifestCase` inside worker threads; this
  * module only schedules, persists and reports.
  *
- * Modes: fresh run (refuses an existing checkpoint), RESUME (skip completed
- * cases, identity must match), RETRY FAILED (resume + re-run failed cases),
- * RESTART (delete the experiment directory first).
+ * Modes (docs/SIMULATOR_IMPLEMENTATION.md §Resume / Retry / Restart):
+ *   FRESH         new directory; refuses an existing checkpoint or results;
+ *   RESUME        skip persisted cases (identity must match), repair the
+ *                 interrupted JSONL tail, run the rest;
+ *   RETRY_FAILED  RESUME + re-run every persisted failure (its old failure
+ *                 artifacts are removed first);
+ *   RESTART       delete the experiment directory — only after proving it is
+ *                 owned by this experiment — and start over.
+ *
+ * Every run holds the exclusive run lock of its experiment directory. Each
+ * worker result is validated (F02), its artifacts are written, and only then
+ * is the JSONL line appended (the commit point). Any write / validation /
+ * worker-pool failure aborts the pool (all workers terminated), saves an
+ * INTERRUPTED checkpoint of the persisted results and rethrows.
  */
-import { existsSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { batchContext, matchConfigForCase } from '../../src/game/simulator/batch';
 import {
@@ -27,17 +38,29 @@ import {
 import { representativeCases } from '../../src/game/simulator/replay-policy';
 import { serializeReplay } from '../../src/game/replay/replay';
 import { percentile, mean } from '../../src/game/simulator/statistics/confidence-interval';
+import { validateSimulationResult } from '../../src/game/simulator/result-validation';
 import {
+  checkpointCaseIssues,
   identityMismatches,
   identityOf,
   loadPartialResults,
   PARTIAL_RESULTS,
   readCheckpoint,
   writeCheckpoint,
+  type PartialLoad,
 } from './checkpoint';
-import { ensureDir, LineAppender, readJson, safeFileName, writeAtomic, writeJson } from './io';
+import {
+  artifactFileName,
+  assertDistinctArtifactNames,
+  LineAppender,
+  readJson,
+  writeAtomic,
+  writeJson,
+} from './io';
+import { experimentPaths, prepareExperimentDir, RunLock } from './output-dir';
 import { resultsDigest, writeReport } from './report-writer';
-import { defaultWorkerCount, WorkerPool } from './worker-pool';
+import { defaultWorkerCount, WorkerPool, type WorkerFactory } from './worker-pool';
+import type { WorkerTestHooks } from './worker-protocol';
 
 export type RunMode = 'FRESH' | 'RESUME' | 'RETRY_FAILED' | 'RESTART';
 
@@ -58,13 +81,31 @@ export interface RunOptions {
   readonly maxCasesWithoutSubset?: number;
   readonly pilot?: boolean;
   readonly log?: (s: string) => void;
-  /** TEST-ONLY. */
-  readonly testHooks?: {
-    readonly crashOnIndex?: number;
-    readonly exitOnIndex?: number;
-    readonly stopAfter?: number;
-  };
+  /** TEST-ONLY fault injection (never set by the CLI). */
+  readonly testHooks?: RunTestHooks;
+  /** TEST-ONLY worker factory (fault injection). */
+  readonly createWorker?: WorkerFactory;
 }
+
+export interface RunTestHooks extends WorkerTestHooks {
+  /** Behave like SIGINT after this many results. */
+  readonly stopAfter?: number;
+  /** Simulated disk write failure (ENOSPC) when committing this case's JSONL line. */
+  readonly failResultWriteOnIndex?: number;
+  /** Simulated disk write failure when writing this case's replay / failure artifacts. */
+  readonly failArtifactWriteOnIndex?: number;
+  /** The host result handler throws for this case. */
+  readonly throwInResultHandlerOnIndex?: number;
+  /** Corrupt this case's result (winner flipped, digest kept) before host validation. */
+  readonly tamperResultOnIndex?: number;
+}
+
+/** File names of a case's artifacts (Phase 1D.2a F07: readable prefix + hash of the full case id). */
+export const artifactNames = (caseId: string) => ({
+  replay: artifactFileName(caseId, '.replay.json'),
+  replayError: artifactFileName(caseId, '.replay-error.json'),
+  failure: artifactFileName(caseId, '.json'),
+});
 
 export interface RunReport {
   readonly dir: string;
@@ -75,6 +116,9 @@ export interface RunReport {
   readonly interrupted: boolean;
   readonly resultsDigest: string | null;
   readonly performance: Record<string, unknown>;
+  /** What resume had to repair or re-run (null for a run without a previous checkpoint). */
+  readonly recovery:
+    (PartialLoad['recovery'] & { readonly checkpointClaimedButMissing: number }) | null;
 }
 
 export function loadExperiment(opts: Pick<RunOptions, 'configPath' | 'config'>): {
@@ -97,20 +141,28 @@ function peakRssMiB(): number {
 export async function runBatch(opts: RunOptions): Promise<RunReport> {
   const log = opts.log ?? (() => undefined);
   const { raw, parsed, manifest } = loadExperiment(opts);
-  const dir = join(opts.outRoot, safeFileName(manifest.experimentId));
+  assertDistinctArtifactNames(manifest.cases.map((c) => c.caseId));
+  const paths = experimentPaths(opts.outRoot, manifest.experimentId);
+  const dir = paths.dir;
   const execution: ExperimentConfig['execution'] = {
     ...parsed.config.execution,
     ...(opts.replayMode === undefined ? {} : { replayPolicy: opts.replayMode }),
     ...(opts.diagnostics === undefined ? {} : { diagnostics: opts.diagnostics }),
   };
-  if (opts.mode === 'RESTART' && existsSync(dir)) rmSync(dir, { recursive: true, force: true });
-  ensureDir(dir);
 
-  // ---- target cases
+  // ---- target cases (checked before anything is touched). Resume / retry keep the
+  // selection of the run they continue unless a new one is given explicitly.
+  const stored =
+    (opts.mode === 'RESUME' || opts.mode === 'RETRY_FAILED') &&
+    opts.maxMatches === undefined &&
+    opts.caseRange === undefined
+      ? storedSelection(dir)
+      : null;
   const all = manifest.cases.map((c) => c.index);
   let target = all;
-  const maxMatches = opts.maxMatches ?? parsed.config.execution.maxMatches ?? undefined;
-  const range = opts.caseRange;
+  const maxMatches =
+    opts.maxMatches ?? stored?.maxMatches ?? parsed.config.execution.maxMatches ?? undefined;
+  const range = opts.caseRange ?? stored?.caseRange ?? undefined;
   if (range !== undefined) target = all.filter((i) => i >= range[0] && i <= range[1]);
   else if (maxMatches !== undefined) target = all.slice(0, maxMatches);
   const limit = opts.maxCasesWithoutSubset ?? Infinity;
@@ -120,22 +172,102 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     );
   }
 
-  // ---- checkpoint
+  const lock = RunLock.acquire(paths, log);
+  try {
+    prepareExperimentDir(paths, opts.mode);
+    const selection: Selection = {
+      maxMatches: range === undefined ? (maxMatches ?? null) : null,
+      caseRange: range ?? null,
+    };
+    return await runLocked({
+      opts,
+      log,
+      raw,
+      parsed,
+      manifest,
+      dir,
+      execution,
+      target,
+      all,
+      selection,
+    });
+  } finally {
+    lock.release();
+  }
+}
+
+/** The case selection of a run (persisted in resolved-config.json for resume / retry). */
+interface Selection {
+  readonly maxMatches: number | null;
+  readonly caseRange: readonly [number, number] | null;
+}
+
+function storedSelection(dir: string): Selection | null {
+  try {
+    const rc = readJson(join(dir, 'resolved-config.json')) as { selection?: unknown };
+    const sel = rc.selection as Record<string, unknown> | undefined;
+    if (sel === undefined) return null;
+    const mm: unknown = sel['maxMatches'];
+    const cr: unknown = sel['caseRange'];
+    const nonNeg = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
+    const okMax = mm === null || nonNeg(mm);
+    const okRange = cr === null || (Array.isArray(cr) && cr.length === 2 && cr.every(nonNeg));
+    if (!okMax || !okRange) throw new Error('malformed selection');
+    return {
+      maxMatches: mm,
+      caseRange: cr === null ? null : [cr[0] as number, cr[1] as number],
+    };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw new Error(`${dir}/resolved-config.json: unreadable case selection`, { cause: e });
+  }
+}
+
+interface LockedRun {
+  readonly opts: RunOptions;
+  readonly log: (s: string) => void;
+  readonly raw: unknown;
+  readonly parsed: ParsedExperiment;
+  readonly manifest: ExperimentManifest;
+  readonly dir: string;
+  readonly execution: ExperimentConfig['execution'];
+  readonly target: readonly number[];
+  readonly all: readonly number[];
+  readonly selection: Selection;
+}
+
+async function runLocked(x: LockedRun): Promise<RunReport> {
+  const { opts, log, raw, parsed, manifest, dir, execution, target, all, selection } = x;
+  // ---- checkpoint (strictly parsed; JSONL is the source of truth)
   const id = identityOf(manifest);
   const existing = readCheckpoint(dir);
   let results = new Map<number, MatchSimulationResult>();
+  let recovery: RunReport['recovery'] = null;
   if (existing !== null) {
     if (opts.mode === 'FRESH')
       throw new Error(`${dir} already holds a checkpoint: use resume, retry-failed or restart`);
-    const bad = identityMismatches(existing, id);
+    const bad = [...identityMismatches(existing, id), ...checkpointCaseIssues(existing, manifest)];
     if (bad.length > 0)
       throw new Error(
         `refusing to mix results of different experiments:\n  - ${bad.join('\n  - ')}`,
       );
-    const loaded = loadPartialResults(dir, manifest);
+    const loaded = loadPartialResults(dir, manifest, { repair: true });
     results = loaded.results;
-    if (loaded.droppedTrailingLine)
-      log('[sim] ignored a truncated last line in the partial results (interrupted write)');
+    const persisted = new Set([...results.values()].map((r) => r.caseId));
+    const claimedMissing = existing.completedCaseIds.filter((c) => !persisted.has(c)).length;
+    recovery = { ...loaded.recovery, checkpointClaimedButMissing: claimedMissing };
+    if (loaded.recovery.droppedTailBytes > 0)
+      log(
+        `[sim] removed an interrupted write (${loaded.recovery.droppedTailBytes} byte(s)) from the end of ${PARTIAL_RESULTS}`,
+      );
+    if (loaded.recovery.terminatedLastRecord)
+      log(`[sim] added the missing newline after the last complete record of ${PARTIAL_RESULTS}`);
+    if (loaded.recovery.duplicateLines > 0)
+      log(`[sim] ${loaded.recovery.duplicateLines} identical duplicate line(s) counted once`);
+    if (claimedMissing > 0)
+      log(
+        `[sim] WARNING: the checkpoint lists ${claimedMissing} case(s) that ${PARTIAL_RESULTS} does not hold; they are re-run`,
+      );
   } else if (opts.mode === 'RESUME' || opts.mode === 'RETRY_FAILED') {
     throw new Error(`${dir} has no checkpoint to resume`);
   }
@@ -143,7 +275,15 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     const failed = [...results.entries()]
       .filter(([, r]) => r.status !== 'COMPLETED')
       .map(([i]) => i);
-    for (const i of failed) results.delete(i);
+    for (const i of failed) {
+      const c = manifest.cases[i];
+      results.delete(i);
+      if (c === undefined) continue;
+      // stale artifacts of the old failure must never be reported as current
+      const n = artifactNames(c.caseId);
+      rmSync(join(dir, 'failures', n.failure), { force: true });
+      rmSync(join(dir, 'replays', n.replayError), { force: true });
+    }
     // rewrite the partial file without the failed lines (atomic)
     writeAtomic(
       join(dir, PARTIAL_RESULTS),
@@ -158,11 +298,13 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     raw,
     resolved: parsed.config,
     configHash: parsed.configHash,
+    selection,
   });
   writeJson(join(dir, 'manifest.json'), manifest);
   writeCheckpoint(dir, id, 'RUNNING', results);
 
   const pending = target.filter((i) => !results.has(i));
+  const pendingSet = new Set(pending);
   const workers = Math.min(
     opts.workers ?? (execution.workers === 'auto' ? defaultWorkerCount() : execution.workers),
     Math.max(1, pending.length),
@@ -171,14 +313,35 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     `[sim] ${manifest.experimentId}: ${target.length} target case(s), ${target.length - pending.length} already done, ${pending.length} to run on ${workers} worker(s)`,
   );
 
+  const hooks = opts.testHooks;
   const appender = new LineAppender(join(dir, PARTIAL_RESULTS));
   const timings: MatchTiming[] = [];
-  const pool = new WorkerPool(workers, {
-    config: raw,
-    manifest,
-    execution,
-    ...(opts.testHooks === undefined ? {} : { testHooks: opts.testHooks }),
-  });
+  const workerHooks: WorkerTestHooks | undefined =
+    hooks === undefined
+      ? undefined
+      : {
+          ...(hooks.crashOnIndex === undefined ? {} : { crashOnIndex: hooks.crashOnIndex }),
+          ...(hooks.exitOnIndex === undefined ? {} : { exitOnIndex: hooks.exitOnIndex }),
+          ...(hooks.initErrorOnWorker === undefined
+            ? {}
+            : { initErrorOnWorker: hooks.initErrorOnWorker }),
+          ...(hooks.wrongIndexOnIndex === undefined
+            ? {}
+            : { wrongIndexOnIndex: hooks.wrongIndexOnIndex }),
+          ...(hooks.duplicateResultOnIndex === undefined
+            ? {}
+            : { duplicateResultOnIndex: hooks.duplicateResultOnIndex }),
+        };
+  const pool = new WorkerPool(
+    workers,
+    {
+      config: raw,
+      manifest,
+      execution,
+      ...(workerHooks === undefined ? {} : { testHooks: workerHooks }),
+    },
+    opts.createWorker === undefined ? {} : { createWorker: opts.createWorker },
+  );
   let ran = 0;
   const flags = { interrupted: false };
   const onSignal = () => {
@@ -192,25 +355,34 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
   let poolStats;
   try {
     poolStats = await pool.run(pending, (r) => {
-      results.set(r.index, r.output.result);
-      appender.append(
-        JSON.stringify({ index: r.index, result: r.output.result, timing: r.output.timing }),
-      );
+      const c = manifest.cases[r.index];
+      if (c === undefined || !pendingSet.has(r.index) || results.has(r.index))
+        throw new Error(`result for case ${r.index} was not expected (duplicate or not pending)`);
+      let candidate: unknown = r.output.result;
+      if (hooks?.tamperResultOnIndex === r.index) candidate = tamper(r.output.result);
+      // F02: never trust a worker's result object
+      const v = validateSimulationResult(candidate, { case: c, manifest });
+      if (!v.ok) throw new Error(`worker result rejected:\n  - ${v.issues.join('\n  - ')}`);
+      const result = v.result;
+      if (hooks?.throwInResultHandlerOnIndex === r.index)
+        throw new Error('test hook: result handler failure');
+      // artifacts first, then the JSONL line (commit point): a crash in between re-runs the case
+      if (hooks?.failArtifactWriteOnIndex === r.index)
+        throw new Error('ENOSPC: test hook: no space left on device (artifact)');
+      const names = artifactNames(c.caseId);
+      if (r.output.replay !== null)
+        writeAtomic(join(dir, 'replays', names.replay), serializeReplay(r.output.replay));
+      if (r.output.replayError !== null)
+        writeJson(join(dir, 'replays', names.replayError), {
+          caseId: c.caseId,
+          error: r.output.replayError,
+        });
+      if (result.status !== 'COMPLETED') writeFailure(dir, parsed, manifest, r.index, result);
+      if (hooks?.failResultWriteOnIndex === r.index)
+        throw new Error('ENOSPC: test hook: no space left on device (results)');
+      appender.append(JSON.stringify({ index: r.index, result, timing: r.output.timing }));
+      results.set(r.index, result);
       if (r.output.timing !== null) timings.push(r.output.timing);
-      if (r.output.replay !== null) {
-        writeAtomic(
-          join(dir, 'replays', `${safeFileName(r.output.result.caseId)}.replay.json`),
-          serializeReplay(r.output.replay),
-        );
-      }
-      if (r.output.replayError !== null) {
-        writeJson(
-          join(dir, 'replays', `${safeFileName(r.output.result.caseId)}.replay-error.json`),
-          { caseId: r.output.result.caseId, error: r.output.replayError },
-        );
-      }
-      if (r.output.result.status !== 'COMPLETED')
-        writeFailure(dir, parsed, manifest, r.index, r.output.result);
       ran += 1;
       const now = performance.now();
       if (now - lastCheckpoint > 2000) {
@@ -219,18 +391,33 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
       }
       if (ran % 25 === 0 || ran === pending.length)
         log(`[sim] ${ran}/${pending.length} (${((now - t0) / 1000).toFixed(1)} s)`);
-      if (opts.testHooks?.stopAfter !== undefined && ran >= opts.testHooks.stopAfter) {
+      if (hooks?.stopAfter !== undefined && ran >= hooks.stopAfter) {
         flags.interrupted = true;
         pool.stop();
       }
     });
+  } catch (e) {
+    appender.close();
+    try {
+      writeCheckpoint(dir, id, 'INTERRUPTED', results); // persisted results only
+    } catch {
+      /* the original error is more useful */
+    }
+    log(`[sim] run aborted: ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
   } finally {
     process.removeListener('SIGINT', onSignal);
     appender.close();
   }
   const wallMs = performance.now() - t0;
   const complete = target.every((i) => results.has(i));
-  writeCheckpoint(dir, id, complete ? 'COMPLETE' : 'INTERRUPTED', results);
+  const manifestComplete = all.every((i) => results.has(i));
+  writeCheckpoint(
+    dir,
+    id,
+    manifestComplete ? 'COMPLETE' : complete ? 'SUBSET_COMPLETE' : 'INTERRUPTED',
+    results,
+  );
 
   let digest: string | null = null;
   let reportMs = 0;
@@ -293,7 +480,15 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     interrupted: flags.interrupted || !complete,
     resultsDigest: digest,
     performance: performanceInfo,
+    recovery,
   };
+}
+
+/** TEST-ONLY: flip the outcome of a result while keeping its (now stale) digest. */
+function tamper(r: MatchSimulationResult): unknown {
+  if (r.result?.kind === 'WIN')
+    return { ...r, result: { ...r.result, winner: r.result.winner === 0 ? 1 : 0 } };
+  return { ...r, playerTurns: r.playerTurns + 1 };
 }
 
 /** Minimal reproduction file for one failed case (`sim:reproduce --case <file>`). */
@@ -308,7 +503,7 @@ function writeFailure(
   if (c === undefined) return;
   const ctx = batchContext(parsed, manifest);
   const rs = parsed.rulesets.find((r) => r.id === c.rulesetId);
-  writeJson(join(dir, 'failures', `${safeFileName(c.caseId)}.json`), {
+  writeJson(join(dir, 'failures', artifactNames(c.caseId).failure), {
     kind: 'paper-tactics-simulation-case',
     schemaVersion: 1,
     caseId: c.caseId,
@@ -354,7 +549,7 @@ function writeRepresentativeReplays(
     }
     if (out.replay !== null) {
       writeAtomic(
-        join(dir, 'replays', `${safeFileName(c.caseId)}.replay.json`),
+        join(dir, 'replays', artifactNames(c.caseId).replay),
         serializeReplay(out.replay),
       );
     }

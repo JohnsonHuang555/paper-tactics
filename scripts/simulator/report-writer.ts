@@ -7,6 +7,7 @@ import type {
 } from '../../src/game/simulator/experiment-manifest';
 import { hashJson } from '../../src/game/simulator/hash';
 import type { MatchSimulationResult } from '../../src/game/simulator/match-runner';
+import { assertValidResults } from '../../src/game/simulator/result-validation';
 import {
   cardCsv,
   drawCsv,
@@ -42,6 +43,8 @@ export function writeReport(
   title: string,
   pilot: boolean,
 ): WrittenReport {
+  // Aggregate input boundary (Phase 1D.2a F02): a corrupt result never reaches the statistics.
+  assertValidResults(results, manifest);
   const sorted = [...results.entries()].sort(([a], [b]) => a - b);
   const tmp = join(dir, 'match-results.jsonl.tmp');
   rmSync(tmp, { force: true }); // never append to a stale temp file

@@ -186,3 +186,10 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 - §4 測試矩陣：S1 的 7,200 場 manifest（`experiments/configs/formal-s1-formation-7200.json`）已產生並驗證：36 cells × 200、7,200 個唯一輸入、0 重複、先手 3,600 / 3,600、四種席位 × 先手組合各 1,400；**未執行**。
 - §7：Wilson CI 已實作；CRN 配對差的 bootstrap 與 Benjamini–Hochberg 留給 1D.3。
 - F10（1D.1b 記錄的 manifest 去重要求）全部實作；舊 96 場 smoke manifest 保留原樣作為歷史基準。
+
+## Phase 1D.2a 補充：資料完整性（正式實驗的前置條件）
+- 正式實驗結果只有在以下條件下才能進入統計：每筆結果通過 `validateSimulationResult`（身分、結構、統計、**重算** digest）；`results.partial.jsonl` 為真實來源，中斷尾端只在全部驗證後以位元組截斷修復；checkpoint 嚴格解析。細節：SIMULATOR_IMPLEMENTATION §8。
+- 樣本範圍：陣容 / 策略的競賽指標（勝負和、勝率）排除鏡像、一場一筆；行為指標（AP、卡牌、預算）包含鏡像、每席一筆，並明確列出 `behaviorSeatSampleCount` 與 `behaviorMatchCount`；失敗對局另列（EXPERIMENT_REPORT_SPEC §2.1）。§7 的信賴區間只能用 competitive 分母。
+- 一個實驗目錄同時只有一個寫入者（lock）；restart 只刪除已證明屬於本實驗的目錄。
+- 1D.2a 不改變 manifest：S1 的 7,200 場 manifest hash 仍為 `d4c508c0…`，仍**未執行**。
+

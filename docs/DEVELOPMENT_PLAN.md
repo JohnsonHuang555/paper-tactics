@@ -62,6 +62,11 @@
 - **F10 已解決**：Unique Case ID、Canonical Experiment Input Key、Duplicate Detection、Seed Management、Seat / First-player Balance、Mirror Match Handling、Independent / Paired Sample Accounting 全部實作於 `src/game/simulator/`。
 - **未包含**：正式 7,200 場實驗、任何數值修改、Archer Pressure、AI 重新校準、MCTS、UI。
 
+### Phase 1D.2a — Simulator Reliability & Data Integrity（本階段，完成，等待 review；同一 PR #6）
+- **完成範圍**：F01 JSONL 中斷尾端以位元組實際修復（驗證後才修改）；F02 共用的結果執行期驗證（身分、結構、統計、重算 digest），用於 checkpoint 載入、worker 結果接受、報表載入與聚合輸入；F03 worker pool 集中 idempotent abort、協定驗證、可注入 worker factory；F04 輸出目錄所有權標記、realpath / symlink 檢查、安全 restart、fresh run 不追加、單一寫入者 lock 與 stale lock 政策；F05 競賽 / 行為 / 失敗樣本範圍與分母；F06 checkpoint schema v2 嚴格解析與相容政策；F07 雜湊型 artifact 檔名；§11 resume / retry 沿用子集合選擇。
+- **驗證**：Experiment A（1 / 2 / 4 workers digest 相同）、B（resume → 中斷 → resume 越過壞尾端，digest = 未中斷）、C（故障注入）、D（7,200 manifest dry run，hash 不變）；Pilot C 完整重跑 digest 與 1D.2 相同；300 筆歷史結果通過新驗證並重建出相同報表。
+- **未包含**：正式 7,200 場、數值 / AI 修改、逐場 watchdog（記錄為後續項目）。
+
 ### Phase 1D.3 — Balance Experiments（尚未開始）
 8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。
 - **前置：AI 校準（必須在正式 7,200 場之前）**
@@ -72,6 +77,8 @@
   - **獨立 Seed 驗證**：同一設定以至少兩個 `masterSeed` 重跑，報告差異。
   - **兵種與卡牌敏感度分析**：Experiment A~G 以 experimental ruleset registry（CRN 配對）執行；比較使用配對差的 bootstrap CI 與多重比較校正（BALANCE_SIMULATION_SPEC §7），不合併不同 ruleset 的樣本。
 - **執行**：`formal-s1-formation-7200.json` 的 manifest 已固定（hash 釘在 `experiment-manifest.test.ts`）；正式執行需 `--allow-large`，預估時間見 SIMULATOR_BENCHMARK_REPORT。
+- **資料完整性前置（1D.2a 已完成）**：結果驗證、JSONL 修復、單一寫入者、安全 restart（SIMULATOR_IMPLEMENTATION §8）。正式執行請使用新的、空的 `--out` 目錄；長時間執行時中斷後以 `sim:resume` 繼續。
+- **建議在 1D.3 之前或期間補上**：逐場牆鐘 watchdog（worker 無限迴圈目前只能手動中斷）。
 
 ### 原 Phase 1D 交付清單（保留供對照）
 - **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重（canonical key、語意去重、搜尋分支縮減、對應、一致性測試；AI_INTEGRATION_SPEC.md §9）。

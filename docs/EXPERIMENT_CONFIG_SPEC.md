@@ -15,7 +15,7 @@
 | 欄位 | 必填 | 型別 / 範圍 | 說明 |
 |---|---|---|---|
 | `schemaVersion` | ✓ | `1` | |
-| `experimentId` | ✓ | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | 也是 case id 與輸出目錄的前綴 |
+| `experimentId` | ✓ | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | 也是 case id 的前綴與輸出目錄的名稱（不正規化、不截斷）。作為目錄名稱時另外拒絕結尾的點、`..`、Windows 保留名稱（CON、PRN、AUX、NUL、COM0–9、LPT0–9），見 SIMULATOR_IMPLEMENTATION §8.5 |
 | `description` | | string ≤ 4000 | 不影響 configHash |
 | `masterSeed` | ✓ | uint32 | 所有 seed 由它決定性導出（§4） |
 | `rulesets` | ✓ | 1..16 個 `{id, patches?}` | `v1.2-baseline`（不可帶 patch）或 `exp-…`（≥ 1 個 patch）；id 不可重複、內容（不含 id）不可相同 |
@@ -81,3 +81,7 @@
 ## 7. 雜湊
 - `configHash` = 影響對局或分類的所有內容（不含 description、reporting、workers、maxMatches、diagnostics、replayPolicy、validateEveryState），加上所有 ruleset 的內容 hash。
 - `manifestHash` 見 `SIMULATOR_IMPLEMENTATION.md` §4。
+
+## 8. 輸出與相容性（Phase 1D.2a）
+- 設定格式（`schemaVersion` 1）與 manifest 內容在 1D.2a **沒有**改變：正式 7,200 場 manifest hash 仍為 `d4c508c0f734e9488e241052bcb78be05c7801d614d79aeb56c10613320e0713`。
+- 1D.2a 改變的是輸出目錄的規則（所有權標記、lock、artifact 檔名、checkpoint schema v2）與報表 schema（aggregate v2），見 SIMULATOR_IMPLEMENTATION §8 與 EXPERIMENT_REPORT_SPEC §2.1。1D.2 之前產生、沒有所有權標記的輸出目錄不能被 `--restart` 刪除，也不能被 resume；請手動確認後刪除，或使用新的 `--out`。

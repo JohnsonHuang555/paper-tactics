@@ -24,10 +24,11 @@ import {
   parseExperimentConfig,
   type ReplayPolicy,
 } from '../../src/game/simulator/experiment-config';
-import { loadPartialResults } from './checkpoint';
+import { loadPartialResults, readCheckpoint } from './checkpoint';
 import { loadExperiment, runBatch, type RunMode } from './batch-runner';
 import { runBenchmark } from './benchmark';
-import { readJson, writeJson } from './io';
+import { artifactFileName, readJson, writeJson } from './io';
+import { experimentPaths, inspectExperimentDir, RunLock } from './output-dir';
 import { caseFileFor, reproduceCaseFile } from './reproduce';
 import { writeReport } from './report-writer';
 
@@ -107,11 +108,21 @@ async function main(): Promise<number> {
       const raw = configWithSeed(need(flags, 'config'), intFlag(flags, 'seed'));
       const { manifest } = loadExperiment({ config: raw });
       const issues = validateManifest(manifest, null);
-      const dir = join(out, manifest.experimentId);
-      writeJson(join(dir, 'manifest.json'), manifest);
-      writeJson(join(dir, 'manifest-summary.json'), manifestSummary(manifest, issues));
+      const paths = experimentPaths(out, manifest.experimentId);
+      const lock = RunLock.acquire(paths, log);
+      try {
+        const st = inspectExperimentDir(paths);
+        if (st.kind === 'FOREIGN' || (st.kind === 'OWNED' && st.hasCheckpoint))
+          throw new Error(
+            `refusing to write a dry-run manifest into ${paths.dir}: it ${st.kind === 'FOREIGN' ? st.reason : 'is a run directory'}`,
+          );
+        writeJson(join(paths.dir, 'manifest.json'), manifest);
+        writeJson(join(paths.dir, 'manifest-summary.json'), manifestSummary(manifest, issues));
+      } finally {
+        lock.release();
+      }
       log(
-        `dry run: ${manifest.cases.length} cases, ${manifest.summary.duplicateCases} duplicates, manifest ${manifest.manifestHash} → ${dir}`,
+        `dry run: ${manifest.cases.length} cases, ${manifest.summary.duplicateCases} duplicates, manifest ${manifest.manifestHash} → ${paths.dir}`,
       );
       return issues.length === 0 ? 0 : 1;
     }
@@ -191,7 +202,7 @@ async function main(): Promise<number> {
           ...(idx === undefined ? {} : { index: idx }),
           ...(id === undefined ? {} : { caseId: id }),
         });
-        path = join(out, 'reproduce', `${cf.caseId.replace(/[^A-Za-z0-9._-]+/g, '_')}.json`);
+        path = join(out, 'reproduce', artifactFileName(cf.caseId, '.json'));
         writeJson(path, cf);
       }
       const r = reproduceCaseFile(path);
@@ -206,16 +217,34 @@ async function main(): Promise<number> {
     }
     case 'report': {
       const dir = need(flags, 'results');
-      const manifest = readJson(join(dir, 'manifest.json')) as ExperimentManifest;
       const rc = readJson(join(dir, 'resolved-config.json')) as { raw: unknown };
       const { manifest: current } = loadExperiment({ config: rc.raw });
-      if (current.manifestHash !== manifest.manifestHash)
+      const stored = readJson(join(dir, 'manifest.json')) as { manifestHash?: unknown };
+      if (current.manifestHash !== stored.manifestHash)
         throw new Error('stored manifest differs from the regenerated one (versions changed?)');
-      const { results } = loadPartialResults(dir, manifest);
-      const title =
-        (rc.raw as { reporting?: { title?: string } }).reporting?.title ?? manifest.experimentId;
-      const w = writeReport(dir, manifest, results, title, flags.get('pilot') === 'true');
-      log(`report rebuilt for ${results.size} case(s); results digest ${w.resultsDigest}`);
+      const paths = experimentPaths(join(dir, '..'), current.experimentId);
+      const st = inspectExperimentDir(paths);
+      if (st.kind !== 'OWNED')
+        throw new Error(`${dir} is not an output directory of ${current.experimentId}`);
+      const lock = RunLock.acquire(paths, log);
+      try {
+        const cp = readCheckpoint(paths.dir);
+        // validated loader (identity, structure, statistics, recomputed digests); read-only
+        const { results, recovery } = loadPartialResults(paths.dir, current);
+        if (recovery.droppedTailBytes > 0)
+          log(
+            `[sim] ignoring an interrupted write at the end of the results (run resume to repair)`,
+          );
+        const title =
+          (rc.raw as { reporting?: { title?: string } }).reporting?.title ?? current.experimentId;
+        const w = writeReport(paths.dir, current, results, title, flags.get('pilot') === 'true');
+        const n = current.cases.length;
+        log(
+          `report rebuilt: ${results.size} of ${n} case(s)${results.size < n ? ' (SUBSET)' : ''}; checkpoint ${cp?.state ?? 'absent'}; results digest ${w.resultsDigest}`,
+        );
+      } finally {
+        lock.release();
+      }
       return 0;
     }
     case 'benchmark': {
