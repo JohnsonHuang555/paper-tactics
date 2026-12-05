@@ -55,5 +55,8 @@ it('AI smoke matrix', () => {
   expect(s.invalidActions).toBe(0);
   expect(s.unexpectedSurrenders).toBe(0);
   expect(s.safetyCapExceeded).toBe(0);
+  // 1D.1b F08: reaching a budget is fine (exhaustion); exceeding it never is.
+  expect(s.budgetViolations).toBe(0);
+  expect(s.workCheckedDecisions).toBeGreaterThan(0);
   expect(Object.keys(s.cardPlaysByDefinition).sort()).toHaveLength(10);
 });

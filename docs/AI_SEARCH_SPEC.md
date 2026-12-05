@@ -1,4 +1,4 @@
-# AI Search Specification — Phase 1D.1 / 1D.1a
+# AI Search Specification — Phase 1D.1 / 1D.1a / 1D.1b
 
 > 實作：`src/game/ai/search/`、`src/game/ai/canonical-action.ts`、`src/game/ai/strategies/`。
 > 只搜尋**己方目前回合**；不搜尋對手回合、沒有 Minimax / Alpha-Beta / MCTS / 神經網路 / LLM。
@@ -74,13 +74,32 @@
 | maxCardDryRuns（根以下卡牌交易 dry-run 數） | 8,192 | 262,144 |
 
 - 根節點一律使用 Host 的**完整** `context.legalActions`（`rootLegalActionCount`），永不截斷；根以下用 `budgetedChildren`（與列舉同順序的**惰性**生成：逐棋子移動 → 攻擊 → 卡牌 → 轉換），達到生成或 dry-run 上限即停止並記錄原因；被截斷的子集合是合法集合的**前綴**，從不被當成完整集合。
-- **展開前檢查**：`canExpand()` 在產生任何子節點之前檢查展開 / 評分 / 生成 / dry-run 四個預算。
+- ~~展開前檢查 `canExpand()`~~：1D.1a 的寫法只在**整批**生成前檢查，一次生成仍可能超出上限（Review F08）。1D.1b 改為下面的硬上限。
 - `SearchWorkMetrics`：rootLegalActionCount、rootCandidateCount、generatedCandidateCount、legalCandidateCount、cardDryRunCount、evaluatedCandidateCount、expandedNodeCount、immediateWinCheckCount、immediateWinResolverCount、approximateSearchMergeCount、provenSemanticMergeCount、maxDepthReached、budgetExhaustionReason（`NONE` / `MAX_EVALUATED_CANDIDATES` / `MAX_EXPANDED_NODES` / `MAX_GENERATED_CANDIDATES` / `MAX_CARD_DRY_RUNS`，記錄**第一個**觸發者）。全部是計數，從不讀時間 → 決定論（測試）。
+
+### 4.2 硬上限（1D.1b F08）✅
+**原則：先取得額度，才做工作。** 每一單位的工作都經過 `SearchWork.tryConsume*()`：先檢查剩餘額度，足夠才消耗並回傳 `true`，呼叫端只在 `true` 之後執行；不足則**不執行、不消耗**並回傳 `false`。計數器因此**不可能**超過上限，也從不事後截斷。
+
+| 工作 | API | 消耗 | 何時 |
+|---|---|---|---|
+| 一次啟發式評估（根或深層） | `tryConsumeEvaluation()` | evaluated +1 | `scoreStep` 之前 |
+| 展開一個節點 | `tryConsumeExpansion()` | expanded +1 | 產生任何子行動之前；依序檢查 expanded → evaluated → generated（後兩者不足時展開沒有意義）。dry-run 不足**不**阻擋展開（基礎行動與轉換不需要 dry-run） |
+| 一個基礎移動 / 攻擊、一個轉換檢查 | `tryConsumeGeneratedCandidate()` | generated +1 | 每個候選**逐一**輸出之前 |
+| 一個卡牌候選 | `tryConsumeCardCandidate()` | generated +1 **且** dry-run +1（原子） | 每次呼叫正式 card resolver 之前（在 `legalCardPlays` 產生器內）；依序檢查 generated → dry-run，任一不足則兩者都不消耗、不呼叫 resolver、產生器立即結束 |
+| 深度 | 迴圈 `depth ≤ maxDepth` | — | 結構上限 |
+
+- **非法候選也算工作**：卡牌候選經過正式 dry-run 但不合法 → generated +1、dry-run +1、legal 不變（`legalCandidateCount ≤ generatedCandidateCount`）。基礎移動 / 攻擊來自 executable 查詢，必定合法。
+- **惰性停止**：卡牌產生器在第一次被拒時 `return`：不再產生後續的多棋子組合、不再呼叫 resolver、不再處理下一張卡（`cardRefused` 旗標）；之後仍可生成不需 dry-run 的轉換候選（各自消耗 generated）。
+- **Geometry Query 與 Candidate Generation 的區別**：`executableMovesInContext` / `executableAttackTargetsInContext` 對每個棋子做一次有限棋盤的幾何查詢（7×7，BFS / 射程），這部分 CPU 成本**不**計入任何預算；預算計的是**輸出的搜尋候選**。卡牌的參數候選列舉（`candidates(q)`）同樣是幾何層級，計入的是每次 resolver dry-run。`generatedCandidateCount` 因此不代表全部底層運算；若需要限制幾何查詢，列為後續效能最佳化。
+- **耗盡原因**：記錄**第一次被拒**的預算（真的有工作被截斷）。剛好用完不是耗盡（例：生成上限 = 子行動總數 → `NONE`；少 1 → `MAX_GENERATED_CANDIDATES`）。同一請求需要多種預算時依上表的檢查順序回報第一個不足者（卡牌候選：generated 先於 dry-run）。任何耗盡之後 Beam 不再展開新節點；已生成的候選在仍有評估額度時照常評分；回傳目前最佳的**根**行動（`BUDGET_EXHAUSTED_BEST_SO_FAR`），從不回傳 synthetic state 的深層行動、不投降、不丟例外。
+- **不受影響**：Host 的根合法清單、玩家 UI 查詢、正式驗證、Replay、十種卡牌的正式結算都不帶預算（`legalCardPlaysInContext` / `enumerateLegalCardPlays` 沒有 work 參數）。
+- **立即勝利**使用獨立計數（`immediateWinCheckCount` / `immediateWinResolverCount`），不消耗上述任何預算；`maxGeneratedCandidates = maxCardDryRuns = maxEvaluatedCandidates = 1` 時仍檢查完整根合法清單（測試）。
+- **測試**：`tests/game/ai/search-budget.test.ts`（以 spy 計算真實 resolver 呼叫次數 = dry-run 數；預算 1 / 2 / 3 / 7 / 16 / 64 / 256 / 預設的性質測試）；Smoke 由 Host 比對每個決策的工作量與該席位設定，`budgetViolations` 必須為 0（`npm run smoke:ai` 斷言）。
 
 ## 5. Chance Events ✅
 | 事件 | 處理 |
 |---|---|
-| TACTICAL_CONVERSION | 不模擬：葉節點，值 = 目前評估 + 期望抽牌效用 − 來源卡效用（己方未見多重集合，§AI_EVALUATION_SPEC §6）。牌庫空時抽牌池 = **棄牌堆（不含轉換來源）**：引擎先抽牌、後把來源放入棄牌，重洗永遠拿不到來源；AI 的期望與此一致（1D.1a §27 測試）。不使用 sandbox 佔位卡的順序（佔位順序不是資訊，不得被「預知」） |
+| TACTICAL_CONVERSION | 不模擬：葉節點，值 = 目前評估 + 期望抽牌效用 − 來源卡效用（己方未見多重集合，§AI_EVALUATION_SPEC §6）；1D.1b：轉換後必然以和局結束時不加卡牌效用（AI_EVALUATION_SPEC §10.1）。牌庫空時抽牌池 = **棄牌堆（不含轉換來源）**：引擎先抽牌、後把來源放入棄牌，重洗永遠拿不到來源；AI 的期望與此一致（1D.1a §27 測試）。不使用 sandbox 佔位卡的順序（佔位順序不是資訊，不得被「預知」） |
 | 新回合抽牌、重新洗牌、END_TURN | 回合邊界：葉節點，不模擬 |
 | SELECT_DISCARDS | 只在 DISCARD 階段由棄牌政策決定，不進入搜尋 |
 任何情況都不使用 Engine 的未來真實抽牌；AI 選擇轉換後，Host 正式執行、真實抽牌，再產生新的 AgentContext。測試：只改變**己方**牌庫順序（己方也不知道），所有策略的決策（含診斷與亂數狀態）位元組相同。

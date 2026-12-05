@@ -1,4 +1,4 @@
-# AI Smoke Comparison Report — Phase 1D.1a
+# AI Smoke Comparison Report — Phase 1D.1a（§7：Phase 1D.1b 重跑）
 
 > **Engineering Smoke Test — Not Balance Evidence.** 96 場只是工程驗證（AI 是否合法、能完成對局、決策是否更合理）。沒有統計檢定，不得用於平衡結論、勝率宣稱或規則修改。和局率沒有目標值。
 
@@ -520,3 +520,62 @@ Identical result and turn count: 15 / 96.
 - 和局訊號是啟發式門檻（`AI_DRAW_DIAGNOSTICS.md` §3），非互斥、不是因果證明。A 的診斷沒有 1D.1a 的 END_TURN 原因（`UNCLASSIFIED`），所以 A 的 `POLICY_PASSIVITY` 永遠是 0、`SEARCH_BUDGET_LIMITATION` 也無法計算 —— A 欄的這兩個訊號不可比較。
 - A 的 `Budget Exhaustion = 0` 是因為 PR #5 只在 Beam 本身截斷時標記；B / C 的計數包含新的生成 / dry-run 預算，兩者定義不同。
 - Runtime 是單機、依序執行的量測；A 在另一個 worktree 執行，且 A-IN 執行期間有少量其他工作，不作效能結論（效能見 `AI_BENCHMARK_REPORT.md`）。
+
+## 7. Phase 1D.1b 重跑（96 場 IN manifest；§1–§6 的 1D.1a 結果保留不變）
+
+> **Engineering Smoke Test — Not Balance Evidence.** 1D.1b **尚未**在 OOS manifest 上重新驗證；§5 的 OOS 數據屬於 1D.1a policy。
+
+- **輸入**：原 IN manifest（相同策略配對、陣容、match seed、agent seed、v1.2-baseline），Experiment C 設定（`TURN_END_1D1A`）。
+- **兩個 run**（皆以 1D.1b 的 runner 執行，runner 會在每個決策比對 `work` 與該席位 `search` 設定）：
+  - `1D.1a` = commit `bef4d6f` 的 AI（獨立 worktree），`docs/reports/ai-smoke-results/C-IN-1D1a-remeasured.json`。結果、回合數、AP、卡牌統計與 §4 的 `C-IN.json` 96/96 相同（決定論），差別只在多了預算量測欄位。
+  - `1D.1b` = 本次修正，`C-IN-1D1b.json`。
+- **Budget Exhaustion**（正常到達上限）與 **Budget Violation**（決策回報的工作量超過設定上限）分開計算；兩個 run 都有 11,744 / 11,747 個決策帶有工作量資料。
+
+| Metric | 1D.1a | 1D.1b |
+|---|---:|---:|
+| Completed Matches | 96 | 96 |
+| Invalid Actions | 0 | 0 |
+| Engine / Agent Failures | 0 | 0 |
+| Unexpected Surrenders | 0 | 0 |
+| Safety Cap Exceeded | 0 | 0 |
+| Draw Rate | 37.50% | 37.50% |
+| AP Utilization | 72.2% | 72.2% |
+| Full AP End Turn Rate | 17.5% | 17.5% |
+| Average Player Turns | 34.95 | 34.95 |
+| Budget Exhaustion Count | 281 | 281 |
+| **Budget Violations** | **274**（實測） | **0** |
+| 最大單一決策 generated（上限 8,192） | 8,367 | 8,192 |
+| 最大單一決策 card dry-runs（上限 8,192） | 8,192 | 8,137 |
+
+#### Main metrics — ALL
+
+| Metric | 1D.1a | 1D.1b | Δ 1D.1b − 1D.1a |
+|---|---:|---:|---:|
+| Matches | 96 | 96 | 0 |
+| Completed Matches | 96 | 96 | 0 |
+| Failed Matches | 0 | 0 | 0 |
+| KING_KILLED | 47 | 47 | 0 |
+| BASE_CAPTURED | 13 | 13 | 0 |
+| DRAW_NO_PROGRESS | 28 | 28 | 0 |
+| DRAW_TURN_LIMIT | 8 | 8 | 0 |
+| Draw Rate | 37.5% | 37.5% | 0.0% |
+| Avg Player Turns | 34.95 | 34.95 | 0.00 |
+| Avg First HP Damage Turn | 4.71 | 4.71 | 0.00 |
+| Matches without HP damage | 3 | 3 | 0 |
+| AP Utilization | 72.2% | 72.2% | 0.0% |
+| Full AP End Turn Rate | 17.5% | 17.5% | 0.0% |
+| Avg HP Damage | 21.28 | 21.28 | 0.00 |
+| Avg Cards Played | 23.33 | 23.33 | 0.00 |
+| Avg Decision Count | 122.33 | 122.36 | 0.03 |
+| Budget Exhaustion | 281 | 281 | 0 |
+| Budget Violations | 274 | 0 | -274 |
+| Max Generated / Decision | 8367 | 8192 | -175 |
+| Max Card Dry-runs / Decision | 8192 | 8137 | -55 |
+| Invalid Actions | 0 | 0 | 0 |
+| Unexpected Surrenders | 0 | 0 | 0 |
+| Avg Match Runtime (ms) | 2340.00 | 2321.99 | -18.01 |
+
+**差異**
+- 96 場的結果與回合數**完全相同**（36 和、47 擊殺主帥、13 攻陷本陣）。F08 在這組 seed 上沒有改變任何勝負：1D.1a 的 274 次超額分布在 28 場對局，全部包含 TACTICAL（單步策略只用 Host 的根合法清單，不做深層生成）；單一決策最多超出 175 個子行動（8,367 / 8,192）。在這組 seed 上，被 1D.1b 截掉的多餘候選沒有改變任何對局的走向。
+- 決策總數 +3：case 50（CAVALRY_RUSH vs DEFENSIVE）、52（DEFENSIVE vs BALANCED）、76（BALANCED vs TACTICAL）各多 1 次戰術轉換，三場都是和局（DRAW_TURN_LIMIT / DRAW_NO_PROGRESS / DRAW_NO_PROGRESS），結果與回合數不變。這與 F09 一致：回合結束必然和局且沒有 AP 時，轉換的值現在等於 END_TURN（不再加上用不到的牌的效用），兩者同分後由既有的 tie-break 選擇。沒有保存逐步行動，所以「多出的轉換發生在最後一回合」是依據 F09 的推論，未逐步驗證。
+- 沒有為了維持數據而調整任何權重。

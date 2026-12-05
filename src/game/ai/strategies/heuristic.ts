@@ -104,12 +104,11 @@ export function decideOnePly(
   const scored: { step: ScoredStep; order: number }[] = [];
   let exhausted = false;
   for (const a of ordered) {
-    if (!work.canEvaluate()) {
+    if (!work.tryConsumeEvaluation()) {
       exhausted = true;
       break;
     }
     const s = scoreStep(env, env.root, a, 0);
-    work.evaluated += 1;
     if (s === null) continue;
     work.depth = Math.max(work.depth, 1);
     const order = representatives.indexOf(a);

@@ -153,6 +153,18 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D1a-11 | END_TURN 原因只記錄實際決策路徑；其餘一律 `END_TURN_HIGHEST_SCORE` + 分差，不事後推測 | 不虛構原因 | — |
 | T-1D1a-12 | Archer Pressure 只分析、不實作（`AI_DRAW_DIAGNOSTICS.md` §6） | 範圍控制 | 1D.3 |
 
+## 5.5 Phase 1D.1b 技術決策（2026-12-05）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D1b-1 | 所有搜尋預算改為「先取得額度才做工作」（`tryConsume*`）；計數器不可能超過上限，不做事後截斷 | Review F08：1D.1a 只在整批生成前檢查 | — |
+| T-1D1b-2 | 卡牌候選原子消耗 generated + dry-run，檢查順序 generated → dry-run；任一不足 → 不消耗、不呼叫 resolver、產生器結束 | 一次卡牌列舉不得超額；耗盡原因可重現 | — |
+| T-1D1b-3 | 耗盡原因 = 第一次真的有工作被拒；剛好用完不算耗盡。任何耗盡後 Beam 不再展開；dry-run 不足不阻擋只需生成額度的工作（基礎行動、轉換） | 區分「用完」與「截斷」 | — |
+| T-1D1b-4 | 幾何查詢（executable moves / attacks、卡牌參數候選）不計入預算；預算計的是輸出的搜尋候選與 resolver dry-run | 小幅修正；限制幾何查詢列為後續效能最佳化 | 1D.2 效能量測 |
+| T-1D1b-5 | F09：確定和局且 AP < 最便宜行動 → 轉換不加卡牌效用；仍有 AP 時保留期望值近似 | 已證明的死路才改；不建 chance tree | 1D.3 |
+| T-1D1b-6 | `AI_POLICY_VERSION = '1D.1b'`；Ruleset、ENGINE_RANDOM_VERSION、ENGINE_VERSION 不變；歷史實驗保留各自的 policy 與 commit | F08 / F09 可能改變決策 | — |
+| T-1D1b-7 | F10 manifest 去重延至 1D.2（要求寫入 BALANCE_SIMULATION_SPEC）；歷史 manifest 與結果不重產 | 保持 baseline 可比較 | 1D.2 |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

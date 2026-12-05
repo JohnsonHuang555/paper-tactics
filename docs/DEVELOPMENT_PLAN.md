@@ -53,8 +53,14 @@
 - **完成範圍**：F01 AP 機會成本 / 進展急迫度 / 和局感知回合結束（`evaluationModel = TURN_END_1D1A`）；F02 嚴格 FIXED_* 佈陣 + Host 陣型驗證；F03 生成預算與決定性工作量；F04 獨立於預算的立即勝利偵測；F05 合併語意分開回報；F06 嚴格設定驗證；F07 AgentContext 契約；主機端和局診斷與逐卡統計；Paired experiment A / B / C（96 場調參組）+ A / C（96 場固定驗證組）；benchmark 擴充。文件：AI_DRAW_DIAGNOSTICS、AI_SMOKE_COMPARISON_REPORT。
 - **未包含**：Phase 1D.2 simulator / worker / 批次、7,200 場實驗、規則或數值修改、Archer Pressure 實作、UI。
 
+### Phase 1D.1b — Search Budget Boundary Fix（本階段，完成，等待 review；同一 PR #5）
+- **完成範圍**：F08 所有搜尋預算改為真正的硬上限（先取得額度才做工作；卡牌候選原子消耗 generated + dry-run）；F09 轉換後必然和局時不計卡牌效用；F10 記錄 1D.2 的 manifest 去重要求；`AI_POLICY_VERSION = '1D.1b'`；96 場 IN smoke 重跑（含 Budget Violation 量測）；針對性 budget benchmark。
+- **未包含**：OOS 重跑、480 場對照重跑、權重調整、1D.2。
+
 ### Phase 1D.2 — Battle Simulator（下一階段，尚未開始）
 Headless runner、batch、parallel workers、實驗設定、seed 管理、統計彙整、Replay 取樣、重現性、CSV / JSON / Markdown 報表、simulator benchmark。前置：1D.1 PR 確認；評估效能優化（AI_SEARCH_SPEC §8）視需要先做。
+- **必須包含（F10，BALANCE_SIMULATION_SPEC「Phase 1D.1b 補充」）**：Unique Case ID、Canonical Experiment Input Key、Duplicate Detection、Seed Management、Seat Balance、First-player Balance、Mirror Match Handling、Independent Sample Accounting、Paired Experiment Accounting；每個決策的 Budget Violation 檢查。
+- 建議：1D.1b 的 TACTICAL 預設生成預算（8,192）是否提高，以 1D.2 的效能量測決定。
 
 ### Phase 1D.3 — Balance Experiments（尚未開始）
 8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。

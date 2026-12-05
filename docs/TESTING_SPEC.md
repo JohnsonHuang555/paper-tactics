@@ -327,3 +327,14 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Benchmark | `tests/bench/ai-strategy.perf.ts` | — | 12 情境（新增低預算、無進展門檻附近）、工作量欄位、元件時間、診斷 OFF / DETAILED |
 
 既有測試修改：`evaluation.test.ts`（`DEFAULT_WEIGHTS.BALANCED` → `DEFAULT_WEIGHTS.TURN_END_1D1A.BALANCED`，權重表多一層評估模型）；`ruleset-and-api.test.ts`（公開 / 不公開清單）。Vitest 1062 → 1138。
+
+## 14. Phase 1D.1b 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F08 硬預算 | `tests/game/ai/search-budget.test.ts` | 26 | 以 `vi.mock` 包裝 `resolvePlayCardInContext` 計算**真實 resolver 呼叫次數**。A：生成上限 1 / 2 / 3 / 7 時多移動、多攻擊、多棋子盤面只產生前綴；剛好用完 = `NONE`、少 1 = 耗盡。B：MARCH / REPOSITION / ARROW_VOLLEY / CAVALRY_CHARGE / PINCER / MOBILIZE / FORTIFY 在只剩 1 個生成額度時 resolver 恰好呼叫 1 次；完整列舉時 resolver 次數 = dry-run 數；非法候選消耗 generated + dry-run 但不增加 legal；generated 先耗盡 / dry-run 先耗盡 / 同時耗盡（generated 優先）；被拒的請求不消耗任何額度；卡牌被拒後不再列舉後續卡牌、轉換仍計入；Host 根合法清單不受影響。C/D：maxGenerated / maxDryRuns / maxEvaluated / maxExpanded / maxDepth = 1 與全部 = 1，三種盤面（高分支、可轉換、真實對局）× TACTICAL / BALANCED / DEFENSIVE：回傳根合法行動、所有計數 ≤ 上限、同輸入位元組相同（含下一個 AI 亂數狀態）、不修改輸入。E：極小預算下不同的對手隱藏資訊 → 位元組相同的決策。性質測試：預算 1 / 2 / 3 / 7 / 16 / 64 / 256 / 預設的所有生成 × dry-run 組合（3 盤面），resolver 次數 = dry-run、計數 ≤ 上限、legal ≤ generated |
+| F09 | `tests/game/ai/conversion-draw.test.ts` | 9 | AP 0 + 無進展和局 / 第 60 回合 → 轉換值 = 和局值；AP > 0 + 確定和局 → 保留期望值；不會和局（count 18、count 19 但本回合已有進展）→ 不變；牌庫空時抽牌池 = 不含來源的棄牌堆；己方牌庫順序不影響；LEGACY 不變、RANDOM 不受影響；可重現 |
+| Smoke 預算違規 | `tests/smoke/ai-smoke.smoke.ts`、`tests/game/ai/smoke-runner.ts` | — | Host 比對每個決策的 `work` 與該席位 `search` 設定；`budgetViolations` 必須為 0（與 `budgetExhaustions` 分開）；`smoke:experiment` 輸出 `budgetViolations`、`maxWork` |
+| Benchmark | `tests/bench/search-budget.perf.ts` | — | 7 個情境（高分支移動卡、多棋子攻擊卡、預設、極小、生成耗盡、dry-run 耗盡、立即勝利），只用決策 API，可在 1D.1a commit 上執行做前後比較 |
+
+既有測試未修改。Vitest 1138 → 1173。

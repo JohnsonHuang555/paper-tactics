@@ -70,10 +70,21 @@ def metrics(ms):
         "Avg Cards Played": mean([m["totals"]["cardsPlayed"] for m in ms]),
         "Avg Decision Count": mean([sum(m["decisions"]) for m in ms]),
         "Budget Exhaustion": sum(m["budgetExhaustions"] for m in ms),
+        # 1D.1b: measured only by runs that record per-decision work (else "—").
+        "Budget Violations": measured(ms, lambda m: m["budgetViolations"], sum),
+        "Max Generated / Decision": measured(ms, lambda m: m["maxWork"]["generated"], max),
+        "Max Card Dry-runs / Decision": measured(ms, lambda m: m["maxWork"]["dryRuns"], max),
         "Invalid Actions": sum(m["invalidActions"] for m in ms),
         "Unexpected Surrenders": sum(m["unexpectedSurrenders"] for m in ms),
         "Avg Match Runtime (ms)": mean([m["runtimeMs"] for m in ms]),
     }
+
+
+def measured(ms, get, agg):
+    """Aggregate a 1D.1b+ field, or None when any match predates it."""
+    if not ms or any("budgetViolations" not in m for m in ms):
+        return None
+    return agg(get(m) for m in ms)
 
 
 def table(header, rows):

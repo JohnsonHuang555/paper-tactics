@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 1D.1b — Search Budget Boundary Fix（2026-12-05，同一 PR #5）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1b'`。
+- F08：所有搜尋預算改為真正的硬上限：`SearchWork.tryConsumeEvaluation / tryConsumeExpansion / tryConsumeGeneratedCandidate / tryConsumeCardCandidate`（先取得額度才做工作）；基礎移動 / 攻擊逐一計入；卡牌候選在呼叫 resolver 前原子消耗 generated + dry-run，被拒即停止列舉。`CardWork` 介面改為 `tryConsumeCardCandidate()`（內部）。
+- F09：回合結束必然和局且 AP 低於最便宜行動時，戰術轉換不再加上用不到的卡牌效用（`cheapestActionCost`）。
+- F10：1D.2 的 manifest 去重 / 樣本計算要求寫入 BALANCE_SIMULATION_SPEC 與 DEVELOPMENT_PLAN；歷史 manifest 與結果不變。
+- Smoke runner 新增 `budgetViolations`（必須為 0，`smoke:ai` 斷言）、`maxWork`、`workCheckedDecisions`；比較報表新增 Budget Violations 列。
+- 96 場 IN 重跑：1D.1a 實測 274 次超額 → 1D.1b 0 次；結果與回合數 96/96 相同。`docs/reports/ai-smoke-results/C-IN-1D1b.json`、`C-IN-1D1a-remeasured.json`。
+- 測試 +35（Vitest 1138 → 1173）；`tests/bench/search-budget.perf.ts`。
+
 ## Phase 1D.1a — AI Decision Hardening & Draw Diagnostics（2026-12-05，同一 PR #5）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1a'`。
 - F01：評估模型 `TURN_END_1D1A`（放棄 AP 的機會成本、engagement、進展急迫度、和局感知回合結束）；PR #5 語意保留為 `LEGACY_1D1`。`completeTurn` 的和局判定抽成 `drawAtTurnEnd` / `previewPlayerTurnEnd`（行為不變）。

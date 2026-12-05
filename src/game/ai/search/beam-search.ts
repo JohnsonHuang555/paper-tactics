@@ -63,9 +63,8 @@ export function decideBeam(
   let frontier: Node[] = [];
   let won = false;
   for (const a of ordered) {
-    if (!work.canEvaluate()) break;
+    if (!work.tryConsumeEvaluation()) break;
     const s = scoreStep(env, env.root, a, 0);
-    work.evaluated += 1;
     if (s === null) continue;
     work.depth = Math.max(work.depth, 1);
     const order = representatives.indexOf(a);
@@ -93,15 +92,13 @@ export function decideBeam(
       .slice(0, budget.beamWidth);
     const nextFrontier: Node[] = [];
     for (const node of frontier) {
-      if (!work.canExpand()) break;
-      work.expanded += 1;
+      if (!work.tryConsumeExpansion()) break;
       const children = budgetedChildren(node.state, env.rules, env.seat, work);
       const dd = dedupeForSearch(children, node.state.players[env.seat].hand);
       work.merges += dd.merged;
       for (const a of orderForScoring(env, dd.representatives)) {
-        if (!work.canEvaluate()) break;
+        if (!work.tryConsumeEvaluation()) break;
         const s = scoreStep(env, node.state, a, node.apSpent);
-        work.evaluated += 1;
         if (s === null) continue;
         work.depth = Math.max(work.depth, depth);
         consider(node.root, s, node.order, depth);

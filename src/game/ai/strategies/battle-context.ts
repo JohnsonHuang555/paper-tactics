@@ -92,6 +92,12 @@ export interface ScoredStep {
   readonly evaluation: Evaluation;
 }
 
+/** AP of the cheapest possible action in this ruleset (basic move / attack / any card). */
+export function cheapestActionCost(rules: Ruleset): number {
+  const cards = Object.values(rules.cards).map((c) => c.actionPoints);
+  return Math.min(rules.turn.basicMoveCost, rules.turn.basicAttackCost, ...cards);
+}
+
 /**
  * Score one action from `from` (a synthetic state descending from env.root):
  *   END_TURN            → evaluation of `from` (the turn ends here);
@@ -122,9 +128,19 @@ export function scoreStep(
       env.ownUnseen.length > 0
         ? env.ownUnseen
         : from.players[env.seat].discardPile.map((c) => c.definitionId);
-    const gain =
-      expectedDrawUtility(env.rules, pool, alive, env.cardPreference) -
-      cardUtility(env.rules, source.definitionId, alive, env.cardPreference);
+    // F09 (1D.1b): converting costs no AP and is not progress, so the turn-end
+    // preview of `from` is also the preview after converting. If that turn end
+    // is a CERTAIN draw and no action can follow the conversion (AP below the
+    // cheapest action; conversion is once per turn), the game provably ends in
+    // that same draw: the new card can never be used and adds nothing.
+    // With AP left, the drawn card might enable a progress action this turn,
+    // so the information-safe expectation is kept (approximation).
+    const deadEnd =
+      e.turnEndDraw !== null && from.turn.actionPoints < cheapestActionCost(env.rules);
+    const gain = deadEnd
+      ? 0
+      : expectedDrawUtility(env.rules, pool, alive, env.cardPreference) -
+        cardUtility(env.rules, source.definitionId, alive, env.cardPreference);
     const score = e.breakdown.total + env.weights.cardUtility * gain;
     return { action, score, next: null, terminalWin: false, evaluation: e };
   }

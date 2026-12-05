@@ -1,4 +1,4 @@
-# AI Evaluation Specification — Phase 1D.1 / 1D.1a
+# AI Evaluation Specification — Phase 1D.1 / 1D.1a / 1D.1b
 
 > 實作：`src/game/ai/evaluation/`。所有分數是 **AI 分數**，不是遊戲數值，不影響 Engine 的傷害、HP、AP。
 > 標記：✅ 已實作且測試；🧪 暫定參數；⚠️ 未驗證的平衡假設。
@@ -110,6 +110,13 @@
 - 預覽為確定和局時：總分替換為**和局值** `−drawAversion × advantage`（`advantage` = 非主帥成本 + HP 價值 + 護盾、主帥 3×HP，己方 − 對方）；breakdown 的 `drawAdjustment` 記錄替換差額，`turnEndDraw` 記錄原因。效果：領先時和局低於繼續打（避免和局）、落後時和局高於繼續打（接受和局）、均勢時 0；永遠不與勝 / 負比較（立即勝利優先，§F04）。
 - 邊界（測試）：count 18 結束不和；count 19 且本回合無進展 → END_TURN 即和局；count 19 本回合已有進展 → 不和；第 60 回合 END_TURN → `DRAW_TURN_LIMIT`，但若有立即勝利則先取勝；落後方接受和局（`DRAW_PREFERRED`），領先方以造成傷害避免和局。
 - 不新增三次重複和局規則；盤面重複只在主機端診斷中統計。
+
+### 10.1 戰術轉換與確定和局（1D.1b F09）✅
+- 問題（Review F09）：轉換的葉節點值 = 回合結束評估 + 卡牌權重 × 期望效用增益。若此回合結束必然和局，總分已被替換為和局值，卻仍加上一張**永遠用不到**的新牌的效用。
+- 戰術轉換不花 AP、不是進展，所以轉換**前**的回合結束預覽就是轉換**後**的預覽。修正：當 (a) 預覽為確定和局（`DRAW_NO_PROGRESS` 或 `DRAW_TURN_LIMIT`），且 (b) 剩餘 AP 小於本 Ruleset 最便宜行動的 AP（`cheapestActionCost` = min(基礎移動、基礎攻擊、所有卡牌 AP)；v1.2-baseline = 1），且轉換每回合只能一次 → 轉換後只能 END_TURN 或棄牌，對局**必然**以同一個和局結束 → 增益 = 0，轉換值 = 和局值（與 END_TURN 相同）。
+- 仍有 AP 時：抽到的牌可能讓本回合產生進展、避免和局，所以保留資訊安全的期望值近似（**限制**：沒有證明是否真的存在這樣的行動；不建立完整 chance tree）。
+- 本回合已有進展、或計數未到門檻時沒有確定和局，行為不變。`LEGACY_1D1` 沒有回合結束預覽，不受影響；RANDOM 不使用評估。
+- 不偷看真實替換牌、不使用正式 RNG、不禁止合法轉換、不修改和局規則。測試：`tests/game/ai/conversion-draw.test.ts`（9）。
 
 ## 11. 1D.1a 權重 🧪 ⚠️
 原有權重**完全不變**；只新增 TURN_END 項並改變 apEfficiency 的意義：

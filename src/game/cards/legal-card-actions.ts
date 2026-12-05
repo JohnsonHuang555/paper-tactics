@@ -195,15 +195,16 @@ function candidates(q: CardQuery): CardParams[] {
 }
 
 /**
- * Deterministic work accounting for budgeted enumeration (Phase 1D.1a, AI
- * search). A plain local object owned by ONE caller (never global state).
- * `dryRuns` counts candidate transaction dry-runs; enumeration stops (and
- * sets `truncated`) before a dry-run that would exceed `maxDryRuns`.
+ * Deterministic work accounting for budgeted enumeration (Phase 1D.1a/1D.1b,
+ * AI search). Owned by ONE caller (never global state). Before EVERY
+ * candidate transaction dry-run the generator asks `tryConsumeCardCandidate()`,
+ * which must atomically check AND consume all budgets that candidate uses
+ * (one generated candidate + one card dry-run). On `false` the generator stops
+ * immediately: no resolver call, no further candidates, no next unit pair.
+ * A refused candidate consumes nothing.
  */
 export interface CardWork {
-  dryRuns: number;
-  readonly maxDryRuns: number;
-  truncated: boolean;
+  tryConsumeCardCandidate(): boolean;
 }
 
 /** Lazily yields every legal PLAY_CARD of a validated query. Deterministic order. */
@@ -216,21 +217,17 @@ function* legalCardPlays(q: CardQuery, work?: CardWork): Generator<PlayCardActio
     mode,
     params,
   });
-  const legal = (a: PlayCardAction) => {
-    if (work !== undefined) {
-      if (work.dryRuns >= work.maxDryRuns) {
-        work.truncated = true;
-        return false;
-      }
-      work.dryRuns += 1;
-    }
+  /** null = budget refused (stop); otherwise the formal dry-run verdict. */
+  const legal = (a: PlayCardAction): boolean | null => {
+    if (work !== undefined && !work.tryConsumeCardCandidate()) return null;
     return resolvePlayCardInContext(state, rules, a).ok;
   };
   const firsts: MoveStep[] = [];
   for (const params of candidates(q)) {
     const a = make(params);
-    if (work?.truncated === true) return;
-    if (!legal(a)) continue;
+    const ok = legal(a);
+    if (ok === null) return;
+    if (!ok) continue;
     if (effect.kind === 'MULTI_MOVE') {
       firsts.push((params as { moves: readonly MoveStep[] }).moves[0] as MoveStep);
     }
@@ -245,8 +242,9 @@ function* legalCardPlays(q: CardQuery, work?: CardWork): Generator<PlayCardActio
         if (unitId === first.unitId) continue;
         for (const destination of board) {
           const a = make({ moves: [first, { unitId, destination }] });
-          if (work?.truncated === true) return;
-          if (legal(a)) yield a;
+          const ok = legal(a);
+          if (ok === null) return;
+          if (ok) yield a;
         }
       }
     }
@@ -283,10 +281,11 @@ export function legalCardPlaysInContext(
 }
 
 /**
- * INTERNAL (AI search, Phase 1D.1a): like `legalCardPlaysInContext` but every
- * candidate dry-run is counted in `work` and enumeration stops when
- * `work.maxDryRuns` is reached (`work.truncated = true`). The result is then
- * a PREFIX of the full list — never presented as the complete legal set.
+ * INTERNAL (AI search, Phase 1D.1a/1D.1b): like `legalCardPlaysInContext` but
+ * every candidate dry-run must first obtain budget from `work`
+ * (`tryConsumeCardCandidate`); enumeration stops at the first refusal. The
+ * result is then a PREFIX of the full list — never presented as the complete
+ * legal set. The public / host queries above never take a budget.
  */
 export function legalCardPlaysBudgeted(
   state: GameState,

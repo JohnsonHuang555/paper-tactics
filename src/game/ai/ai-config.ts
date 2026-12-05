@@ -13,8 +13,14 @@ import { FORMATION_PRESET_IDS, presetIssues, type FormationPresetId } from '../d
  * override them through `StrategyConfig`. Defaults are deep-frozen.
  */
 
-/** Version of the AI decision policy (recorded in smoke / experiment manifests). */
-export const AI_POLICY_VERSION = '1D.1a';
+/**
+ * Version of the AI decision policy (recorded in smoke / experiment manifests).
+ * 1D.1a: TURN_END evaluation, budgets, strict deployment (commit bef4d6f).
+ * 1D.1b: hard per-candidate search budgets (F08) and no phantom card value
+ * for conversions that end in a certain draw (F09); may change TACTICAL
+ * decisions on high-branch boards. Ruleset / engine RNG unchanged.
+ */
+export const AI_POLICY_VERSION = '1D.1b';
 
 export const STRATEGY_IDS = [
   'RANDOM',

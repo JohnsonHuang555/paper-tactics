@@ -156,3 +156,24 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 - 實驗 manifest：`docs/reports/ai-smoke-manifest-IN.json`（調參組）與 `-OOS.json`（固定驗證組，seed 在看到結果前固定，不得依其結果調權重）。1D.3 也必須沿用「調參組 / 驗證組分離」。
 - `evaluationModel`：正式實驗使用 `TURN_END_1D1A`；`LEGACY_1D1` 只為重現 PR #5 行為的對照。
 - 96 場 paired smoke（`AI_SMOKE_COMPARISON_REPORT.md`）是工程驗證，**不是**平衡證據；和局率沒有目標值，不得為了降低和局率修改規則或強迫進攻。
+
+## Phase 1D.1b 補充：實驗輸入去重與樣本計算（F10，1D.2 必須實作）
+1D.1a 發現 PR #5 的 96 場 smoke manifest 有 **12 場重複輸入**（6 種鏡像配對 X vs X 在兩種席位順序下是同一組輸入，各被列了兩次），且 `matchId = smoke-<seed>` 不唯一。歷史 manifest、A/B/C IN 與 A/C OOS 結果**保留原樣**（不重新產生），但它們的 96 場**不是** 96 個獨立樣本（有效不同輸入 84 場）。1D.2 的 simulator 必須：
+
+| 項目 | 要求 |
+|---|---|
+| Unique Case ID | 每個 case 有唯一 id（例如 `<experiment>/<manifest>/<index>`），與 match seed 分開；報表一律以 case id 配對 |
+| Canonical Experiment Input Key | 由 Ruleset 版本、AI policy 版本、雙方完整 `StrategyConfig`（含陣容）、席位順序、match seed、agent seed、安全上限組成的正規化 key（排序鍵、固定數值格式後雜湊） |
+| Duplicate Detection | 產生 manifest 時以 canonical key 偵測重複；重複 → 拒絕或明確標記 `duplicateOf`，不得默默重跑後當成新樣本 |
+| Seed Management | match seed 與 agent seed 由實驗 seed 決定性導出並記錄；同一 seed 只能在**有意設計**的配對比較中重用（例如同一局面比較兩個 policy） |
+| Seat Balance | 每個策略 / 陣容配對兩種席位順序的樣本數相同 |
+| First-player Balance | 先手由對局 RNG 決定；報表分別列出先手 / 後手結果並檢查兩者樣本數是否接近，不平衡時明確標示 |
+| Mirror Match Handling | X vs X 只產生一種席位順序（兩種順序是同一輸入），或以不同 seed 產生；報表單獨列出鏡像配對 |
+| Independent Sample Accounting | 信賴區間 / 檢定只以去重後的獨立 case 計算；同一 seed 的兩種席位順序視為成對樣本而非兩個獨立樣本 |
+| Paired Experiment Accounting | policy 對照（A/B/C）以相同 case id 配對，報告配對差異（轉移表、配對檢定），不把兩次執行的同一 case 算成兩個樣本 |
+
+本階段（1D.1b）只記錄要求，不開發 experiment scheduler。
+
+## Phase 1D.1b 補充：AI policy 版本
+- `AI_POLICY_VERSION = '1D.1b'`（F08 硬預算、F09 轉換和局評分）。歷史結果各自保留其 policy 與 commit：PR #5 = `c977f23`（實驗 A）、1D.1a = `bef4d6f`（`docs/reports/ai-smoke-results/{A,B,C}-IN.json`、`{A,C}-OOS.json`）、1D.1b 的 96 場 IN 重跑見 `AI_SMOKE_COMPARISON_REPORT.md` §7。1D.1b **尚未**在 OOS 上重新驗證。
+- 1D.2 Host 必須在每個決策比對工作量與設定預算（`budgetViolations` 必須為 0；與 `budgetExhaustions` 分開統計）。

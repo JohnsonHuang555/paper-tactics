@@ -58,6 +58,22 @@ export interface SmokeResult {
   readonly evaluated: number;
   readonly budgetExhaustions: number;
   readonly invalidActions: number;
+  /**
+   * Phase 1D.1b: decisions whose reported work EXCEEDED the seat's configured
+   * search budget (any counter). Distinct from `budgetExhaustions` (normally
+   * reaching a limit). Must be 0. Only measurable when diagnostics are on.
+   */
+  readonly budgetViolations: number;
+  /** Largest per-decision work counters observed (both seats). */
+  readonly maxWork: {
+    readonly generated: number;
+    readonly dryRuns: number;
+    readonly evaluated: number;
+    readonly expanded: number;
+    readonly depth: number;
+  };
+  /** Decisions that carried work metrics (violations are only checked on these). */
+  readonly workCheckedDecisions: number;
   readonly unexpectedSurrenders: number;
   readonly safetyCapExceeded: boolean;
   readonly operations: number;
@@ -94,6 +110,9 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
   let searchNodes = 0;
   let evaluated = 0;
   let budgetExhaustions = 0;
+  let budgetViolations = 0;
+  let workChecked = 0;
+  const maxWork = { generated: 0, dryRuns: 0, evaluated: 0, expanded: 0, depth: 0 };
   let invalid = 0;
   let surrenders = 0;
   let cardPlays = 0;
@@ -122,6 +141,9 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
     evaluated,
     budgetExhaustions,
     invalidActions: invalid,
+    budgetViolations,
+    maxWork: { ...maxWork },
+    workCheckedDecisions: workChecked,
     unexpectedSurrenders: surrenders,
     safetyCapExceeded: ops >= max && state.kind !== 'FINISHED',
     operations: ops,
@@ -196,6 +218,26 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
         searchNodes += diag.expandedNodeCount;
         evaluated += diag.evaluatedCandidateCount;
         if (diag.budgetExhausted) budgetExhaustions += 1;
+        const w = diag.work;
+        if (w !== undefined) {
+          const b = input.configs[seat].search;
+          workChecked += 1;
+          maxWork.generated = Math.max(maxWork.generated, w.generatedCandidateCount);
+          maxWork.dryRuns = Math.max(maxWork.dryRuns, w.cardDryRunCount);
+          maxWork.evaluated = Math.max(maxWork.evaluated, w.evaluatedCandidateCount);
+          maxWork.expanded = Math.max(maxWork.expanded, w.expandedNodeCount);
+          maxWork.depth = Math.max(maxWork.depth, w.maxDepthReached);
+          if (
+            w.generatedCandidateCount > b.maxGeneratedCandidates ||
+            w.cardDryRunCount > b.maxCardDryRuns ||
+            w.evaluatedCandidateCount > b.maxEvaluatedCandidates ||
+            w.expandedNodeCount > b.maxExpandedNodes ||
+            w.maxDepthReached > b.maxDepth ||
+            w.legalCandidateCount > w.generatedCandidateCount
+          ) {
+            budgetViolations += 1;
+          }
+        }
         if (diag.reason.includes('FALLBACK') && !diag.reason.startsWith('NO_CAVALRY'))
           fallbacks += 1;
         if (diag.reason.includes('fallback')) fallbacks += 1;

@@ -50,7 +50,18 @@ export interface SearchWorkMetrics {
   readonly budgetExhaustionReason: BudgetExhaustionReason;
 }
 
-/** Mutable per-DECISION accumulator (local to one call; never shared). */
+/**
+ * Mutable per-DECISION accumulator (local to one call; never shared).
+ *
+ * Phase 1D.1b (F08): every budgeted unit of work goes through a
+ * `tryConsume*` method that CHECKS the remaining budget and only then
+ * CONSUMES it — the caller performs the work only after `true`. Counters
+ * therefore can never exceed their limits, and nothing is clamped afterwards.
+ * `budgetExhaustionReason` records the FIRST refusal, i.e. work that was
+ * actually pending and cut off; using a budget up exactly is not exhaustion.
+ * When one request needs several budgets, they are checked in the fixed order
+ * of the request's doc comment and the first insufficient one is reported.
+ */
 export class SearchWork implements CardWork {
   rootLegalActionCount = 0;
   rootCandidateCount = 0;
@@ -64,38 +75,73 @@ export class SearchWork implements CardWork {
   merges = 0;
   depth = 0;
   reason: BudgetExhaustionReason = 'NONE';
-  truncated = false;
-  readonly maxDryRuns: number;
+  /** A card candidate was refused: no further card enumeration this decision. */
+  cardRefused = false;
 
-  constructor(readonly budget: SearchBudget) {
-    this.maxDryRuns = budget.maxCardDryRuns;
-  }
+  constructor(readonly budget: SearchBudget) {}
 
   isExhausted(): boolean {
     return this.reason !== 'NONE';
   }
 
-  exhaust(reason: BudgetExhaustionReason): void {
+  private refuse(reason: BudgetExhaustionReason): false {
     if (this.reason === 'NONE') this.reason = reason;
-  }
-
-  /** Can another candidate be evaluated? Records the reason when not. */
-  canEvaluate(): boolean {
-    if (this.evaluated < this.budget.maxEvaluatedCandidates) return true;
-    this.exhaust('MAX_EVALUATED_CANDIDATES');
     return false;
   }
 
-  /** Checked BEFORE expanding a node: no generation starts without budget left. */
-  canExpand(): boolean {
-    if (this.expanded >= this.budget.maxExpandedNodes) this.exhaust('MAX_EXPANDED_NODES');
-    else if (this.evaluated >= this.budget.maxEvaluatedCandidates) {
-      this.exhaust('MAX_EVALUATED_CANDIDATES');
-    } else if (this.generated >= this.budget.maxGeneratedCandidates) {
-      this.exhaust('MAX_GENERATED_CANDIDATES');
-    } else if (this.dryRuns >= this.budget.maxCardDryRuns) this.exhaust('MAX_CARD_DRY_RUNS');
-    else return true;
-    return false;
+  private hasGenerationRoom(): boolean {
+    return this.generated < this.budget.maxGeneratedCandidates;
+  }
+
+  /** One heuristic evaluation (root or deep). */
+  tryConsumeEvaluation(): boolean {
+    if (this.evaluated >= this.budget.maxEvaluatedCandidates) {
+      return this.refuse('MAX_EVALUATED_CANDIDATES');
+    }
+    this.evaluated += 1;
+    return true;
+  }
+
+  /**
+   * Expanding one node. Checked BEFORE any child is generated, in this order:
+   * expanded nodes → evaluations (children could not be scored) → generated
+   * candidates (no child could be produced). The card dry-run budget is NOT a
+   * reason to refuse: basic moves / attacks / conversions need no dry-run.
+   */
+  tryConsumeExpansion(): boolean {
+    if (this.expanded >= this.budget.maxExpandedNodes) return this.refuse('MAX_EXPANDED_NODES');
+    if (this.evaluated >= this.budget.maxEvaluatedCandidates) {
+      return this.refuse('MAX_EVALUATED_CANDIDATES');
+    }
+    if (!this.hasGenerationRoom()) return this.refuse('MAX_GENERATED_CANDIDATES');
+    this.expanded += 1;
+    return true;
+  }
+
+  /** One generated candidate that needs no card dry-run (basic move / attack, conversion check). */
+  tryConsumeGeneratedCandidate(): boolean {
+    if (!this.hasGenerationRoom()) return this.refuse('MAX_GENERATED_CANDIDATES');
+    this.generated += 1;
+    return true;
+  }
+
+  /**
+   * ATOMIC: one generated candidate AND one card dry-run, checked in that
+   * order. If either is insufficient nothing is consumed and the resolver must
+   * not run. Illegal outcomes still consumed both (the work was done).
+   */
+  tryConsumeCardCandidate(): boolean {
+    if (!this.hasGenerationRoom()) {
+      this.cardRefused = true;
+      return this.refuse('MAX_GENERATED_CANDIDATES');
+    }
+    if (this.dryRuns >= this.budget.maxCardDryRuns) {
+      this.cardRefused = true;
+      return this.refuse('MAX_CARD_DRY_RUNS');
+    }
+    this.generated += 1;
+    this.dryRuns += 1;
+    return true;
   }
 
   metrics(): SearchWorkMetrics {
@@ -133,42 +179,30 @@ export function budgetedChildren(
 ): GameAction[] {
   if (checkTurnContext(state, seat, 'ACTION') !== null) return [];
   const out: GameAction[] = [];
-  const maxGen = work.budget.maxGeneratedCandidates;
-  const room = () => {
-    if (work.generated >= maxGen) {
-      work.exhaust('MAX_GENERATED_CANDIDATES');
-      return false;
-    }
-    if (work.truncated) {
-      work.exhaust('MAX_CARD_DRY_RUNS');
-      return false;
-    }
-    return true;
-  };
+  // Basic actions: the finite-board GEOMETRY query (executable*InContext) runs
+  // once per unit and is NOT counted as search work; every resulting
+  // candidate is counted individually before it is emitted.
   for (const u of state.units.filter((x) => x.owner === seat)) {
-    if (!room()) return out;
-    const before = out.length;
     for (const destination of executableMovesInContext(state, rules, seat, u.id)) {
+      if (!work.tryConsumeGeneratedCandidate()) return out;
       out.push({ type: 'BASIC_MOVE', seat, unitId: u.id, destination });
+      work.legal += 1;
     }
     for (const t of executableAttackTargetsInContext(state, rules, seat, u.id)) {
+      if (!work.tryConsumeGeneratedCandidate()) return out;
       out.push({ type: 'BASIC_ATTACK', seat, unitId: u.id, targetId: t.id });
+      work.legal += 1;
     }
-    const n = out.length - before;
-    work.generated += n;
-    work.legal += n;
   }
   for (const c of state.players[seat].hand) {
     for (const mode of ['EXCLUSIVE', 'GENERIC'] as const) {
-      if (!room()) return out;
-      const before = work.dryRuns;
+      // Generated + dry-run are consumed INSIDE the generator, per candidate.
+      if (work.cardRefused) break;
       const plays = legalCardPlaysBudgeted(state, rules, seat, c.id, mode, work);
-      work.generated += work.dryRuns - before; // every card candidate is dry-run once
       work.legal += plays.length;
       out.push(...plays);
     }
-    if (!room()) return out;
-    work.generated += 1;
+    if (!work.tryConsumeGeneratedCandidate()) return out;
     const conv = checkTacticalConversionInContext(state, rules, {
       type: 'TACTICAL_CONVERSION',
       seat,

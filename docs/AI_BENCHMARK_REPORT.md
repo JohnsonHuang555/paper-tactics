@@ -1,4 +1,4 @@
-# AI Benchmark & Smoke Report — Phase 1D.1 / 1D.1a
+# AI Benchmark & Smoke Report — Phase 1D.1 / 1D.1a / 1D.1b
 
 > **Engineering Smoke Test — Not Balance Evidence.** 以下勝負分布只證明 AI 能完成合法對局，**不得**用來判定兵種強弱、先後手公平、AI 難度排名，或修改任何正式數值。
 > 所有數字都是在下列環境的**實測**；§4 的模擬時間是**理論推估**，另外標示。
@@ -275,3 +275,35 @@ Engineering Smoke Test — Not Balance Evidence（每格只有 2~4 場）。
 - 單步策略的時間與 PR #5 相同量級（30~105 ms 於高分支盤面）；新的評估項（engagement 的 BFS、回合結束預覽）沒有造成明顯的額外成本。
 - **診斷 OFF / DETAILED** 的時間差在量測雜訊內（例如情境 9：322 / 298 ms、情境 3：278 / 283 ms；兩次 bench 執行之間的波動也有這個量級），兩者選出的行動相同（單元測試）。
 - 深層生成成本主要是卡牌 dry-run（情境 3：從根節點生成一層子行動需要 4,752 次 dry-run，約 14.5 ms）；dedup 合併的是 approximate search merge（情境 1：54 個），不是已證明的語意合併。
+
+## 6. Phase 1D.1b 針對性 Search Budget Benchmark（`tests/bench/search-budget.perf.ts`）
+
+同一個 benchmark 檔（只用決策 API 與診斷）先後在 1D.1b 與 1D.1a（`bef4d6f` worktree）上執行，同一台機器、依序執行。`[bench:budget] node v22.23.5 linux/x64; warm-up 3, samples 15`。時間不影響決策；沒有絕對門檻。
+
+### 6.1 1D.1a（修正前）
+| scenario | strategy | generated | dry-runs | evaluated | expanded | win checks | exhaustion | mean ms | median ms | P95 ms | max ms |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| A high-branch move cards, default | TACTICAL | 8309 | 8192 | 987 | 5 | 232 | MAX_GENERATED_CANDIDATES | 412.75 | 408.86 | 497.69 | 497.69 |
+| B multi-unit attack cards, default | TACTICAL | 4974 | 4757 | 292 | 16 | 44 | NONE | 121.36 | 121.25 | 126.66 | 126.66 |
+| C move cards, tiny (all 1) | TACTICAL | 0 | 0 | 1 | 0 | 232 | MAX_EVALUATED_CANDIDATES | 1.71 | 1.63 | 2.24 | 2.24 |
+| D move cards, generated 64 | TACTICAL | 365 | 343 | 276 | 1 | 232 | MAX_GENERATED_CANDIDATES | 114.21 | 112.67 | 143.71 | 143.71 |
+| E attack cards, dry-runs 16 | TACTICAL | 36 | 16 | 66 | 1 | 44 | MAX_CARD_DRY_RUNS | 23.19 | 23.06 | 24.20 | 24.20 |
+| F immediate win, tiny (all 1) | TACTICAL | 0 | 0 | 0 | 0 | 5 | NONE | 0.08 | 0.07 | 0.11 | 0.11 |
+| G move cards, default, one-ply | BALANCED | 0 | 0 | 232 | 0 | 232 | NONE | 85.56 | 82.79 | 105.83 | 105.83 |
+
+### 6.2 1D.1b（修正後）
+| scenario | strategy | generated | dry-runs | evaluated | expanded | win checks | exhaustion | mean ms | median ms | P95 ms | max ms |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| A high-branch move cards, default | TACTICAL | 8192 | 8075 | 982 | 5 | 232 | MAX_GENERATED_CANDIDATES | 484.32 | 421.18 | 757.36 | 757.36 |
+| B multi-unit attack cards, default | TACTICAL | 4974 | 4757 | 292 | 16 | 44 | NONE | 112.81 | 112.49 | 115.09 | 115.09 |
+| C move cards, tiny (all 1) | TACTICAL | 0 | 0 | 1 | 0 | 232 | MAX_EVALUATED_CANDIDATES | 1.65 | 1.56 | 2.10 | 2.10 |
+| D move cards, generated 64 | TACTICAL | 64 | 42 | 256 | 1 | 232 | MAX_GENERATED_CANDIDATES | 96.58 | 95.74 | 108.45 | 108.45 |
+| E attack cards, dry-runs 16 | TACTICAL | 39 | 16 | 67 | 1 | 44 | MAX_CARD_DRY_RUNS | 24.79 | 24.76 | 25.38 | 25.38 |
+| F immediate win, tiny (all 1) | TACTICAL | 0 | 0 | 0 | 0 | 5 | NONE | 0.18 | 0.07 | 1.60 | 1.60 |
+| G move cards, default, one-ply | BALANCED | 0 | 0 | 232 | 0 | 232 | NONE | 95.29 | 87.25 | 151.00 | 151.00 |
+
+### 6.3 觀察
+- **硬上限**：情境 D（生成上限 64）在 1D.1a 實際生成 **365** 個子行動（5.7 倍），1D.1b 恰好 **64**；情境 A（預設 8,192）1D.1a 生成 8,309，1D.1b 恰好 8,192。dry-run 上限在兩版都沒有超出（1D.1a 的 dry-run 計數本來就逐次檢查），但 1D.1a 的生成計數沒有在每次 dry-run 時檢查。
+- **耗盡原因不變**：A / D 為 `MAX_GENERATED_CANDIDATES`、E 為 `MAX_CARD_DRY_RUNS`、C 為 `MAX_EVALUATED_CANDIDATES`（評估上限 1 在根節點就用完，不會進入深層生成）、B / F / G 為 `NONE`。E 在 1D.1b 多生成 3 個不需 dry-run 的候選（dry-run 被拒後轉換仍可生成，T-1D1b-3）。
+- **立即勝利**（情境 F，全部預算 = 1）：兩版都只檢查 5 個根行動就確認勝利（第一個勝利行動在合法順序第 5 位）。
+- **時間**：中位數差異在雜訊範圍（A：409 → 421 ms、B：121 → 112 ms、D：113 → 96 ms、G：83 → 87 ms）。1D.1b 的 A 與 G 各有一次離群樣本（P95 = max 757 / 151 ms），平均因此較高；單機 15 樣本不足以判斷 P95。逐候選檢查本身沒有可量測的額外成本。
