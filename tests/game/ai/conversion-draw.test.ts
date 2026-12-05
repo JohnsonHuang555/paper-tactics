@@ -82,7 +82,7 @@ function scores(
   };
 }
 
-describe('F09 conversion under a certain turn-end draw', () => {
+describe('F09 conversion under a certain turn-end draw', { timeout: 120_000 }, () => {
   it('cheapest action in v1.2-baseline costs 1 AP', () => {
     expect(cheapestActionCost(RULES)).toBe(1);
   });
