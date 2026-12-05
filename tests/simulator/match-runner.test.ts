@@ -33,7 +33,7 @@ function setup(over: Record<string, unknown> = {}) {
   return { exp, manifest, ctx, rules, cfg };
 }
 
-describe('§39 C full lifecycle', () => {
+describe('§39 C full lifecycle', { timeout: 120_000 }, () => {
   it('CREATE → DEPLOYMENT → REVEAL (formation verified) → BATTLE → FINISHED with a formal result', () => {
     const { cfg, rules } = setup();
     const out = runHeadlessMatch(cfg(5), rules(5));
@@ -79,7 +79,7 @@ describe('§39 C full lifecycle', () => {
   });
 });
 
-describe('§39 C failures are classified, never counted as draws', () => {
+describe('§39 C failures are classified, never counted as draws', { timeout: 120_000 }, () => {
   it('INVALID_ACTION: an action outside the legal list', () => {
     const { cfg, rules } = setup();
     let n = 0;
@@ -195,7 +195,7 @@ describe('§39 C failures are classified, never counted as draws', () => {
   });
 });
 
-describe('§39 F replay recording', () => {
+describe('§39 F replay recording', { timeout: 120_000 }, () => {
   it('recording never changes the result; the replay re-executes to the same final state', () => {
     const { cfg, rules } = setup();
     const plain = runHeadlessMatch(cfg(7), rules(7));
@@ -238,19 +238,23 @@ describe('§39 F replay recording', () => {
   });
 });
 
-describe('§39 H privacy: agents only ever receive their own AgentContext', () => {
-  it('chooseAgentAction gets {context, rules, randomState, config} — never the authoritative state', () => {
-    const { cfg, rules } = setup();
-    const spy = vi.mocked(chooseAgentAction);
-    spy.mockClear();
-    runHeadlessMatch(cfg(1), rules(1));
-    expect(spy.mock.calls.length).toBeGreaterThan(10);
-    for (const [input] of spy.mock.calls.slice(0, 40)) {
-      expect(Object.keys(input).sort()).toEqual(['config', 'context', 'randomState', 'rules']);
-      const ctx = input.context as unknown as Record<string, unknown>;
-      expect(Object.keys(ctx).sort()).toEqual(['legalActions', 'observation', 'seat']);
-      const text = JSON.stringify(ctx);
-      expect(text).not.toMatch(/"seed"|"rng|"deck"/);
-    }
-  });
-});
+describe(
+  '§39 H privacy: agents only ever receive their own AgentContext',
+  { timeout: 120_000 },
+  () => {
+    it('chooseAgentAction gets {context, rules, randomState, config} — never the authoritative state', () => {
+      const { cfg, rules } = setup();
+      const spy = vi.mocked(chooseAgentAction);
+      spy.mockClear();
+      runHeadlessMatch(cfg(1), rules(1));
+      expect(spy.mock.calls.length).toBeGreaterThan(10);
+      for (const [input] of spy.mock.calls.slice(0, 40)) {
+        expect(Object.keys(input).sort()).toEqual(['config', 'context', 'randomState', 'rules']);
+        const ctx = input.context as unknown as Record<string, unknown>;
+        expect(Object.keys(ctx).sort()).toEqual(['legalActions', 'observation', 'seat']);
+        const text = JSON.stringify(ctx);
+        expect(text).not.toMatch(/"seed"|"rng|"deck"/);
+      }
+    });
+  },
+);

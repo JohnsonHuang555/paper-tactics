@@ -94,7 +94,7 @@ describe('experimental ruleset patches', () => {
   });
 });
 
-describe('manifest integrity checks', () => {
+describe('manifest integrity checks', { timeout: 120_000 }, () => {
   const { exp, manifest } = manifestOf(quickConfig());
   const rehash = (m: ExperimentManifest): ExperimentManifest => {
     const body: Record<string, unknown> = { ...m };

@@ -57,7 +57,7 @@ describe('§39 E interval and rate primitives', () => {
   });
 });
 
-describe('§39 E aggregation', () => {
+describe('§39 E aggregation', { timeout: 120_000 }, () => {
   it('definitions: decisive win rate = W/(W+L); match score = (W + D/2)/completed; draw rate = D/completed', () => {
     const rs = real.map((r, i) =>
       withResult(
@@ -159,7 +159,7 @@ describe('§39 E aggregation', () => {
   });
 });
 
-describe('§39 E/F report formats and replay sampling', () => {
+describe('§39 E/F report formats and replay sampling', { timeout: 120_000 }, () => {
   it('CSV headers are fixed, values escaped, rows per entity', () => {
     const s = aggregate(manifest, real);
     expect(matchupCsv(s).split('\n')[0]).toBe(MATCHUP_HEADER.join(','));

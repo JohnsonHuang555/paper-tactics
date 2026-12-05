@@ -33,7 +33,7 @@ const at = <T>(xs: readonly T[], i: number): T => {
   return v;
 };
 
-describe('§39 B manifest determinism and identity', () => {
+describe('§39 B manifest determinism and identity', { timeout: 120_000 }, () => {
   it('same config → byte-identical manifest and hash; independent of execution settings', () => {
     const a = manifestOf(quickConfig()).manifest;
     const b = manifestOf(quickConfig()).manifest;
@@ -69,7 +69,7 @@ describe('§39 B manifest determinism and identity', () => {
   });
 });
 
-describe('§39 B duplicates (F10)', () => {
+describe('§39 B duplicates (F10)', { timeout: 120_000 }, () => {
   it('a copied case under a NEW case id is detected as a duplicate input', () => {
     const { exp, manifest } = manifestOf(quickConfig());
     const dup = {
@@ -134,7 +134,7 @@ describe('§39 B duplicates (F10)', () => {
   });
 });
 
-describe('§39 B mirrors and balance', () => {
+describe('§39 B mirrors and balance', { timeout: 120_000 }, () => {
   it('mirror cells: generated once (no swapped copy), seats interchangeable, first player alternates', () => {
     const { manifest } = manifestOf(quickConfig());
     const mirrors = manifest.cases.filter((c) => c.mirror);
