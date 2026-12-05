@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## Phase 1D.2a — Simulator Reliability & Data Integrity（2026-12-05，同一 PR #6）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_VERSION` `phase-1c`、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` `1D.1b` 都不變。沒有規則、數值、AI 或戰鬥結算變更；manifest 不變（S1 hash `d4c508c0…`）。
+- F01：`scanJsonLines` / `repairJsonLinesTail`（位元組層級；中間壞行拒絕；驗證後才截斷或補換行）；`LineAppender` 關閉後拒絕寫入。
+- F02：新增 `src/game/simulator/result-validation.ts`（`validateSimulationResult`、`assertValidResults`）與共用的 `computeResultDigest`；用於 checkpoint 載入、worker 結果、`sim:report`、`writeReport`。
+- F03：worker pool 集中 idempotent abort、協定驗證、可注入 worker factory；主機改為「驗證 → artifact → JSONL」；abort 時寫入 INTERRUPTED checkpoint；worker 不再繼承 `--input-type`。
+- F04：新增 `scripts/simulator/output-dir.ts`（所有權標記、realpath / symlink 檢查、安全 restart、fresh run 規則、單一寫入者 lock 與 stale lock 政策）；`sim:report`、`sim:manifest` 也持有 lock。
+- F05：aggregate schema 2：competitive / behavioural / failed 樣本範圍與分母、預算分開、`notAttempted`；formation / strategy CSV 欄位改名並新增分母欄位。
+- F06：`parseCheckpoint` 嚴格解析；checkpoint schema v2（`SUBSET_COMPLETE`），v1 可讀；checkpoint 超前 JSONL 時重跑並回報。
+- F07：`artifactFileName`（可讀前綴 + 完整 case id 的雜湊）用於失敗檔、replay、replay-error、重現；retry-failed 移除舊失敗檔。
+- §11：resume / retry-failed 沿用原執行的子集合選擇（之前會擴大為整份 manifest）。
+- 測試 +44（Vitest 1318 → 1362）。歷史 pilot 報表保留；300 筆歷史結果通過新驗證，重建報表數字相同；Pilot C 重跑 digest 相同。
+
+## Phase 1D.2 — Battle Simulator & Experiment Infrastructure（2026-12-05，PR #6）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_VERSION` `phase-1c`、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` `1D.1b` 都不變。沒有規則、數值或 AI 決策變更。
+- `src/game/simulator/`（純 TS）：`runHeadlessMatch`（8 種狀態、safety limits、每決策預算監控、陣容與先手驗證）、嚴格 experiment config、決定性 manifest（unique case id、canonical input key、重複偵測、鏡像、席位 × 先手平衡、CRN、seed 碰撞偵測）、experimental ruleset registry（內容 hash）、F01–F08、replay 取樣、統計（Wilson CI、三種勝率定義）、CSV / Markdown / JSONL、純 SHA-256。
+- `scripts/simulator/`（Node）：worker pool、checkpoint / resume / retry / restart、失敗重現、report writer、benchmark、CLI（`npm run sim:*`）。
+- Replay：新增 `createReplayAccumulator`（O(n)，結果與 schema 不變）。
+- 新 dev dependency：`tsx`、`@types/node`（只供 scripts tsconfig）；`npm run typecheck` 檢查三個專案；ESLint / Prettier 涵蓋 `scripts/simulator`。
+- 實驗設定：`experiments/configs/`（Pilot A / B / C、負面範例、benchmark、正式 7,200 dry run）；代表性結果：`docs/reports/simulator/`。
+- 測試 +145（1173 → 1318）；`search-budget.test.ts` 根合法集合測試改為完整 key 比較；CI 新增 simulator job。
+- 新文件：SIMULATOR_IMPLEMENTATION、EXPERIMENT_CONFIG_SPEC、EXPERIMENT_REPORT_SPEC、SIMULATOR_BENCHMARK_REPORT、SIMULATOR_PILOT_REPORT。
+
 ## Phase 1D.1b — Search Budget Boundary Fix（2026-12-05，同一 PR #5）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1b'`。
 - F08：所有搜尋預算改為真正的硬上限：`SearchWork.tryConsumeEvaluation / tryConsumeExpansion / tryConsumeGeneratedCandidate / tryConsumeCardCandidate`（先取得額度才做工作）；基礎移動 / 攻擊逐一計入；卡牌候選在呼叫 resolver 前原子消耗 generated + dry-run，被拒即停止列舉。`CardWork` 介面改為 `tryConsumeCardCandidate()`（內部）。

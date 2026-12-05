@@ -1,0 +1,27 @@
+{
+  "note": "Non-deterministic measurements; never part of any digest.",
+  "node": "v22.23.5",
+  "platform": "linux/x64",
+  "workers": 2,
+  "workerReplacements": 0,
+  "casesRunThisSession": 72,
+  "wallMs": 50066.032822,
+  "matchesPerSecond": 1.4381007629660199,
+  "matchRuntimeMs": {
+    "mean": 1376.8467452222221,
+    "median": 1295.083749000005,
+    "p95": 2256.755731,
+    "max": 2678.808266
+  },
+  "phaseMs": {
+    "context": 16658.588106999934,
+    "decision": 79433.71166599993,
+    "execution": 1373.55977900031,
+    "analytics": 290.87907800035543,
+    "replay": 720.8200970001221
+  },
+  "reportWritingMs": 15789.189054999995,
+  "representativeReplays": 11,
+  "workerUtilization": 0.9900652976486398,
+  "peakRssMiB": 281
+}

@@ -4,3 +4,5 @@ node_modules/
 coverage/
 .DS_Store
 .env*
+# Phase 1D.2 simulator output (experiments write here; only curated reports are committed under docs/)
+/reports/

@@ -125,3 +125,9 @@
 ## 8. 已知限制 / 效能瓶頸
 - 每個候選都需要一次完整評估（約 0.3~0.6 ms），高分支盤面（數百個多棋子移動宣告）的單步策略約 70~100 ms、TACTICAL 約 0.3~0.8 s（`AI_BENCHMARK_REPORT.md`）。Phase 1D.2 大量模擬前的優化方向：增量評估、可達格快取（同一決策內）、移動卡宣告的語意去重。
 - 不搜尋對手回合；TACTICAL 只是「己方回合組合」的上限參考，不保證比其他策略強。
+
+## Phase 1D.2 補充
+- Simulator 在**每個決策**比對 AI 回報的工作量與該席位的設定（generated、dry-run、evaluated、expanded、depth，以及 legal ≤ generated）；超過 → `BUDGET_VIOLATION`（失敗，不計入樣本）。正常耗盡（exhaustion）與違規（violation）分開統計（每席、每策略、原因分布、最大觀測工作量）。
+- 立即勝利偵測仍獨立於啟發式預算（不為模擬效能取消）。
+- `candidates()` 預先建立卡牌參數陣列（§4.2 的幾何查詢）：Phase 1D.2 的 pilot profiling 結果見 `SIMULATOR_BENCHMARK_REPORT.md`；未改為 lazy generator（沒有顯示為主要瓶頸的證據前不改動，合法順序與提前勝利語意都不變）。
+- `search-budget.test.ts` 的根合法集合測試改為：重建 AgentContext 後比較完整的 action key 集合，並逐卡與未設預算的公開查詢 `enumerateLegalCardPlays` 比對。

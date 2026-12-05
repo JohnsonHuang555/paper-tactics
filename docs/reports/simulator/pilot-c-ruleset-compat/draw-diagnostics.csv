@@ -1,0 +1,47 @@
+ruleset,kind,key,completed,draws,draw_rate,draw_rate_ci_low,draw_rate_ci_high,count
+exp-a-king-hp-3,draw_reason,DRAW_NO_PROGRESS,24,6,,,,4
+exp-a-king-hp-3,draw_reason,DRAW_TURN_LIMIT,24,6,,,,2
+exp-a-king-hp-3,signal,AP_UNDERUTILIZATION,24,6,,,,4
+exp-a-king-hp-3,signal,REPETITIVE_BOARD,24,6,,,,6
+exp-a-king-hp-3,signal,DEFENSIVE_DEADLOCK,24,6,,,,6
+exp-a-king-hp-3,signal,LACK_OF_OFFENSIVE_MOBILITY,24,6,,,,1
+exp-a-king-hp-3,signal,POLICY_PASSIVITY,24,6,,,,3
+exp-a-king-hp-3,cause,MULTIPLE_FACTORS,24,6,,,,6
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F01 vs F01,4,1,0.250000,0.045587,0.699358,
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F01 vs F03,4,2,0.500000,0.150039,0.849961,
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F01 vs F04,4,0,0,0,0.489891,
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F03 vs F03,4,1,0.250000,0.045587,0.699358,
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F03 vs F04,4,2,0.500000,0.150039,0.849961,
+exp-a-king-hp-3,formation_pair,exp-a-king-hp-3: F04 vs F04,4,0,0,0,0.489891,
+exp-a-king-hp-3,strategy_pair,exp-a-king-hp-3: BALANCED vs BALANCED,24,6,0.250000,0.119994,0.448994,
+exp-c-charge-ap-2,draw_reason,DRAW_NO_PROGRESS,24,12,,,,9
+exp-c-charge-ap-2,draw_reason,DRAW_TURN_LIMIT,24,12,,,,3
+exp-c-charge-ap-2,signal,AP_UNDERUTILIZATION,24,12,,,,4
+exp-c-charge-ap-2,signal,REPETITIVE_BOARD,24,12,,,,11
+exp-c-charge-ap-2,signal,DEFENSIVE_DEADLOCK,24,12,,,,12
+exp-c-charge-ap-2,signal,LACK_OF_OFFENSIVE_MOBILITY,24,12,,,,6
+exp-c-charge-ap-2,signal,POLICY_PASSIVITY,24,12,,,,6
+exp-c-charge-ap-2,cause,MULTIPLE_FACTORS,24,12,,,,11
+exp-c-charge-ap-2,cause,DEFENSIVE_DEADLOCK,24,12,,,,1
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F01 vs F01,4,3,0.750000,0.300642,0.954413,
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F01 vs F03,4,1,0.250000,0.045587,0.699358,
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F01 vs F04,4,2,0.500000,0.150039,0.849961,
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F03 vs F03,4,3,0.750000,0.300642,0.954413,
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F03 vs F04,4,1,0.250000,0.045587,0.699358,
+exp-c-charge-ap-2,formation_pair,exp-c-charge-ap-2: F04 vs F04,4,2,0.500000,0.150039,0.849961,
+exp-c-charge-ap-2,strategy_pair,exp-c-charge-ap-2: BALANCED vs BALANCED,24,12,0.500000,0.314274,0.685726,
+v1.2-baseline,draw_reason,DRAW_NO_PROGRESS,24,14,,,,6
+v1.2-baseline,draw_reason,DRAW_TURN_LIMIT,24,14,,,,8
+v1.2-baseline,signal,AP_UNDERUTILIZATION,24,14,,,,8
+v1.2-baseline,signal,REPETITIVE_BOARD,24,14,,,,13
+v1.2-baseline,signal,DEFENSIVE_DEADLOCK,24,14,,,,14
+v1.2-baseline,signal,POLICY_PASSIVITY,24,14,,,,9
+v1.2-baseline,signal,LACK_OF_OFFENSIVE_MOBILITY,24,14,,,,7
+v1.2-baseline,cause,MULTIPLE_FACTORS,24,14,,,,14
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F01,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F03,4,4,1,0.510109,1,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F04,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F03,4,4,1,0.510109,1,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F04,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F04,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs BALANCED,24,14,0.583333,0.388347,0.755324,

@@ -1,0 +1,4839 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-a-formation-144",
+  "configHash": "451eceb68f313a9ae1192ee697db7ce6b7fe0c0b853106e27451d0792b998925",
+  "engineVersion": "phase-1c",
+  "engineRandomVersion": 2,
+  "aiPolicyVersion": "1D.1b",
+  "masterSeed": 1602,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline",
+      "hash": "99f6272568eee7162af068612ca9e3bd937c1a849693abaa714a44f907e21e6f"
+    }
+  ],
+  "strategyConfigs": {
+    "BALANCED@F01": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 2,
+          "ARCHER": 2,
+          "CAVALRY": 2
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F02": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 4,
+          "ARCHER": 1,
+          "CAVALRY": 1
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F03": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 0,
+          "ARCHER": 1,
+          "CAVALRY": 4
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F04": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 2,
+          "ARCHER": 4,
+          "CAVALRY": 0
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F05": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 4,
+          "ARCHER": 2,
+          "CAVALRY": 0
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F06": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 0,
+          "ARCHER": 4,
+          "CAVALRY": 2
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F07": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 4,
+          "ARCHER": 0,
+          "CAVALRY": 2
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    },
+    "BALANCED@F08": {
+      "strategyId": "BALANCED",
+      "evaluationModel": "TURN_END_1D1A",
+      "deployment": {
+        "mode": "FIXED_COMPOSITION",
+        "composition": {
+          "INFANTRY": 1,
+          "ARCHER": 1,
+          "CAVALRY": 3
+        }
+      },
+      "weights": {
+        "material": 1,
+        "damage": 1,
+        "shield": 0.5,
+        "kingSafety": 1,
+        "enemyKingPressure": 0.8,
+        "ownBaseSafety": 1,
+        "enemyBasePressure": 0.8,
+        "mobility": 0.05,
+        "attackPressure": 0.4,
+        "cardUtility": 0.3,
+        "apEfficiency": 0.15,
+        "engagement": 0.6,
+        "progressUrgency": 1,
+        "drawAversion": 1
+      },
+      "cardPreference": {},
+      "search": {
+        "beamWidth": 8,
+        "maxDepth": 3,
+        "maxExpandedNodes": 256,
+        "maxEvaluatedCandidates": 2048,
+        "maxGeneratedCandidates": 8192,
+        "maxCardDryRuns": 8192
+      },
+      "randomSampling": "HIERARCHICAL",
+      "tieBreak": "RANDOM",
+      "allowSurrender": false,
+      "diagnostics": "SUMMARY"
+    }
+  },
+  "allowSurrender": false,
+  "cases": [
+    {
+      "index": 0,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F01+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F01+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F01+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-0",
+      "matchSeed": 690056501,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 437561707
+        },
+        {
+          "side": "B",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3429405730
+        }
+      ],
+      "inputKey": "28317a0bc05250f409f94d162133e47619aa5f82099af6d8a80586803a1dd6a0"
+    },
+    {
+      "index": 1,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F01+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F01+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F01+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-1",
+      "matchSeed": 658982667,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 748075778
+        },
+        {
+          "side": "B",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1668716309
+        }
+      ],
+      "inputKey": "3dc7b750d644f1d97fe364dabfa56c4b46b4a94fc2587fd902901908da9df143"
+    },
+    {
+      "index": 2,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F01+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F01+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F01+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-2",
+      "matchSeed": 3951785269,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1410723890
+        },
+        {
+          "side": "B",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3013356101
+        }
+      ],
+      "inputKey": "23c834c16ad3b321ec347b0e62134255983767f0ce80afe70eefff57bad7c716"
+    },
+    {
+      "index": 3,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F01+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F01+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F01+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-3",
+      "matchSeed": 3373159662,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 171649704
+        },
+        {
+          "side": "B",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1882756104
+        }
+      ],
+      "inputKey": "8a2f3b558d08e5d4c205190ed64f155c6a1491ab88d336b4fcc46caa6111a993"
+    },
+    {
+      "index": 4,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F02+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F02+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-4",
+      "matchSeed": 3428299963,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 324298412
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2161863958
+        }
+      ],
+      "inputKey": "ec1fc56ad93b7e00ffe9dc1ac4b03f86ec1aca69a4d680aa32b66bee50274791"
+    },
+    {
+      "index": 5,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F02+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F02+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-5",
+      "matchSeed": 3144410749,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1169822931
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3144234159
+        }
+      ],
+      "inputKey": "8bea8d46d9ab9ad7e98588143090b3f29ab8bfc9f3b892e1c989c9b84c1cf027"
+    },
+    {
+      "index": 6,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F02+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F02+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-6",
+      "matchSeed": 551815129,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 896074241
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2503859088
+        }
+      ],
+      "inputKey": "e46934d7f4d05fa82dc789195a6db99d5d4198fb81e98bcd23a4c5101b4b274b"
+    },
+    {
+      "index": 7,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F02+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F02+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-7",
+      "matchSeed": 4263610834,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3407659573
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 4215276285
+        }
+      ],
+      "inputKey": "cb1f747694c4e97f45a122b4865fcb735ffcb0c02712932dd1c0f4ffb3185224"
+    },
+    {
+      "index": 8,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F03+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-8",
+      "matchSeed": 3311919891,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 315122088
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 66532594
+        }
+      ],
+      "inputKey": "24d215910e0486943971bcdc59e0b12edbf4bd09af2f79ff40af93fe234c8221"
+    },
+    {
+      "index": 9,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F03+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-9",
+      "matchSeed": 3011022770,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 98666845
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2598765518
+        }
+      ],
+      "inputKey": "ab3acc7068d4dd7262e9c6817c83dc8565a16d9ab1bcbad6eb7561516f67c3d3"
+    },
+    {
+      "index": 10,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F03+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-10",
+      "matchSeed": 788286205,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 881808595
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3236517540
+        }
+      ],
+      "inputKey": "9295f94b1874468d897dd8e4e45dcd420f1bdf33dda9d0452ebef80e039e8f5a"
+    },
+    {
+      "index": 11,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F03+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-11",
+      "matchSeed": 4128612306,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 980074153
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 935690055
+        }
+      ],
+      "inputKey": "2fede83f6bf625062d41727b9000f4011a80ccc8039192e2c3233340c67e517b"
+    },
+    {
+      "index": 12,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F04+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-12",
+      "matchSeed": 2323015628,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3233476924
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3730478674
+        }
+      ],
+      "inputKey": "587d5c8aaf70df2d052febfa4318cbadf03af7eb4c0f5674f6561c92cbe43fab"
+    },
+    {
+      "index": 13,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F04+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-13",
+      "matchSeed": 2677478396,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 4192845022
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 350924724
+        }
+      ],
+      "inputKey": "9c6034e549ecfc65e44fec0b65e26efb459e6580d16bac473fcab753cf22cf29"
+    },
+    {
+      "index": 14,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F04+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-14",
+      "matchSeed": 3802104575,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2070145229
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2133551127
+        }
+      ],
+      "inputKey": "15c94aa14d5b473bb99e51aa9df8e9e0e1c4acff78b71fc8278fd43d9ed5f86d"
+    },
+    {
+      "index": 15,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F04+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-15",
+      "matchSeed": 2163925902,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2856598314
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1066021736
+        }
+      ],
+      "inputKey": "862a2f62856b00427c5f3c67ebaaa6246ae6877d45812642933568e3c73e38e6"
+    },
+    {
+      "index": 16,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F05+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-16",
+      "matchSeed": 3655222657,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3736617043
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 850944677
+        }
+      ],
+      "inputKey": "121f6dabcdb457e641ebf74bddc4f403398203749571a60b991abf11fc31573f"
+    },
+    {
+      "index": 17,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F05+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-17",
+      "matchSeed": 3178092809,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2788661818
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1803899230
+        }
+      ],
+      "inputKey": "6c40b0013619929c73226ec29203cdcff86eb285d80a39d0366fe591616a8c6c"
+    },
+    {
+      "index": 18,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F05+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-18",
+      "matchSeed": 2696158844,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2981465761
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2479741653
+        }
+      ],
+      "inputKey": "05f55372e858b72b796a7c6557d39265ce96c3915e18af389b2099018b2a5d8e"
+    },
+    {
+      "index": 19,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F05+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-19",
+      "matchSeed": 2244150001,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 4020674451
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 896879774
+        }
+      ],
+      "inputKey": "955399119e7916f1ee7fba880d5d02143a479a52b3831cb5dc5f4dba09c38b2d"
+    },
+    {
+      "index": 20,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F06+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-20",
+      "matchSeed": 2720139051,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2188959522
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 433124149
+        }
+      ],
+      "inputKey": "c63903fd9e1050d34be16f3667f666e89603108eebb19d32468414a7a03c32c0"
+    },
+    {
+      "index": 21,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F06+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-21",
+      "matchSeed": 3901380938,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 668253960
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2629801199
+        }
+      ],
+      "inputKey": "64ccdca243d4eaacfbe114195e8aa51b72ee0757db297a214d2b4570f2ada908"
+    },
+    {
+      "index": 22,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F06+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-22",
+      "matchSeed": 3316193503,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2358853994
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 824998635
+        }
+      ],
+      "inputKey": "1a05e542c39647ad6203feccddcb7126ba79f17cd81a64207dc50177317ad485"
+    },
+    {
+      "index": 23,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F06+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-23",
+      "matchSeed": 920257229,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3403255155
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3061554317
+        }
+      ],
+      "inputKey": "3330d1afd0c438d4fe8ec01bd1c14b1c074ff9058ae7d6ee06d6a488fe598e5d"
+    },
+    {
+      "index": 24,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-24",
+      "matchSeed": 705629186,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2569364881
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3684150300
+        }
+      ],
+      "inputKey": "68d05a289dbd4514f5883eff1112c71c50715d37d2cd50d0ea9a144e3f8e2f09"
+    },
+    {
+      "index": 25,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-25",
+      "matchSeed": 4118646372,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 718973756
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 705154991
+        }
+      ],
+      "inputKey": "0bf32a42eed4392a742567d054dbef5fc19e27ba7f809e29f6181b8a70cfff45"
+    },
+    {
+      "index": 26,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-26",
+      "matchSeed": 2338172874,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 160782533
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 1072927973
+        }
+      ],
+      "inputKey": "778b1bb6daef7fde6fa659879f7112a7a86cd5fadf9d42cfab6a9b2ecc89509d"
+    },
+    {
+      "index": 27,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-27",
+      "matchSeed": 205606488,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3289966626
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 717529745
+        }
+      ],
+      "inputKey": "4064cc25a938d1289b81fd5d8746cd00f0e187a990e61c62f29e1cab893227c4"
+    },
+    {
+      "index": 28,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-28",
+      "matchSeed": 2670059421,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2351187534
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 4140117852
+        }
+      ],
+      "inputKey": "047c26bb403cbf9f514a615b985554c58a17421ac1bc633c9348143be9a0b4f5"
+    },
+    {
+      "index": 29,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-29",
+      "matchSeed": 1105642029,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 2003603539
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3343517850
+        }
+      ],
+      "inputKey": "13f329cdf28a66632489022eef1f3331ac1a5f4549d662e24353e77c4c4aa198"
+    },
+    {
+      "index": 30,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-30",
+      "matchSeed": 909499592,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 86315382
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 3220997076
+        }
+      ],
+      "inputKey": "26bf3fa9fe27f3f65e1f9d325bfb9615e7310ed343c7a106b5b5a5f244e82c07"
+    },
+    {
+      "index": 31,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F01+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F01+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F01+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-31",
+      "matchSeed": 2199050066,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 4153641559
+        },
+        {
+          "side": "A",
+          "formation": "F01",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F01",
+          "agentSeed": 992567895
+        }
+      ],
+      "inputKey": "938944a2d3f612df537add238e0155a199b25bd1c8f4c59a4b49dd6b9d8eca3d"
+    },
+    {
+      "index": 32,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F02+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F02+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-32",
+      "matchSeed": 2148891484,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3915541075
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 980508756
+        }
+      ],
+      "inputKey": "cebd7154cdae92859f04ed3f309a19a4506c8cc2beaba56bf157d2de56797f3f"
+    },
+    {
+      "index": 33,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F02+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F02+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F02+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-33",
+      "matchSeed": 2415950807,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3200301772
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1006034285
+        }
+      ],
+      "inputKey": "6e06d7671709aa67176ff5e8ba8b141aef83ba749b40293c0fca5709c3352477"
+    },
+    {
+      "index": 34,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F02+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F02+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F02+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-34",
+      "matchSeed": 3546306658,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1224502452
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 559517996
+        }
+      ],
+      "inputKey": "503d35e4ed903b5d1227815276a1b57ab1e74e7e13ed9ac7e437e42c6762da32"
+    },
+    {
+      "index": 35,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F02+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F02+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F02+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-35",
+      "matchSeed": 2092766808,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1545958914
+        },
+        {
+          "side": "B",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 334234535
+        }
+      ],
+      "inputKey": "e5fb145359e45d03870ac674dda7c060cadc3c0b4274327d9f2cd2b3440cd236"
+    },
+    {
+      "index": 36,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F03+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-36",
+      "matchSeed": 1196914805,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1521526793
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 576190471
+        }
+      ],
+      "inputKey": "0eccd0a4d3f4a3b1470ca762c5c64de4785fba4a9745a1e276cacebd6551b13b"
+    },
+    {
+      "index": 37,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F03+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-37",
+      "matchSeed": 3408268362,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3926185368
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 813574450
+        }
+      ],
+      "inputKey": "5b1eb81cdec63d1de3a253b43a73803df51cfd3f21bf3cf7930ec9449430a005"
+    },
+    {
+      "index": 38,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F03+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-38",
+      "matchSeed": 4153015314,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2830287732
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 990367558
+        }
+      ],
+      "inputKey": "12a2c0517c8721b6b76674e0ca980d679967eb6ddd6ecdfb3427ca9c62c04db5"
+    },
+    {
+      "index": 39,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F03+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F03+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-39",
+      "matchSeed": 649489674,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3990242587
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2575140192
+        }
+      ],
+      "inputKey": "3fe4509f48b65a711aff4bcba133f404b1e72f6da41e7c1a64c51d16f8aecc87"
+    },
+    {
+      "index": 40,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F04+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-40",
+      "matchSeed": 2757887600,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3347942002
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 18807071
+        }
+      ],
+      "inputKey": "ac331f16d3b29e0a27ab8241ca7884f1fc1e4b0913906be612cac1cdd75dd618"
+    },
+    {
+      "index": 41,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F04+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-41",
+      "matchSeed": 1009819602,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 421893341
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1248244608
+        }
+      ],
+      "inputKey": "1fab496f6e5ebf6311a65763eff4ec260d132245452f1989b0a193c1e47a6967"
+    },
+    {
+      "index": 42,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F04+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-42",
+      "matchSeed": 2191268010,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3038617561
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 3424779457
+        }
+      ],
+      "inputKey": "572d3fa27068e5ac64229c70c0dbbd6cfc0f310344b2322d33c64cb44bc75c2a"
+    },
+    {
+      "index": 43,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F04+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-43",
+      "matchSeed": 3108019284,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3815789302
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2755239592
+        }
+      ],
+      "inputKey": "4358196591dc664d23cfcb64a7693b74429f85868253830bb611796521b9e72e"
+    },
+    {
+      "index": 44,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F05+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-44",
+      "matchSeed": 3219072420,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2950195360
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2579801582
+        }
+      ],
+      "inputKey": "b0358a8a50f5b4d1b369851ed0363b4cde8ac75e7176824a7a0f7832eedfca37"
+    },
+    {
+      "index": 45,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F05+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-45",
+      "matchSeed": 3188396791,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2458343421
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1812849586
+        }
+      ],
+      "inputKey": "b48832ec0df90709779b3de2345cadbf0b043c1b6cbead21df8b3b6a6cd4078c"
+    },
+    {
+      "index": 46,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F05+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-46",
+      "matchSeed": 558449361,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1087983915
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2708359782
+        }
+      ],
+      "inputKey": "fdc7d2400c7928e14c8bc0069330da47c5cc416ccc57333c1053a1a49a870d24"
+    },
+    {
+      "index": 47,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F05+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-47",
+      "matchSeed": 1831642659,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 741218789
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2848438393
+        }
+      ],
+      "inputKey": "808702f1360a484c34a729e0f298456e300d9084bb978e79a7d062a286e0acbb"
+    },
+    {
+      "index": 48,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F06+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-48",
+      "matchSeed": 110878585,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 206197937
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2793365833
+        }
+      ],
+      "inputKey": "641df719aee4a667bb51498ec051046369d1bfced2c81175473b8ddc76237f6e"
+    },
+    {
+      "index": 49,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F06+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-49",
+      "matchSeed": 59922758,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1594174560
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3749799997
+        }
+      ],
+      "inputKey": "8d445cc25ffab37daf92b6f26f62c6db8816b99e70318e0bf6290f994968a559"
+    },
+    {
+      "index": 50,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F06+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-50",
+      "matchSeed": 2735307777,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2402129616
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1122914647
+        }
+      ],
+      "inputKey": "f3691b04a8023b28af0c9d279bfe9f33f80bac4916385aeecf7234d418059644"
+    },
+    {
+      "index": 51,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F06+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-51",
+      "matchSeed": 133736997,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3611671730
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1000783439
+        }
+      ],
+      "inputKey": "d43f7828bd5f8507bce708e6ed7498508314ac5ec7fbf0c3787adfc818249dca"
+    },
+    {
+      "index": 52,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-52",
+      "matchSeed": 2964602333,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 457429644
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2753608347
+        }
+      ],
+      "inputKey": "7e0be470fff844dfd6a0dd5f32d1da9d0bca56489a3dbf8b569155b490d8b8b1"
+    },
+    {
+      "index": 53,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-53",
+      "matchSeed": 4091854496,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1184900891
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3292203942
+        }
+      ],
+      "inputKey": "3ae44d01da97f744883cdf08f7400ae0469217244e87c0bf8b572b2f94fddc0b"
+    },
+    {
+      "index": 54,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-54",
+      "matchSeed": 2872253028,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 138503956
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 4163833547
+        }
+      ],
+      "inputKey": "72848cbff35edf3dab9b0bea9dce1ce1918c207de486d300aac135ecad6f33af"
+    },
+    {
+      "index": 55,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-55",
+      "matchSeed": 2221804529,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 407782319
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 4002614128
+        }
+      ],
+      "inputKey": "79c1b5bd2d80a007c119ff45b4bf82dac351d32934cee9d8e9ee967c756924c9"
+    },
+    {
+      "index": 56,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-56",
+      "matchSeed": 2012237627,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 4235639859
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1195100100
+        }
+      ],
+      "inputKey": "dd9f553970c98e100aaada5be13807cab7f58d5c4fad5814e69a0810a9f2ebcc"
+    },
+    {
+      "index": 57,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-57",
+      "matchSeed": 543933408,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 1631197016
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1440394509
+        }
+      ],
+      "inputKey": "65fa5f4f727b740f86d66fa913089842bdd506acccf61592e787e0b6db437dad"
+    },
+    {
+      "index": 58,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-58",
+      "matchSeed": 3125132305,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3818226637
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 952504376
+        }
+      ],
+      "inputKey": "0ce21cfa037377e7ff6606d9fe03f5d48553646d02d0ecc9a7e40285e39e9ba5"
+    },
+    {
+      "index": 59,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F02+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F02+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F02+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-59",
+      "matchSeed": 2196482018,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1564604029
+        },
+        {
+          "side": "A",
+          "formation": "F02",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F02",
+          "agentSeed": 2724422072
+        }
+      ],
+      "inputKey": "62e9aef07593586be60c740547170ead1e9dcc260c6443b45cc085370f2f8247"
+    },
+    {
+      "index": 60,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F03+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F03+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-60",
+      "matchSeed": 968486427,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3234656508
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1399126294
+        }
+      ],
+      "inputKey": "4aabe41e30ac9bbe399406b1420a9dbe983f5bde9b7ba6a45861460fe00dc161"
+    },
+    {
+      "index": 61,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F03+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F03+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F03+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-61",
+      "matchSeed": 2516931464,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1772914886
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3065603628
+        }
+      ],
+      "inputKey": "c144957b18deee67b58f6bac04a5484da6f2f3e5c722e4f1589175147ee9ef3c"
+    },
+    {
+      "index": 62,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F03+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F03+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F03+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-62",
+      "matchSeed": 2385865397,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1090103334
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1647732639
+        }
+      ],
+      "inputKey": "0096d1a3f15864e0f37ff1295d11eed31bf92c34e7136bf203627e257c678656"
+    },
+    {
+      "index": 63,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F03+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F03+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F03+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-63",
+      "matchSeed": 3380663496,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 793472380
+        },
+        {
+          "side": "B",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1491540759
+        }
+      ],
+      "inputKey": "3e09257c47d0e4be6ccbea1e46c666a7bd6e79543678fcddf4d430c31ca3b1a8"
+    },
+    {
+      "index": 64,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F04+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-64",
+      "matchSeed": 652087038,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1136847782
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3615519652
+        }
+      ],
+      "inputKey": "1b56dd0f9402cb2ff0376dd6b3e814eb1dc87083cc7c6c6d3e5d14cc9fead207"
+    },
+    {
+      "index": 65,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F04+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-65",
+      "matchSeed": 2446633459,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3490490880
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3277547085
+        }
+      ],
+      "inputKey": "2464280627877dd036c06d3ee94f42d1098cd6358669e5ba862e634bf3111f29"
+    },
+    {
+      "index": 66,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F04+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-66",
+      "matchSeed": 291809734,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3035599247
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1824110467
+        }
+      ],
+      "inputKey": "e7751ee3f8c1a568a8ecf562e7f6cbf9e76f43a4873b150ff20e01038c036168"
+    },
+    {
+      "index": 67,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F04+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F04+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-67",
+      "matchSeed": 3020422673,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3425108527
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2961287647
+        }
+      ],
+      "inputKey": "35d52495956e7be729b920ac118ea23dede919540d012d4a49261a11d7a85e41"
+    },
+    {
+      "index": 68,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F05+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-68",
+      "matchSeed": 2939948542,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3086354475
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2830350361
+        }
+      ],
+      "inputKey": "4c0a5eae01a5b4966ee03f147085d7065a7fc96639776c966490345b4d1750b6"
+    },
+    {
+      "index": 69,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F05+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-69",
+      "matchSeed": 2119783201,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 599879530
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 741878625
+        }
+      ],
+      "inputKey": "2544c3bf58e3f8ed31e45bb7b711d1e297c77f9557e5ee6fca38eb5d0a876d5f"
+    },
+    {
+      "index": 70,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F05+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-70",
+      "matchSeed": 1996979047,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2984926422
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3479726669
+        }
+      ],
+      "inputKey": "a50cff46fc7d3e7b2eb170caf19cdd42b7b847d7e94ebbe07ff2a50bf02dbbf3"
+    },
+    {
+      "index": 71,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F05+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-71",
+      "matchSeed": 4221845805,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2606553063
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2451791091
+        }
+      ],
+      "inputKey": "ab12a50574b16f8d55af784dfa0702bba5f6f8b8f5d6a96caa8c0da720c8f0aa"
+    },
+    {
+      "index": 72,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F06+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-72",
+      "matchSeed": 3866378056,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3593704391
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3231216983
+        }
+      ],
+      "inputKey": "f435ca539502cb2a243751485f632edf0929765d518176484e3cf5b881e3dd23"
+    },
+    {
+      "index": 73,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F06+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-73",
+      "matchSeed": 832529122,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3247621678
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3616260727
+        }
+      ],
+      "inputKey": "9b8c5c27d9d4c7d0a0aa02dc93aa97b7e013995fbe8fdde07292fbf941634f2b"
+    },
+    {
+      "index": 74,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F06+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-74",
+      "matchSeed": 3813259543,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3174651175
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2538577846
+        }
+      ],
+      "inputKey": "e0f4a780dde94b07d6652a1eaa725142791d74302c3e4505a6b50139cb2f09ae"
+    },
+    {
+      "index": 75,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F06+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-75",
+      "matchSeed": 2820053625,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2171638526
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2165953638
+        }
+      ],
+      "inputKey": "427021137a912a50ae079c5fbc79ff6acb3b3bc123a0d55291c3c6ab9a8c94f9"
+    },
+    {
+      "index": 76,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-76",
+      "matchSeed": 3298218131,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1331772532
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 1306541361
+        }
+      ],
+      "inputKey": "95dd4a3ee58a62e0eb97894a1273f5e23bb18d1924b23d7e030ec274a1d1a0a3"
+    },
+    {
+      "index": 77,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-77",
+      "matchSeed": 3019824848,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 556625425
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2346071703
+        }
+      ],
+      "inputKey": "d1df79f7fe41f275075d2ad65636cfe01fa0939b657eb7b1378d989cb200cf13"
+    },
+    {
+      "index": 78,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-78",
+      "matchSeed": 356323049,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 4180492805
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 968171080
+        }
+      ],
+      "inputKey": "ec431ddf136844a945a9d3ba26c4c9916c67b8e6ce067107a0c639b41c5dc270"
+    },
+    {
+      "index": 79,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-79",
+      "matchSeed": 2508795841,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 4247507989
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1384435391
+        }
+      ],
+      "inputKey": "a259141ff8576e72dde7bfd9ab425860fd98b8d079188ce12f039f286701c37d"
+    },
+    {
+      "index": 80,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-80",
+      "matchSeed": 3409536126,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 3898526846
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3236090372
+        }
+      ],
+      "inputKey": "dec9d514e926f5001faf6674a67bdcf174320dedd96da18cb089457e4719f35d"
+    },
+    {
+      "index": 81,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-81",
+      "matchSeed": 3067396489,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 1604162994
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 722876724
+        }
+      ],
+      "inputKey": "fa1089e9efbd455d08772e42b0e139b8933c6d78ab6e604a6a4e9004e21a2257"
+    },
+    {
+      "index": 82,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-82",
+      "matchSeed": 1107335276,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 4164753863
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2003833429
+        }
+      ],
+      "inputKey": "f29b9fc2d53e9d1d81a9397b7192f9bf92929d44250cbf8ac7c776eacf4437a8"
+    },
+    {
+      "index": 83,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F03+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F03+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F03+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-83",
+      "matchSeed": 2916063289,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 825500174
+        },
+        {
+          "side": "A",
+          "formation": "F03",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F03",
+          "agentSeed": 2191274606
+        }
+      ],
+      "inputKey": "ba6c50ccf85bbeb47e5232a08582503f08798f21eb1f6841943c9746deb13277"
+    },
+    {
+      "index": 84,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F04+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F04+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-84",
+      "matchSeed": 1772022126,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1083088680
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2687442091
+        }
+      ],
+      "inputKey": "daca063aaa35d124995c6b668bfcdaf499166a5b3a1fafad4277ae88f11b897f"
+    },
+    {
+      "index": 85,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F04+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F04+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F04+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-85",
+      "matchSeed": 3089154477,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 259489942
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3474038432
+        }
+      ],
+      "inputKey": "a4406e72f3fa8d251cf803feb0c891d3426e9ad131899d982b5916ae56937f04"
+    },
+    {
+      "index": 86,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F04+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F04+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F04+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-86",
+      "matchSeed": 893951108,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3518842581
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 146457110
+        }
+      ],
+      "inputKey": "582c3f852ed00ef06422e602a97b6d619428f9bb7c26043b296036c3071bf199"
+    },
+    {
+      "index": 87,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F04+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F04+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F04+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-87",
+      "matchSeed": 2829212446,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 4006862875
+        },
+        {
+          "side": "B",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2876892168
+        }
+      ],
+      "inputKey": "fa2b573355ee04a5681e80290fa43e3368deeda1a153d08b4dac32bc67c731b6"
+    },
+    {
+      "index": 88,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F05+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-88",
+      "matchSeed": 1876980522,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3344485531
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2042305470
+        }
+      ],
+      "inputKey": "6a2bf2d0794ab16a18d86b768f2eafb8746bdef1a49899ef515ad721f014cd6b"
+    },
+    {
+      "index": 89,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F05+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-89",
+      "matchSeed": 2437396375,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 890737606
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1968168968
+        }
+      ],
+      "inputKey": "5d3607902b16453a1bcb3de5823d6845bb47e40820fb599d9d77489911bdc9be"
+    },
+    {
+      "index": 90,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F05+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-90",
+      "matchSeed": 2230042301,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1025704992
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 332185868
+        }
+      ],
+      "inputKey": "265c4a40c708b86cb27eed1a4a91c04a8854bc582264fef8c83b80ac6ce61331"
+    },
+    {
+      "index": 91,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F05+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F05+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-91",
+      "matchSeed": 4162653120,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 785692410
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3501529937
+        }
+      ],
+      "inputKey": "5022cffb332056fee35b1fe7447542eb568d66a79a4cda4a431da39347ba9525"
+    },
+    {
+      "index": 92,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F06+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-92",
+      "matchSeed": 2831109562,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 955841789
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1638119430
+        }
+      ],
+      "inputKey": "931edea3f5592c9d2f24a78151822e491dd1a305ab5625b3c120b0cd19dfdbb8"
+    },
+    {
+      "index": 93,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F06+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-93",
+      "matchSeed": 4041290621,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 484553008
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 623419471
+        }
+      ],
+      "inputKey": "a663bfa4f3633ccfd9513e0fc4e6df130801bd33caffc716e2ada83b7f5ec662"
+    },
+    {
+      "index": 94,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F06+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-94",
+      "matchSeed": 1509258845,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3169450640
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1099702939
+        }
+      ],
+      "inputKey": "f0113eb37884bc8d1ef9814576175a64d4495ca91eb8bc37c7bdbafa2194bc09"
+    },
+    {
+      "index": 95,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F06+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-95",
+      "matchSeed": 1509412167,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 347023637
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3372526119
+        }
+      ],
+      "inputKey": "682f4c8c29a0ac23270c8c8adc3d1bfb466ce9b3d45e139f0916b19ad02af5e6"
+    },
+    {
+      "index": 96,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-96",
+      "matchSeed": 200910146,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1741732839
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3766953919
+        }
+      ],
+      "inputKey": "c2d54b6fe7bde1b832937cf22a2ff6bcc5bb8442e7af2e776476539c6e37ba86"
+    },
+    {
+      "index": 97,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-97",
+      "matchSeed": 3906329811,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1562974404
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3104356103
+        }
+      ],
+      "inputKey": "10f77602e91c0371fbdb45f75360648015f38fac773ea0c94809cb7d6c8c64f3"
+    },
+    {
+      "index": 98,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-98",
+      "matchSeed": 1925234975,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3877629258
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1275659533
+        }
+      ],
+      "inputKey": "1d93e2321f847bd5f79651fcbacda8d3160e1d4d87d5f4a0f4f4f6b7c047f307"
+    },
+    {
+      "index": 99,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-99",
+      "matchSeed": 1358167770,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3735035562
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 1323815094
+        }
+      ],
+      "inputKey": "1bddf3f1fc4afac9b60b1d8d29cb213233b2fe014e19da202203b3a83f7ec775"
+    },
+    {
+      "index": 100,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-100",
+      "matchSeed": 3296511684,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2073621718
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3142775342
+        }
+      ],
+      "inputKey": "df9a28a48979ab0c4ef8bdf2c19dad65cb64eda30be4bb39e4705c7336fe7b2f"
+    },
+    {
+      "index": 101,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-101",
+      "matchSeed": 3032590504,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 3981468980
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2024380005
+        }
+      ],
+      "inputKey": "f5fcbed398d86b2c55cce110505d5827d3e095f51b8e90aac18229fa88ae80be"
+    },
+    {
+      "index": 102,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-102",
+      "matchSeed": 2292613187,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 678210227
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 2207264236
+        }
+      ],
+      "inputKey": "e79748fa189b9bcd952ea825529bbd77deaca2b83285cc513941ec7b893e7894"
+    },
+    {
+      "index": 103,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F04+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F04+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F04+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-103",
+      "matchSeed": 1957197093,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2338005821
+        },
+        {
+          "side": "A",
+          "formation": "F04",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F04",
+          "agentSeed": 756255747
+        }
+      ],
+      "inputKey": "e2dbc86cd2fae41ac2035185d75a69e86fc92b6deb4fac037b76dadf1ad2feab"
+    },
+    {
+      "index": 104,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F05+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F05+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-104",
+      "matchSeed": 1231584973,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 522018624
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 4274672802
+        }
+      ],
+      "inputKey": "e537355f55a3be5fa1dde762ca5ea8d44da6dfdd2c3a7ba24ada9ba7198327b0"
+    },
+    {
+      "index": 105,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F05+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F05+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F05+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-105",
+      "matchSeed": 1294867085,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1747706152
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2970754044
+        }
+      ],
+      "inputKey": "08c9d36fe5553c0025ad3cca5ac68eaa1859f80f0e5b2b463472cf841397362a"
+    },
+    {
+      "index": 106,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F05+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F05+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F05+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-106",
+      "matchSeed": 3592357387,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2709405611
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 528159250
+        }
+      ],
+      "inputKey": "b6872ce919e88b44625236bee5182e88d428940433432ebf7c291361fa687fdc"
+    },
+    {
+      "index": 107,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F05+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F05+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F05+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-107",
+      "matchSeed": 3028123277,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 3814572709
+        },
+        {
+          "side": "B",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2733317045
+        }
+      ],
+      "inputKey": "e318aaa0a574be50e8b2eb708673f0e62e4dc8a0c12350c700d0cf04a2a004e1"
+    },
+    {
+      "index": 108,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F06+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-108",
+      "matchSeed": 2145449643,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2414915788
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1176305198
+        }
+      ],
+      "inputKey": "03e994f5ff1a052011947b426350f8cfbf6df569c5c7c9d93b7f1b436487317e"
+    },
+    {
+      "index": 109,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F06+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-109",
+      "matchSeed": 3685110981,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 4272918534
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2860359305
+        }
+      ],
+      "inputKey": "b05b23e5546806a28a07683500d1fb999a09d237aed579c5b1893c6afbda7b6d"
+    },
+    {
+      "index": 110,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F06+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-110",
+      "matchSeed": 659432058,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3407060488
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2315725999
+        }
+      ],
+      "inputKey": "0b82d85dcf0c1eaed263f6fbea765bed26e6b086998f8ba9b536bc135e088b82"
+    },
+    {
+      "index": 111,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F06+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F06+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-111",
+      "matchSeed": 2119511298,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3019013207
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 3857579400
+        }
+      ],
+      "inputKey": "685fc1f876732fbe13a7f34a9cc66247402802856d39eae2b9facf67c1567635"
+    },
+    {
+      "index": 112,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-112",
+      "matchSeed": 1783994197,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2946124379
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 1045280904
+        }
+      ],
+      "inputKey": "811b7977624817110a85d1812dd8e44f207ed5ae1353cd196df87045c2bc2562"
+    },
+    {
+      "index": 113,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-113",
+      "matchSeed": 1596516461,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1757401532
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3965798447
+        }
+      ],
+      "inputKey": "92ab6edb634b21fc2dd2b1bea13e1531fe2387bb773ca76e549cd551bee7575b"
+    },
+    {
+      "index": 114,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-114",
+      "matchSeed": 637239051,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2353223264
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 4226897497
+        }
+      ],
+      "inputKey": "1ab9f8d731d164829ae2cc1d86db6d1a5ea724dbc4f150143fecc3946d5ca66d"
+    },
+    {
+      "index": 115,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-115",
+      "matchSeed": 1649789449,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3480109587
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1620839011
+        }
+      ],
+      "inputKey": "64dab6850954b510724e9e3f18e334bb5f7b80ed2cf28f569398160f681a2dd5"
+    },
+    {
+      "index": 116,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-116",
+      "matchSeed": 796149729,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 432882102
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3682439847
+        }
+      ],
+      "inputKey": "608143940ef218bbfabbd1aedaa4578b420d0f86bb113f4485a347c476494526"
+    },
+    {
+      "index": 117,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-117",
+      "matchSeed": 280829825,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 1113025298
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 996350277
+        }
+      ],
+      "inputKey": "1e22cb1acdf0ab5ddb6cc93c1e8edd735a7c333d50400a83252929c20d1a2d88"
+    },
+    {
+      "index": 118,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-118",
+      "matchSeed": 1156259338,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 90367254
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2017056514
+        }
+      ],
+      "inputKey": "523a14b1f6bf780538a0f3f932e4202f0abc3d24f64eea1c6aa34a8d765beb3d"
+    },
+    {
+      "index": 119,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F05+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F05+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F05+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-119",
+      "matchSeed": 690583998,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3897391806
+        },
+        {
+          "side": "A",
+          "formation": "F05",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F05",
+          "agentSeed": 2236809694
+        }
+      ],
+      "inputKey": "071faecd52f7bf113bee591828fd4881a851d758f54388638ff61a3770c42d3d"
+    },
+    {
+      "index": 120,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F06+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F06+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-120",
+      "matchSeed": 2309597737,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 4143523887
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1027780708
+        }
+      ],
+      "inputKey": "c1761727ad2c5db989383826a9f497cdc92244147ac2dde588a11d6f976b8c4d"
+    },
+    {
+      "index": 121,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F06+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F06+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F06+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-121",
+      "matchSeed": 1164871306,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1692404241
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1108647190
+        }
+      ],
+      "inputKey": "fd51ab762b0113ae1286719d8db183b738cc0433f4109f0693fbff0a3f0c8733"
+    },
+    {
+      "index": 122,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F06+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F06+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F06+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-122",
+      "matchSeed": 1063767887,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1668961098
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 700853597
+        }
+      ],
+      "inputKey": "7f55144772b7f8437ce3b460c50bb8b44de034ba2f61640edfa35fc843c73cc3"
+    },
+    {
+      "index": 123,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F06+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F06+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F06+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-123",
+      "matchSeed": 2612501550,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2577790173
+        },
+        {
+          "side": "B",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 345101725
+        }
+      ],
+      "inputKey": "2d160749aa3aa1e9a6ab2de60e7cca13e53a68b442d6fcbe59d6aac2a1e9ee3d"
+    },
+    {
+      "index": 124,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F07+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-124",
+      "matchSeed": 1189877323,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2849349042
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3955213277
+        }
+      ],
+      "inputKey": "b8b34767ab708989012da4650758523d15e3b9a786d26a9e738b1e42b5ff57ae"
+    },
+    {
+      "index": 125,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F07+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-125",
+      "matchSeed": 2083600867,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 3670751652
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3896816354
+        }
+      ],
+      "inputKey": "7512c24f0e83c815a849772ac66e36909c4939a18b56e36f7e88b80aeea1ff53"
+    },
+    {
+      "index": 126,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F07+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-126",
+      "matchSeed": 2662479821,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 580634658
+        },
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 300555808
+        }
+      ],
+      "inputKey": "c81c577f526e717218b71eb83e7d9080c92288f328f140e475ee2542fd3fdd0c"
+    },
+    {
+      "index": 127,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F07+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F07+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-127",
+      "matchSeed": 1617142264,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2969115493
+        },
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1922176237
+        }
+      ],
+      "inputKey": "78b821b83205fb54d77b1714ac2d42b6538f5d60c9ef2d5ca483681c363e0527"
+    },
+    {
+      "index": 128,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-128",
+      "matchSeed": 935731797,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 2426751473
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2198116015
+        }
+      ],
+      "inputKey": "80548326525be5a7d59182b7a11a438cbfbdcf855545565f18361608ff9e5597"
+    },
+    {
+      "index": 129,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-129",
+      "matchSeed": 1108700606,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 1538783054
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 831505118
+        }
+      ],
+      "inputKey": "4f140a3c57b5868ac54651d156a7849994ca87124f50b71de152399ff3057566"
+    },
+    {
+      "index": 130,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-130",
+      "matchSeed": 2021626494,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1693233059
+        },
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 689292215
+        }
+      ],
+      "inputKey": "b1c7d07a9972aa21eec70540c4b66f2db3821d25f48033eb85b3a8bdef44f91b"
+    },
+    {
+      "index": 131,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F06+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F06+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F06+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-131",
+      "matchSeed": 3061151522,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1543666754
+        },
+        {
+          "side": "A",
+          "formation": "F06",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F06",
+          "agentSeed": 382516795
+        }
+      ],
+      "inputKey": "1795f15b92dc34692e4ad728b9acd96c8f0540a497054e0f2be40cf1549d87c6"
+    },
+    {
+      "index": 132,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F07+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F07+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-132",
+      "matchSeed": 3890513273,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 506285179
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3256749047
+        }
+      ],
+      "inputKey": "11c327cff66addec60e194e99329b9e69cd01a5edc9174bbfb2e47807c5fd63d"
+    },
+    {
+      "index": 133,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F07+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F07+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F07+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-133",
+      "matchSeed": 312243197,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 4245382226
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3275297697
+        }
+      ],
+      "inputKey": "2a3a4d042ac5077c4ff1402d726bbf487b88c40444a7af4ffb7a6e726dfe8ada"
+    },
+    {
+      "index": 134,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F07+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F07+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F07+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-134",
+      "matchSeed": 3428914795,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 743428040
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3713817771
+        }
+      ],
+      "inputKey": "9a58d52580ef16b933de4c4b9d4c06490886cf6a7b7ed7d7b3f156dcf6840bbd"
+    },
+    {
+      "index": 135,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F07+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F07+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F07+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-135",
+      "matchSeed": 4160036871,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 1213711590
+        },
+        {
+          "side": "B",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3419987995
+        }
+      ],
+      "inputKey": "bc8ae97fe854ea02bb6d5eae39662483b0ec468d780fbd3c1bb521970491d0b5"
+    },
+    {
+      "index": 136,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F08+BALANCED:r0000:A0F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-136",
+      "matchSeed": 3145550295,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 4079062601
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2121476954
+        }
+      ],
+      "inputKey": "693e674b7c82ae2df0e6008416c63762eb4fa9d15e358fbcfdbf40dcc43eab38"
+    },
+    {
+      "index": 137,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F08+BALANCED:r0001:A0S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 0,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-137",
+      "matchSeed": 2313196050,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 3452639184
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3782594554
+        }
+      ],
+      "inputKey": "41c559a0f51039a13726270c85af180e92eebaaa2dc9724ed448a592fb80dc9c"
+    },
+    {
+      "index": 138,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F08+BALANCED:r0002:A1F",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-138",
+      "matchSeed": 4027693546,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 3362643444
+        },
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2414253982
+        }
+      ],
+      "inputKey": "085e98077b4ffb9922aa29bfa124af64b2d6c49f7b592422790ba2970e591bcb"
+    },
+    {
+      "index": 139,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F07+BALANCED~F08+BALANCED:r0003:A1S",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F07+BALANCED~F08+BALANCED",
+      "mirror": false,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F07+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": 1,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-139",
+      "matchSeed": 3370283377,
+      "seats": [
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2198647296
+        },
+        {
+          "side": "A",
+          "formation": "F07",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F07",
+          "agentSeed": 2159562152
+        }
+      ],
+      "inputKey": "d35053daab40d623fe860f2c7f2787fb4d0cb39033c8597c548f9653270dbc9a"
+    },
+    {
+      "index": 140,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F08+BALANCED~F08+BALANCED:r0000:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F08+BALANCED~F08+BALANCED",
+      "mirror": true,
+      "replicate": 0,
+      "pairingGroup": "v1.2-baseline:F08+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-140",
+      "matchSeed": 3757135933,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1051240778
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 4215357420
+        }
+      ],
+      "inputKey": "1eeebc40f79194ead01736a0c1a1cce52c3fc7453b88b9d4851f75cf414bed43"
+    },
+    {
+      "index": 141,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F08+BALANCED~F08+BALANCED:r0001:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F08+BALANCED~F08+BALANCED",
+      "mirror": true,
+      "replicate": 1,
+      "pairingGroup": "v1.2-baseline:F08+BALANCED~F08+BALANCED:g0",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-141",
+      "matchSeed": 4067755346,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2222507793
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1861719199
+        }
+      ],
+      "inputKey": "d90c7a19ab7bad3030f1b9752397531bb9755d92afba792450456a29ecccf21f"
+    },
+    {
+      "index": 142,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F08+BALANCED~F08+BALANCED:r0002:M-F0",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F08+BALANCED~F08+BALANCED",
+      "mirror": true,
+      "replicate": 2,
+      "pairingGroup": "v1.2-baseline:F08+BALANCED~F08+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 0,
+      "matchId": "pilot-a-formation-144-142",
+      "matchSeed": 899987192,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 1793564735
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2938161339
+        }
+      ],
+      "inputKey": "1eaabc00ea5084b40ea75d9317105775cfb0f56e5805bbee963479ca206c043f"
+    },
+    {
+      "index": 143,
+      "caseId": "pilot-a-formation-144:v1.2-baseline:F08+BALANCED~F08+BALANCED:r0003:M-F1",
+      "rulesetId": "v1.2-baseline",
+      "cellKey": "F08+BALANCED~F08+BALANCED",
+      "mirror": true,
+      "replicate": 3,
+      "pairingGroup": "v1.2-baseline:F08+BALANCED~F08+BALANCED:g1",
+      "pairId": null,
+      "aSeat": null,
+      "expectedFirstSeat": 1,
+      "matchId": "pilot-a-formation-144-143",
+      "matchSeed": 1704055315,
+      "seats": [
+        {
+          "side": "A",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 2499170186
+        },
+        {
+          "side": "B",
+          "formation": "F08",
+          "strategyProfile": "BALANCED",
+          "configKey": "BALANCED@F08",
+          "agentSeed": 329486346
+        }
+      ],
+      "inputKey": "cd8ea2b19cea4278ce1331f1e57b418da6abf7b5f2cda00c750debb754cfd2fd"
+    }
+  ],
+  "summary": {
+    "totalCases": 144,
+    "uniqueInputKeys": 144,
+    "duplicateCases": 0,
+    "mirrorCases": 32,
+    "cells": 36,
+    "seedCollisionsResolved": 0,
+    "firstSeatRejections": 147,
+    "firstSeat": {
+      "seat0": 72,
+      "seat1": 72
+    },
+    "sideA": {
+      "seat0": 56,
+      "seat1": 56,
+      "first": 56,
+      "second": 56,
+      "joint": {
+        "A-seat0-first": 28,
+        "A-seat0-second": 28,
+        "A-seat1-first": 28,
+        "A-seat1-second": 28
+      }
+    },
+    "unbalancedCells": []
+  },
+  "manifestHash": "8a9a1d9d2cd374e2ea8a032b83bf899d95be7cbd64dc1259f7c6a4f9d7279ac8"
+}

@@ -1,0 +1,48 @@
+ruleset,kind,key,completed,draws,draw_rate,draw_rate_ci_low,draw_rate_ci_high,count
+v1.2-baseline,draw_reason,DRAW_NO_PROGRESS,144,71,,,,53
+v1.2-baseline,draw_reason,DRAW_TURN_LIMIT,144,71,,,,18
+v1.2-baseline,signal,AP_UNDERUTILIZATION,144,71,,,,24
+v1.2-baseline,signal,REPETITIVE_BOARD,144,71,,,,65
+v1.2-baseline,signal,DEFENSIVE_DEADLOCK,144,71,,,,71
+v1.2-baseline,signal,POLICY_PASSIVITY,144,71,,,,34
+v1.2-baseline,signal,LACK_OF_OFFENSIVE_MOBILITY,144,71,,,,24
+v1.2-baseline,signal,EARLY_STAGNATION,144,71,,,,1
+v1.2-baseline,cause,MULTIPLE_FACTORS,144,71,,,,65
+v1.2-baseline,cause,DEFENSIVE_DEADLOCK,144,71,,,,6
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F01,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F02,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F03,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F04,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F05,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F06,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F07,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F08,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F02,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F03,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F04,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F05,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F06,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F07,4,4,1,0.510109,1,
+v1.2-baseline,formation_pair,v1.2-baseline: F02 vs F08,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F03,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F04,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F05,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F06,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F07,4,4,1,0.510109,1,
+v1.2-baseline,formation_pair,v1.2-baseline: F03 vs F08,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F04,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F05,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F06,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F07,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F04 vs F08,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F05 vs F05,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F05 vs F06,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F05 vs F07,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,formation_pair,v1.2-baseline: F05 vs F08,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,formation_pair,v1.2-baseline: F06 vs F06,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,formation_pair,v1.2-baseline: F06 vs F07,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,formation_pair,v1.2-baseline: F06 vs F08,4,0,0,0,0.489891,
+v1.2-baseline,formation_pair,v1.2-baseline: F07 vs F07,4,4,1,0.510109,1,
+v1.2-baseline,formation_pair,v1.2-baseline: F07 vs F08,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,formation_pair,v1.2-baseline: F08 vs F08,4,4,1,0.510109,1,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs BALANCED,144,71,0.493056,0.412646,0.573826,
