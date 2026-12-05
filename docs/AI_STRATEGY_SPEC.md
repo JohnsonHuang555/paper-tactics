@@ -1,4 +1,4 @@
-# AI Strategy Specification — Phase 1D.1
+# AI Strategy Specification — Phase 1D.1 / 1D.1a
 
 > 狀態標記：✅ 已實作且已測試；🧪 暫定參數（AI 技術參數，不是遊戲數值）；⏳ 尚未實作；⚠️ 尚未驗證的平衡假設。
 > 本文件描述 AI 如何**決策**；評估函式見 `AI_EVALUATION_SPEC.md`，搜尋見 `AI_SEARCH_SPEC.md`，資訊邊界見 `AI_INTEGRATION_SPEC.md`。
@@ -58,16 +58,19 @@ REVEAL 由 Host 送 `REVEAL_COMPLETE`；系統 Command（超時等）永遠由 H
 | 欄位 | 預設 | 說明 |
 |---|---|---|
 | `strategyId` | — | 六種之一；未知 id 拒絕 |
+| `evaluationModel` | `TURN_END_1D1A` | 1D.1a；`LEGACY_1D1` 只供 Experiment B（`AI_EVALUATION_SPEC.md` §1.1） |
 | `deployment` | `STRATEGY_DEFAULT` | 見 §6 |
 | `weights` | 依策略（§7） | 可部分覆寫；每項 0~100 |
 | `cardPreference` | 依策略 | 每張卡的效用倍率 0~10 |
-| `search` | beam 8 / depth 3 / nodes 256 / candidates 2,048 | 上限：64 / 6 / 4,096 / 65,536（防止無限制搜尋） |
+| `search` | beam 8 / depth 3 / nodes 256 / candidates 2,048 / generated 8,192 / dry-runs 8,192 | 上限：64 / 6 / 4,096 / 65,536 / 262,144 / 262,144（防止無限制搜尋；1D.1a 新增兩個生成預算） |
 | `randomSampling` | `HIERARCHICAL` | RANDOM 專用；`UNIFORM_ACTIONS` 只作研究對照 |
 | `tieBreak` | `RANDOM` | 完全同分時：AI 串流抽一個；`FIRST` = 合法順序 |
 | `allowSurrender` | `false` | 只給專門測試投降的策略；**不得用於平衡樣本** |
 | `diagnostics` | `OFF` | `SUMMARY` / `DETAILED` |
 
 未知欄位、超出範圍的數值、未知預設陣型、非法組成格式 → `ok: false` 並列出問題。
+
+**1D.1a 嚴格驗證（F06）**：每一層巢狀物件都拒絕未知的**自有**鍵（`weights.materail`、`search.beamWidht`、`deployment.extra`、組成多出 `KING`…）；只接受 plain object（非 plain / 自訂原型的輸入整體拒絕，繼承鍵從不讀取；JSON 的 `"__proto__"` 自有鍵 → 未知鍵拒絕）；`null` 永遠不是值（省略 = 預設，`null` = 錯誤）；NaN / ±Infinity 拒絕；卡牌偏好的鍵必須是正式卡牌 id（拼錯即拒絕）；組成鍵必須恰好是 INFANTRY / ARCHER / CAVALRY。輸出與所有預設表（`DEFAULT_WEIGHTS`、`DEFAULT_CARD_PREFERENCE`、預算）都 deep-freeze。依 Ruleset 的檢查（預設陣型 / 組成是否合法、是否超出單位上限與預算）在 `validateStrategyConfigForRules(config, rules)`。
 
 ## 4. AI 亂數 ✅
 - `createAgentRandomState(agentSeed, seat)`：`fmix32(fmix32(agentSeed ⊕ AGENT_SALT) ⊕ SEAT_SALT[seat])` 作為 mulberry32 狀態。**agentSeed 由 Host 提供**，不得是 match seed 或牌庫 RNG 狀態；兩席 salt 不同 → 獨立串流；Host 為每場給不同 agentSeed → 每場獨立且可重現（例如 1D.2 由實驗 seed + 場次衍生）。
@@ -97,18 +100,22 @@ REVEAL 由 Host 送 `REVEAL_COMPLETE`；系統 Command（超時等）永遠由 H
 風格預設（AI 設定，**不是**遊戲限制）：RANDOM = 隨機合法預設陣型；AGGRESSIVE = 均衡陣或突擊陣（AI 串流選一）；DEFENSIVE = 鐵壁陣；CAVALRY_RUSH = 突擊陣；BALANCED = 均衡陣；TACTICAL = 依公開 Ruleset 對每個合法預設陣型計算靜態分數（使用點數 + 1.5 × 兵種多樣性 + 主帥相鄰守衛數 ≤ 3）取最高。
 
 - Host 指定（`FIXED_*`）永遠優先，任何策略都不得覆寫（測試：六種策略 × 六種極端組成）。指定陣容在目前 Ruleset 不合法 → `INVALID_CONFIG`，**不默默改成別的陣容**。
+- **1D.1a 嚴格契約（F02）**：`FIXED_PRESET` / `FIXED_COMPOSITION` **沒有任何 fallback**。下一個必要步驟（APPLY / CLEAR / PLACE / LOCK）不在合法集合中 → `DEPLOYMENT_TARGET_UNREACHABLE`（決策失敗，Host 必須處理），絕不改用 AUTO_COMPLETE、其他預設陣型或提早 LOCK；LOCK 只在盤面與目標**完全相同**（兵種 + 格子）時發出。只有 `STRATEGY_DEFAULT` 允許 fallback。測試：`strict-deployment.test.ts`（缺 PLACE / APPLY、部分可達、超出單位容量、AUTO_COMPLETE 可用時也不使用、外來盤面只 CLEAR 一次）。
+- **Host 陣型驗證**：實驗 Host 在 REVEAL（雙方鎖定、戰鬥開始前）以 `verifyFormation` 比對亮出的陣容與 FIXED_* 期望（組成、主帥數、成本、逐格位置）。不符 → 對局狀態 `EXPERIMENT_CONFIGURATION_MISMATCH`，**不計入勝 / 負 / 和**，保留 seed、設定與實際陣容供重現。這是 trusted-host 的實驗工具（`src/game/experiment/`），不是公開 API。
 - 不讀對手：佈陣 view 沒有對手棋子；對手鎖定狀態不被使用（測試：三種不同敵方秘密陣型 → 完全相同的佈陣行動序列）。不會在亮陣後重新配置（REVEAL 沒有行動）。
 - 終止性：目標陣型每次由（設定、Ruleset、己方棋子）重新計算；CLEAR 只在盤面不是目標子集時發出，之後盤面為空（子集），所以不可能「套用 → 清空 → 套用」循環。不需要策略記憶。
 
 ## 7. 六種策略 ✅ / ⚠️
 
-共同點：除 RANDOM 外都先找**立即勝利**（第一個依合法順序的勝利行動，任何普通分數都無法超過，見評估 §1）；可能獲勝的候選（以敵方主帥為目標或終點在敵方本陣）先被評分，所以預算截斷不會漏掉勝利。
+共同點：除 RANDOM 外都先找**立即勝利**。1D.1a（F04）起改為獨立於啟發式預算的保證偵測：在搜尋之前檢查**全部**根合法行動，以正式 resolver 確認，取合法順序第一個（`AI_SEARCH_SPEC.md` §3.2）；即使 `maxEvaluatedCandidates = 1` 也不會漏掉。
+
+**END_TURN 原因（1D.1a，只記錄實際的決策路徑，不事後虛構）**：`AP_EXHAUSTED`（AP 0 且選 END_TURN）、`ONLY_END_TURN`（唯一候選）、`RANDOM_POLICY`、`DRAW_PREFERRED`（END_TURN 的預覽為確定和局且它是最高分）、`SEARCH_BUDGET_EXHAUSTED`、`SANDBOX_UNAVAILABLE`、`POLICY_FALLBACK`，其餘一律 `END_TURN_HIGHEST_SCORE`（END_TURN 就是評估最高的選項），並記錄與次佳候選的分差 `endTurnMargin`。
 
 | 策略 | 決策方式 | 主要目標 | 權重重點（🧪） | 搜尋深度 | Fallback |
 |---|---|---|---|---|---|
 | RANDOM | 分層均勻抽樣；棄牌均勻 | 合法、可靠的基準對手 | 不使用 | 0 | — |
 | AGGRESSIVE | 單步啟發式 | 擊殺、傷害、斬首壓力 | material 1.2、damage 1.5、enemyKingPressure 1.5、attackPressure 0.9；kingSafety 0.6；攻擊卡偏好 1.3~1.5 | 1 | 主帥 / 本陣的立即危險仍有大負分 → 會防守 |
-| DEFENSIVE | 單步啟發式 | 主帥、本陣、護盾、阻擊 | kingSafety 1.8、ownBaseSafety 1.8、shield 1.2、apEfficiency 0.4；FORTIFY 偏好 1.6 | 1 | — |
+| DEFENSIVE | 單步啟發式 | 主帥、本陣、護盾、阻擊 | kingSafety 1.8、ownBaseSafety 1.8、shield 1.2；1D.1a：放棄 AP 成本 0.05、engagement 0.1、urgency 0.5（最低）；FORTIFY 偏好 1.6 | 1 | — |
 | CAVALRY_RUSH | 單步啟發式 | 敵方本陣壓力、騎兵通道 | enemyBasePressure 2.0、mobility 0.1；GALLOP / CAVALRY_CHARGE 偏好 1.6 | 1 | **沒有騎兵時**：改用 BALANCED 權重與卡牌偏好，診斷 reason 標記 `NO_CAVALRY_FALLBACK_BALANCED`；不拒絕對局、不重組軍、不會反覆嘗試騎兵卡（測試） |
 | BALANCED | 單步啟發式（全部特徵） | 1D.3 主要控制實驗候選 | §AI_EVALUATION_SPEC §8 | 1 | — |
 | TACTICAL | 己方回合 Beam Search | 多步組合 | 同 BALANCED | ≤ 3 決策 | Beam 沒有結果 → 單步啟發式；預算耗盡 → 目前最佳 |
@@ -131,4 +138,5 @@ REVEAL 由 Host 送 `REVEAL_COMPLETE`；系統 Command（超時等）永遠由 H
 - 權重是初始暫定值，沒有調參；不得用正式平衡實驗反覆調權重後在同一樣本上宣稱驗證（未來需區分調參樣本與驗證樣本）。
 - 不搜尋對手回合；對手威脅以分類與近似信念評估（`AI_EVALUATION_SPEC.md` §4）。
 - BALANCE_SIMULATION_SPEC 列出的 Archer Pressure AI 不在本階段範圍（DECISION_LOG T-1D1-9）。
-- Smoke 對局中萬箭齊發多半被拿去戰術轉換（全部 96 場只有 8 次專屬效果）：這是目前權重的行為觀察，不是平衡結論。
+- Smoke 對局中萬箭齊發多半被拿去戰術轉換（全部 96 場只有 8 次專屬效果）：這是目前權重的行為觀察，不是平衡結論。1D.1a 的逐卡診斷見 `AI_DRAW_DIAGNOSTICS.md` §5。
+- **Archer Pressure**（1D.1a 只分析、不實作）：見 `AI_DRAW_DIAGNOSTICS.md` §6。

@@ -25,7 +25,7 @@ import { RULES } from '../helpers';
 import { K0, K1 } from './ai-helpers';
 import { realBattle } from './fixtures';
 
-const W = DEFAULT_WEIGHTS.BALANCED;
+const W = DEFAULT_WEIGHTS.TURN_END_1D1A.BALANCED;
 const belief = { unseen: deckDefinitions(RULES), handCount: 0 };
 const ev = (state: GameState, seat: 0 | 1 = 0) =>
   evaluate({

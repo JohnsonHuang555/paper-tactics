@@ -1,17 +1,17 @@
-# AI Evaluation Specification — Phase 1D.1
+# AI Evaluation Specification — Phase 1D.1 / 1D.1a
 
 > 實作：`src/game/ai/evaluation/`。所有分數是 **AI 分數**，不是遊戲數值，不影響 Engine 的傷害、HP、AP。
 > 標記：✅ 已實作且測試；🧪 暫定參數；⚠️ 未驗證的平衡假設。
 
 ## 1. 視角、範圍與終局 ✅
 - 分數一律以**目前 AI 席位**的視角計算：正 = 己方有利。特徵都以「己方 vs 對方」的相對方式寫成，不依世界座標方向 → 交換席位並上下鏡射合法盤面，總分相同（測試，誤差 1e-9）。
-- 終局：WIN = +1,000,000；LOSS = −1,000,000；DRAW = 0。**所有非終局總分被夾在 ±100,000**，因此任何非終局局面都不可能超過勝利或低於失敗（字典序效果，測試含極端權重 + 極端 AP 懲罰）。搜尋中 WIN 再減去深度（越早越好）。
+- 終局：WIN = +1,000,000；LOSS = −1,000,000；DRAW（引擎已判定的終局）= 0。1D.1a 的「回合結束即和局」預覽另見 §10。**所有非終局總分被夾在 ±100,000**，因此任何非終局局面都不可能超過勝利或低於失敗（字典序效果，測試含極端權重 + 極端 AP 懲罰）。搜尋中 WIN 再減去深度（越早越好）。
 - 所有輸出有限（非有限值 → 0；property test 檢查每個 breakdown 欄位）。
 - 只讀：棋子、本陣、回合、己方手牌、對手手牌**數量**與公開棄牌。不讀對手手牌內容、牌庫順序、RNG（sandbox 的佔位資料從不被讀取）。
 
 ## 2. 特徵與 breakdown ✅
 
-`EvaluationBreakdown = {material, damage, shield, kingSafety, enemyKingPressure, ownBaseSafety, enemyBasePressure, mobility, attackPressure, cardUtility, apEfficiency, terminal, total}`（每項已乘權重）。
+`EvaluationBreakdown = {material, damage, shield, kingSafety, enemyKingPressure, ownBaseSafety, enemyBasePressure, mobility, attackPressure, cardUtility, apEfficiency, engagement, progress, drawAdjustment, terminal, total}`（每項已乘權重；`engagement` / `progress` / `drawAdjustment` 為 1D.1a 新增，LEGACY 模型下恆為 0）。
 
 | 特徵 | 定義（未乘權重） |
 |---|---|
@@ -24,7 +24,10 @@
 | mobility | **幾何機動性**：所有棋子 BASIC 移動可達格數，己方 − 對方（與目前 AP 無關） |
 | attackPressure | 0.5 × 我方下回合對敵方非主帥棋子可造成的實際 HP 損失價值 − 1 × 敵方對我方的同值（敵方先動） |
 | cardUtility | 己方手牌效用（§6） |
-| apEfficiency | −（此計畫已花費的 AP）：行動的收益必須超過權重 × AP 才會勝過 END_TURN |
+| apEfficiency | 依評估模型（§1.1）：**TURN_END_1D1A** = −（回合在此結束時被放棄的 AP）；**LEGACY_1D1**（PR #5，只用於 Experiment B）= −（此計畫已花費的 AP） |
+| engagement | 1D.1a：每個非主帥棋子 `(8 − 近似步數到攻擊射程)/8` 的總和，己方 − 對方（§9.2） |
+| progress | 1D.1a：無進展急迫度 × 進展價值（§9） |
+| drawAdjustment | 1D.1a：回合結束即確定和局時，把總分替換為和局值的差額（§10） |
 
 **避免重複計算**：擊殺 = 失去成本（material）+ 剩餘 HP 價值（damage）+ 該棋子的威脅消失，沒有另外的擊殺獎勵；attackPressure 只看「潛在」損失（下回合），與已實現的 HP 損失分開。
 
@@ -82,5 +85,46 @@
 
 理由：以 BALANCED 為 1 附近的中性基準；其他風格把各自重視的特徵放大約 1.5~2.5 倍、把不重視的縮小；mobility 很小，因為可達格數量級（數十）比其他特徵大。**沒有任何權重經過調參或平衡驗證**；Phase 1D.3 必須區分調參樣本與驗證樣本。
 
-## 9. 測試（`tests/game/ai/evaluation.test.ts` 等）
+## 1D.1a 補充
+
+### 1.1 評估模型 `evaluationModel` ✅
+- `TURN_END_1D1A`（預設）：每個計畫葉節點都被評估為「**回合在此結束**」。END_TURN、行動後隱含的回合結束、Beam 的每一層葉節點都使用**同一套**語意（one-ply 與 TACTICAL 深度 1 的分數完全相同，測試）。
+- `LEGACY_1D1`：PR #5 的語意與權重，只為 paired experiment 的 Experiment B 保留；新權重項為 0。
+- RANDOM 不使用評估，兩種模型下的行動與 AI 亂數流完全相同（測試）。
+
+### 1.2 AP 機會成本（F01）✅
+- PR #5 的問題：`apEfficiency = −已花費 AP`，等於**懲罰使用 AP**、**獎勵 END_TURN 不使用 AP**，造成開局與中局大量 Full-AP END_TURN。
+- 1D.1a：`apEfficiency = −回合結束時剩餘的 AP`（被放棄的 AP）。花 AP 不再被懲罰；結束回合時剩下的 AP 才是成本。權重很小（0.05~0.3，🧪），所以**不是強迫使用 AP**：只要任何行動會讓局面變差超過這個小成本，END_TURN 仍然會被選（防守留守測試 B）。
+- 若回合結束會觸發確定和局（§10），剩餘 AP 不再計價（遊戲已結束）。
+
+## 9. 進展急迫度（Progress Urgency）✅ 🧪
+### 9.1 急迫度
+`stage = min(3, floor(noProgressTurnCount / 5))` → 0–4 / 5–9 / 10–14 / 15–19 分別為 0、1/3、2/3、1；計數取**決策當下（根節點）**的公開值。落後（根節點優勢 < −2）時乘 0.25：落後方接受和局是合理的，不被逼著送子。
+`progress = urgency × (2 × 已實現的敵方 HP 損失 + 0.5 × 我方下回合對敵方非主帥的潛在損失價值 + 敵方主帥 POTENTIAL 威脅)`，再乘 `progressUrgency` 權重。所有項有界（HP 與單位數有限），且總分仍夾在 ±100,000，**永遠不會超過勝利或抵消立即敗北風險**（kingSafety 的致命懲罰 120 / 60 遠大於 progress 的量級；測試：count 18 時守本陣的步兵不離開）。
+- 「進展」只採用正式定義（`hadProgressThisTurn`：實際 HP 損失）。移動、被護盾完全吸收的攻擊都不是進展（測試）。
+### 9.2 位置性進展（engagement，啟發式）
+每個非主帥棋子 `(8 − approxMovesToAttack)/8`：在**固定盤面**上以 BASIC profile BFS，到達「可用正式 `isTargetInAttackRange` 攻擊最近敵方棋子」的格子需要幾步（上限 8）。兵種差異來自正式攻擊射程（步兵 / 騎兵十字近戰、弓兵曼哈頓 2–3、BFS 使用各自的正式移動 profile）；主帥不計入（主帥接近敵軍不是進展，kingSafety 另計）。**這是啟發式梯度，不是已證明的路徑**，也從不提交為行動。DEFENSIVE 權重 0.1（其他 0.6~1），保持防守特性。
+
+## 10. 和局感知的回合結束（Draw-aware terminal）✅
+- 使用與引擎**同一個**函式 `drawAtTurnEnd`（`turn-manager.ts`，`completeTurn` 也改用它，行為不變）：`previewPlayerTurnEnd(state)` 依正式規則計算「此回合在此結束」後的無進展計數（有進展 → 0，否則 +1）；計數達 20 → `DRAW_NO_PROGRESS`；否則第 60 回合結束 → `DRAW_TURN_LIMIT`。只讀公開資料（無牌庫、無 RNG；測試）。
+- 預覽為確定和局時：總分替換為**和局值** `−drawAversion × advantage`（`advantage` = 非主帥成本 + HP 價值 + 護盾、主帥 3×HP，己方 − 對方）；breakdown 的 `drawAdjustment` 記錄替換差額，`turnEndDraw` 記錄原因。效果：領先時和局低於繼續打（避免和局）、落後時和局高於繼續打（接受和局）、均勢時 0；永遠不與勝 / 負比較（立即勝利優先，§F04）。
+- 邊界（測試）：count 18 結束不和；count 19 且本回合無進展 → END_TURN 即和局；count 19 本回合已有進展 → 不和；第 60 回合 END_TURN → `DRAW_TURN_LIMIT`，但若有立即勝利則先取勝；落後方接受和局（`DRAW_PREFERRED`），領先方以造成傷害避免和局。
+- 不新增三次重複和局規則；盤面重複只在主機端診斷中統計。
+
+## 11. 1D.1a 權重 🧪 ⚠️
+原有權重**完全不變**；只新增 TURN_END 項並改變 apEfficiency 的意義：
+
+| 權重 | BALANCED / TACTICAL / RANDOM | AGGRESSIVE | DEFENSIVE | CAVALRY_RUSH |
+|---|---:|---:|---:|---:|
+| apEfficiency（每點被放棄的 AP） | 0.15 | 0.3 | 0.05 | 0.25 |
+| engagement | 0.6 | 1 | 0.1 | 0.6 |
+| progressUrgency | 1 | 1.5 | 0.5 | 1.2 |
+| drawAversion | 1 | 1.3 | 0.6 | 1.2 |
+
+DEFENSIVE engagement 由 0.3 降為 0.1：差異化測試中 DEFENSIVE 在 0.3 時以 20.41 vs 20.31 的極小差距改選攻擊而非堅守（風格漂移），故降低（**唯一一次**依測試調整，在固定驗證組之前）。所有權重仍是暫定值，未經平衡驗證。
+
+## 12. 測試（`tests/game/ai/evaluation.test.ts`、`evaluation-hardening.test.ts` 等）
+1D.1a：放棄 AP 的懲罰 / LEGACY 對照；開局不 Full-AP END_TURN；安全攻擊會被採用；防守留守允許 END_TURN；AP 0 只剩轉換或 END_TURN；one-ply 與 TACTICAL 深度 1 分數一致；急迫度隨計數上升且有界；count 18 不犧牲本陣；移動與完全吸收不是進展；和局邊界（18 / 19 / 19+進展 / 60 / 60+立即勝利）；落後接受、領先避免和局；預覽不讀隱藏資訊；RANDOM 不受模型影響；診斷模式不影響決策。
+
+## 13. 測試（Phase 1D.1）
 主帥價值 ≠ 0；HP / 護盾方向；相剋來自正式 Ruleset；可達格 = 正式合法移動（ZoC、直線、弓兵奇偶）；ZoC 停止與不可轉彎；本陣固定且空置風險；三種威脅分類；席位交換鏡射一致；終局支配與夾值；卡牌效用依存活兵種；信念機率範圍；真實對局的有限分數。

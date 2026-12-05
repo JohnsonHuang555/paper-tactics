@@ -1,0 +1,2469 @@
+{
+ "agentSeedRule": "seat i: createAgentRandomState(agentSeed, i)",
+ "aiPolicyVersion": "1D.1",
+ "duplicateCases": 12,
+ "engineVersion": "phase-1c",
+ "experiment": "A",
+ "manifest": "OOS",
+ "matches": [
+  {
+   "agentSeed": 676001,
+   "caseIndex": 0,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52000",
+   "matchSeed": 52000,
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676014,
+   "caseIndex": 1,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52001",
+   "matchSeed": 52001,
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676001,
+   "caseIndex": 2,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 0,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52000",
+   "matchSeed": 52000,
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676014,
+   "caseIndex": 3,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 1,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52001",
+   "matchSeed": 52001,
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676534,
+   "caseIndex": 4,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52041",
+   "matchSeed": 52041,
+   "strategies": [
+    "RANDOM",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 676482,
+   "caseIndex": 5,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52037",
+   "matchSeed": 52037,
+   "strategies": [
+    "RANDOM",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 676534,
+   "caseIndex": 6,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52041",
+   "matchSeed": 52041,
+   "strategies": [
+    "AGGRESSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676482,
+   "caseIndex": 7,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52037",
+   "matchSeed": 52037,
+   "strategies": [
+    "AGGRESSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676976,
+   "caseIndex": 8,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52075",
+   "matchSeed": 52075,
+   "strategies": [
+    "RANDOM",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 676963,
+   "caseIndex": 9,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52074",
+   "matchSeed": 52074,
+   "strategies": [
+    "RANDOM",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 676976,
+   "caseIndex": 10,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52075",
+   "matchSeed": 52075,
+   "strategies": [
+    "DEFENSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 676963,
+   "caseIndex": 11,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52074",
+   "matchSeed": 52074,
+   "strategies": [
+    "DEFENSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 677444,
+   "caseIndex": 12,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52111",
+   "matchSeed": 52111,
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 677509,
+   "caseIndex": 13,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52116",
+   "matchSeed": 52116,
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 677444,
+   "caseIndex": 14,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52111",
+   "matchSeed": 52111,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 677509,
+   "caseIndex": 15,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52116",
+   "matchSeed": 52116,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 677925,
+   "caseIndex": 16,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52148",
+   "matchSeed": 52148,
+   "strategies": [
+    "RANDOM",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 677938,
+   "caseIndex": 17,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52149",
+   "matchSeed": 52149,
+   "strategies": [
+    "RANDOM",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 677925,
+   "caseIndex": 18,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52148",
+   "matchSeed": 52148,
+   "strategies": [
+    "BALANCED",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 677938,
+   "caseIndex": 19,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52149",
+   "matchSeed": 52149,
+   "strategies": [
+    "BALANCED",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 678419,
+   "caseIndex": 20,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52186",
+   "matchSeed": 52186,
+   "strategies": [
+    "RANDOM",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 678406,
+   "caseIndex": 21,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52185",
+   "matchSeed": 52185,
+   "strategies": [
+    "RANDOM",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 678419,
+   "caseIndex": 22,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52186",
+   "matchSeed": 52186,
+   "strategies": [
+    "TACTICAL",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 678406,
+   "caseIndex": 23,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52185",
+   "matchSeed": 52185,
+   "strategies": [
+    "TACTICAL",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 678887,
+   "caseIndex": 24,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52222",
+   "matchSeed": 52222,
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 678965,
+   "caseIndex": 25,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52228",
+   "matchSeed": 52228,
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 678887,
+   "caseIndex": 26,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 24,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52222",
+   "matchSeed": 52222,
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 678965,
+   "caseIndex": 27,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 25,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52228",
+   "matchSeed": 52228,
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679368,
+   "caseIndex": 28,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52259",
+   "matchSeed": 52259,
+   "strategies": [
+    "AGGRESSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679420,
+   "caseIndex": 29,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52263",
+   "matchSeed": 52263,
+   "strategies": [
+    "AGGRESSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679368,
+   "caseIndex": 30,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52259",
+   "matchSeed": 52259,
+   "strategies": [
+    "DEFENSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679420,
+   "caseIndex": 31,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52263",
+   "matchSeed": 52263,
+   "strategies": [
+    "DEFENSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679862,
+   "caseIndex": 32,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52297",
+   "matchSeed": 52297,
+   "strategies": [
+    "AGGRESSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 679849,
+   "caseIndex": 33,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52296",
+   "matchSeed": 52296,
+   "strategies": [
+    "AGGRESSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 679862,
+   "caseIndex": 34,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52297",
+   "matchSeed": 52297,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 679849,
+   "caseIndex": 35,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52296",
+   "matchSeed": 52296,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 680343,
+   "caseIndex": 36,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52334",
+   "matchSeed": 52334,
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 680330,
+   "caseIndex": 37,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52333",
+   "matchSeed": 52333,
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 680343,
+   "caseIndex": 38,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52334",
+   "matchSeed": 52334,
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 680330,
+   "caseIndex": 39,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52333",
+   "matchSeed": 52333,
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 680811,
+   "caseIndex": 40,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52370",
+   "matchSeed": 52370,
+   "strategies": [
+    "AGGRESSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 680837,
+   "caseIndex": 41,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52372",
+   "matchSeed": 52372,
+   "strategies": [
+    "AGGRESSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 680811,
+   "caseIndex": 42,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52370",
+   "matchSeed": 52370,
+   "strategies": [
+    "TACTICAL",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 680837,
+   "caseIndex": 43,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52372",
+   "matchSeed": 52372,
+   "strategies": [
+    "TACTICAL",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681292,
+   "caseIndex": 44,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52407",
+   "matchSeed": 52407,
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681331,
+   "caseIndex": 45,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52410",
+   "matchSeed": 52410,
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681292,
+   "caseIndex": 46,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 44,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52407",
+   "matchSeed": 52407,
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681331,
+   "caseIndex": 47,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 45,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52410",
+   "matchSeed": 52410,
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681773,
+   "caseIndex": 48,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52444",
+   "matchSeed": 52444,
+   "strategies": [
+    "DEFENSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 681799,
+   "caseIndex": 49,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52446",
+   "matchSeed": 52446,
+   "strategies": [
+    "DEFENSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 681773,
+   "caseIndex": 50,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52444",
+   "matchSeed": 52444,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 681799,
+   "caseIndex": 51,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52446",
+   "matchSeed": 52446,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 682280,
+   "caseIndex": 52,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52483",
+   "matchSeed": 52483,
+   "strategies": [
+    "DEFENSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 682254,
+   "caseIndex": 53,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52481",
+   "matchSeed": 52481,
+   "strategies": [
+    "DEFENSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 682280,
+   "caseIndex": 54,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52483",
+   "matchSeed": 52483,
+   "strategies": [
+    "BALANCED",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 682254,
+   "caseIndex": 55,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52481",
+   "matchSeed": 52481,
+   "strategies": [
+    "BALANCED",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 682748,
+   "caseIndex": 56,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52519",
+   "matchSeed": 52519,
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 682735,
+   "caseIndex": 57,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52518",
+   "matchSeed": 52518,
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 682748,
+   "caseIndex": 58,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52519",
+   "matchSeed": 52519,
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 682735,
+   "caseIndex": 59,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52518",
+   "matchSeed": 52518,
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 683242,
+   "caseIndex": 60,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52557",
+   "matchSeed": 52557,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 683216,
+   "caseIndex": 61,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52555",
+   "matchSeed": 52555,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 683242,
+   "caseIndex": 62,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 60,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52557",
+   "matchSeed": 52557,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 683216,
+   "caseIndex": 63,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 61,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52555",
+   "matchSeed": 52555,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 683697,
+   "caseIndex": 64,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52592",
+   "matchSeed": 52592,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 683710,
+   "caseIndex": 65,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52593",
+   "matchSeed": 52593,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 683697,
+   "caseIndex": 66,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52592",
+   "matchSeed": 52592,
+   "strategies": [
+    "BALANCED",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 683710,
+   "caseIndex": 67,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52593",
+   "matchSeed": 52593,
+   "strategies": [
+    "BALANCED",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 684178,
+   "caseIndex": 68,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52629",
+   "matchSeed": 52629,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 684191,
+   "caseIndex": 69,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52630",
+   "matchSeed": 52630,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 684178,
+   "caseIndex": 70,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52629",
+   "matchSeed": 52629,
+   "strategies": [
+    "TACTICAL",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 684191,
+   "caseIndex": 71,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52630",
+   "matchSeed": 52630,
+   "strategies": [
+    "TACTICAL",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 684659,
+   "caseIndex": 72,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52666",
+   "matchSeed": 52666,
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 684698,
+   "caseIndex": 73,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52669",
+   "matchSeed": 52669,
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 684659,
+   "caseIndex": 74,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 72,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52666",
+   "matchSeed": 52666,
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 684698,
+   "caseIndex": 75,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 73,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52669",
+   "matchSeed": 52669,
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 685153,
+   "caseIndex": 76,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52704",
+   "matchSeed": 52704,
+   "strategies": [
+    "BALANCED",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 685140,
+   "caseIndex": 77,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52703",
+   "matchSeed": 52703,
+   "strategies": [
+    "BALANCED",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 685153,
+   "caseIndex": 78,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52704",
+   "matchSeed": 52704,
+   "strategies": [
+    "TACTICAL",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 685140,
+   "caseIndex": 79,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52703",
+   "matchSeed": 52703,
+   "strategies": [
+    "TACTICAL",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 685621,
+   "caseIndex": 80,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52740",
+   "matchSeed": 52740,
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 685686,
+   "caseIndex": 81,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52745",
+   "matchSeed": 52745,
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 685621,
+   "caseIndex": 82,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 80,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-52740",
+   "matchSeed": 52740,
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 685686,
+   "caseIndex": 83,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 81,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-52745",
+   "matchSeed": 52745,
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 3001,
+   "caseIndex": 84,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 0,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-71000",
+   "matchSeed": 71000,
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 4001,
+   "caseIndex": 85,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 0,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-72000",
+   "matchSeed": 72000,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 3002,
+   "caseIndex": 86,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 0,
+      "INFANTRY": 4
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-71001",
+   "matchSeed": 71001,
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 4002,
+   "caseIndex": 87,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 0,
+      "INFANTRY": 4
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-72001",
+   "matchSeed": 72001,
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 3003,
+   "caseIndex": 88,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 3,
+      "INFANTRY": 2
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-71002",
+   "matchSeed": 71002,
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 4003,
+   "caseIndex": 89,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 3,
+      "INFANTRY": 2
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-72002",
+   "matchSeed": 72002,
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 3004,
+   "caseIndex": 90,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 3,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-71003",
+   "matchSeed": 71003,
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 4004,
+   "caseIndex": 91,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 3,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-72003",
+   "matchSeed": 72003,
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 3005,
+   "caseIndex": 92,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 4,
+      "CAVALRY": 2,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-71004",
+   "matchSeed": 71004,
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 4005,
+   "caseIndex": 93,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 4,
+      "CAVALRY": 2,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-72004",
+   "matchSeed": 72004,
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 3006,
+   "caseIndex": 94,
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 1,
+      "CAVALRY": 4,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-71005",
+   "matchSeed": 71005,
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 4006,
+   "caseIndex": 95,
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 1,
+      "CAVALRY": 4,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-72005",
+   "matchSeed": 72005,
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  }
+ ],
+ "maxOperations": 2000,
+ "note": "Engineering Smoke Test \u2014 Not Balance Evidence.",
+ "pairing": "compare runs by caseIndex (matchId is not unique)",
+ "rulesetVersion": "v1.2-baseline",
+ "strategyConfigs": {
+  "AGGRESSIVE": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "ARROW_VOLLEY": 1.3,
+    "ASSAULT": 1.5,
+    "CAVALRY_CHARGE": 1.3,
+    "FORTIFY": 0.6,
+    "HEAVY_STRIKE": 1.4,
+    "PINCER": 1.4
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "AGGRESSIVE",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.05,
+    "attackPressure": 0.9,
+    "cardUtility": 0.25,
+    "damage": 1.5,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 1.5,
+    "kingSafety": 0.6,
+    "material": 1.2,
+    "mobility": 0.05,
+    "ownBaseSafety": 0.6,
+    "shield": 0.3
+   }
+  },
+  "BALANCED": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "BALANCED",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  },
+  "CAVALRY_RUSH": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "CAVALRY_CHARGE": 1.6,
+    "GALLOP": 1.6,
+    "MOBILIZE": 1.2
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "CAVALRY_RUSH",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.05,
+    "attackPressure": 0.5,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 2,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 0.8,
+    "material": 0.9,
+    "mobility": 0.1,
+    "ownBaseSafety": 0.7,
+    "shield": 0.3
+   }
+  },
+  "DEFENSIVE": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "ASSAULT": 0.9,
+    "FORTIFY": 1.6,
+    "MARCH": 1.2,
+    "MOBILIZE": 1.2,
+    "REPOSITION": 1.1
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "DEFENSIVE",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.4,
+    "attackPressure": 0.2,
+    "cardUtility": 0.35,
+    "damage": 1,
+    "enemyBasePressure": 0.3,
+    "enemyKingPressure": 0.4,
+    "kingSafety": 1.8,
+    "material": 1,
+    "mobility": 0.03,
+    "ownBaseSafety": 1.8,
+    "shield": 1.2
+   }
+  },
+  "RANDOM": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "RANDOM",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  },
+  "TACTICAL": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "TACTICAL",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  }
+ }
+}

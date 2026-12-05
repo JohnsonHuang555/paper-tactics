@@ -40,7 +40,7 @@ export type DeploymentDecision =
     }
   | {
       readonly ok: false;
-      readonly reason: 'INVALID_CONFIG' | 'NO_LEGAL_ACTION';
+      readonly reason: 'INVALID_CONFIG' | 'NO_LEGAL_ACTION' | 'DEPLOYMENT_TARGET_UNREACHABLE';
       readonly next: AgentRandomState;
     };
 
@@ -96,16 +96,23 @@ export function decideDeployment(
     isLegal(action)
       ? { ok: true, action, next, reason }
       : fallback(legal, isLegal, seat, next, `${reason} (not legal: fallback)`);
+  // FIXED_* are STRICT experiment contracts (1D.1a F02): the exact step or an
+  // explicit failure — never a fallback lock / auto-complete / other preset.
+  const strict = (action: MatchAction, reason: string): DeploymentDecision =>
+    isLegal(action)
+      ? { ok: true, action, next: rs, reason }
+      : { ok: false, reason: 'DEPLOYMENT_TARGET_UNREACHABLE', next: rs };
 
   const policy = config.deployment;
   if (policy.mode === 'FIXED_PRESET') {
     if (presetIssues(rules, seat, policy.presetId).length > 0) {
       return { ok: false, reason: 'INVALID_CONFIG', next: rs };
     }
+    // Lock ONLY when the board is exactly the preset (types and cells).
     if (same(presetPlacements(rules, seat, policy.presetId))) {
-      return done({ type: 'LOCK_DEPLOYMENT', seat }, 'FIXED_PRESET complete: lock');
+      return strict({ type: 'LOCK_DEPLOYMENT', seat }, 'FIXED_PRESET complete: lock');
     }
-    return done(
+    return strict(
       { type: 'APPLY_FORMATION_PRESET', seat, presetId: policy.presetId },
       `FIXED_PRESET ${policy.presetId}`,
     );
@@ -114,11 +121,12 @@ export function decideDeployment(
     const plan = placementsForComposition(rules, seat, policy.composition);
     if (!plan.ok) return { ok: false, reason: 'INVALID_CONFIG', next: rs };
     const target = plan.added;
-    if (same(target))
-      return done({ type: 'LOCK_DEPLOYMENT', seat }, 'FIXED_COMPOSITION complete: lock');
+    if (same(target)) {
+      return strict({ type: 'LOCK_DEPLOYMENT', seat }, 'FIXED_COMPOSITION complete: lock');
+    }
     const targetKeys = new Set(target.map(slotKey));
     if (!current.every((s) => targetKeys.has(slotKey(s)))) {
-      return done(
+      return strict(
         { type: 'CLEAR_DEPLOYMENT', seat },
         'FIXED_COMPOSITION: board differs, clear once',
       );
@@ -126,8 +134,8 @@ export function decideDeployment(
     const have = new Set(current.map(slotKey));
     const missing = target.find((s) => !have.has(slotKey(s)));
     if (missing === undefined)
-      return done({ type: 'LOCK_DEPLOYMENT', seat }, 'FIXED_COMPOSITION: lock');
-    return done(
+      return { ok: false, reason: 'DEPLOYMENT_TARGET_UNREACHABLE', next: rs };
+    return strict(
       { type: 'PLACE_UNIT', seat, unitType: missing.type, position: { ...missing.position } },
       `FIXED_COMPOSITION: place ${missing.type}`,
     );

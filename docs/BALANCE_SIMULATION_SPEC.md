@@ -149,3 +149,10 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 - 每場需要：match seed、每席 agent seed、兩席 `StrategyConfig`（含指定陣容）、Ruleset、安全上限（超過 → `ENGINE_OR_AGENT_FAILURE`，不算和局）。
 - 大量模擬時 `diagnostics: 'OFF'`；Replay 只為取樣對局建立（REPLAY_SPEC §9）。
 - 時間估算見 `AI_BENCHMARK_REPORT.md` §4（理論推估）。Phase 1D.1 的 96 場 smoke 是工程驗證，**不是**平衡證據。
+
+## Phase 1D.1a 補充（AI 決策強化與和局診斷）
+- 1D.2 Host 必須在 REVEAL 時以 `verifyFormation`（`src/game/experiment/formation-verification.ts`）驗證 FIXED_* 陣容；不符 → `EXPERIMENT_CONFIGURATION_MISMATCH`，**不計入勝 / 負 / 和**，另列並保留重現資訊。
+- 每場的主機端分析（`MatchAnalytics`，trusted host，不給 agent）：AP 給予 / 花費 / 放棄 / 終局未用、完成回合 AP 使用率、Full-AP END_TURN、首次傷害 / 擊殺 / 主帥傷害回合、盤面重複（公開盤面，非規則）、和局訊號 A–H（非互斥，訊號 ≠ 已證明原因）、逐卡統計。定義見 `AI_DRAW_DIAGNOSTICS.md`。
+- 實驗 manifest：`docs/reports/ai-smoke-manifest-IN.json`（調參組）與 `-OOS.json`（固定驗證組，seed 在看到結果前固定，不得依其結果調權重）。1D.3 也必須沿用「調參組 / 驗證組分離」。
+- `evaluationModel`：正式實驗使用 `TURN_END_1D1A`；`LEGACY_1D1` 只為重現 PR #5 行為的對照。
+- 96 場 paired smoke（`AI_SMOKE_COMPARISON_REPORT.md`）是工程驗證，**不是**平衡證據；和局率沒有目標值，不得為了降低和局率修改規則或強迫進攻。

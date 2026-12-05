@@ -194,8 +194,20 @@ function candidates(q: CardQuery): CardParams[] {
   }
 }
 
+/**
+ * Deterministic work accounting for budgeted enumeration (Phase 1D.1a, AI
+ * search). A plain local object owned by ONE caller (never global state).
+ * `dryRuns` counts candidate transaction dry-runs; enumeration stops (and
+ * sets `truncated`) before a dry-run that would exceed `maxDryRuns`.
+ */
+export interface CardWork {
+  dryRuns: number;
+  readonly maxDryRuns: number;
+  truncated: boolean;
+}
+
 /** Lazily yields every legal PLAY_CARD of a validated query. Deterministic order. */
-function* legalCardPlays(q: CardQuery): Generator<PlayCardAction> {
+function* legalCardPlays(q: CardQuery, work?: CardWork): Generator<PlayCardAction> {
   const { state, rules, seat, card, mode, effect } = q;
   const make = (params: CardParams): PlayCardAction => ({
     type: 'PLAY_CARD',
@@ -204,10 +216,20 @@ function* legalCardPlays(q: CardQuery): Generator<PlayCardAction> {
     mode,
     params,
   });
-  const legal = (a: PlayCardAction) => resolvePlayCardInContext(state, rules, a).ok;
+  const legal = (a: PlayCardAction) => {
+    if (work !== undefined) {
+      if (work.dryRuns >= work.maxDryRuns) {
+        work.truncated = true;
+        return false;
+      }
+      work.dryRuns += 1;
+    }
+    return resolvePlayCardInContext(state, rules, a).ok;
+  };
   const firsts: MoveStep[] = [];
   for (const params of candidates(q)) {
     const a = make(params);
+    if (work?.truncated === true) return;
     if (!legal(a)) continue;
     if (effect.kind === 'MULTI_MOVE') {
       firsts.push((params as { moves: readonly MoveStep[] }).moves[0] as MoveStep);
@@ -223,6 +245,7 @@ function* legalCardPlays(q: CardQuery): Generator<PlayCardAction> {
         if (unitId === first.unitId) continue;
         for (const destination of board) {
           const a = make({ moves: [first, { unitId, destination }] });
+          if (work?.truncated === true) return;
           if (legal(a)) yield a;
         }
       }
@@ -257,6 +280,24 @@ export function legalCardPlaysInContext(
 ): PlayCardAction[] {
   const q = cardQueryInContext(state, rules, seat, cardInstanceId, mode);
   return q === null ? [] : [...legalCardPlays(q)];
+}
+
+/**
+ * INTERNAL (AI search, Phase 1D.1a): like `legalCardPlaysInContext` but every
+ * candidate dry-run is counted in `work` and enumeration stops when
+ * `work.maxDryRuns` is reached (`work.truncated = true`). The result is then
+ * a PREFIX of the full list — never presented as the complete legal set.
+ */
+export function legalCardPlaysBudgeted(
+  state: GameState,
+  rules: Ruleset,
+  seat: Seat,
+  cardInstanceId: string,
+  mode: CardMode,
+  work: CardWork,
+): PlayCardAction[] {
+  const q = cardQueryInContext(state, rules, seat, cardInstanceId, mode);
+  return q === null ? [] : [...legalCardPlays(q, work)];
 }
 
 /** Is there at least one legal PLAY_CARD for this card + mode? (stops at the first one) */

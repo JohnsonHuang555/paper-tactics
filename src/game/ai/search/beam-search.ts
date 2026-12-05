@@ -6,7 +6,7 @@ import { dedupeForSearch } from '../canonical-action';
 import { TERMINAL_WIN } from '../evaluation/board-evaluation';
 import { scoreStep, type BattleEnv, type ScoredStep } from '../strategies/battle-context';
 import { orderForScoring, topTrace, type Choice } from '../strategies/heuristic';
-import { sandboxLegalActions } from './search-sandbox';
+import { budgetedChildren, type SearchWork } from './search-work';
 
 /**
  * TACTICAL: bounded beam search over the OWN current turn (Phase 1D.1,
@@ -41,15 +41,13 @@ export function decideBeam(
   candidates: readonly GameAction[],
   config: StrategyConfig,
   rs: AgentRandomState,
+  work: SearchWork,
 ): (Choice & { readonly expanded: number; readonly depthReached: number }) | null {
   const budget = config.search;
   const hand = env.root.players[env.seat].hand;
   const { representatives, merged } = dedupeForSearch(candidates, hand);
+  work.merges += merged;
   const ordered = orderForScoring(env, representatives);
-  let evaluated = 0;
-  let expanded = 0;
-  let exhausted = false;
-  let depthReached = 0;
   const rootScored: { step: ScoredStep; order: number }[] = [];
   let bestPlan: { root: GameAction; score: number; step: ScoredStep; order: number } | null = null;
   const consider = (root: GameAction, step: ScoredStep, order: number, depth: number) => {
@@ -61,18 +59,15 @@ export function decideBeam(
     }
   };
 
-  // ---- depth 1
+  // ---- depth 1: the host's complete root candidates
   let frontier: Node[] = [];
   let won = false;
   for (const a of ordered) {
-    if (evaluated >= budget.maxEvaluatedCandidates) {
-      exhausted = true;
-      break;
-    }
+    if (!work.canEvaluate()) break;
     const s = scoreStep(env, env.root, a, 0);
-    evaluated += 1;
+    work.evaluated += 1;
     if (s === null) continue;
-    depthReached = 1;
+    work.depth = Math.max(work.depth, 1);
     const order = representatives.indexOf(a);
     rootScored.push({ step: s, order });
     if (s.terminalWin) {
@@ -91,34 +86,24 @@ export function decideBeam(
     }
   }
 
-  // ---- deeper levels (only own deterministic actions)
-  for (let depth = 2; depth <= budget.maxDepth && !won && !exhausted; depth += 1) {
+  // ---- deeper levels: budget-limited generation of own deterministic actions
+  for (let depth = 2; depth <= budget.maxDepth && !won && !work.isExhausted(); depth += 1) {
     frontier = frontier
       .sort((x, y) => y.score - x.score || x.order - y.order)
       .slice(0, budget.beamWidth);
     const nextFrontier: Node[] = [];
     for (const node of frontier) {
-      if (expanded >= budget.maxExpandedNodes) {
-        exhausted = true;
-        break;
-      }
-      expanded += 1;
-      const children = sandboxLegalActions(node.state, env.rules, env.seat).filter(
-        (a) => a.type !== 'SURRENDER' && a.type !== 'END_TURN' && a.type !== 'SELECT_DISCARDS',
-      );
-      const { representatives: reps } = dedupeForSearch(
-        children,
-        node.state.players[env.seat].hand,
-      );
-      for (const a of orderForScoring(env, reps)) {
-        if (evaluated >= budget.maxEvaluatedCandidates) {
-          exhausted = true;
-          break;
-        }
+      if (!work.canExpand()) break;
+      work.expanded += 1;
+      const children = budgetedChildren(node.state, env.rules, env.seat, work);
+      const dd = dedupeForSearch(children, node.state.players[env.seat].hand);
+      work.merges += dd.merged;
+      for (const a of orderForScoring(env, dd.representatives)) {
+        if (!work.canEvaluate()) break;
         const s = scoreStep(env, node.state, a, node.apSpent);
-        evaluated += 1;
+        work.evaluated += 1;
         if (s === null) continue;
-        depthReached = Math.max(depthReached, depth);
+        work.depth = Math.max(work.depth, depth);
         consider(node.root, s, node.order, depth);
         if (s.terminalWin) {
           won = true;
@@ -134,7 +119,7 @@ export function decideBeam(
           });
         }
       }
-      if (won || exhausted) break;
+      if (won || work.isExhausted()) break;
     }
     frontier = nextFrontier;
     if (frontier.length === 0) break;
@@ -149,18 +134,20 @@ export function decideBeam(
     order: number;
   } | null;
   if (plan === null) return null;
+  const exhausted = work.isExhausted();
   return {
     action: plan.root,
     score: plan.score,
     evaluation: plan.step.evaluation,
     next: rs, // TACTICAL breaks exact ties by legal order: no AI draw
-    evaluated,
+    evaluated: work.evaluated,
     merged,
     budgetExhausted: exhausted,
     randomDraws: 0,
     top: topTrace(rootScored),
     reason: won ? 'WIN_FOUND' : exhausted ? 'BUDGET_EXHAUSTED_BEST_SO_FAR' : 'BEST_PLAN',
-    expanded,
-    depthReached,
+    scored: rootScored,
+    expanded: work.expanded,
+    depthReached: work.depth,
   };
 }

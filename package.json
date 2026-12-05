@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "bench": "vitest run --config vitest.bench.config.ts",
-    "smoke:ai": "vitest run --config vitest.smoke.config.ts"
+    "smoke:ai": "vitest run --config vitest.smoke.config.ts tests/smoke/ai-smoke.smoke.ts",
+    "smoke:experiment": "vitest run --config vitest.smoke.config.ts tests/smoke/ai-experiment.smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

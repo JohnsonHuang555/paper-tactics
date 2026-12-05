@@ -11,7 +11,35 @@ export interface SmokeCase {
   readonly lineups: readonly [Record<string, unknown>, Record<string, unknown>];
   readonly matchSeed: number;
   readonly agentSeed: number;
+  readonly group?: 'MATRIX' | 'EXTREME';
 }
+
+/** Seed bases of a manifest. IN_SAMPLE = the PR #5 96-match smoke (unchanged). */
+export interface SeedPlan {
+  readonly matrixBase: number;
+  readonly extremeSeat0Base: number;
+  readonly extremeSeat1Base: number;
+  readonly extremeAgentBase0: number;
+  readonly extremeAgentBase1: number;
+}
+export const IN_SAMPLE: SeedPlan = {
+  matrixBase: 1000,
+  extremeSeat0Base: 5000,
+  extremeSeat1Base: 6000,
+  extremeAgentBase0: 77,
+  extremeAgentBase1: 99,
+};
+/**
+ * Out-of-sample validation seeds (Phase 1D.1a §37), fixed BEFORE any
+ * Experiment C result was seen; same pairing / lineup design, other seeds.
+ */
+export const OUT_OF_SAMPLE: SeedPlan = {
+  matrixBase: 52_000,
+  extremeSeat0Base: 71_000,
+  extremeSeat1Base: 72_000,
+  extremeAgentBase0: 3_001,
+  extremeAgentBase1: 4_001,
+};
 
 const BALANCED_PRESET = { mode: 'FIXED_PRESET', presetId: 'BALANCED' } as const;
 
@@ -25,14 +53,14 @@ function seedsByFirstSeat(from: number): [number, number] {
 }
 
 /** 21 strategy pairings (mirrors included) × 4 = 84 matches: both seat orders × both first seats. */
-export function matrixCases(): SmokeCase[] {
+export function matrixCases(plan: SeedPlan = IN_SAMPLE): SmokeCase[] {
   const out: SmokeCase[] = [];
   let k = 0;
   for (let i = 0; i < STRATEGIES.length; i += 1) {
     for (let j = i; j < STRATEGIES.length; j += 1) {
       const a = STRATEGIES[i] as StrategyId;
       const b = STRATEGIES[j] as StrategyId;
-      const [s0, s1] = seedsByFirstSeat(1000 + 37 * k);
+      const [s0, s1] = seedsByFirstSeat(plan.matrixBase + 37 * k);
       k += 1;
       for (const [x, y] of [
         [a, b],
@@ -45,6 +73,7 @@ export function matrixCases(): SmokeCase[] {
             lineups: [BALANCED_PRESET, BALANCED_PRESET],
             matchSeed: seed,
             agentSeed: seed * 13 + 1,
+            group: 'MATRIX',
           });
         }
       }
@@ -63,7 +92,7 @@ export const EXTREME_LINEUPS: readonly [string, Record<string, number>][] = [
 ];
 
 /** Each extreme lineup twice (both seats), strategies rotating through all six. */
-export function extremeCases(): SmokeCase[] {
+export function extremeCases(plan: SeedPlan = IN_SAMPLE): SmokeCase[] {
   const out: SmokeCase[] = [];
   EXTREME_LINEUPS.forEach(([name, composition], i) => {
     const x = STRATEGIES[i % 6] as StrategyId;
@@ -73,28 +102,32 @@ export function extremeCases(): SmokeCase[] {
       name: `${name} (seat 0, ${x} vs ${y})`,
       strategies: [x, y],
       lineups: [fixed, BALANCED_PRESET],
-      matchSeed: 5000 + i,
-      agentSeed: 77 + i,
+      matchSeed: plan.extremeSeat0Base + i,
+      agentSeed: plan.extremeAgentBase0 + i,
+      group: 'EXTREME',
     });
     out.push({
       name: `${name} (seat 1, ${y} vs ${x})`,
       strategies: [y, x],
       lineups: [BALANCED_PRESET, fixed],
-      matchSeed: 6000 + i,
-      agentSeed: 99 + i,
+      matchSeed: plan.extremeSeat1Base + i,
+      agentSeed: plan.extremeAgentBase1 + i,
+      group: 'EXTREME',
     });
   });
   return out;
 }
 
-export function runCase(c: SmokeCase): SmokeResult {
+/** `extra` = experiment-wide config keys (e.g. `{evaluationModel: 'LEGACY_1D1'}` for Experiment B). */
+export function runCase(c: SmokeCase, extra: Record<string, unknown> = {}): SmokeResult {
   return runSmokeMatch({
+    extremeLineup: c.group === 'EXTREME',
     matchId: `smoke-${c.matchSeed}`,
     matchSeed: c.matchSeed,
     agentSeed: c.agentSeed,
     configs: [
-      config(c.strategies[0], { deployment: c.lineups[0], diagnostics: 'SUMMARY' }),
-      config(c.strategies[1], { deployment: c.lineups[1], diagnostics: 'SUMMARY' }),
+      config(c.strategies[0], { ...extra, deployment: c.lineups[0], diagnostics: 'SUMMARY' }),
+      config(c.strategies[1], { ...extra, deployment: c.lineups[1], diagnostics: 'SUMMARY' }),
     ],
     rules: RULES,
     maxOperations: 2000,

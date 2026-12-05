@@ -1,4 +1,4 @@
-# AI Search Specification — Phase 1D.1
+# AI Search Specification — Phase 1D.1 / 1D.1a
 
 > 實作：`src/game/ai/search/`、`src/game/ai/canonical-action.ts`、`src/game/ai/strategies/`。
 > 只搜尋**己方目前回合**；不搜尋對手回合、沒有 Minimax / Alpha-Beta / MCTS / 神經網路 / LLM。
@@ -34,6 +34,17 @@
 - 一般卡牌操作無法證明未來等價時保留分支；不以「HP 與位置相同」判定等價。
 - 不修改正式 resolver、卡牌交易規則、Replay 原始宣告或公開驗證。
 
+### 3.1 合併的兩種意義（1D.1a F05）✅
+- **Proven semantic merge**：兩個宣告的正式結算（下一狀態 + 事件）完全相同。目前決策流程**不執行**這類合併（只在測試中驗證 key 的性質），因此 `SearchWorkMetrics.provenSemanticMergeCount` 恆為 0，文件與診斷都不宣稱有。
+- **Approximate search merge**：§3 的 search-equivalence（instance → definition）。在診斷中以 `approximateSearchMergeCount` 回報。它不是已證明的完全等價（instance 身分、取得順序、超時棄牌順序不同），只用於縮減搜尋；被合併掉的 instance 不會被評分。
+
+### 3.2 立即勝利偵測（1D.1a F04）✅
+- 在 one-ply / TACTICAL 的啟發式搜尋**之前**、且**不受啟發式預算限制**地檢查**所有**根合法行動（`findImmediateWinningAction`）；RANDOM 維持原契約，不做偵測。
+- 預篩是**健全的上近似**：正式勝利只可能來自「敵方主帥 HP 歸 0」（需要以敵方主帥為 `targetId` 的攻擊）或「己方棋子進入敵方固定本陣」（需要 `destination` = 敵方本陣的移動）。所有行動形狀（BASIC_*、十種卡牌參數、多步 `moves` / `attacks`）都以這兩個欄位命名目標與終點，所以不會漏掉任何勝利行動（測試：引擎確認的勝利都通過預篩）。
+- 每個預篩通過的候選都在 sandbox 以**正式 resolver** 執行確認（不以 HP 算術、距離或卡名推斷）；多步卡牌在第一個勝利原子步驟停止（early victory）。取合法順序中的第一個勝利行動，`reason = IMMEDIATE_WIN`、`score = TERMINAL_WIN`。
+- 覆蓋（`immediate-win.test.ts`）：基礎攻擊 / 移動、破軍、重擊、夾擊（含第一擊即勝）、萬箭齊發、鐵騎衝鋒（擊殺與攻陷本陣、`targetId: null`）、調兵、疾行、行軍、轉陣；`maxEvaluatedCandidates = 1` 仍偵測；合法順序較早的非致命主帥攻擊不會遮蔽致命卡牌；護盾吸收、本陣被佔、路徑被擋都不是勝利。工作量計入 `immediateWinCheckCount` / `immediateWinResolverCount`（獨立於啟發式預算，但受根合法行動數量限制）。
+- 未單獨寫成測試的情境：ZoC 阻擋騎兵進入本陣（ZoC 由正式 resolver 判定，預篩不涉及 ZoC，因此只要 resolver 正確就不會誤判；但沒有專屬案例）。
+
 ## 4. Beam Search（TACTICAL）✅ 🧪
 
 | 參數 | 預設 | 上限 |
@@ -54,10 +65,22 @@
 - 同分：分數高者優先，其次是較早的根候選（合法順序）；TACTICAL 不消耗 AI 亂數。
 - 不累積未使用節點：每層只保留 beam；沒有跨決策快取。
 
+### 4.1 搜尋工作量與預算（1D.1a F03）✅
+新增兩個**生成**預算（PR #5 只限制評分 / 展開，生成本身沒有上限）：
+
+| 參數 | 預設 | 上限 |
+|---|---:|---:|
+| maxGeneratedCandidates（根以下生成的子行動數） | 8,192 | 262,144 |
+| maxCardDryRuns（根以下卡牌交易 dry-run 數） | 8,192 | 262,144 |
+
+- 根節點一律使用 Host 的**完整** `context.legalActions`（`rootLegalActionCount`），永不截斷；根以下用 `budgetedChildren`（與列舉同順序的**惰性**生成：逐棋子移動 → 攻擊 → 卡牌 → 轉換），達到生成或 dry-run 上限即停止並記錄原因；被截斷的子集合是合法集合的**前綴**，從不被當成完整集合。
+- **展開前檢查**：`canExpand()` 在產生任何子節點之前檢查展開 / 評分 / 生成 / dry-run 四個預算。
+- `SearchWorkMetrics`：rootLegalActionCount、rootCandidateCount、generatedCandidateCount、legalCandidateCount、cardDryRunCount、evaluatedCandidateCount、expandedNodeCount、immediateWinCheckCount、immediateWinResolverCount、approximateSearchMergeCount、provenSemanticMergeCount、maxDepthReached、budgetExhaustionReason（`NONE` / `MAX_EVALUATED_CANDIDATES` / `MAX_EXPANDED_NODES` / `MAX_GENERATED_CANDIDATES` / `MAX_CARD_DRY_RUNS`，記錄**第一個**觸發者）。全部是計數，從不讀時間 → 決定論（測試）。
+
 ## 5. Chance Events ✅
 | 事件 | 處理 |
 |---|---|
-| TACTICAL_CONVERSION | 不模擬：葉節點，值 = 目前評估 + 期望抽牌效用 − 來源卡效用（己方未見多重集合，§AI_EVALUATION_SPEC §6） |
+| TACTICAL_CONVERSION | 不模擬：葉節點，值 = 目前評估 + 期望抽牌效用 − 來源卡效用（己方未見多重集合，§AI_EVALUATION_SPEC §6）。牌庫空時抽牌池 = **棄牌堆（不含轉換來源）**：引擎先抽牌、後把來源放入棄牌，重洗永遠拿不到來源；AI 的期望與此一致（1D.1a §27 測試）。不使用 sandbox 佔位卡的順序（佔位順序不是資訊，不得被「預知」） |
 | 新回合抽牌、重新洗牌、END_TURN | 回合邊界：葉節點，不模擬 |
 | SELECT_DISCARDS | 只在 DISCARD 階段由棄牌政策決定，不進入搜尋 |
 任何情況都不使用 Engine 的未來真實抽牌；AI 選擇轉換後，Host 正式執行、真實抽牌，再產生新的 AgentContext。測試：只改變**己方**牌庫順序（己方也不知道），所有策略的決策（含診斷與亂數狀態）位元組相同。

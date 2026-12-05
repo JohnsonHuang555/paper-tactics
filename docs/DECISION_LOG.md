@@ -135,6 +135,24 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D1-10 | `BattleView.turn` 新增公開 `hadProgressThisTurn` / `hadPlayerActionThisTurn` | sandbox 需要重建合法盤面；兩者都是公開事實 | — |
 | T-1D1-11 | Smoke 安全上限 2,000 次操作；超過 = `ENGINE_OR_AGENT_FAILURE`，不算和局 | 指令 §35 | — |
 
+## 5.4 Phase 1D.1a 技術決策（2026-12-05）
+> 「暫定」= AI 技術參數，不是遊戲規則。沒有任何規則 / 數值變更。
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D1a-1 | 新評估模型 `TURN_END_1D1A`：每個計畫葉節點 = 「回合在此結束」；`apEfficiency` 改為懲罰**被放棄的 AP**。PR #5 語意保留為 `LEGACY_1D1`（只供 Experiment B） | PR #5 懲罰花費 AP = 獎勵不行動（F01）；同一語意用於 one-ply / Beam / END_TURN | 1D.3 |
+| T-1D1a-2 | 進展急迫度：計數分 4 段（0–4 / 5–9 / 10–14 / 15–19），落後時 ×0.25，有界且被夾值 | 接近無進展和局時提高「實際造成傷害」的價值，但不強迫送子 | 1D.3 |
+| T-1D1a-3 | 和局感知：回合結束預覽使用 Engine 同一個 `drawAtTurnEnd`；確定和局的值 = `−drawAversion × advantage`（領先避免、落後接受） | 不另寫規則副本；勝 > 和；不新增重複局面規則 | 1D.3 |
+| T-1D1a-4 | engagement（位置性進展）= BFS 到正式攻擊射程的近似步數；DEFENSIVE 權重 0.1（0.3 時在差異化測試中以 0.1 分差改選攻擊） | 唯一一次依測試調整，在固定驗證組之前 | 1D.3 |
+| T-1D1a-5 | FIXED_* 佈陣嚴格、無 fallback（`DEPLOYMENT_TARGET_UNREACHABLE`）；Host 在 REVEAL 驗證；不符 = `EXPERIMENT_CONFIGURATION_MISMATCH`，不是勝負和 | 控制實驗的有效性（F02） | — |
+| T-1D1a-6 | 生成預算 `maxGeneratedCandidates` / `maxCardDryRuns`（預設 8,192，上限 262,144）；展開前檢查；根節點永遠用完整合法清單 | 1D.2 大量模擬時工作量有上界（F03） | 1D.2 效能量測 |
+| T-1D1a-7 | 立即勝利偵測獨立於啟發式預算：健全預篩（目標 = 敵方主帥 / 終點 = 敵方本陣）+ 正式 resolver 確認；RANDOM 不偵測 | 保證不因預算截斷錯過勝利（F04） | — |
+| T-1D1a-8 | `provenSemanticMergeCount` 恆為 0（決策流程不做已證明的語意合併）；`approximateSearchMergeCount` 另報 | 不誇大去重的正確性（F05） | 需要語意合併時 |
+| T-1D1a-9 | AgentContext 採 Option A（trusted typed context + 輕量防護）；Worker 邊界在 Phase 3/4 重新建立或完整驗證 | F07 | Phase 3/4 |
+| T-1D1a-10 | 實驗 manifest：IN（調參組，PR #5 原 96 場 seed）與 OOS（固定驗證組，seed 在看到 C 結果前固定）；只在 IN 上看結果，OOS 不調參 | 避免在驗證組上過度擬合 | 1D.3 沿用 |
+| T-1D1a-11 | END_TURN 原因只記錄實際決策路徑；其餘一律 `END_TURN_HIGHEST_SCORE` + 分差，不事後推測 | 不虛構原因 | — |
+| T-1D1a-12 | Archer Pressure 只分析、不實作（`AI_DRAW_DIAGNOSTICS.md` §6） | 範圍控制 | 1D.3 |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

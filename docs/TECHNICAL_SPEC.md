@@ -420,3 +420,9 @@ Phase 1C 完成的是純 Domain Engine 與資訊投影，**不是**線上防作�
 ### 9.4 AI 與 Replay 的信任邊界（Phase 1C.1）
 - AI Strategy 只拿 `AgentContext`；`MatchState`、Replay Record、內部查詢 context 只在 trusted host（`AI_INTEGRATION_SPEC.md`）。
 - 未信任的 Replay 有資源上限（`REPLAY_SPEC.md` §8）；digest 只是一致性檢查。Phase 5 需要佈陣 Action 速率限制與 Replay 簽章 / 權威儲存。
+
+### 9.5 AI 決策強化（Phase 1D.1a）
+- 回合結束的和局判定抽成 `drawAtTurnEnd` / `previewPlayerTurnEnd`（`turn-manager.ts`）：Engine 的 `completeTurn` 與 AI 的回合結束預覽共用同一個函式（Engine 行為不變，既有測試全部通過）。
+- 卡牌合法宣告列舉可接受 dry-run 預算（`legalCardPlaysBudgeted`，內部）；正式 API 與 Host 的完整合法清單不受影響。
+- AgentContext 為 trusted typed context + 輕量防護（`AI_INTEGRATION_SPEC.md` §9.2）；跨 Web Worker 的序列化邊界需在 Phase 3/4 重新建立或完整驗證。
+- 實驗工具（`src/game/experiment/`：陣型驗證、對局分析）屬 trusted host，不是公開 API，從不傳給 agent。

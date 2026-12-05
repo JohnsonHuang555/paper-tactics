@@ -19,6 +19,11 @@ import { exactActionKey } from '../../../src/game/ai/canonical-action';
 import { chooseAgentAction } from '../../../src/game/ai/strategy';
 import type { Ruleset } from '../../../src/game/config/ruleset';
 import type { GameResult } from '../../../src/game/domain/game-state';
+import { MatchAnalytics, type MatchReport } from '../../../src/game/experiment/match-analytics';
+import {
+  verifyFormation,
+  type FormationCheck,
+} from '../../../src/game/experiment/formation-verification';
 
 export interface SmokeInput {
   readonly matchId: string;
@@ -33,10 +38,17 @@ export interface SmokeInput {
   readonly visit?: (state: MatchState, seat: 0 | 1) => void;
   /** Start from this state instead of a new match (endgame tests). */
   readonly startState?: MatchState;
+  /** Trusted-host analytics flags (draw-signal context only). */
+  readonly extremeLineup?: boolean;
 }
 
 export interface SmokeResult {
-  readonly status: 'COMPLETED' | 'ENGINE_OR_AGENT_FAILURE';
+  /**
+   * COMPLETED = a valid sample. EXPERIMENT_CONFIGURATION_MISMATCH = the revealed
+   * army differs from a host-specified FIXED_* formation: NOT a win / loss / draw
+   * sample (stopped at REVEAL). ENGINE_OR_AGENT_FAILURE = anything else abnormal.
+   */
+  readonly status: 'COMPLETED' | 'ENGINE_OR_AGENT_FAILURE' | 'EXPERIMENT_CONFIGURATION_MISMATCH';
   readonly failure: string | null;
   readonly result: GameResult | null;
   readonly playerTurns: number;
@@ -56,6 +68,10 @@ export interface SmokeResult {
   readonly actionKeys: readonly string[];
   /** PLAY_CARD count per card definition (both seats). */
   readonly cardDefinitions: Readonly<Record<string, number>>;
+  /** Trusted-host match analytics (authoritative data, never shown to the agents). */
+  readonly report: MatchReport;
+  /** Host formation verification at REVEAL (null if REVEAL was never reached). */
+  readonly formation: readonly [FormationCheck, FormationCheck] | null;
   readonly repro: {
     readonly matchSeed: number;
     readonly agentSeed: number;
@@ -85,12 +101,19 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
   let discards = 0;
   let fallbacks = 0;
   const keys: string[] = [];
+  const analytics = new MatchAnalytics(rules, {
+    extremeLineup: input.extremeLineup === true,
+    includesRandom: input.configs.some((c) => c.strategyId === 'RANDOM'),
+  });
+  let formation: readonly [FormationCheck, FormationCheck] | null = null;
   const defs: Record<string, number> = {};
   let failure: string | null = null;
   const finish = (status: SmokeResult['status']): SmokeResult => ({
     status,
     failure,
-    result: state.kind === 'FINISHED' ? state.battle.result : null,
+    result: status === 'COMPLETED' && state.kind === 'FINISHED' ? state.battle.result : null,
+    report: analytics.report(state),
+    formation,
     playerTurns:
       state.kind === 'BATTLE' || state.kind === 'FINISHED' ? state.battle.turn.turnNumber : 0,
     firstSeat: state.kind === 'BATTLE' || state.kind === 'FINISHED' ? state.battle.firstSeat : null,
@@ -118,6 +141,16 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
   while (ops < max) {
     if (state.kind === 'FINISHED') return finish('COMPLETED');
     if (state.kind === 'REVEAL') {
+      // Host formation verification BEFORE the battle starts.
+      const revealed = state.units;
+      formation = [
+        verifyFormation(rules, 0, input.configs[0].deployment, revealed),
+        verifyFormation(rules, 1, input.configs[1].deployment, revealed),
+      ];
+      if (!formation[0].verified || !formation[1].verified) {
+        failure = `formation mismatch: ${formation.flatMap((f) => f.issues).join('; ')}`;
+        return finish('EXPERIMENT_CONFIGURATION_MISMATCH');
+      }
       const r = applyMatchSystemCommand(state, rules, {
         type: 'REVEAL_COMPLETE',
         matchId: state.matchId,
@@ -127,6 +160,7 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
         failure = `REVEAL_COMPLETE rejected: ${r.error.code}`;
         return finish('ENGINE_OR_AGENT_FAILURE');
       }
+      analytics.onTransition(state, r.state, r.events, null);
       state = r.state;
       ops += 1;
       continue;
@@ -183,6 +217,7 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
       }
       if (d.action.type === 'TACTICAL_CONVERSION') conversions += 1;
       if (d.action.type === 'SELECT_DISCARDS') discards += 1;
+      analytics.onDecision(state, seat, c.context, d.action, d.diagnostics);
       const r = applyMatchAction(state, rules, d.action);
       ops += 1;
       if (!r.ok) {
@@ -191,6 +226,7 @@ export function runSmokeMatch(input: SmokeInput): SmokeResult {
         return finish('ENGINE_OR_AGENT_FAILURE');
       }
       keys.push(key);
+      analytics.onTransition(state, r.state, r.events, d.action);
       state = r.state;
       if (input.validateEveryState === true && validateMatchState(state, rules).length > 0) {
         failure = 'invalid committed state';

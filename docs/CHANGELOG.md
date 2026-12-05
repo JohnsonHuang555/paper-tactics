@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Phase 1D.1a — AI Decision Hardening & Draw Diagnostics（2026-12-05，同一 PR #5）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1a'`。
+- F01：評估模型 `TURN_END_1D1A`（放棄 AP 的機會成本、engagement、進展急迫度、和局感知回合結束）；PR #5 語意保留為 `LEGACY_1D1`。`completeTurn` 的和局判定抽成 `drawAtTurnEnd` / `previewPlayerTurnEnd`（行為不變）。
+- F02：FIXED_PRESET / FIXED_COMPOSITION 嚴格、無 fallback（新失敗原因 `DEPLOYMENT_TARGET_UNREACHABLE`）；實驗 Host 陣型驗證與 `EXPERIMENT_CONFIGURATION_MISMATCH`。
+- F03：生成預算、`SearchWorkMetrics`、耗盡原因；F04：獨立於預算的立即勝利偵測；F05：合併分開回報；F06：嚴格設定驗證（巢狀未知鍵、卡牌 id、null、非有限值、deep-freeze）、`validateStrategyConfigForRules`；F07：AgentContext 防護與契約文件。
+- 診斷：END_TURN 原因、分差、`turnEndDraw`；主機端 `MatchAnalytics`（AP、首傷、重複盤面、和局訊號、逐卡統計）。
+- 公開 API 新增：`AI_POLICY_VERSION`、`validateStrategyConfigForRules`、型別 `EvaluationModel`、`EndTurnReason`、`SearchWorkMetrics`、`BudgetExhaustionReason`。`StrategyConfig` 新增 `evaluationModel`、`search` 新增兩個預算欄位；`DEFAULT_WEIGHTS` 多一層評估模型（內部）。
+- 測試 +76（Vitest 1062 → 1138）；`npm run smoke:experiment`（paired experiment，手動）；`scripts/reports/ai_smoke_compare.py`；benchmark 12 情境。
+- 新文件：AI_DRAW_DIAGNOSTICS、AI_SMOKE_COMPARISON_REPORT；`docs/reports/` manifest 與結果 JSON。
+
 ## Phase 1D.1 — AI Strategy Engine（2026-12-05）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
 - P2-01：預設陣型依目前 Ruleset 完整驗證（resolver 與 AI 查詢共用）；實驗 Ruleset 下空白自動補足的適配政策；`placementsForComposition`。

@@ -3,8 +3,13 @@ import type { GameAction } from '../../domain/action';
 import type { GameState } from '../../domain/game-state';
 import { otherSeat, type Seat } from '../../domain/unit';
 import type { BattleView } from '../../view/player-view';
-import type { CardPreference, EvaluationWeights } from '../ai-config';
-import { evaluate, type Evaluation } from '../evaluation/board-evaluation';
+import type { CardPreference, EvaluationModel, EvaluationWeights } from '../ai-config';
+import {
+  advantageOf,
+  evaluate,
+  type Evaluation,
+  type ProgressContext,
+} from '../evaluation/board-evaluation';
 import { aliveOf, cardUtility, expectedDrawUtility } from '../evaluation/card-value';
 import type { HandBelief } from '../search/belief';
 import {
@@ -29,6 +34,9 @@ export interface BattleEnv {
   readonly belief: HandBelief;
   /** Own unseen cards (exact multiset; order unknown) — conversion expectation. */
   readonly ownUnseen: readonly CardId[];
+  readonly model: EvaluationModel;
+  /** Decision-root progress data (TURN_END model). */
+  readonly progress: ProgressContext;
 }
 
 export function buildBattleEnv(
@@ -37,6 +45,7 @@ export function buildBattleEnv(
   seat: Seat,
   weights: EvaluationWeights,
   cardPreference: CardPreference,
+  model: EvaluationModel = 'TURN_END_1D1A',
 ): BattleEnv | null {
   const sb = buildSyntheticBattle(view, rules, seat);
   const oppUnseen = opponentUnseenCards(view, rules, seat);
@@ -51,6 +60,12 @@ export function buildBattleEnv(
     cardPreference,
     belief: { unseen: oppUnseen, handCount: view.seats[otherSeat(seat)].handCount },
     ownUnseen,
+    model,
+    progress: {
+      noProgressTurnCount: view.noProgressTurnCount,
+      rootEnemyHp: sb.state.units.filter((u) => u.owner !== seat).reduce((s, u) => s + u.hp, 0),
+      rootAdvantage: advantageOf(sb.state, rules, seat),
+    },
   };
 }
 
@@ -63,6 +78,8 @@ export function evaluateState(env: BattleEnv, state: GameState, apSpent: number)
     cardPreference: env.cardPreference,
     enemyBelief: env.belief,
     apSpent,
+    model: env.model,
+    progress: env.progress,
   });
 }
 

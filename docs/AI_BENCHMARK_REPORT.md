@@ -1,4 +1,4 @@
-# AI Benchmark & Smoke Report — Phase 1D.1
+# AI Benchmark & Smoke Report — Phase 1D.1 / 1D.1a
 
 > **Engineering Smoke Test — Not Balance Evidence.** 以下勝負分布只證明 AI 能完成合法對局，**不得**用來判定兵種強弱、先後手公平、AI 難度排名，或修改任何正式數值。
 > 所有數字都是在下列環境的**實測**；§4 的模擬時間是**理論推估**，另外標示。
@@ -172,3 +172,106 @@ Engineering Smoke Test — Not Balance Evidence（每格只有 2~4 場）。
 - 實測平均：96 場 / 約 210 s ≈ **2.2 s / 場**（混合六種策略、單執行緒、此環境）。
 - 若 7,200 場的策略組成與 smoke 相同：7,200 × 2.2 s ≈ 4.4 小時（單執行緒）；N 個 worker 理想上約除以 N（尚未實作、未量測）。
 - BALANCED 對 BALANCED 或 TACTICAL 參與的場次比例不同時會明顯改變；TACTICAL 的決策在高分支盤面比單步策略慢約 5~10 倍。這些都需要 1D.2 以實際 simulator 重新量測。
+
+## 5. Phase 1D.1a Benchmark（`npm run bench`，同一台機器，warm-up 3、samples 15）
+
+`[bench:ai] node v22.23.5 linux/x64; warm-up 3, samples 15`。時間在決策外量測，從不影響決策；沒有絕對門檻。新增欄位：生成數、dry-run 數、立即勝利檢查 / resolver 確認數、耗盡原因（皆為決定性計數）。新增情境 11（情境 9 的盤面 + 低預算：評分 8 / 展開 2 / 生成 32 / dry-run 8）與 12（無進展計數 18）。
+
+### 5.1 決策
+| scenario | strategy | legal | generated | dry-runs | evaluated | expanded | win checks / resolves | depth | exhaustion | mean ms | median ms | P95 ms | max ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| 1 full battle start | RANDOM | 127 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.07 | 0.06 | 0.13 | 0.13 |
+| 1 full battle start | AGGRESSIVE | 127 | 0 | 0 | 72 | 0 | 126 / 0 | 1 | NONE | 39.31 | 38.06 | 47.53 | 47.53 |
+| 1 full battle start | DEFENSIVE | 127 | 0 | 0 | 72 | 0 | 126 / 0 | 1 | NONE | 43.22 | 38.35 | 54.98 | 54.98 |
+| 1 full battle start | CAVALRY_RUSH | 127 | 0 | 0 | 72 | 0 | 126 / 0 | 1 | NONE | 36.93 | 37.14 | 38.01 | 38.01 |
+| 1 full battle start | BALANCED | 127 | 0 | 0 | 72 | 0 | 126 / 0 | 1 | NONE | 38.86 | 38.74 | 43.58 | 43.58 |
+| 1 full battle start | TACTICAL | 127 | 43 | 0 | 72 | 8 | 126 / 0 | 1 | NONE | 37.73 | 35.91 | 51.71 | 51.71 |
+| 2 high-mobility cavalry | RANDOM | 151 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.05 | 0.04 | 0.09 | 0.09 |
+| 2 high-mobility cavalry | AGGRESSIVE | 151 | 0 | 0 | 97 | 0 | 150 / 0 | 1 | NONE | 30.35 | 28.93 | 40.08 | 40.08 |
+| 2 high-mobility cavalry | DEFENSIVE | 151 | 0 | 0 | 97 | 0 | 150 / 0 | 1 | NONE | 29.82 | 29.67 | 32.01 | 32.01 |
+| 2 high-mobility cavalry | CAVALRY_RUSH | 151 | 0 | 0 | 97 | 0 | 150 / 0 | 1 | NONE | 31.29 | 30.41 | 36.95 | 36.95 |
+| 2 high-mobility cavalry | BALANCED | 151 | 0 | 0 | 97 | 0 | 150 / 0 | 1 | NONE | 29.57 | 28.45 | 39.84 | 39.84 |
+| 2 high-mobility cavalry | TACTICAL | 151 | 8287 | 8183 | 541 | 7 | 150 / 0 | 2 | MAX_GENERATED_CANDIDATES | 186.22 | 179.21 | 267.74 | 267.74 |
+| 3 multi-archer focus fire | RANDOM | 695 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.07 | 0.07 | 0.11 | 0.11 |
+| 3 multi-archer focus fire | AGGRESSIVE | 695 | 0 | 0 | 694 | 0 | 694 / 0 | 1 | NONE | 107.17 | 101.14 | 138.27 | 138.27 |
+| 3 multi-archer focus fire | DEFENSIVE | 695 | 0 | 0 | 694 | 0 | 694 / 0 | 1 | NONE | 109.19 | 107.78 | 118.43 | 118.43 |
+| 3 multi-archer focus fire | CAVALRY_RUSH | 695 | 0 | 0 | 694 | 0 | 694 / 0 | 1 | NONE | 102.32 | 99.88 | 116.37 | 116.37 |
+| 3 multi-archer focus fire | BALANCED | 695 | 0 | 0 | 694 | 0 | 694 / 0 | 1 | NONE | 106.47 | 102.15 | 123.37 | 123.37 |
+| 3 multi-archer focus fire | TACTICAL | 695 | 8235 | 8192 | 1917 | 2 | 694 / 0 | 2 | MAX_GENERATED_CANDIDATES | 288.26 | 280.77 | 334.74 | 334.74 |
+| 4 defensive crisis | RANDOM | 26 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.01 | 0.01 | 0.05 | 0.05 |
+| 4 defensive crisis | AGGRESSIVE | 26 | 0 | 0 | 25 | 0 | 25 / 0 | 1 | NONE | 4.25 | 4.29 | 5.34 | 5.34 |
+| 4 defensive crisis | DEFENSIVE | 26 | 0 | 0 | 25 | 0 | 25 / 0 | 1 | NONE | 4.15 | 4.26 | 4.51 | 4.51 |
+| 4 defensive crisis | CAVALRY_RUSH | 26 | 0 | 0 | 25 | 0 | 25 / 0 | 1 | NONE | 4.09 | 3.99 | 4.42 | 4.42 |
+| 4 defensive crisis | BALANCED | 26 | 0 | 0 | 25 | 0 | 25 / 0 | 1 | NONE | 4.07 | 4.26 | 4.36 | 4.36 |
+| 4 defensive crisis | TACTICAL | 26 | 908 | 806 | 162 | 16 | 25 / 0 | 2 | NONE | 27.62 | 27.48 | 29.62 | 29.62 |
+| 5 multi-unit move cards | RANDOM | 244 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.03 | 0.02 | 0.06 | 0.06 |
+| 5 multi-unit move cards | AGGRESSIVE | 244 | 0 | 0 | 198 | 0 | 243 / 0 | 1 | NONE | 70.90 | 70.51 | 73.22 | 73.22 |
+| 5 multi-unit move cards | DEFENSIVE | 244 | 0 | 0 | 198 | 0 | 243 / 0 | 1 | NONE | 69.13 | 69.08 | 69.53 | 69.53 |
+| 5 multi-unit move cards | CAVALRY_RUSH | 244 | 0 | 0 | 198 | 0 | 243 / 0 | 1 | NONE | 69.89 | 69.78 | 70.86 | 70.86 |
+| 5 multi-unit move cards | BALANCED | 244 | 0 | 0 | 198 | 0 | 243 / 0 | 1 | NONE | 69.79 | 69.72 | 70.73 | 70.73 |
+| 5 multi-unit move cards | TACTICAL | 244 | 8307 | 8192 | 749 | 5 | 243 / 0 | 2 | MAX_GENERATED_CANDIDATES | 272.77 | 272.16 | 284.50 | 284.50 |
+| 6 volley + charge | RANDOM | 45 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.02 | 0.01 | 0.04 | 0.04 |
+| 6 volley + charge | AGGRESSIVE | 45 | 0 | 0 | 44 | 0 | 44 / 0 | 1 | NONE | 14.98 | 14.98 | 15.34 | 15.34 |
+| 6 volley + charge | DEFENSIVE | 45 | 0 | 0 | 44 | 0 | 44 / 0 | 1 | NONE | 15.73 | 15.03 | 25.90 | 25.90 |
+| 6 volley + charge | CAVALRY_RUSH | 45 | 0 | 0 | 44 | 0 | 44 / 0 | 1 | NONE | 15.06 | 15.10 | 15.41 | 15.41 |
+| 6 volley + charge | BALANCED | 45 | 0 | 0 | 44 | 0 | 44 / 0 | 1 | NONE | 15.04 | 15.04 | 15.27 | 15.27 |
+| 6 volley + charge | TACTICAL | 45 | 4974 | 4757 | 292 | 16 | 44 / 0 | 3 | NONE | 102.46 | 102.61 | 110.49 | 110.49 |
+| 7 AP 0 conversion | RANDOM | 4 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.01 | 0.01 | 0.07 | 0.07 |
+| 7 AP 0 conversion | AGGRESSIVE | 4 | 0 | 0 | 3 | 0 | 3 / 0 | 1 | NONE | 1.15 | 1.14 | 1.55 | 1.55 |
+| 7 AP 0 conversion | DEFENSIVE | 4 | 0 | 0 | 3 | 0 | 3 / 0 | 1 | NONE | 1.15 | 1.12 | 1.47 | 1.47 |
+| 7 AP 0 conversion | CAVALRY_RUSH | 4 | 0 | 0 | 3 | 0 | 3 / 0 | 1 | NONE | 1.13 | 1.06 | 1.55 | 1.55 |
+| 7 AP 0 conversion | BALANCED | 4 | 0 | 0 | 3 | 0 | 3 / 0 | 1 | NONE | 1.15 | 1.11 | 1.47 | 1.47 |
+| 7 AP 0 conversion | TACTICAL | 4 | 0 | 0 | 3 | 0 | 3 / 0 | 1 | NONE | 1.17 | 1.12 | 1.64 | 1.64 |
+| 8 DISCARD | RANDOM | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.01 | 0.01 | 0.01 | 0.01 |
+| 8 DISCARD | AGGRESSIVE | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.04 | 0.04 | 0.07 | 0.07 |
+| 8 DISCARD | DEFENSIVE | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.04 | 0.03 | 0.06 | 0.06 |
+| 8 DISCARD | CAVALRY_RUSH | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.04 | 0.03 | 0.07 | 0.07 |
+| 8 DISCARD | BALANCED | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.03 | 0.03 | 0.07 | 0.07 |
+| 8 DISCARD | TACTICAL | 29 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.05 | 0.04 | 0.08 | 0.08 |
+| 9 high-branch midgame (8 cards) | RANDOM | 257 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.03 | 0.03 | 0.07 | 0.07 |
+| 9 high-branch midgame (8 cards) | AGGRESSIVE | 257 | 0 | 0 | 256 | 0 | 256 / 0 | 1 | NONE | 87.20 | 87.35 | 90.09 | 90.09 |
+| 9 high-branch midgame (8 cards) | DEFENSIVE | 257 | 0 | 0 | 256 | 0 | 256 / 0 | 1 | NONE | 95.52 | 86.32 | 136.73 | 136.73 |
+| 9 high-branch midgame (8 cards) | CAVALRY_RUSH | 257 | 0 | 0 | 256 | 0 | 256 / 0 | 1 | NONE | 88.71 | 85.55 | 110.45 | 110.45 |
+| 9 high-branch midgame (8 cards) | BALANCED | 257 | 0 | 0 | 256 | 0 | 256 / 0 | 1 | NONE | 82.35 | 82.35 | 83.49 | 83.49 |
+| 9 high-branch midgame (8 cards) | TACTICAL | 257 | 8268 | 8187 | 930 | 3 | 256 / 0 | 2 | MAX_GENERATED_CANDIDATES | 318.26 | 313.10 | 353.21 | 353.21 |
+| 10 immediate win available | RANDOM | 53 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.02 | 0.01 | 0.05 | 0.05 |
+| 10 immediate win available | AGGRESSIVE | 53 | 0 | 0 | 0 | 0 | 10 / 1 | 1 | NONE | 0.04 | 0.04 | 0.08 | 0.08 |
+| 10 immediate win available | DEFENSIVE | 53 | 0 | 0 | 0 | 0 | 10 / 1 | 1 | NONE | 0.05 | 0.04 | 0.11 | 0.11 |
+| 10 immediate win available | CAVALRY_RUSH | 53 | 0 | 0 | 0 | 0 | 10 / 1 | 1 | NONE | 0.04 | 0.03 | 0.07 | 0.07 |
+| 10 immediate win available | BALANCED | 53 | 0 | 0 | 0 | 0 | 10 / 1 | 1 | NONE | 0.04 | 0.03 | 0.09 | 0.09 |
+| 10 immediate win available | TACTICAL | 53 | 0 | 0 | 0 | 0 | 10 / 1 | 1 | NONE | 0.04 | 0.03 | 0.05 | 0.05 |
+| 11 low budget (scenario 9 board) | RANDOM | 257 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.02 | 0.02 | 0.02 | 0.02 |
+| 11 low budget (scenario 9 board) | AGGRESSIVE | 257 | 0 | 0 | 8 | 0 | 256 / 0 | 1 | MAX_EVALUATED_CANDIDATES | 3.98 | 3.93 | 5.27 | 5.27 |
+| 11 low budget (scenario 9 board) | DEFENSIVE | 257 | 0 | 0 | 8 | 0 | 256 / 0 | 1 | MAX_EVALUATED_CANDIDATES | 3.76 | 3.78 | 4.01 | 4.01 |
+| 11 low budget (scenario 9 board) | CAVALRY_RUSH | 257 | 0 | 0 | 8 | 0 | 256 / 0 | 1 | MAX_EVALUATED_CANDIDATES | 3.82 | 3.85 | 4.05 | 4.05 |
+| 11 low budget (scenario 9 board) | BALANCED | 257 | 0 | 0 | 8 | 0 | 256 / 0 | 1 | MAX_EVALUATED_CANDIDATES | 3.85 | 3.83 | 4.10 | 4.10 |
+| 11 low budget (scenario 9 board) | TACTICAL | 257 | 0 | 0 | 8 | 0 | 256 / 0 | 1 | MAX_EVALUATED_CANDIDATES | 3.95 | 3.91 | 5.69 | 5.69 |
+| 12 near no-progress threshold (count 18) | RANDOM | 84 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | NONE | 0.01 | 0.01 | 0.01 | 0.01 |
+| 12 near no-progress threshold (count 18) | AGGRESSIVE | 84 | 0 | 0 | 83 | 0 | 83 / 0 | 1 | NONE | 28.71 | 28.47 | 32.04 | 32.04 |
+| 12 near no-progress threshold (count 18) | DEFENSIVE | 84 | 0 | 0 | 83 | 0 | 83 / 0 | 1 | NONE | 30.19 | 29.54 | 36.86 | 36.86 |
+| 12 near no-progress threshold (count 18) | CAVALRY_RUSH | 84 | 0 | 0 | 83 | 0 | 83 / 0 | 1 | NONE | 31.02 | 30.04 | 44.52 | 44.52 |
+| 12 near no-progress threshold (count 18) | BALANCED | 84 | 0 | 0 | 83 | 0 | 83 / 0 | 1 | NONE | 30.41 | 28.99 | 38.05 | 38.05 |
+| 12 near no-progress threshold (count 18) | TACTICAL | 84 | 5206 | 4993 | 659 | 16 | 83 / 0 | 2 | NONE | 218.76 | 214.92 | 261.10 | 261.10 |
+
+### 5.2 元件時間（median ms；TACTICAL 設定）
+| scenario | context + root legal ms | sandbox build ms | immediate-win ms | deep generation ms (gen / dry-runs) | evaluate root ms | dedup ms (merged) | execute chosen ms | TACTICAL diag OFF / DETAILED ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 full battle start | 6.67 | 0.04 | 0.02 | 4.05 (125 / 1831) | 0.45 | 0.34 (54) | 0.09 | 36.71 / 36.42 |
+| 2 high-mobility cavalry | 4.35 | 0.03 | 0.02 | 3.19 (149 / 1911) | 0.27 | 0.35 (53) | 0.06 | 176.79 / 170.40 |
+| 3 multi-archer focus fire | 17.78 | 0.02 | 0.14 | 14.49 (693 / 4752) | 0.15 | 3.10 (0) | 0.06 | 277.76 / 282.65 |
+| 4 defensive crisis | 0.34 | 0.02 | 0.00 | 0.24 (24 / 163) | 0.13 | 0.04 (0) | 0.04 | 27.45 / 27.09 |
+| 5 multi-unit move cards | 7.70 | 0.02 | 0.04 | 5.86 (242 / 2744) | 0.31 | 0.77 (45) | 0.05 | 270.88 / 269.06 |
+| 6 volley + charge | 2.52 | 0.02 | 0.01 | 3.10 (43 / 893) | 0.50 | 0.11 (0) | 0.08 | 91.77 / 103.59 |
+| 7 AP 0 conversion | 0.03 | 0.02 | 0.00 | 0.00 (2 / 0) | 0.33 | 0.00 (0) | 0.07 | 1.14 / 1.09 |
+| 8 DISCARD | 0.03 | 0.02 | 0.00 | 0.00 (0 / 0) | 0.33 | 0.03 (0) | 0.07 | 0.04 / 0.04 |
+| 9 high-branch midgame (8 cards) | 9.63 | 0.02 | 0.04 | 6.93 (255 / 3366) | 0.31 | 0.72 (0) | 0.06 | 321.86 / 297.58 |
+| 10 immediate win available | 0.66 | 0.02 | 0.01 | 0.51 (51 / 300) | 0.10 | 0.10 (0) | 0.05 | 0.03 / 0.03 |
+| 11 low budget (scenario 9 board) | 9.62 | 0.02 | 0.04 | 0.07 (24 / 8) | 0.29 | 0.66 (0) | 0.05 | 3.60 / 3.67 |
+| 12 near no-progress threshold (count 18) | 2.04 | 0.02 | 0.01 | 1.44 (82 / 730) | 0.28 | 0.15 (0) | 0.05 | 218.58 / 220.03 |
+
+### 5.3 觀察
+- **立即勝利偵測**成本很低（每次決策 ≤ 0.14 ms，情境 3 的 694 個根行動也只有 0.14 ms）：預篩只看行動欄位，只有命中敵方主帥 / 本陣的候選才跑 resolver；找到第一個勝利即停止（情境 10：檢查 10 個、確認 1 個）。它在啟發式預算之外執行，所以 `maxEvaluatedCandidates = 8`（情境 11）時仍檢查全部 256 個根行動。
+- **生成預算改變了 TACTICAL 的搜尋形狀**：情境 2 / 3 / 5 / 9 在生成 8,192 個子行動後停止（`MAX_GENERATED_CANDIDATES`），展開節點從 PR #5 的 16 / 3 / 16 / 16 降到 7 / 2 / 5 / 3，深度從 3 / 2 / 2 / 3 變為 2 / 2 / 2 / 2；TACTICAL 中位數時間隨之下降（情境 5：477 → 272 ms；情境 9：703 → 313 ms）。也就是說 **1D.1a 的 TACTICAL 在高分支盤面搜尋得比 PR #5 淺**；Experiment B 中與 A 不同的 6 場全部包含 TACTICAL（`AI_SMOKE_COMPARISON_REPORT.md` §2）。8,192 是暫定值，是否提高（以時間換深度）留給 1D.2 的效能量測決定。
+- 單步策略的時間與 PR #5 相同量級（30~105 ms 於高分支盤面）；新的評估項（engagement 的 BFS、回合結束預覽）沒有造成明顯的額外成本。
+- **診斷 OFF / DETAILED** 的時間差在量測雜訊內（例如情境 9：322 / 298 ms、情境 3：278 / 283 ms；兩次 bench 執行之間的波動也有這個量級），兩者選出的行動相同（單元測試）。
+- 深層生成成本主要是卡牌 dry-run（情境 3：從根節點生成一層子行動需要 4,752 次 dry-run，約 14.5 ms）；dedup 合併的是 approximate search merge（情境 1：54 個），不是已證明的語意合併。

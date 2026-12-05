@@ -1,15 +1,25 @@
 /**
- * Phase 1D.1 AI benchmark (`npm run bench`; never part of `npm test`).
+ * Phase 1D.1 / 1D.1a AI benchmark (`npm run bench`; never part of `npm test`).
  * Per scenario and strategy: decision time (mean / median / P95 / max),
  * legal actions, evaluated candidates, expanded nodes, depth, budget
  * exhaustion rate. Separately: AgentContext creation, sandbox construction
  * and the formal execution of the chosen action. Time is measured OUTSIDE the
  * decision; it never influences any decision. No absolute thresholds.
+ * 1D.1a adds: deterministic work metrics (generated / dry-runs / win checks /
+ * exhaustion reason), component timings (immediate-win detection, root
+ * legal generation, budgeted deep generation, evaluation, dedup) and
+ * diagnostics OFF vs DETAILED, plus a low-budget and a near-no-progress
+ * scenario.
  */
 import { it } from 'vitest';
 import { applyMatchAction, createAgentContext, type MatchState } from '../../src/game';
 import { createAgentRandomState } from '../../src/game/ai/agent-random';
+import { dedupeForSearch } from '../../src/game/ai/canonical-action';
+import { findImmediateWinningAction } from '../../src/game/ai/search/immediate-win';
 import { buildSyntheticBattle } from '../../src/game/ai/search/search-sandbox';
+import { budgetedChildren, SearchWork } from '../../src/game/ai/search/search-work';
+import { buildBattleEnv, evaluateState } from '../../src/game/ai/strategies/battle-context';
+import type { GameAction } from '../../src/game/domain/action';
 import { chooseAgentAction } from '../../src/game/ai/strategy';
 import { RULES } from '../game/helpers';
 import { board, config, K0, K1, STRATEGIES } from '../game/ai/ai-helpers';
@@ -38,7 +48,16 @@ const ARMY = [
   { id: 'e4', owner: 1, type: 'INFANTRY', x: 1, y: 4, hp: 2 },
 ] as const;
 
-const scenarios: [string, MatchState, 0 | 1][] = [
+const LOW_BUDGET = {
+  search: {
+    maxEvaluatedCandidates: 8,
+    maxExpandedNodes: 2,
+    maxGeneratedCandidates: 32,
+    maxCardDryRuns: 8,
+  },
+};
+
+const scenarios: [string, MatchState, 0 | 1, Record<string, unknown>?][] = [
   ['1 full battle start', realBattle(), 0],
   [
     '2 high-mobility cavalry',
@@ -175,6 +194,37 @@ const scenarios: [string, MatchState, 0 | 1][] = [
     }),
     0,
   ],
+  [
+    '11 low budget (scenario 9 board)',
+    board({
+      units: [...ARMY],
+      hands: [
+        [
+          'PINCER',
+          'MARCH',
+          'ARROW_VOLLEY',
+          'CAVALRY_CHARGE',
+          'MOBILIZE',
+          'FORTIFY',
+          'REPOSITION',
+          'GALLOP',
+        ],
+        [],
+      ],
+    }),
+    0,
+    LOW_BUDGET,
+  ],
+  [
+    '12 near no-progress threshold (count 18)',
+    board({
+      units: [...ARMY],
+      hands: [['ASSAULT', 'MARCH', 'FORTIFY'], []],
+      turnNumber: 41,
+      noProgressTurnCount: 18,
+    }),
+    0,
+  ],
 ];
 
 function stats(t: number[]) {
@@ -201,22 +251,23 @@ const f = (n: number) => n.toFixed(2);
 
 it('AI strategy benchmark', () => {
   const rows = [
-    '| scenario | strategy | legal | evaluated | expanded | depth | exhausted | mean ms | median ms | P95 ms | max ms |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| scenario | strategy | legal | generated | dry-runs | evaluated | expanded | win checks / resolves | depth | exhaustion | mean ms | median ms | P95 ms | max ms |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|',
   ];
   const phases = [
-    '| scenario | context ms (median) | sandbox build ms (median) | formal execution of chosen action ms (median) |',
-    '|---|---:|---:|---:|',
+    '| scenario | context + root legal ms | sandbox build ms | immediate-win ms | deep generation ms (gen / dry-runs) | evaluate root ms | dedup ms (merged) | execute chosen ms | TACTICAL diag OFF / DETAILED ms |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
   ];
-  for (const [name, state, seat] of scenarios) {
+  for (const [name, state, seat, extra = {}] of scenarios) {
     const c = createAgentContext(state, RULES, seat);
     if (!c.ok) throw new Error(`${name}: ${c.error.code}`);
     const obs = c.context.observation;
+    const legal = c.context.legalActions as GameAction[];
     const ctxT = time(() => createAgentContext(state, RULES, seat));
     const sbT = obs.phase === 'BATTLE' ? time(() => buildSyntheticBattle(obs, RULES, seat)) : null;
     let execT: ReturnType<typeof stats> | null = null;
     for (const id of STRATEGIES) {
-      const cfg = config(id, { diagnostics: 'SUMMARY' });
+      const cfg = config(id, { ...extra, diagnostics: 'SUMMARY' });
       const rs = createAgentRandomState(42, seat);
       const run = () =>
         chooseAgentAction({ context: c.context, rules: RULES, randomState: rs, config: cfg });
@@ -224,13 +275,49 @@ it('AI strategy benchmark', () => {
       if (!d.ok) throw new Error(`${name} ${id}: ${d.reason}`);
       const t = time(run);
       const g = d.diagnostics;
+      const w = g?.work;
       if (id === 'BALANCED') execT = time(() => applyMatchAction(state, RULES, d.action));
       rows.push(
-        `| ${name} | ${id} | ${c.context.legalActions.length} | ${g?.evaluatedCandidateCount ?? 0} | ${g?.expandedNodeCount ?? 0} | ${g?.searchDepthReached ?? 0} | ${g?.budgetExhausted === true ? 'yes' : 'no'} | ${f(t.mean)} | ${f(t.median)} | ${f(t.p95)} | ${f(t.max)} |`,
+        `| ${name} | ${id} | ${legal.length} | ${w?.generatedCandidateCount ?? 0} | ${w?.cardDryRunCount ?? 0} | ${g?.evaluatedCandidateCount ?? 0} | ${g?.expandedNodeCount ?? 0} | ${w?.immediateWinCheckCount ?? 0} / ${w?.immediateWinResolverCount ?? 0} | ${g?.searchDepthReached ?? 0} | ${w?.budgetExhaustionReason ?? '—'} | ${f(t.mean)} | ${f(t.median)} | ${f(t.p95)} | ${f(t.max)} |`,
       );
     }
+    let comp = '— | — | — | — | —';
+    if (obs.phase === 'BATTLE') {
+      const cfg = config('TACTICAL', extra);
+      const env = buildBattleEnv(
+        obs,
+        RULES,
+        seat,
+        cfg.weights,
+        cfg.cardPreference,
+        cfg.evaluationModel,
+      );
+      if (env !== null) {
+        const winT = time(() => findImmediateWinningAction(env, legal, new SearchWork(cfg.search)));
+        let gen = 0;
+        let dry = 0;
+        const deepT = time(() => {
+          const w = new SearchWork(cfg.search);
+          gen = budgetedChildren(env.root, RULES, seat, w).length;
+          dry = w.dryRuns;
+        });
+        const evalT = time(() => evaluateState(env, env.root, 0));
+        let merged = 0;
+        const dedupT = time(() => {
+          merged = dedupeForSearch(legal, env.root.players[seat].hand).merged;
+        });
+        comp = `${f(winT.median)} | ${f(deepT.median)} (${gen} / ${dry}) | ${f(evalT.median)} | ${f(dedupT.median)} (${merged})`;
+      }
+    }
+    const diag = (mode: 'OFF' | 'DETAILED') => {
+      const cfg = config('TACTICAL', { ...extra, diagnostics: mode });
+      const rs = createAgentRandomState(42, seat);
+      return time(() =>
+        chooseAgentAction({ context: c.context, rules: RULES, randomState: rs, config: cfg }),
+      ).median;
+    };
     phases.push(
-      `| ${name} | ${f(ctxT.median)} | ${sbT === null ? '—' : f(sbT.median)} | ${execT === null ? '—' : f(execT.median)} |`,
+      `| ${name} | ${f(ctxT.median)} | ${sbT === null ? '—' : f(sbT.median)} | ${comp} | ${execT === null ? '—' : f(execT.median)} | ${f(diag('OFF'))} / ${f(diag('DETAILED'))} |`,
     );
   }
   host.process.stdout.write(

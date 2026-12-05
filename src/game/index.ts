@@ -176,13 +176,24 @@ export { createAgentRandomState } from './ai/agent-random';
 export type {
   CardPreference,
   DeploymentPolicy,
+  EvaluationModel,
   EvaluationWeights,
   SearchBudget,
   StrategyConfig,
   StrategyId,
 } from './ai/ai-config';
-export { createStrategyConfig, STRATEGY_IDS } from './ai/ai-config';
-export type { CandidateTrace, DecisionDiagnostics } from './ai/diagnostics/decision-trace';
+export {
+  AI_POLICY_VERSION,
+  createStrategyConfig,
+  STRATEGY_IDS,
+  validateStrategyConfigForRules,
+} from './ai/ai-config';
+export type {
+  CandidateTrace,
+  DecisionDiagnostics,
+  EndTurnReason,
+} from './ai/diagnostics/decision-trace';
+export type { BudgetExhaustionReason, SearchWorkMetrics } from './ai/search/search-work';
 export type { EvaluationBreakdown, ThreatClass } from './ai/evaluation/board-evaluation';
 export type {
   AgentDecisionFailure,

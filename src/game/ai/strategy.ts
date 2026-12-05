@@ -1,6 +1,5 @@
 import type { Ruleset } from '../config/ruleset';
 import type { GameAction, MatchAction } from '../domain/action';
-import { isPlainRecord } from '../domain/input';
 import type { Seat } from '../domain/unit';
 import type { AgentContext } from './agent-context';
 import { isAgentRandomState, type AgentRandomState } from './agent-random';
@@ -14,10 +13,14 @@ import {
 } from './ai-config';
 import { policyCandidates, randomPick } from './action-policy';
 import { decideDeployment } from './deployment/deployment-strategy';
-import type { DecisionDiagnostics } from './diagnostics/decision-trace';
+import { isWellFormedAgentContext } from './context-guard';
+import type { DecisionDiagnostics, EndTurnReason } from './diagnostics/decision-trace';
+import { TERMINAL_WIN } from './evaluation/board-evaluation';
 import { aliveOf, handUtility } from './evaluation/card-value';
 import { ATTACK_CARDS, MOVE_CARDS } from './search/belief';
 import { decideBeam } from './search/beam-search';
+import { findImmediateWinningAction } from './search/immediate-win';
+import { SearchWork } from './search/search-work';
 import { buildBattleEnv } from './strategies/battle-context';
 import { decideOnePly, type Choice } from './strategies/heuristic';
 
@@ -42,7 +45,12 @@ export interface AgentDecisionInput {
   readonly config: StrategyConfig;
 }
 
-export type AgentDecisionFailure = 'NO_LEGAL_ACTION' | 'INVALID_CONTEXT' | 'INVALID_CONFIG';
+export type AgentDecisionFailure =
+  | 'NO_LEGAL_ACTION'
+  | 'INVALID_CONTEXT'
+  | 'INVALID_CONFIG'
+  /** A host-specified FIXED_* formation cannot be completed: nothing is locked instead. */
+  | 'DEPLOYMENT_TARGET_UNREACHABLE';
 
 export type AgentDecisionResult =
   | {
@@ -81,26 +89,12 @@ export function createStrategy(spec: StrategyId | Record<string, unknown>): Agen
   });
 }
 
-function validContext(c: unknown): c is AgentContext {
-  if (!isPlainRecord(c)) return false;
-  const seat = c['seat'];
-  const obs = c['observation'];
-  const legal = c['legalActions'];
-  return (
-    (seat === 0 || seat === 1) &&
-    isPlainRecord(obs) &&
-    obs['viewer'] === seat &&
-    typeof obs['phase'] === 'string' &&
-    Array.isArray(legal)
-  );
-}
-
 export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResult {
   const rs = input.randomState;
   if (!isAgentRandomState(rs)) {
     return { ok: false, reason: 'INVALID_CONTEXT', nextRandomState: rs };
   }
-  if (!validContext(input.context)) {
+  if (!isWellFormedAgentContext(input.context)) {
     return { ok: false, reason: 'INVALID_CONTEXT', nextRandomState: rs };
   }
   const checked = createStrategyConfig(input.config);
@@ -112,36 +106,43 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
   const legal = context.legalActions;
   const diagOn = config.diagnostics !== 'OFF';
   const detailed = config.diagnostics === 'DETAILED';
+  const work = new SearchWork(config.search);
+  work.rootLegalActionCount = legal.length;
 
   if (view.phase === 'DEPLOYMENT') {
     const d = decideDeployment(view, legal, rules, config, rs);
     if (!d.ok) return { ok: false, reason: d.reason, nextRandomState: d.next };
+    work.rootCandidateCount = legal.length;
     return withDiag(d.action, d.next, diagOn, {
       strategyId: config.strategyId,
       phase: 'DEPLOYMENT',
       legalActionCount: legal.length,
       candidateCount: legal.length,
-      mergedBySearchKey: 0,
-      evaluatedCandidateCount: 0,
-      expandedNodeCount: 0,
-      searchDepthReached: 0,
-      budgetExhausted: false,
-      selectedActionScore: 0,
+      ...EMPTY_SEARCH,
       randomDraws: d.next === rs ? 0 : 1,
       sandbox: 'NOT_USED',
       reason: d.reason,
+      work: work.metrics(),
     });
   }
   if (view.phase !== 'BATTLE') return { ok: false, reason: 'NO_LEGAL_ACTION', nextRandomState: rs };
 
   const candidates = policyCandidates(legal, config.allowSurrender) as GameAction[];
   if (candidates.length === 0) return { ok: false, reason: 'NO_LEGAL_ACTION', nextRandomState: rs };
+  work.rootCandidateCount = candidates.length;
   const hand = view.own?.hand ?? [];
   const base = {
     strategyId: config.strategyId,
     legalActionCount: legal.length,
     candidateCount: candidates.length,
   };
+  const endReason = (a: MatchAction, r: EndTurnReason) =>
+    a.type === 'END_TURN'
+      ? {
+          endTurnReason:
+            r === 'END_TURN_HIGHEST_SCORE' && view.turn.actionPoints === 0 ? 'AP_EXHAUSTED' : r,
+        }
+      : {};
 
   // ---- DISCARD (SELECT_DISCARDS only)
   if (candidates.every((a) => a.type === 'SELECT_DISCARDS')) {
@@ -155,6 +156,7 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
         randomDraws: p.draws,
         sandbox: 'NOT_USED',
         reason: 'RANDOM_DISCARD',
+        work: work.metrics(),
       });
     }
     const alive = aliveOf(view.units, seat);
@@ -179,10 +181,11 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
       randomDraws: 0,
       sandbox: 'NOT_USED',
       reason: 'KEEP_HIGHEST_UTILITY',
+      work: work.metrics(),
     });
   }
 
-  // ---- RANDOM baseline
+  // ---- RANDOM baseline (unchanged sampling contract; no win check)
   if (config.strategyId === 'RANDOM') {
     const p = randomPick(candidates, hand, rs, config.randomSampling);
     if (p === null) return { ok: false, reason: 'NO_LEGAL_ACTION', nextRandomState: rs };
@@ -193,6 +196,8 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
       randomDraws: p.draws,
       sandbox: 'NOT_USED',
       reason: `RANDOM_${config.randomSampling}`,
+      work: work.metrics(),
+      ...endReason(p.action, 'RANDOM_POLICY'),
     });
   }
 
@@ -204,45 +209,91 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
   ) {
     config = {
       ...config,
-      weights: DEFAULT_WEIGHTS.BALANCED,
+      weights: DEFAULT_WEIGHTS[config.evaluationModel].BALANCED,
       cardPreference: DEFAULT_CARD_PREFERENCE.BALANCED,
     };
     note = 'NO_CAVALRY_FALLBACK_BALANCED;';
   }
 
-  const env = buildBattleEnv(view, rules, seat, config.weights, config.cardPreference);
-  if (env === null) {
-    // Never expected; deterministic safe fallback (END_TURN, else the first candidate).
+  const env = buildBattleEnv(
+    view,
+    rules,
+    seat,
+    config.weights,
+    config.cardPreference,
+    config.evaluationModel,
+  );
+  const safeFallback = (reason: string, sandbox: 'OK' | 'UNAVAILABLE', r: EndTurnReason) => {
     const a = candidates.find((x) => x.type === 'END_TURN') ?? (candidates[0] as GameAction);
     return withDiag(a, rs, diagOn, {
       ...base,
       ...EMPTY_SEARCH,
       phase: 'BATTLE',
       randomDraws: 0,
-      sandbox: 'UNAVAILABLE',
-      reason: `${note}SANDBOX_UNAVAILABLE_SAFE_FALLBACK`,
+      sandbox,
+      reason,
+      work: work.metrics(),
+      ...endReason(a, r),
+    });
+  };
+  if (env === null) {
+    return safeFallback(
+      `${note}SANDBOX_UNAVAILABLE_SAFE_FALLBACK`,
+      'UNAVAILABLE',
+      'SANDBOX_UNAVAILABLE',
+    );
+  }
+
+  // ---- F04: guaranteed immediate-win detection, outside the heuristic budget
+  const win = findImmediateWinningAction(env, candidates, work);
+  if (win !== null) {
+    return withDiag(win, rs, diagOn, {
+      ...base,
+      phase: 'BATTLE',
+      mergedBySearchKey: 0,
+      evaluatedCandidateCount: 0,
+      expandedNodeCount: 0,
+      searchDepthReached: 1,
+      budgetExhausted: false,
+      selectedActionScore: TERMINAL_WIN,
+      randomDraws: 0,
+      sandbox: 'OK',
+      reason: `${note}IMMEDIATE_WIN`,
+      work: { ...work.metrics(), maxDepthReached: 1 },
     });
   }
+
   let choice: (Choice & { expanded?: number; depthReached?: number }) | null;
   if (config.strategyId === 'TACTICAL') {
-    choice = decideBeam(env, candidates, config, rs);
+    choice = decideBeam(env, candidates, config, rs, work);
     if (choice === null) {
-      choice = decideOnePly(env, candidates, config, rs);
+      choice = decideOnePly(env, candidates, config, rs, work);
       note += 'BEAM_EMPTY_FALLBACK_ONE_PLY;';
     }
   } else {
-    choice = decideOnePly(env, candidates, config, rs);
+    choice = decideOnePly(env, candidates, config, rs, work);
   }
   if (choice === null) {
-    const a = candidates.find((x) => x.type === 'END_TURN') ?? (candidates[0] as GameAction);
-    return withDiag(a, rs, diagOn, {
-      ...base,
-      ...EMPTY_SEARCH,
-      phase: 'BATTLE',
-      randomDraws: 0,
-      sandbox: 'OK',
-      reason: `${note}NOTHING_SCORED_SAFE_FALLBACK`,
-    });
+    return safeFallback(`${note}NOTHING_SCORED_SAFE_FALLBACK`, 'OK', 'POLICY_FALLBACK');
+  }
+
+  // END_TURN reason: only what this decision actually established.
+  let endTurn = {};
+  if (choice.action.type === 'END_TURN') {
+    const others = choice.scored.filter((s) => s.step.action.type !== 'END_TURN');
+    const runnerUp = others.reduce((m, s) => Math.max(m, s.step.score), -Infinity);
+    const r: EndTurnReason =
+      others.length === 0
+        ? 'ONLY_END_TURN'
+        : choice.evaluation?.turnEndDraw != null
+          ? 'DRAW_PREFERRED'
+          : choice.budgetExhausted
+            ? 'SEARCH_BUDGET_EXHAUSTED'
+            : 'END_TURN_HIGHEST_SCORE';
+    endTurn = {
+      ...endReason(choice.action, r),
+      ...(Number.isFinite(runnerUp) ? { endTurnMargin: choice.score - runnerUp } : {}),
+    };
   }
   return withDiag(choice.action, choice.next, diagOn, {
     ...base,
@@ -260,11 +311,14 @@ export function chooseAgentAction(input: AgentDecisionInput): AgentDecisionResul
       : {
           ownKingThreat: choice.evaluation.ownKingThreat,
           ownBaseThreat: choice.evaluation.ownBaseThreat,
+          turnEndDraw: choice.evaluation.turnEndDraw,
         }),
     ...(detailed && choice.evaluation !== null
       ? { evaluationBreakdown: choice.evaluation.breakdown, topCandidates: choice.top }
       : {}),
     reason: `${note}${choice.reason}`,
+    work: work.metrics(),
+    ...endTurn,
   });
 }
 

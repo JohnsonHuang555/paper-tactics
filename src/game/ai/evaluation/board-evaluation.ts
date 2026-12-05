@@ -1,13 +1,21 @@
 import type { Ruleset } from '../../config/ruleset';
-import type { GameState } from '../../domain/game-state';
+import type { GameResult, GameState } from '../../domain/game-state';
+import { previewPlayerTurnEnd } from '../../turn/turn-manager';
 import type { Position } from '../../domain/position';
 import { isSamePosition } from '../../board/coordinates';
 import { chebyshevDistance } from '../../board/distance';
 import { otherSeat, type Seat, type Unit } from '../../domain/unit';
-import type { CardPreference, EvaluationWeights } from '../ai-config';
+import type { CardPreference, EvaluationModel, EvaluationWeights } from '../ai-config';
 import { ATTACK_CARDS, MOVE_CARDS, probabilityHolds, type HandBelief } from '../search/belief';
 import { aliveOf, handUtility } from './card-value';
-import { approxMoves, captureReach, computeReach, threatOn, type UnitReach } from './features';
+import {
+  approxMoves,
+  approxMovesToAttack,
+  captureReach,
+  computeReach,
+  threatOn,
+  type UnitReach,
+} from './features';
 
 /**
  * Board evaluation from ONE seat's perspective (Phase 1D.1, AI_EVALUATION_SPEC.md).
@@ -37,6 +45,12 @@ export interface EvaluationBreakdown {
   readonly attackPressure: number;
   readonly cardUtility: number;
   readonly apEfficiency: number;
+  /** TURN_END model: own − enemy approach to attack range (heuristic). */
+  readonly engagement: number;
+  /** TURN_END model: urgency × (realised enemy HP loss + offensive potential). */
+  readonly progress: number;
+  /** TURN_END model: −drawAversion × advantage when ending here is a CERTAIN draw. */
+  readonly drawAdjustment: number;
   readonly terminal: number;
   readonly total: number;
 }
@@ -48,6 +62,18 @@ export interface Evaluation {
   /** Classified threats against OUR king and OUR base (diagnostics, tests). */
   readonly ownKingThreat: ThreatClass;
   readonly ownBaseThreat: ThreatClass;
+  /** TURN_END model: the formal draw a player END_TURN here would trigger (public data), else null. */
+  readonly turnEndDraw: GameResult | null;
+}
+
+/** Decision-level context for the progress urgency (constant for every plan of one decision). */
+export interface ProgressContext {
+  /** No-progress counter at the decision root (public). */
+  readonly noProgressTurnCount: number;
+  /** Total enemy HP at the decision root: realised damage = root − plan state. */
+  readonly rootEnemyHp: number;
+  /** Advantage at the root (same scale as `advantageOf`). */
+  readonly rootAdvantage: number;
 }
 
 export interface EvaluationInput {
@@ -58,8 +84,12 @@ export interface EvaluationInput {
   readonly cardPreference: CardPreference;
   /** Opponent hand belief (public data only). */
   readonly enemyBelief: HandBelief;
-  /** AP already spent by the evaluated plan (apEfficiency penalty). */
+  /** LEGACY_1D1 only: AP already spent by the evaluated plan (penalised). */
   readonly apSpent: number;
+  /** Default TURN_END_1D1A; LEGACY_1D1 reproduces PR #5 for Experiment B. */
+  readonly model?: EvaluationModel;
+  /** TURN_END model: decision-root progress data (null = no urgency). */
+  readonly progress?: ProgressContext | null;
 }
 
 const ZERO: Omit<EvaluationBreakdown, 'terminal' | 'total'> = {
@@ -74,6 +104,9 @@ const ZERO: Omit<EvaluationBreakdown, 'terminal' | 'total'> = {
   attackPressure: 0,
   cardUtility: 0,
   apEfficiency: 0,
+  engagement: 0,
+  progress: 0,
+  drawAdjustment: 0,
 };
 
 const isKing = (u: Unit) => u.type === 'KING';
@@ -92,6 +125,7 @@ export function evaluate(input: EvaluationInput): Evaluation {
       breakdown: { ...ZERO, terminal, total: terminal },
       ownKingThreat: 'NONE',
       ownBaseThreat: 'NONE',
+      turnEndDraw: null,
     };
   }
   const reaches = computeReach(state, rules);
@@ -220,19 +254,58 @@ export function evaluate(input: EvaluationInput): Evaluation {
   // ---- combat pressure on non-king units (ours next turn ×0.5; theirs is imminent ×1)
   const lossValue = (loss: number, t: Unit) =>
     (loss * cost(t)) / Math.max(1, t.maxHp) + (loss >= t.hp ? cost(t) * 0.5 : 0);
+  const myOffense = sum(
+    theirs.filter((u) => !isKing(u)),
+    (t) => lossValue(threatOn(rules, reaches, seat, t, ap).potential, t),
+  );
   const attackPressure =
-    0.5 *
-      sum(
-        theirs.filter((u) => !isKing(u)),
-        (t) => lossValue(threatOn(rules, reaches, seat, t, ap).potential, t),
-      ) -
+    0.5 * myOffense -
     sum(
       mine.filter((u) => !isKing(u)),
       (t) => lossValue(threatOn(rules, reaches, op, t, ap).potential, t),
     );
 
   const cardUtility = handUtility(rules, ownHand, aliveOf(state.units, seat), input.cardPreference);
-  const apEfficiency = -input.apSpent;
+  const model = input.model ?? 'TURN_END_1D1A';
+
+  // ---- 1D.1a TURN_END terms (AI_EVALUATION_SPEC.md §1.1, §9–§11)
+  let apEfficiency: number;
+  let engagement = 0;
+  let progress = 0;
+  let turnEndDraw: GameResult | null = null;
+  if (model === 'LEGACY_1D1') {
+    apEfficiency = -input.apSpent; // PR #5 semantics (Experiment B only)
+  } else {
+    // The plan is valued as "the turn ends here": unused AP is forfeited.
+    const preview =
+      state.turn.activeSeat === seat && state.phase === 'BATTLE'
+        ? previewPlayerTurnEnd(state, rules)
+        : { noProgressTurnCount: state.noProgressTurnCount, result: null };
+    turnEndDraw = preview.result;
+    apEfficiency = turnEndDraw === null ? -state.turn.actionPoints : 0;
+    if (w.engagement > 0) {
+      engagement =
+        sum(
+          mine.filter((u) => !isKing(u)),
+          (u) => engagementOf(state, rules, u, theirs),
+        ) -
+        sum(
+          theirs.filter((u) => !isKing(u)),
+          (u) => engagementOf(state, rules, u, mine),
+        );
+    }
+    const pc = input.progress ?? null;
+    if (pc !== null && w.progressUrgency > 0) {
+      const stage = Math.min(3, Math.floor(pc.noProgressTurnCount / 5)); // 0–4, 5–9, 10–14, 15–19
+      // Behind on material: a draw is an acceptable result, so urgency is damped.
+      const gate = pc.rootAdvantage < -2 ? 0.25 : 1;
+      const urgency = (stage / 3) * gate;
+      const realised = Math.max(0, pc.rootEnemyHp - sum(theirs, (u) => u.hp));
+      const kingPotential =
+        theirKing === undefined ? 0 : threatOn(rules, reaches, seat, theirKing, ap).potential;
+      progress = urgency * (2 * realised + 0.5 * myOffense + kingPotential);
+    }
+  }
 
   const weighted = {
     material: w.material * material,
@@ -246,12 +319,58 @@ export function evaluate(input: EvaluationInput): Evaluation {
     attackPressure: w.attackPressure * attackPressure,
     cardUtility: w.cardUtility * cardUtility,
     apEfficiency: w.apEfficiency * apEfficiency,
+    engagement: w.engagement * engagement,
+    progress: w.progressUrgency * progress,
+    drawAdjustment: 0,
   };
-  const raw = Object.values(weighted).reduce((s, v) => s + v, 0);
+  let raw = Object.values(weighted).reduce((s, v) => s + v, 0);
+  if (turnEndDraw !== null) {
+    // CERTAIN draw (formal rules, public data): the game ends here, so future
+    // potentials are worthless. Explicit draw value = −drawAversion × our
+    // material advantage: below playing on when ahead, above it when behind,
+    // 0 when even; never comparable to a win or a loss (|value| ≤ the clamp).
+    const drawValue = -w.drawAversion * advantageOf(state, rules, seat);
+    weighted.drawAdjustment = drawValue - raw;
+    raw = drawValue;
+  }
   const total = Number.isFinite(raw)
     ? Math.max(-NON_TERMINAL_BOUND, Math.min(NON_TERMINAL_BOUND, raw))
     : 0;
-  return { breakdown: { ...weighted, terminal: 0, total }, ownKingThreat, ownBaseThreat };
+  return {
+    breakdown: { ...weighted, terminal: 0, total },
+    ownKingThreat,
+    ownBaseThreat,
+    turnEndDraw,
+  };
+}
+
+/**
+ * Symmetric material-style advantage (own − enemy): army cost, HP value and
+ * shields of non-king units plus 3 × king HP difference. Same scale as the
+ * material / damage features. Used for draw valuation and urgency gating.
+ */
+export function advantageOf(state: Pick<GameState, 'units'>, rules: Ruleset, seat: Seat): number {
+  let a = 0;
+  for (const u of state.units) {
+    const sign = u.owner === seat ? 1 : -1;
+    if (u.type === 'KING') a += sign * 3 * u.hp;
+    else {
+      const c = rules.units[u.type].cost;
+      a += sign * (c + (u.hp * c) / Math.max(1, u.maxHp) + u.shield);
+    }
+  }
+  return a;
+}
+
+/** (8 − heuristic moves to attack range of the nearest target) / 8 ∈ [0, 1]. */
+function engagementOf(
+  state: Pick<GameState, 'units'>,
+  rules: Ruleset,
+  unit: Unit,
+  targets: readonly Unit[],
+): number {
+  if (targets.length === 0) return 0;
+  return (8 - approxMovesToAttack(state, rules, unit, targets, 8)) / 8;
 }
 
 function guards(side: readonly Unit[], king: Unit): number {

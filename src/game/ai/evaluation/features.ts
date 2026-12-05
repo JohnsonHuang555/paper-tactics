@@ -229,3 +229,51 @@ export function approxMoves(
   }
   return cap;
 }
+
+/**
+ * HEURISTIC (not a proven legal path length): number of BASIC moves for
+ * `unit` until some cell from which one of `targets` is in its FORMAL attack
+ * range (`isTargetInAttackRange`). BFS over the unit's basic profile on a
+ * FIXED board: every other unit blocks, zone of control is ignored, the board
+ * is assumed not to change. Diagonal archer steps keep their colour, so the
+ * archer parity limit is respected. 0 = already in range; `cap` = unreachable.
+ */
+export function approxMovesToAttack(
+  state: Pick<GameState, 'units'>,
+  rules: Ruleset,
+  unit: Unit,
+  targets: readonly Unit[],
+  cap = 8,
+): number {
+  const attack = getAttackProfile(rules, unit.type);
+  const inRange = (p: Position) =>
+    targets.some((t) => isTargetInAttackRange(attack, p, t.position));
+  if (inRange(unit.position)) return 0;
+  const profile = rules.units[unit.type].movement.basic;
+  const occupied = new Set(
+    state.units.filter((u) => u.id !== unit.id).map((u) => positionKey(u.position)),
+  );
+  const max = profile.pathMode === 'STEP' ? 1 : profile.maxDistance;
+  let frontier: Position[] = [unit.position];
+  const seen = new Set([positionKey(unit.position)]);
+  for (let d = 1; d < cap; d += 1) {
+    const next: Position[] = [];
+    for (const from of frontier) {
+      for (const [dx, dy] of DIRS[profile.directions]) {
+        for (let k = 1; k <= max; k += 1) {
+          const p = { x: from.x + dx * k, y: from.y + dy * k };
+          if (!isInsideBoard(p, rules.board)) break;
+          const key = positionKey(p);
+          if (occupied.has(key)) break;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (inRange(p)) return d;
+          next.push(p);
+        }
+      }
+    }
+    if (next.length === 0) return cap;
+    frontier = next;
+  }
+  return cap;
+}

@@ -1,15 +1,21 @@
-import type { CardId } from '../config/ruleset';
+import { CARD_REGISTRY } from '../cards/card-registry';
+import { deepFreeze, type CardId, type Ruleset } from '../config/ruleset';
 import { isPlainRecord } from '../domain/input';
-import { FORMATION_PRESET_IDS, type FormationPresetId } from '../deployment/presets';
+import { isLegalComposition } from '../deployment/army';
+import { FORMATION_PRESET_IDS, presetIssues, type FormationPresetId } from '../deployment/presets';
 
 /**
- * AI strategy configuration (Phase 1D.1, AI_STRATEGY_SPEC.md §3, AI_EVALUATION_SPEC.md §8).
+ * AI strategy configuration (Phase 1D.1, hardened in 1D.1a — AI_STRATEGY_SPEC.md §3).
  *
  * Every number here is a PROVISIONAL AI TECHNICAL PARAMETER — not a game
  * value, never part of the Ruleset, never derived from balance experiments.
- * All strategy weights live in this one file (no magic numbers elsewhere);
- * experiments override them through `StrategyConfig`.
+ * All weights live in this file (no magic numbers elsewhere); experiments
+ * override them through `StrategyConfig`. Defaults are deep-frozen.
  */
+
+/** Version of the AI decision policy (recorded in smoke / experiment manifests). */
+export const AI_POLICY_VERSION = '1D.1a';
+
 export const STRATEGY_IDS = [
   'RANDOM',
   'AGGRESSIVE',
@@ -24,30 +30,43 @@ export function isStrategyId(v: unknown): v is StrategyId {
   return typeof v === 'string' && (STRATEGY_IDS as readonly string[]).includes(v);
 }
 
-/** Weights of the evaluation features (AI_EVALUATION_SPEC.md §2). All ≥ 0, ≤ 100. */
+export const CARD_IDS = Object.freeze(Object.keys(CARD_REGISTRY) as CardId[]);
+
+/**
+ * Evaluation semantics (AI_EVALUATION_SPEC.md §1.1):
+ *   TURN_END_1D1A — default. Every plan is valued as "the turn ends here":
+ *     unused AP is FORFEITED (penalised, never kept), the formal draw rules
+ *     are previewed (certain DRAW = explicit draw value), progress urgency and
+ *     engagement apply.
+ *   LEGACY_1D1 — the PR #5 semantics (penalty per AP SPENT, no draw preview,
+ *     no urgency / engagement), kept ONLY for the paired Experiment B.
+ */
+export const EVALUATION_MODELS = ['TURN_END_1D1A', 'LEGACY_1D1'] as const;
+export type EvaluationModel = (typeof EVALUATION_MODELS)[number];
+
+/** Weights of the evaluation features (AI_EVALUATION_SPEC.md §2). All finite, 0 … 100. */
 export interface EvaluationWeights {
-  /** Army cost of living non-king units (own − enemy). */
   readonly material: number;
-  /** HP of living non-king units, valued per HP by cost / maxHp (own − enemy). */
   readonly damage: number;
-  /** Shield points (own − enemy). */
   readonly shield: number;
-  /** Own king: HP, guards, escape cells, classified threats. */
   readonly kingSafety: number;
-  /** Enemy king: the same features, from our side. */
   readonly enemyKingPressure: number;
-  /** Own FIXED base: occupation, capture threats, enemy approach. */
   readonly ownBaseSafety: number;
-  /** Enemy FIXED base: our capture chances and approach. */
   readonly enemyBasePressure: number;
-  /** Geometric mobility (basic-move destinations, own − enemy). */
   readonly mobility: number;
-  /** Expected real HP loss we can inflict next turn minus what we can suffer (non-king). */
   readonly attackPressure: number;
-  /** Board-dependent utility of the own hand. */
   readonly cardUtility: number;
-  /** Penalty per AP spent: an action must gain more than this to beat END_TURN. */
+  /**
+   * TURN_END model: penalty per AP FORFEITED if the turn ended at the
+   * evaluated plan state. LEGACY model: penalty per AP SPENT.
+   */
   readonly apEfficiency: number;
+  /** Approach to attack range (heuristic BFS distance), own − enemy. TURN_END only. */
+  readonly engagement: number;
+  /** Max extra multiplier on offensive progress terms as the no-progress counter grows. TURN_END only. */
+  readonly progressUrgency: number;
+  /** How strongly a certain DRAW is discounted by our material advantage. TURN_END only. */
+  readonly drawAversion: number;
 }
 
 export const WEIGHT_KEYS: readonly (keyof EvaluationWeights)[] = [
@@ -62,17 +81,25 @@ export const WEIGHT_KEYS: readonly (keyof EvaluationWeights)[] = [
   'attackPressure',
   'cardUtility',
   'apEfficiency',
+  'engagement',
+  'progressUrgency',
+  'drawAversion',
 ];
 
-/** Per-card multipliers on card utility (discard / conversion / hand value). Missing = 1. */
+/** Per-card multipliers on card utility. Missing = 1. Keys must be formal card ids. */
 export type CardPreference = Readonly<Partial<Record<CardId, number>>>;
 
-/** Search budget (AI_SEARCH_SPEC.md §4). Depth counts player DECISIONS, not atomic steps. */
+/** Deterministic search budget (AI_SEARCH_SPEC.md §4). Depth counts player DECISIONS. */
 export interface SearchBudget {
   readonly beamWidth: number;
   readonly maxDepth: number;
   readonly maxExpandedNodes: number;
+  /** Candidates whose resulting position is evaluated (root + deep). */
   readonly maxEvaluatedCandidates: number;
+  /** Candidates GENERATED below the root (basic moves / attacks / card plays / conversions). */
+  readonly maxGeneratedCandidates: number;
+  /** Card-play transaction dry-runs performed while generating below the root. */
+  readonly maxCardDryRuns: number;
 }
 
 export type ArmyCompositionInput = {
@@ -81,7 +108,7 @@ export type ArmyCompositionInput = {
   readonly CAVALRY: number;
 };
 
-/** AI_STRATEGY_SPEC.md §6. Host-specified formations always win over strategy defaults. */
+/** AI_STRATEGY_SPEC.md §6. FIXED_* are STRICT experiment contracts (no fallback). */
 export type DeploymentPolicy =
   | { readonly mode: 'STRATEGY_DEFAULT' }
   | { readonly mode: 'FIXED_PRESET'; readonly presetId: FormationPresetId }
@@ -89,21 +116,22 @@ export type DeploymentPolicy =
 
 export interface StrategyConfig {
   readonly strategyId: StrategyId;
+  readonly evaluationModel: EvaluationModel;
   readonly deployment: DeploymentPolicy;
   readonly weights: EvaluationWeights;
   readonly cardPreference: CardPreference;
   readonly search: SearchBudget;
-  /** RANDOM only: HIERARCHICAL (family → card → mode → concrete) or UNIFORM_ACTIONS (research control). */
   readonly randomSampling: 'HIERARCHICAL' | 'UNIFORM_ACTIONS';
-  /** Exact score ties: RANDOM = AI stream picks among them; FIRST = legal-action order. */
   readonly tieBreak: 'RANDOM' | 'FIRST';
-  /** Default false for every formal strategy. true only for dedicated surrender tests. */
   readonly allowSurrender: boolean;
-  /** OFF for mass simulation; SUMMARY = counters; DETAILED = + top candidates and breakdown. */
   readonly diagnostics: 'OFF' | 'SUMMARY' | 'DETAILED';
 }
 
-const BALANCED_WEIGHTS: EvaluationWeights = {
+type WeightTable = Readonly<Record<StrategyId, EvaluationWeights>>;
+
+const NEW_TERMS_OFF = { engagement: 0, progressUrgency: 0, drawAversion: 0 } as const;
+
+const LEGACY_BALANCED: EvaluationWeights = {
   material: 1,
   damage: 1,
   shield: 0.5,
@@ -115,16 +143,14 @@ const BALANCED_WEIGHTS: EvaluationWeights = {
   attackPressure: 0.4,
   cardUtility: 0.3,
   apEfficiency: 0.2,
+  ...NEW_TERMS_OFF,
 };
 
-/**
- * Initial weights (provisional; rationale in AI_EVALUATION_SPEC.md §8). They
- * express STYLE, not strength: no claim that any set is optimal.
- */
-export const DEFAULT_WEIGHTS: Readonly<Record<StrategyId, EvaluationWeights>> = Object.freeze({
-  RANDOM: BALANCED_WEIGHTS, // unused by the policy; kept so every config is complete
-  BALANCED: BALANCED_WEIGHTS,
-  TACTICAL: BALANCED_WEIGHTS,
+/** PR #5 (Phase 1D.1) weights, unchanged — used only with LEGACY_1D1. */
+const LEGACY_WEIGHTS: WeightTable = {
+  RANDOM: LEGACY_BALANCED,
+  BALANCED: LEGACY_BALANCED,
+  TACTICAL: LEGACY_BALANCED,
   AGGRESSIVE: {
     material: 1.2,
     damage: 1.5,
@@ -137,6 +163,7 @@ export const DEFAULT_WEIGHTS: Readonly<Record<StrategyId, EvaluationWeights>> = 
     attackPressure: 0.9,
     cardUtility: 0.25,
     apEfficiency: 0.05,
+    ...NEW_TERMS_OFF,
   },
   DEFENSIVE: {
     material: 1,
@@ -150,6 +177,7 @@ export const DEFAULT_WEIGHTS: Readonly<Record<StrategyId, EvaluationWeights>> = 
     attackPressure: 0.2,
     cardUtility: 0.35,
     apEfficiency: 0.4,
+    ...NEW_TERMS_OFF,
   },
   CAVALRY_RUSH: {
     material: 0.9,
@@ -163,10 +191,66 @@ export const DEFAULT_WEIGHTS: Readonly<Record<StrategyId, EvaluationWeights>> = 
     attackPressure: 0.5,
     cardUtility: 0.3,
     apEfficiency: 0.05,
+    ...NEW_TERMS_OFF,
   },
+};
+
+/**
+ * 1D.1a weights: the PR #5 style weights unchanged, plus the TURN_END terms
+ * (apEfficiency now = per FORFEITED AP). Rationale: AI_EVALUATION_SPEC.md §8.
+ * Defensive keeps the lowest urgency / forfeit penalty so it stays defensive.
+ */
+const TURN_END_WEIGHTS: WeightTable = {
+  RANDOM: {
+    ...LEGACY_BALANCED,
+    apEfficiency: 0.15,
+    engagement: 0.6,
+    progressUrgency: 1,
+    drawAversion: 1,
+  },
+  BALANCED: {
+    ...LEGACY_BALANCED,
+    apEfficiency: 0.15,
+    engagement: 0.6,
+    progressUrgency: 1,
+    drawAversion: 1,
+  },
+  TACTICAL: {
+    ...LEGACY_BALANCED,
+    apEfficiency: 0.15,
+    engagement: 0.6,
+    progressUrgency: 1,
+    drawAversion: 1,
+  },
+  AGGRESSIVE: {
+    ...LEGACY_WEIGHTS.AGGRESSIVE,
+    apEfficiency: 0.3,
+    engagement: 1,
+    progressUrgency: 1.5,
+    drawAversion: 1.3,
+  },
+  DEFENSIVE: {
+    ...LEGACY_WEIGHTS.DEFENSIVE,
+    apEfficiency: 0.05,
+    engagement: 0.1,
+    progressUrgency: 0.5,
+    drawAversion: 0.6,
+  },
+  CAVALRY_RUSH: {
+    ...LEGACY_WEIGHTS.CAVALRY_RUSH,
+    apEfficiency: 0.25,
+    engagement: 0.6,
+    progressUrgency: 1.2,
+    drawAversion: 1.2,
+  },
+};
+
+export const DEFAULT_WEIGHTS: Readonly<Record<EvaluationModel, WeightTable>> = deepFreeze({
+  TURN_END_1D1A: TURN_END_WEIGHTS,
+  LEGACY_1D1: LEGACY_WEIGHTS,
 });
 
-export const DEFAULT_CARD_PREFERENCE: Readonly<Record<StrategyId, CardPreference>> = Object.freeze({
+export const DEFAULT_CARD_PREFERENCE: Readonly<Record<StrategyId, CardPreference>> = deepFreeze({
   RANDOM: {},
   BALANCED: {},
   TACTICAL: {},
@@ -182,29 +266,40 @@ export const DEFAULT_CARD_PREFERENCE: Readonly<Record<StrategyId, CardPreference
   CAVALRY_RUSH: { GALLOP: 1.6, CAVALRY_CHARGE: 1.6, MOBILIZE: 1.2 },
 });
 
-/** Provisional budget (instruction §30); see AI_SEARCH_SPEC.md §4 for the measured cost. */
-export const DEFAULT_SEARCH_BUDGET: SearchBudget = Object.freeze({
+/**
+ * Provisional budget. maxGeneratedCandidates / maxCardDryRuns were set after
+ * measuring the 1D.1a smoke matrix (AI_SEARCH_SPEC.md §4.1).
+ */
+export const DEFAULT_SEARCH_BUDGET: SearchBudget = deepFreeze({
   beamWidth: 8,
   maxDepth: 3,
   maxExpandedNodes: 256,
   maxEvaluatedCandidates: 2048,
+  maxGeneratedCandidates: 8192,
+  maxCardDryRuns: 8192,
 });
 
 /** Hard caps accepted from configuration (prevents unbounded search). */
-export const SEARCH_BUDGET_CAPS: SearchBudget = Object.freeze({
+export const SEARCH_BUDGET_CAPS: SearchBudget = deepFreeze({
   beamWidth: 64,
   maxDepth: 6,
   maxExpandedNodes: 4096,
   maxEvaluatedCandidates: 65_536,
+  maxGeneratedCandidates: 262_144,
+  maxCardDryRuns: 262_144,
 });
 
-export function defaultStrategyConfig(strategyId: StrategyId): StrategyConfig {
-  return Object.freeze<StrategyConfig>({
+export function defaultStrategyConfig(
+  strategyId: StrategyId,
+  evaluationModel: EvaluationModel = 'TURN_END_1D1A',
+): StrategyConfig {
+  return deepFreeze<StrategyConfig>({
     strategyId,
-    deployment: Object.freeze({ mode: 'STRATEGY_DEFAULT' }),
-    weights: DEFAULT_WEIGHTS[strategyId],
-    cardPreference: DEFAULT_CARD_PREFERENCE[strategyId],
-    search: DEFAULT_SEARCH_BUDGET,
+    evaluationModel,
+    deployment: { mode: 'STRATEGY_DEFAULT' },
+    weights: { ...DEFAULT_WEIGHTS[evaluationModel][strategyId] },
+    cardPreference: { ...DEFAULT_CARD_PREFERENCE[strategyId] },
+    search: { ...DEFAULT_SEARCH_BUDGET },
     randomSampling: 'HIERARCHICAL',
     tieBreak: 'RANDOM',
     allowSurrender: false,
@@ -221,104 +316,135 @@ const finiteIn = (v: unknown, lo: number, hi: number): v is number =>
 const intIn = (v: unknown, lo: number, hi: number): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= lo && v <= hi;
 
+/** Own keys only (inherited / prototype keys are never consulted). */
+function unknownKeys(o: Record<string, unknown>, allowed: readonly string[]): string[] {
+  return Object.keys(o).filter((k) => !allowed.includes(k));
+}
+
+const TOP_KEYS = [
+  'strategyId',
+  'evaluationModel',
+  'deployment',
+  'weights',
+  'cardPreference',
+  'search',
+  'randomSampling',
+  'tieBreak',
+  'allowSurrender',
+  'diagnostics',
+] as const;
+
 /**
- * Build a validated config: `strategyId` + optional overrides (weights and
- * card preferences may be partial; everything else replaces the default).
- * Unknown strategy ids, unknown keys and out-of-range values are rejected.
+ * Build a validated, deep-frozen config from untrusted input (F06):
+ * `strategyId` + optional overrides. Omitted = default; `null` is never a
+ * value (rejected). Every nested object rejects unknown OWN keys; card
+ * preference keys must be formal card ids; numbers must be finite and in
+ * range. Ruleset-dependent checks (preset / composition legality) are in
+ * `validateStrategyConfigForRules`.
  */
 export function createStrategyConfig(input: unknown): ConfigResult {
   if (!isPlainRecord(input)) return { ok: false, issues: ['config must be an object'] };
   const id = input['strategyId'];
   if (!isStrategyId(id)) return { ok: false, issues: [`unknown strategyId ${String(id)}`] };
-  const base = defaultStrategyConfig(id);
   const issues: string[] = [];
-  const allowed = [
-    'strategyId',
-    'deployment',
+  for (const k of unknownKeys(input, TOP_KEYS)) issues.push(`unknown key ${k}`);
+  for (const k of TOP_KEYS) {
+    if (Object.hasOwn(input, k) && input[k] === null) issues.push(`${k} must not be null`);
+  }
+  const given = (k: string) =>
+    Object.hasOwn(input, k) && input[k] !== undefined && input[k] !== null;
+
+  let model: EvaluationModel = 'TURN_END_1D1A';
+  if (given('evaluationModel')) {
+    const m = input['evaluationModel'];
+    if (typeof m === 'string' && (EVALUATION_MODELS as readonly string[]).includes(m)) {
+      model = m as EvaluationModel;
+    } else issues.push(`evaluationModel must be one of ${EVALUATION_MODELS.join(', ')}`);
+  }
+  const base = defaultStrategyConfig(id, model);
+
+  const numbers = (
+    key: string,
+    allowed: readonly string[],
+    defaults: Readonly<Record<string, number>>,
+    ok: (k: string, v: unknown) => string | null,
+  ): Record<string, number> => {
+    const out: Record<string, number> = { ...defaults };
+    if (!given(key)) return out;
+    const o = input[key];
+    if (!isPlainRecord(o)) {
+      issues.push(`${key} must be an object`);
+      return out;
+    }
+    for (const k of unknownKeys(o, allowed)) issues.push(`unknown ${key} key ${k}`);
+    for (const k of Object.keys(o)) {
+      if (!allowed.includes(k)) continue;
+      const v = o[k];
+      const err = ok(k, v);
+      if (err !== null) issues.push(err);
+      else out[k] = v as number;
+    }
+    return out;
+  };
+
+  const weights = numbers(
     'weights',
-    'cardPreference',
+    WEIGHT_KEYS,
+    base.weights as unknown as Record<string, number>,
+    (k, v) => (finiteIn(v, 0, 100) ? null : `weight ${k} must be a finite number in [0, 100]`),
+  );
+  const cardPreference = numbers('cardPreference', CARD_IDS, base.cardPreference, (k, v) =>
+    finiteIn(v, 0, 10) ? null : `card preference ${k} must be a finite number in [0, 10]`,
+  );
+  const caps = SEARCH_BUDGET_CAPS as unknown as Record<string, number>;
+  const search = numbers(
     'search',
-    'randomSampling',
-    'tieBreak',
-    'allowSurrender',
-    'diagnostics',
-  ];
-  for (const k of Object.keys(input)) if (!allowed.includes(k)) issues.push(`unknown key ${k}`);
-
-  let weights = base.weights;
-  if (input['weights'] !== undefined) {
-    const w = input['weights'];
-    if (!isPlainRecord(w)) issues.push('weights must be an object');
-    else {
-      const out: Record<string, number> = { ...base.weights };
-      for (const [k, v] of Object.entries(w)) {
-        if (!(WEIGHT_KEYS as readonly string[]).includes(k)) issues.push(`unknown weight ${k}`);
-        else if (!finiteIn(v, 0, 100)) issues.push(`weight ${k} must be a number in [0, 100]`);
-        else out[k] = v;
-      }
-      weights = out as unknown as EvaluationWeights;
-    }
-  }
-
-  let cardPreference = base.cardPreference;
-  if (input['cardPreference'] !== undefined) {
-    const c = input['cardPreference'];
-    if (!isPlainRecord(c)) issues.push('cardPreference must be an object');
-    else {
-      const out: Record<string, number> = { ...base.cardPreference };
-      for (const [k, v] of Object.entries(c)) {
-        if (!finiteIn(v, 0, 10)) issues.push(`card preference ${k} must be in [0, 10]`);
-        else out[k] = v;
-      }
-      cardPreference = out;
-    }
-  }
-
-  let search = base.search;
-  if (input['search'] !== undefined) {
-    const s = input['search'];
-    if (!isPlainRecord(s)) issues.push('search must be an object');
-    else {
-      const out: Record<string, number> = { ...base.search };
-      for (const [k, v] of Object.entries(s)) {
-        const cap = (SEARCH_BUDGET_CAPS as unknown as Record<string, number | undefined>)[k];
-        if (cap === undefined) issues.push(`unknown search key ${k}`);
-        else if (!intIn(v, 1, cap)) issues.push(`search.${k} must be an integer in [1, ${cap}]`);
-        else out[k] = v;
-      }
-      search = out as unknown as SearchBudget;
-    }
-  }
+    Object.keys(SEARCH_BUDGET_CAPS),
+    base.search as unknown as Record<string, number>,
+    (k, v) =>
+      intIn(v, 1, caps[k] ?? 0) ? null : `search.${k} must be an integer in [1, ${caps[k] ?? 0}]`,
+  );
 
   let deployment: DeploymentPolicy = base.deployment;
-  if (input['deployment'] !== undefined) {
+  if (given('deployment')) {
     const d = input['deployment'];
     if (!isPlainRecord(d)) issues.push('deployment must be an object');
-    else if (d['mode'] === 'STRATEGY_DEFAULT') deployment = { mode: 'STRATEGY_DEFAULT' };
-    else if (d['mode'] === 'FIXED_PRESET') {
+    else if (d['mode'] === 'STRATEGY_DEFAULT') {
+      for (const k of unknownKeys(d, ['mode'])) issues.push(`unknown deployment key ${k}`);
+      deployment = { mode: 'STRATEGY_DEFAULT' };
+    } else if (d['mode'] === 'FIXED_PRESET') {
+      for (const k of unknownKeys(d, ['mode', 'presetId']))
+        issues.push(`unknown deployment key ${k}`);
       const p = d['presetId'];
       if (typeof p === 'string' && (FORMATION_PRESET_IDS as readonly string[]).includes(p)) {
         deployment = { mode: 'FIXED_PRESET', presetId: p as FormationPresetId };
       } else issues.push('FIXED_PRESET needs a known presetId');
     } else if (d['mode'] === 'FIXED_COMPOSITION') {
+      for (const k of unknownKeys(d, ['mode', 'composition']))
+        issues.push(`unknown deployment key ${k}`);
       const c = d['composition'];
-      if (
-        isPlainRecord(c) &&
-        intIn(c['INFANTRY'], 0, 64) &&
-        intIn(c['ARCHER'], 0, 64) &&
-        intIn(c['CAVALRY'], 0, 64)
-      ) {
-        deployment = {
-          mode: 'FIXED_COMPOSITION',
-          composition: { INFANTRY: c['INFANTRY'], ARCHER: c['ARCHER'], CAVALRY: c['CAVALRY'] },
-        };
-      } else issues.push('FIXED_COMPOSITION needs {INFANTRY, ARCHER, CAVALRY} counts');
+      if (!isPlainRecord(c)) issues.push('FIXED_COMPOSITION needs a composition object');
+      else {
+        for (const k of unknownKeys(c, ['INFANTRY', 'ARCHER', 'CAVALRY'])) {
+          issues.push(`unknown composition key ${k}`);
+        }
+        if (
+          intIn(c['INFANTRY'], 0, 64) &&
+          intIn(c['ARCHER'], 0, 64) &&
+          intIn(c['CAVALRY'], 0, 64)
+        ) {
+          deployment = {
+            mode: 'FIXED_COMPOSITION',
+            composition: { INFANTRY: c['INFANTRY'], ARCHER: c['ARCHER'], CAVALRY: c['CAVALRY'] },
+          };
+        } else issues.push('composition needs integer INFANTRY, ARCHER, CAVALRY counts in [0, 64]');
+      }
     } else issues.push('unknown deployment mode');
   }
 
   const pick = <T extends string>(k: string, values: readonly T[], dflt: T): T => {
+    if (!given(k)) return dflt;
     const v = input[k];
-    if (v === undefined) return dflt;
     if (typeof v === 'string' && (values as readonly string[]).includes(v)) return v as T;
     issues.push(`${k} must be one of ${values.join(', ')}`);
     return dflt;
@@ -330,22 +456,44 @@ export function createStrategyConfig(input: unknown): ConfigResult {
   );
   const tieBreak = pick('tieBreak', ['RANDOM', 'FIRST'], 'RANDOM');
   const diagnostics = pick('diagnostics', ['OFF', 'SUMMARY', 'DETAILED'], 'OFF');
-  const allowSurrender = input['allowSurrender'] ?? false;
-  if (typeof allowSurrender !== 'boolean') issues.push('allowSurrender must be a boolean');
+  let allowSurrender = false;
+  if (given('allowSurrender')) {
+    if (typeof input['allowSurrender'] === 'boolean') allowSurrender = input['allowSurrender'];
+    else issues.push('allowSurrender must be a boolean');
+  }
 
   if (issues.length > 0) return { ok: false, issues };
   return {
     ok: true,
-    config: Object.freeze({
+    config: deepFreeze<StrategyConfig>({
       strategyId: id,
-      deployment: Object.freeze(deployment),
-      weights: Object.freeze(weights),
-      cardPreference: Object.freeze(cardPreference),
-      search: Object.freeze(search),
+      evaluationModel: model,
+      deployment,
+      weights: weights as unknown as EvaluationWeights,
+      cardPreference,
+      search: search as unknown as SearchBudget,
       randomSampling,
       tieBreak,
-      allowSurrender: allowSurrender === true,
+      allowSurrender,
       diagnostics,
     }),
   };
+}
+
+/**
+ * Ruleset-dependent checks for a HOST before a match (Phase 1D.2 experiments):
+ * a FIXED_PRESET must be a legal complete army under `rules`, a
+ * FIXED_COMPOSITION a legal composition. Empty = OK.
+ */
+export function validateStrategyConfigForRules(config: StrategyConfig, rules: Ruleset): string[] {
+  const d = config.deployment;
+  if (d.mode === 'FIXED_PRESET') {
+    return [0, 1].flatMap((seat) => presetIssues(rules, seat as 0 | 1, d.presetId));
+  }
+  if (d.mode === 'FIXED_COMPOSITION') {
+    return isLegalComposition(rules, d.composition)
+      ? []
+      : ['composition is not a legal army under this ruleset'];
+  }
+  return [];
 }

@@ -7,6 +7,7 @@ import { dedupeForSearch, exactActionKey } from '../canonical-action';
 import type { StrategyConfig } from '../ai-config';
 import type { CandidateTrace } from '../diagnostics/decision-trace';
 import type { Evaluation } from '../evaluation/board-evaluation';
+import type { SearchWork } from '../search/search-work';
 import { scoreStep, type BattleEnv, type ScoredStep } from './battle-context';
 
 /**
@@ -29,6 +30,8 @@ export interface Choice {
   readonly randomDraws: number;
   readonly top: readonly CandidateTrace[];
   readonly reason: string;
+  /** Root-level scores (for END_TURN reason classification). */
+  readonly scored: readonly { readonly step: ScoredStep; readonly order: number }[];
 }
 
 function touches(action: GameAction, kingId: string | undefined, base: Position): boolean {
@@ -92,21 +95,23 @@ export function decideOnePly(
   candidates: readonly GameAction[],
   config: StrategyConfig,
   rs: AgentRandomState,
+  work: SearchWork,
 ): Choice | null {
   const hand = env.root.players[env.seat].hand;
   const { representatives, merged } = dedupeForSearch(candidates, hand);
+  work.merges += merged;
   const ordered = orderForScoring(env, representatives);
   const scored: { step: ScoredStep; order: number }[] = [];
-  let evaluated = 0;
   let exhausted = false;
   for (const a of ordered) {
-    if (evaluated >= config.search.maxEvaluatedCandidates) {
+    if (!work.canEvaluate()) {
       exhausted = true;
       break;
     }
     const s = scoreStep(env, env.root, a, 0);
-    evaluated += 1;
+    work.evaluated += 1;
     if (s === null) continue;
+    work.depth = Math.max(work.depth, 1);
     const order = representatives.indexOf(a);
     if (s.terminalWin) {
       return {
@@ -114,12 +119,13 @@ export function decideOnePly(
         score: s.score,
         evaluation: s.evaluation,
         next: rs,
-        evaluated,
+        evaluated: work.evaluated,
         merged,
         budgetExhausted: false,
         randomDraws: 0,
         top: [{ action: exactActionKey(a), score: s.score }],
         reason: 'IMMEDIATE_WIN',
+        scored: [{ step: s, order }],
       };
     }
     scored.push({ step: s, order });
@@ -131,11 +137,12 @@ export function decideOnePly(
     score: pick.best.score,
     evaluation: pick.best.evaluation,
     next: pick.next,
-    evaluated,
+    evaluated: work.evaluated,
     merged,
     budgetExhausted: exhausted,
     randomDraws: pick.draws,
     top: topTrace(scored),
-    reason: 'BEST_ONE_PLY',
+    reason: exhausted ? 'BUDGET_EXHAUSTED_BEST_SO_FAR' : 'BEST_ONE_PLY',
+    scored,
   };
 }
