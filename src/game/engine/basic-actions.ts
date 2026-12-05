@@ -19,6 +19,20 @@ export function resolveBasicAction(
 ): AtomicResult {
   const ctx = checkActionContext(state, rules, action.seat);
   if (ctx !== null) return { ok: false, error: ctx };
+  return resolveBasicActionInContext(state, rules, action);
+}
+
+/**
+ * Everything after the context check. INTERNAL: only call when
+ * `checkActionContext(state, rules, action.seat)` (or a validated state +
+ * `checkTurnContext`) already passed for this state. Not exported publicly;
+ * used by the AI search sandbox on synthetic states (Phase 1D.1).
+ */
+export function resolveBasicActionInContext(
+  state: GameState,
+  rules: Ruleset,
+  action: BasicMoveAction | BasicAttackAction,
+): AtomicResult {
   const kind = action.type === 'BASIC_MOVE' ? 'MOVE' : 'ATTACK';
   const eligible = checkUnitEligibility(state, rules, action.seat, action.unitId, kind);
   if (!eligible.ok) return { ok: false, error: eligible.error };

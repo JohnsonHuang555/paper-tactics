@@ -1,6 +1,7 @@
 import type { Ruleset } from '../config/ruleset';
 import type { Position } from '../domain/position';
 import type { Seat, UnitType } from '../domain/unit';
+import { hypotheticalUnits, validateCompleteDeployment } from './army';
 import { toWorld, type RelativeCell } from './geometry';
 
 /**
@@ -84,4 +85,18 @@ export function presetPlacements(
     const cell: RelativeCell = { rx, ry };
     return { type, position: toWorld(rules, seat, cell) };
   });
+}
+
+/**
+ * Phase 1D.1 P2-01: issues of a preset under THIS ruleset (empty = legal).
+ * The tables are fixed; an experimental ruleset (other costs / limits / board)
+ * can make a table illegal, and then the preset is simply not available.
+ * Pure; issues no unit id.
+ */
+export function presetIssues(rules: Ruleset, seat: Seat, presetId: FormationPresetId): string[] {
+  return validateCompleteDeployment(
+    hypotheticalUnits(rules, seat, presetPlacements(rules, seat, presetId)),
+    rules,
+    seat,
+  );
 }

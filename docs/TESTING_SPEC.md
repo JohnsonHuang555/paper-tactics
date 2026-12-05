@@ -292,3 +292,49 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Benchmark | `tests/bench/agent-context.perf.ts`（`npm run bench`） | — | 10 情境 before / after，見 AI_INTEGRATION_SPEC.md §6；斷言 after 0 次 `applyMatchAction`、1 次 MatchState 驗證 |
 
 既有測試調整（含義不變）：`createAgentContext` 呼叫改用測試 helper `agentContext()`（回傳型別變更）；版本溢位 fixture 改為滿足 `r₀ + r₁ = stateVersion`；未知 kind 的訊息；Replay「final 版本竄改」改為在重播前以 `REPLAY_MALFORMED` 偵測、「插入非法 entry」同步更新 final 版本；公開 API / 不公開清單。
+
+## 12. Phase 1D.1 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| A Strategy contract | `tests/game/ai/strategies.test.ts` | 5 | 六種策略初始化；未知 id / 11 種非法設定拒絕；回傳一定在合法清單、不是系統 Command、不投降；`NO_LEGAL_ACTION` / `INVALID_CONTEXT` / `INVALID_CONFIG`；`allowSurrender` 只給測試策略；`createStrategy().decide` = `chooseAgentAction` |
+| §31 戰術情境 A–H | 同上 | 10 | 移動後攻擊、解除阻擋、立即攻陷、卡牌勝利（破軍 / 衝鋒 / 萬箭第一箭）、護盾、提前勝利、AP 0、無可用專屬卡、防禦危機、條件式威脅 |
+| §37 差異化 | 同上 | 5 | 攻防取捨、本陣壓力 vs 物質、多步組合、RANDOM seed、六策略簽章 |
+| B Randomness | `agent-random.test.ts` | 5 | 固定 seed 重現、席位 / seed 不同串流、≠ Engine 牌庫串流、不修改輸入、抽樣順序、分層 vs 均勻 |
+| C Deployment | `ai-deployment.test.ts` | 7 | 六策略 × 雙方合法完成並鎖定（≤ 3 步）、風格預設、Host 指定陣容優先（6 種極端組成 × 6 策略）、CLEAR 只一次、非法指定 → `INVALID_CONFIG`、實驗 Ruleset fallback、不讀敵方陣型 |
+| D Evaluation | `evaluation.test.ts` | 12 | 主帥價值、HP / 護盾、相剋、可達格 = 正式合法移動、ZoC 與直線、本陣固定、三種威脅分類、席位鏡射、終局支配、卡牌效用、信念、有限分數 |
+| E/F/G Canonical & Privacy | `ai-privacy-canonical.test.ts` | 7 | 不同敵方手牌 / 牌庫 → 決策 / 分數 / 節點 / 亂數相同；己方牌庫順序不影響（不偷看抽牌）；sandbox 只依 view；決策不碰權威狀態；exact / search / semantic key；代表者被 Engine 接受；同群組結果相同 |
+| §41 Property | `ai-properties.test.ts` | 4 | 3 場 smoke 對局取樣：六策略合法、凍結輸入不變、決定性（含診斷與亂數）、有限分數、預算不超過、Host 執行後狀態合法；極小預算耗盡；同 seed 重現整場 |
+| H Full match (CI) | `smoke.test.ts` | 3 | 3 場全流程（佈陣 → 亮陣 → 戰鬥 → 結果）、極端陣容、無騎兵的 Cavalry Rush、KING_KILLED / BASE_CAPTURED / DRAW 終局 |
+| P2-01 | `tests/game/match/experimental-presets.test.ts` | 8 | 實驗 Ruleset 預設陣型驗證、oracle 比對、空白自動補足、超時、FIXED_COMPOSITION 放置 |
+| P2-02 | `tests/game/replay/replay-limits.test.ts` | +2 | recorder 筆數上限、最壞 entry 大小上界 |
+| Full smoke | `tests/smoke/ai-smoke.smoke.ts`（`npm run smoke:ai`，CI 獨立 job） | 1（96 場） | 84 場矩陣 + 12 場極端陣容；0 失敗 / 0 非法 / 0 投降 / 0 超過上限；十種卡牌都被使用 |
+| Benchmark | `tests/bench/ai-strategy.perf.ts`（`npm run bench`） | — | 10 情境 × 6 策略，見 AI_BENCHMARK_REPORT.md |
+
+既有測試修改：`tests/game/regression/ruleset-and-api.test.ts`（公開 / 不公開清單）。其餘既有測試未修改。
+
+## 13. Phase 1D.1a 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F01 / §9–§10 | `tests/game/ai/evaluation-hardening.test.ts` | 15 | 放棄 AP 的機會成本（TURN_END vs LEGACY）；開局 4 seeds × 4 策略不 END_TURN；安全攻擊被採用；防守留守允許 END_TURN（`END_TURN_HIGHEST_SCORE` + 分差）；AP 0 → 轉換或 `AP_EXHAUSTED`；one-ply = TACTICAL 深度 1；急迫度隨計數上升且有界；count 18 不犧牲本陣；移動 / 完全吸收不是進展；和局邊界 18 / 19 / 19+進展 / 60 / 60+立即勝利；落後接受（`DRAW_PREFERRED`）/ 領先避免和局；預覽不讀隱藏資訊；RANDOM 不受評估模型影響；診斷 OFF / SUMMARY / DETAILED 行動與亂數相同 |
+| F02 / §16 | `strict-deployment.test.ts` | 9 | FIXED_COMPOSITION / FIXED_PRESET 精確建立、不 AUTO_COMPLETE、只在完成時 LOCK；外來盤面只 CLEAR 一次；必要步驟不合法 → `DEPLOYMENT_TARGET_UNREACHABLE`；部分可達；超出容量 → `INVALID_CONFIG`；STRATEGY_DEFAULT 仍可 fallback；Host 驗證偵測組成 / 位置 / 成本不符、只比較己方棋子 |
+| F04 | `immediate-win.test.ts` | 17 | 13 種勝利情境（基礎攻擊 / 移動、破軍、重擊、夾擊與第一擊即勝、萬箭、衝鋒擊殺 / 攻陷、調兵、疾行、行軍、轉陣）× 5 種策略 × 預設 / 1 候選預算；引擎確認勝利；`IMMEDIATE_WIN` 與 resolver 計數；非致命主帥攻擊不遮蔽；護盾 / 本陣被佔 / 路徑被擋不誤報；預篩健全；RANDOM 契約與重現 |
+| F03 / F05 / F06 / F07 / §27 | `hardening-contracts.test.ts` | 29 | 工作量計數一致、根合法數 ≠ 搜尋候選、`provenSemanticMergeCount = 0`；三種預算的耗盡原因；dry-run 預算只產生合法前綴；工作量決定論；13 種非法設定（NaN、Infinity、巢狀拼錯、卡牌 id 拼錯、組成缺鍵 / 多鍵、null、未知模型、超上限、未知頂層鍵）；省略 ≠ null、非 plain / `__proto__` 拒絕、預設深度凍結；Ruleset 相依檢查；context guard 6 種畸形 → `INVALID_CONTEXT`；牌庫空時轉換期望 = 棄牌堆（不含來源）、不模擬抽牌 |
+| §34 完整對局 A–F | `match-regressions.test.ts` | 6 | 攻擊型風格開局有傷害、AP 守恆（給予 = 花費 + 放棄 + 終局未用）、卡牌統計一致、和局訊號只在和局出現；防守鏡像；4 種極端陣容 REVEAL 驗證；極小預算整場合法且回報耗盡（每步重新驗證狀態）；和局只來自正式規則；診斷 OFF / SUMMARY 行動序列相同 |
+| 隱私（更新） | `ai-privacy-canonical.test.ts`（未修改） | — | 以 DETAILED 診斷整體快照：1D.1a 新增的工作量計數、breakdown、END_TURN 原因、`turnEndDraw` 自動納入「不同隱藏資訊 → 位元組相同」的比較 |
+| Paired experiment | `tests/smoke/ai-experiment.smoke.ts`（`npm run smoke:experiment`，手動；不在 CI） | 1（96 場） | `AI_EXPERIMENT=A|B|C`、`AI_MANIFEST=IN|OOS`、`AI_OUT=…json`；輸出逐場 JSON（seed、設定、陣容、結果、分析）；報表 `scripts/reports/ai_smoke_compare.py` |
+| Benchmark | `tests/bench/ai-strategy.perf.ts` | — | 12 情境（新增低預算、無進展門檻附近）、工作量欄位、元件時間、診斷 OFF / DETAILED |
+
+既有測試修改：`evaluation.test.ts`（`DEFAULT_WEIGHTS.BALANCED` → `DEFAULT_WEIGHTS.TURN_END_1D1A.BALANCED`，權重表多一層評估模型）；`ruleset-and-api.test.ts`（公開 / 不公開清單）。Vitest 1062 → 1138。
+
+## 14. Phase 1D.1b 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F08 硬預算 | `tests/game/ai/search-budget.test.ts` | 26 | 以 `vi.mock` 包裝 `resolvePlayCardInContext` 計算**真實 resolver 呼叫次數**。A：生成上限 1 / 2 / 3 / 7 時多移動、多攻擊、多棋子盤面只產生前綴；剛好用完 = `NONE`、少 1 = 耗盡。B：MARCH / REPOSITION / ARROW_VOLLEY / CAVALRY_CHARGE / PINCER / MOBILIZE / FORTIFY 在只剩 1 個生成額度時 resolver 恰好呼叫 1 次；完整列舉時 resolver 次數 = dry-run 數；非法候選消耗 generated + dry-run 但不增加 legal；generated 先耗盡 / dry-run 先耗盡 / 同時耗盡（generated 優先）；被拒的請求不消耗任何額度；卡牌被拒後不再列舉後續卡牌、轉換仍計入；Host 根合法清單不受影響。C/D：maxGenerated / maxDryRuns / maxEvaluated / maxExpanded / maxDepth = 1 與全部 = 1，三種盤面（高分支、可轉換、真實對局）× TACTICAL / BALANCED / DEFENSIVE：回傳根合法行動、所有計數 ≤ 上限、同輸入位元組相同（含下一個 AI 亂數狀態）、不修改輸入。E：極小預算下不同的對手隱藏資訊 → 位元組相同的決策。性質測試：預算 1 / 2 / 3 / 7 / 16 / 64 / 256 / 預設的所有生成 × dry-run 組合（3 盤面），resolver 次數 = dry-run、計數 ≤ 上限、legal ≤ generated |
+| F09 | `tests/game/ai/conversion-draw.test.ts` | 9 | AP 0 + 無進展和局 / 第 60 回合 → 轉換值 = 和局值；AP > 0 + 確定和局 → 保留期望值；不會和局（count 18、count 19 但本回合已有進展）→ 不變；牌庫空時抽牌池 = 不含來源的棄牌堆；己方牌庫順序不影響；LEGACY 不變、RANDOM 不受影響；可重現 |
+| Smoke 預算違規 | `tests/smoke/ai-smoke.smoke.ts`、`tests/game/ai/smoke-runner.ts` | — | Host 比對每個決策的 `work` 與該席位 `search` 設定；`budgetViolations` 必須為 0（與 `budgetExhaustions` 分開）；`smoke:experiment` 輸出 `budgetViolations`、`maxWork` |
+| Benchmark | `tests/bench/search-budget.perf.ts` | — | 7 個情境（高分支移動卡、多棋子攻擊卡、預設、極小、生成耗盡、dry-run 耗盡、立即勝利），只用決策 API，可在 1D.1a commit 上執行做前後比較 |
+
+既有測試未修改。Vitest 1138 → 1173。

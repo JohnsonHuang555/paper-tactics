@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## Phase 1D.1b — Search Budget Boundary Fix（2026-12-05，同一 PR #5）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1b'`。
+- F08：所有搜尋預算改為真正的硬上限：`SearchWork.tryConsumeEvaluation / tryConsumeExpansion / tryConsumeGeneratedCandidate / tryConsumeCardCandidate`（先取得額度才做工作）；基礎移動 / 攻擊逐一計入；卡牌候選在呼叫 resolver 前原子消耗 generated + dry-run，被拒即停止列舉。`CardWork` 介面改為 `tryConsumeCardCandidate()`（內部）。
+- F09：回合結束必然和局且 AP 低於最便宜行動時，戰術轉換不再加上用不到的卡牌效用（`cheapestActionCost`）。
+- F10：1D.2 的 manifest 去重 / 樣本計算要求寫入 BALANCE_SIMULATION_SPEC 與 DEVELOPMENT_PLAN；歷史 manifest 與結果不變。
+- Smoke runner 新增 `budgetViolations`（必須為 0，`smoke:ai` 斷言）、`maxWork`、`workCheckedDecisions`；比較報表新增 Budget Violations 列。
+- 96 場 IN 重跑：1D.1a 實測 274 次超額 → 1D.1b 0 次；結果與回合數 96/96 相同。`docs/reports/ai-smoke-results/C-IN-1D1b.json`、`C-IN-1D1a-remeasured.json`。
+- 測試 +35（Vitest 1138 → 1173）；`tests/bench/search-budget.perf.ts`。
+
+## Phase 1D.1a — AI Decision Hardening & Draw Diagnostics（2026-12-05，同一 PR #5）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。`AI_POLICY_VERSION = '1D.1a'`。
+- F01：評估模型 `TURN_END_1D1A`（放棄 AP 的機會成本、engagement、進展急迫度、和局感知回合結束）；PR #5 語意保留為 `LEGACY_1D1`。`completeTurn` 的和局判定抽成 `drawAtTurnEnd` / `previewPlayerTurnEnd`（行為不變）。
+- F02：FIXED_PRESET / FIXED_COMPOSITION 嚴格、無 fallback（新失敗原因 `DEPLOYMENT_TARGET_UNREACHABLE`）；實驗 Host 陣型驗證與 `EXPERIMENT_CONFIGURATION_MISMATCH`。
+- F03：生成預算、`SearchWorkMetrics`、耗盡原因；F04：獨立於預算的立即勝利偵測；F05：合併分開回報；F06：嚴格設定驗證（巢狀未知鍵、卡牌 id、null、非有限值、deep-freeze）、`validateStrategyConfigForRules`；F07：AgentContext 防護與契約文件。
+- 診斷：END_TURN 原因、分差、`turnEndDraw`；主機端 `MatchAnalytics`（AP、首傷、重複盤面、和局訊號、逐卡統計）。
+- 公開 API 新增：`AI_POLICY_VERSION`、`validateStrategyConfigForRules`、型別 `EvaluationModel`、`EndTurnReason`、`SearchWorkMetrics`、`BudgetExhaustionReason`。`StrategyConfig` 新增 `evaluationModel`、`search` 新增兩個預算欄位；`DEFAULT_WEIGHTS` 多一層評估模型（內部）。
+- 測試 +76（Vitest 1062 → 1138）；`npm run smoke:experiment`（paired experiment，手動）；`scripts/reports/ai_smoke_compare.py`；benchmark 12 情境。
+- 新文件：AI_DRAW_DIAGNOSTICS、AI_SMOKE_COMPARISON_REPORT；`docs/reports/` manifest 與結果 JSON。
+
+## Phase 1D.1 — AI Strategy Engine（2026-12-05）
+Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
+- P2-01：預設陣型依目前 Ruleset 完整驗證（resolver 與 AI 查詢共用）；實驗 Ruleset 下空白自動補足的適配政策；`placementsForComposition`。
+- P2-02：`recordStep` 筆數上限；Replay 位元組上界與 1D.2 處理計畫（REPLAY_SPEC §9）。
+- 新增 AI 策略引擎：`chooseAgentAction`、`createStrategy`、`getStrategyConfig`、`createStrategyConfig`、`createAgentRandomState`、`STRATEGY_IDS`；六種策略（Random、Aggressive、Defensive、Cavalry Rush、Balanced、Tactical）；佈陣三模式；評估函式；威脅分類；卡牌效用；Canonical Action；觀察式 Search Sandbox；Beam Search；診斷。
+- 相容性：Phase 1C 的 `AgentStrategy {chooseAction}` 型別（沒有實作）改為 `{id, config, decide}`；`BattleView.turn` 新增兩個公開布林值。
+- 測試 +68（Vitest 994 → 1062）；`npm run smoke:ai`（96 場，CI 獨立 job）；`npm run bench` 新增 AI benchmark。
+- 新文件：AI_STRATEGY_SPEC、AI_EVALUATION_SPEC、AI_SEARCH_SPEC、AI_BENCHMARK_REPORT。
+
 ## Phase 1C.1 — Match Hardening & AI Readiness（2026-12-05）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_RANDOM_VERSION` 仍為 2；`ENGINE_VERSION` 仍為 `phase-1c`。沒有規則、數值或玩法變更。
 - F01：`createAgentContext` 改為三層架構（一次完整驗證 → 共用資格檢查的列舉 → `{seat, observation, legalActions}`），不再對每個候選執行 `applyMatchAction`。回傳型別改為 `AgentContextResult`（新錯誤碼 `INVALID_SEAT`）。測試用 legacy oracle 證明清單相同；benchmark 見 AI_INTEGRATION_SPEC.md §6。

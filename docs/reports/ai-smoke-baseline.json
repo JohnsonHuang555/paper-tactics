@@ -1,0 +1,3485 @@
+{
+ "agentSeedRule": "seat i: createAgentRandomState(agentSeed, i)",
+ "aiPolicyVersion": "1D.1",
+ "duplicateCases": 12,
+ "engineVersion": "phase-1c",
+ "experiment": "A",
+ "manifest": "IN",
+ "matches": [
+  {
+   "agentSeed": 13027,
+   "caseIndex": 0,
+   "decisions": [
+    78,
+    84
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1002",
+   "matchSeed": 1002,
+   "playerTurns": 48,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13001,
+   "caseIndex": 1,
+   "decisions": [
+    35,
+    32
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1000",
+   "matchSeed": 1000,
+   "playerTurns": 20,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13027,
+   "caseIndex": 2,
+   "decisions": [
+    78,
+    84
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 0,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1002",
+   "matchSeed": 1002,
+   "playerTurns": 48,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13001,
+   "caseIndex": 3,
+   "decisions": [
+    35,
+    32
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 1,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1000",
+   "matchSeed": 1000,
+   "playerTurns": 20,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13495,
+   "caseIndex": 4,
+   "decisions": [
+    33,
+    38
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1038",
+   "matchSeed": 1038,
+   "playerTurns": 24,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 13482,
+   "caseIndex": 5,
+   "decisions": [
+    35,
+    33
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1037",
+   "matchSeed": 1037,
+   "playerTurns": 19,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 13495,
+   "caseIndex": 6,
+   "decisions": [
+    46,
+    50
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1038",
+   "matchSeed": 1038,
+   "playerTurns": 27,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13482,
+   "caseIndex": 7,
+   "decisions": [
+    77,
+    73
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1037",
+   "matchSeed": 1037,
+   "playerTurns": 52,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13976,
+   "caseIndex": 8,
+   "decisions": [
+    20,
+    15
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1075",
+   "matchSeed": 1075,
+   "playerTurns": 10,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 13963,
+   "caseIndex": 9,
+   "decisions": [
+    54,
+    54
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1074",
+   "matchSeed": 1074,
+   "playerTurns": 33,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 13976,
+   "caseIndex": 10,
+   "decisions": [
+    62,
+    72
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1075",
+   "matchSeed": 1075,
+   "playerTurns": 43,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 13963,
+   "caseIndex": 11,
+   "decisions": [
+    20,
+    21
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1074",
+   "matchSeed": 1074,
+   "playerTurns": 12,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 14444,
+   "caseIndex": 12,
+   "decisions": [
+    50,
+    50
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1111",
+   "matchSeed": 1111,
+   "playerTurns": 28,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 14457,
+   "caseIndex": 13,
+   "decisions": [
+    15,
+    15
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1112",
+   "matchSeed": 1112,
+   "playerTurns": 9,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 14444,
+   "caseIndex": 14,
+   "decisions": [
+    36,
+    32
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1111",
+   "matchSeed": 1111,
+   "playerTurns": 19,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 14457,
+   "caseIndex": 15,
+   "decisions": [
+    19,
+    19
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1112",
+   "matchSeed": 1112,
+   "playerTurns": 12,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 14938,
+   "caseIndex": 16,
+   "decisions": [
+    33,
+    28
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1149",
+   "matchSeed": 1149,
+   "playerTurns": 23,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 14925,
+   "caseIndex": 17,
+   "decisions": [
+    99,
+    86
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1148",
+   "matchSeed": 1148,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_TURN_LIMIT"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 14938,
+   "caseIndex": 18,
+   "decisions": [
+    44,
+    41
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1149",
+   "matchSeed": 1149,
+   "playerTurns": 25,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 14925,
+   "caseIndex": 19,
+   "decisions": [
+    29,
+    32
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1148",
+   "matchSeed": 1148,
+   "playerTurns": 18,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 15419,
+   "caseIndex": 20,
+   "decisions": [
+    36,
+    39
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1186",
+   "matchSeed": 1186,
+   "playerTurns": 24,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 15406,
+   "caseIndex": 21,
+   "decisions": [
+    24,
+    26
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1185",
+   "matchSeed": 1185,
+   "playerTurns": 15,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 15419,
+   "caseIndex": 22,
+   "decisions": [
+    38,
+    37
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1186",
+   "matchSeed": 1186,
+   "playerTurns": 23,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 15406,
+   "caseIndex": 23,
+   "decisions": [
+    19,
+    20
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1185",
+   "matchSeed": 1185,
+   "playerTurns": 12,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 15926,
+   "caseIndex": 24,
+   "decisions": [
+    44,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1225",
+   "matchSeed": 1225,
+   "playerTurns": 25,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 15887,
+   "caseIndex": 25,
+   "decisions": [
+    53,
+    57
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1222",
+   "matchSeed": 1222,
+   "playerTurns": 35,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 15926,
+   "caseIndex": 26,
+   "decisions": [
+    44,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 24,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1225",
+   "matchSeed": 1225,
+   "playerTurns": 25,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 15887,
+   "caseIndex": 27,
+   "decisions": [
+    53,
+    57
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 25,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1222",
+   "matchSeed": 1222,
+   "playerTurns": 35,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16381,
+   "caseIndex": 28,
+   "decisions": [
+    58,
+    49
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1260",
+   "matchSeed": 1260,
+   "playerTurns": 35,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16368,
+   "caseIndex": 29,
+   "decisions": [
+    55,
+    57
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1259",
+   "matchSeed": 1259,
+   "playerTurns": 39,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16381,
+   "caseIndex": 30,
+   "decisions": [
+    17,
+    19
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1260",
+   "matchSeed": 1260,
+   "playerTurns": 12,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16368,
+   "caseIndex": 31,
+   "decisions": [
+    32,
+    37
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1259",
+   "matchSeed": 1259,
+   "playerTurns": 21,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16862,
+   "caseIndex": 32,
+   "decisions": [
+    77,
+    77
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1297",
+   "matchSeed": 1297,
+   "playerTurns": 48,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 16849,
+   "caseIndex": 33,
+   "decisions": [
+    51,
+    50
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1296",
+   "matchSeed": 1296,
+   "playerTurns": 30,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 16862,
+   "caseIndex": 34,
+   "decisions": [
+    36,
+    40
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1297",
+   "matchSeed": 1297,
+   "playerTurns": 22,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 16849,
+   "caseIndex": 35,
+   "decisions": [
+    80,
+    78
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1296",
+   "matchSeed": 1296,
+   "playerTurns": 49,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 17356,
+   "caseIndex": 36,
+   "decisions": [
+    42,
+    40
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1335",
+   "matchSeed": 1335,
+   "playerTurns": 25,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 17330,
+   "caseIndex": 37,
+   "decisions": [
+    33,
+    33
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1333",
+   "matchSeed": 1333,
+   "playerTurns": 19,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 17356,
+   "caseIndex": 38,
+   "decisions": [
+    47,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1335",
+   "matchSeed": 1335,
+   "playerTurns": 30,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 17330,
+   "caseIndex": 39,
+   "decisions": [
+    75,
+    80
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1333",
+   "matchSeed": 1333,
+   "playerTurns": 50,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 17811,
+   "caseIndex": 40,
+   "decisions": [
+    27,
+    23
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1370",
+   "matchSeed": 1370,
+   "playerTurns": 14,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 17824,
+   "caseIndex": 41,
+   "decisions": [
+    71,
+    63
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1371",
+   "matchSeed": 1371,
+   "playerTurns": 37,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 17811,
+   "caseIndex": 42,
+   "decisions": [
+    92,
+    85
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1370",
+   "matchSeed": 1370,
+   "playerTurns": 50,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 17824,
+   "caseIndex": 43,
+   "decisions": [
+    41,
+    35
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1371",
+   "matchSeed": 1371,
+   "playerTurns": 22,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18292,
+   "caseIndex": 44,
+   "decisions": [
+    50,
+    44
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1407",
+   "matchSeed": 1407,
+   "playerTurns": 36,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18318,
+   "caseIndex": 45,
+   "decisions": [
+    43,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1409",
+   "matchSeed": 1409,
+   "playerTurns": 33,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18292,
+   "caseIndex": 46,
+   "decisions": [
+    50,
+    44
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 44,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1407",
+   "matchSeed": 1407,
+   "playerTurns": 36,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18318,
+   "caseIndex": 47,
+   "decisions": [
+    43,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 45,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1409",
+   "matchSeed": 1409,
+   "playerTurns": 33,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18799,
+   "caseIndex": 48,
+   "decisions": [
+    41,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1446",
+   "matchSeed": 1446,
+   "playerTurns": 30,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 18773,
+   "caseIndex": 49,
+   "decisions": [
+    50,
+    48
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1444",
+   "matchSeed": 1444,
+   "playerTurns": 35,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 18799,
+   "caseIndex": 50,
+   "decisions": [
+    71,
+    70
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1446",
+   "matchSeed": 1446,
+   "playerTurns": 49,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 18773,
+   "caseIndex": 51,
+   "decisions": [
+    105,
+    92
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1444",
+   "matchSeed": 1444,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_TURN_LIMIT"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 19280,
+   "caseIndex": 52,
+   "decisions": [
+    38,
+    38
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1483",
+   "matchSeed": 1483,
+   "playerTurns": 30,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 19254,
+   "caseIndex": 53,
+   "decisions": [
+    69,
+    71
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1481",
+   "matchSeed": 1481,
+   "playerTurns": 46,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 19280,
+   "caseIndex": 54,
+   "decisions": [
+    36,
+    34
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1483",
+   "matchSeed": 1483,
+   "playerTurns": 27,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 19254,
+   "caseIndex": 55,
+   "decisions": [
+    40,
+    44
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1481",
+   "matchSeed": 1481,
+   "playerTurns": 27,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 19761,
+   "caseIndex": 56,
+   "decisions": [
+    58,
+    59
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1520",
+   "matchSeed": 1520,
+   "playerTurns": 38,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 19735,
+   "caseIndex": 57,
+   "decisions": [
+    78,
+    81
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1518",
+   "matchSeed": 1518,
+   "playerTurns": 53,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 19761,
+   "caseIndex": 58,
+   "decisions": [
+    55,
+    48
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1520",
+   "matchSeed": 1520,
+   "playerTurns": 31,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 19735,
+   "caseIndex": 59,
+   "decisions": [
+    44,
+    41
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1518",
+   "matchSeed": 1518,
+   "playerTurns": 28,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 20216,
+   "caseIndex": 60,
+   "decisions": [
+    100,
+    95
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1555",
+   "matchSeed": 1555,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_TURN_LIMIT"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 20229,
+   "caseIndex": 61,
+   "decisions": [
+    93,
+    101
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1556",
+   "matchSeed": 1556,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 20216,
+   "caseIndex": 62,
+   "decisions": [
+    100,
+    95
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 60,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1555",
+   "matchSeed": 1555,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_TURN_LIMIT"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 20229,
+   "caseIndex": 63,
+   "decisions": [
+    93,
+    101
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 61,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1556",
+   "matchSeed": 1556,
+   "playerTurns": 60,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 20710,
+   "caseIndex": 64,
+   "decisions": [
+    52,
+    46
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1593",
+   "matchSeed": 1593,
+   "playerTurns": 28,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 20697,
+   "caseIndex": 65,
+   "decisions": [
+    35,
+    33
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1592",
+   "matchSeed": 1592,
+   "playerTurns": 20,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 20710,
+   "caseIndex": 66,
+   "decisions": [
+    66,
+    65
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1593",
+   "matchSeed": 1593,
+   "playerTurns": 42,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 20697,
+   "caseIndex": 67,
+   "decisions": [
+    36,
+    32
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1592",
+   "matchSeed": 1592,
+   "playerTurns": 22,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 21178,
+   "caseIndex": 68,
+   "decisions": [
+    66,
+    67
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1629",
+   "matchSeed": 1629,
+   "playerTurns": 38,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 21191,
+   "caseIndex": 69,
+   "decisions": [
+    52,
+    51
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1630",
+   "matchSeed": 1630,
+   "playerTurns": 27,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 21178,
+   "caseIndex": 70,
+   "decisions": [
+    76,
+    73
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1629",
+   "matchSeed": 1629,
+   "playerTurns": 45,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 21191,
+   "caseIndex": 71,
+   "decisions": [
+    46,
+    45
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1630",
+   "matchSeed": 1630,
+   "playerTurns": 32,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 21698,
+   "caseIndex": 72,
+   "decisions": [
+    83,
+    87
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1669",
+   "matchSeed": 1669,
+   "playerTurns": 53,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 21659,
+   "caseIndex": 73,
+   "decisions": [
+    81,
+    82
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1666",
+   "matchSeed": 1666,
+   "playerTurns": 50,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 21698,
+   "caseIndex": 74,
+   "decisions": [
+    83,
+    87
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 72,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1669",
+   "matchSeed": 1669,
+   "playerTurns": 53,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 21659,
+   "caseIndex": 75,
+   "decisions": [
+    81,
+    82
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 73,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1666",
+   "matchSeed": 1666,
+   "playerTurns": 50,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 22140,
+   "caseIndex": 76,
+   "decisions": [
+    35,
+    35
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1703",
+   "matchSeed": 1703,
+   "playerTurns": 27,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 22153,
+   "caseIndex": 77,
+   "decisions": [
+    36,
+    45
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1704",
+   "matchSeed": 1704,
+   "playerTurns": 29,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 22140,
+   "caseIndex": 78,
+   "decisions": [
+    37,
+    37
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1703",
+   "matchSeed": 1703,
+   "playerTurns": 27,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 22153,
+   "caseIndex": 79,
+   "decisions": [
+    76,
+    82
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1704",
+   "matchSeed": 1704,
+   "playerTurns": 55,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 22621,
+   "caseIndex": 80,
+   "decisions": [
+    42,
+    39
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1740",
+   "matchSeed": 1740,
+   "playerTurns": 29,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 22647,
+   "caseIndex": 81,
+   "decisions": [
+    56,
+    57
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1742",
+   "matchSeed": 1742,
+   "playerTurns": 36,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 22621,
+   "caseIndex": 82,
+   "decisions": [
+    42,
+    39
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 80,
+   "firstSeat": 0,
+   "group": "MATRIX",
+   "matchId": "smoke-1740",
+   "matchSeed": 1740,
+   "playerTurns": 29,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 22647,
+   "caseIndex": 83,
+   "decisions": [
+    56,
+    57
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": 81,
+   "firstSeat": 1,
+   "group": "MATRIX",
+   "matchId": "smoke-1742",
+   "matchSeed": 1742,
+   "playerTurns": 36,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 77,
+   "caseIndex": 84,
+   "decisions": [
+    10,
+    11
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 0,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-5000",
+   "matchSeed": 5000,
+   "playerTurns": 7,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 99,
+   "caseIndex": 85,
+   "decisions": [
+    8,
+    6
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 0,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-6000",
+   "matchSeed": 6000,
+   "playerTurns": 5,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 78,
+   "caseIndex": 86,
+   "decisions": [
+    52,
+    39
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 0,
+      "INFANTRY": 4
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-5001",
+   "matchSeed": 5001,
+   "playerTurns": 23,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 100,
+   "caseIndex": 87,
+   "decisions": [
+    56,
+    59
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 0,
+      "INFANTRY": 4
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-6001",
+   "matchSeed": 6001,
+   "playerTurns": 34,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 79,
+   "caseIndex": 88,
+   "decisions": [
+    43,
+    39
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 3,
+      "INFANTRY": 2
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-5002",
+   "matchSeed": 5002,
+   "playerTurns": 21,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  },
+  {
+   "agentSeed": 101,
+   "caseIndex": 89,
+   "decisions": [
+    42,
+    50
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 0,
+      "CAVALRY": 3,
+      "INFANTRY": 2
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-6002",
+   "matchSeed": 6002,
+   "playerTurns": 29,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 80,
+   "caseIndex": 90,
+   "decisions": [
+    28,
+    27
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 3,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-5003",
+   "matchSeed": 5003,
+   "playerTurns": 14,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 0
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "CAVALRY_RUSH",
+    "RANDOM"
+   ]
+  },
+  {
+   "agentSeed": 102,
+   "caseIndex": 91,
+   "decisions": [
+    25,
+    33
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 2,
+      "CAVALRY": 3,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-6003",
+   "matchSeed": 6003,
+   "playerTurns": 17,
+   "result": {
+    "kind": "WIN",
+    "reason": "BASE_CAPTURED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "RANDOM",
+    "CAVALRY_RUSH"
+   ]
+  },
+  {
+   "agentSeed": 81,
+   "caseIndex": 92,
+   "decisions": [
+    30,
+    24
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 4,
+      "CAVALRY": 2,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-5004",
+   "matchSeed": 5004,
+   "playerTurns": 14,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "BALANCED",
+    "AGGRESSIVE"
+   ]
+  },
+  {
+   "agentSeed": 103,
+   "caseIndex": 93,
+   "decisions": [
+    40,
+    47
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 4,
+      "CAVALRY": 2,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-6004",
+   "matchSeed": 6004,
+   "playerTurns": 24,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "AGGRESSIVE",
+    "BALANCED"
+   ]
+  },
+  {
+   "agentSeed": 82,
+   "caseIndex": 94,
+   "decisions": [
+    56,
+    43
+   ],
+   "deployments": [
+    {
+     "composition": {
+      "ARCHER": 1,
+      "CAVALRY": 4,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    },
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 1,
+   "group": "EXTREME",
+   "matchId": "smoke-5005",
+   "matchSeed": 5005,
+   "playerTurns": 34,
+   "result": {
+    "kind": "DRAW",
+    "reason": "DRAW_NO_PROGRESS"
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "TACTICAL",
+    "DEFENSIVE"
+   ]
+  },
+  {
+   "agentSeed": 104,
+   "caseIndex": 95,
+   "decisions": [
+    62,
+    74
+   ],
+   "deployments": [
+    {
+     "mode": "FIXED_PRESET",
+     "presetId": "BALANCED"
+    },
+    {
+     "composition": {
+      "ARCHER": 1,
+      "CAVALRY": 4,
+      "INFANTRY": 0
+     },
+     "mode": "FIXED_COMPOSITION"
+    }
+   ],
+   "duplicateOf": null,
+   "firstSeat": 0,
+   "group": "EXTREME",
+   "matchId": "smoke-6005",
+   "matchSeed": 6005,
+   "playerTurns": 40,
+   "result": {
+    "kind": "WIN",
+    "reason": "KING_KILLED",
+    "winner": 1
+   },
+   "status": "COMPLETED",
+   "strategies": [
+    "DEFENSIVE",
+    "TACTICAL"
+   ]
+  }
+ ],
+ "maxOperations": 2000,
+ "note": "Engineering Smoke Test \u2014 Not Balance Evidence.",
+ "pairing": "compare runs by caseIndex (matchId is not unique)",
+ "rulesetVersion": "v1.2-baseline",
+ "strategyConfigs": {
+  "AGGRESSIVE": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "ARROW_VOLLEY": 1.3,
+    "ASSAULT": 1.5,
+    "CAVALRY_CHARGE": 1.3,
+    "FORTIFY": 0.6,
+    "HEAVY_STRIKE": 1.4,
+    "PINCER": 1.4
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "AGGRESSIVE",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.05,
+    "attackPressure": 0.9,
+    "cardUtility": 0.25,
+    "damage": 1.5,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 1.5,
+    "kingSafety": 0.6,
+    "material": 1.2,
+    "mobility": 0.05,
+    "ownBaseSafety": 0.6,
+    "shield": 0.3
+   }
+  },
+  "BALANCED": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "BALANCED",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  },
+  "CAVALRY_RUSH": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "CAVALRY_CHARGE": 1.6,
+    "GALLOP": 1.6,
+    "MOBILIZE": 1.2
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "CAVALRY_RUSH",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.05,
+    "attackPressure": 0.5,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 2,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 0.8,
+    "material": 0.9,
+    "mobility": 0.1,
+    "ownBaseSafety": 0.7,
+    "shield": 0.3
+   }
+  },
+  "DEFENSIVE": {
+   "allowSurrender": false,
+   "cardPreference": {
+    "ASSAULT": 0.9,
+    "FORTIFY": 1.6,
+    "MARCH": 1.2,
+    "MOBILIZE": 1.2,
+    "REPOSITION": 1.1
+   },
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "DEFENSIVE",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.4,
+    "attackPressure": 0.2,
+    "cardUtility": 0.35,
+    "damage": 1,
+    "enemyBasePressure": 0.3,
+    "enemyKingPressure": 0.4,
+    "kingSafety": 1.8,
+    "material": 1,
+    "mobility": 0.03,
+    "ownBaseSafety": 1.8,
+    "shield": 1.2
+   }
+  },
+  "RANDOM": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "RANDOM",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  },
+  "TACTICAL": {
+   "allowSurrender": false,
+   "cardPreference": {},
+   "deployment": {
+    "mode": "STRATEGY_DEFAULT"
+   },
+   "diagnostics": "SUMMARY",
+   "randomSampling": "HIERARCHICAL",
+   "search": {
+    "beamWidth": 8,
+    "maxDepth": 3,
+    "maxEvaluatedCandidates": 2048,
+    "maxExpandedNodes": 256
+   },
+   "strategyId": "TACTICAL",
+   "tieBreak": "RANDOM",
+   "weights": {
+    "apEfficiency": 0.2,
+    "attackPressure": 0.4,
+    "cardUtility": 0.3,
+    "damage": 1,
+    "enemyBasePressure": 0.8,
+    "enemyKingPressure": 0.8,
+    "kingSafety": 1,
+    "material": 1,
+    "mobility": 0.05,
+    "ownBaseSafety": 1,
+    "shield": 0.5
+   }
+  }
+ }
+}

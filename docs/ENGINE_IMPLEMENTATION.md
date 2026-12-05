@@ -292,3 +292,10 @@ npm run test:coverage   # 門檻：lines/statements/functions 90%、branches 85%
 - `createAgentContext` 回傳 result union；新增錯誤碼 `INVALID_SEAT`。
 - Replay：`ReplayLimits`、`DEFAULT_REPLAY_LIMITS`、錯誤碼 `REPLAY_LIMIT_EXCEEDED`（REPLAY_SPEC.md §8）。
 - 規則、數值、`ENGINE_RANDOM_VERSION`、`ENGINE_VERSION` 皆不變。
+
+## 19. Phase 1D.1 摘要
+- 新增 AI 策略引擎（`src/game/ai/`，見 AI_STRATEGY_SPEC / AI_EVALUATION_SPEC / AI_SEARCH_SPEC）。Engine 規則、數值、`ENGINE_RANDOM_VERSION = 2`、`ENGINE_VERSION = 'phase-1c'` 皆不變。
+- 內部拆分（不公開，API 測試鎖定）：`resolveBasicActionInContext`（`basic-actions.ts`）、`enumerateBattleActions`（`agent-context.ts`）。公開 `resolveBasicAction` / `createAgentContext` 行為不變。
+- P2-01：`presetIssues`、`hypotheticalUnits`；`checkPreset` 驗證完整預設陣型；空白佈陣在固定均衡陣不合法的實驗 Ruleset 下走一般補足演算法；`placementsForComposition`。
+- P2-02：`recordStep` 的 `limits` 參數。
+- `BattleView.turn` 新增兩個公開布林值（PLAYER_STATE_PROJECTION §8）。

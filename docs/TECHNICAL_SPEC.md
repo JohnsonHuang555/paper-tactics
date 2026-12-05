@@ -289,6 +289,7 @@ OrthogonalMelee = Manhattan 1；EightDirectionMelee = Chebyshev 1；ManhattanRan
 
 ## 7. AI 架構
 > Phase 1C.1：AI 取得資訊的唯一入口與效能設計見 `AI_INTEGRATION_SPEC.md`（三層：trusted query context → 合法行動列舉 → `AgentContext`）。
+> **Phase 1D.1 已實作**（`AI_STRATEGY_SPEC.md` / `AI_EVALUATION_SPEC.md` / `AI_SEARCH_SPEC.md`）。與本節原始設計的差異：預算以**計數**（節點 / 候選 / 深度 / 寬度）而非毫秒設定；TACTICAL 只搜尋己方回合（對手回合搜尋停用）；不做未見牌決定化取樣（觀察式 sandbox）；AI 亂數由 Host 提供的 agent seed 衍生；Web Worker 屬於 UI 階段。下表是設計目標，實際特徵以 AI_EVALUATION_SPEC 為準。
 - 輸入：`PlayerView` + `aiRng` + 預算（節點數或毫秒）。輸出：`GameAction`（一次一個，直到 END_TURN）。
 - 評估函式（線性加權，權重存在 AI config，可由模擬調整）：
 
@@ -419,3 +420,9 @@ Phase 1C 完成的是純 Domain Engine 與資訊投影，**不是**線上防作�
 ### 9.4 AI 與 Replay 的信任邊界（Phase 1C.1）
 - AI Strategy 只拿 `AgentContext`；`MatchState`、Replay Record、內部查詢 context 只在 trusted host（`AI_INTEGRATION_SPEC.md`）。
 - 未信任的 Replay 有資源上限（`REPLAY_SPEC.md` §8）；digest 只是一致性檢查。Phase 5 需要佈陣 Action 速率限制與 Replay 簽章 / 權威儲存。
+
+### 9.5 AI 決策強化（Phase 1D.1a）
+- 回合結束的和局判定抽成 `drawAtTurnEnd` / `previewPlayerTurnEnd`（`turn-manager.ts`）：Engine 的 `completeTurn` 與 AI 的回合結束預覽共用同一個函式（Engine 行為不變，既有測試全部通過）。
+- 卡牌合法宣告列舉可接受 dry-run 預算（`legalCardPlaysBudgeted`，內部）；正式 API 與 Host 的完整合法清單不受影響。
+- AgentContext 為 trusted typed context + 輕量防護（`AI_INTEGRATION_SPEC.md` §9.2）；跨 Web Worker 的序列化邊界需在 Phase 3/4 重新建立或完整驗證。
+- 實驗工具（`src/game/experiment/`：陣型驗證、對局分析）屬 trusted host，不是公開 API，從不傳給 agent。

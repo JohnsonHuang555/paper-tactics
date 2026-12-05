@@ -63,3 +63,10 @@ interface ReplayRecord {
 - 限制不合法（非正整數）→ `REPLAY_MALFORMED`，絕不默默忽略。
 - `recordStep` 每步複製 entries / events 陣列（不可變 session），整場成本 O(n²)。以實測 n ≈ 220 筆 / ≈ 650 事件而言可忽略；保留現狀（低風險、不改 API）。Phase 1D 的大量模擬**只保留摘要、代表性對局、異常對局與失敗對局的 Replay**，不為每一場模擬保留完整紀錄。
 - `ENGINE_VERSION` 仍為 `phase-1c`：Phase 1C.1 沒有改變任何被接受的 Action 或結算結果，既有紀錄重播結果不變。
+
+## 9. Recorder ↔ Parser 邊界（Phase 1D.1 P2-02）
+- **recordStep**：新增可選 `limits`（預設 `DEFAULT_REPLAY_LIMITS`）。紀錄已有 `maxEntries` 筆時，下一步在 Engine 執行**之前**以 `REPLAY_LIMIT_EXCEEDED` 拒絕（不套用、session 不變），所以 recorder 不會產生預設 parser 因筆數而拒絕的紀錄。無效 limits → `REPLAY_MALFORMED`。
+- **位元組上限**：不在每一步重新序列化（成本 O(n²)）。被接受的輸入是嚴格解析的（沒有多餘欄位、id 是 Engine id），單筆 entry 的最壞大小有上界；測試證明在 `matchId ≤ 256` 字元時 10,000 × 最壞單筆 + 標頭 < 5 MiB。**Host 必須把 matchId 控制在 256 字元內**（1D.2 simulator 會自動產生短 id）；超過時 `serializeReplay` 的結果可能超過預設大小上限。
+- **serializeReplay**：不另加限制（輸出就是記錄本身）；1D.2 可在寫檔前用 `parseReplay(text)` 自我檢查。
+- **已解析物件**：筆數上限在逐筆解析之前檢查（Phase 1C.1）；物件內單一 entry 的 `input` 由 Engine 嚴格解析，未知欄位與過長陣列都會被拒絕。
+- **大量紀錄的陣列複製**：`recordStep` 每步複製 entries 與累積事件（不可變 session，O(n²)）。實測完整對局 ≈ 220 筆 / 650 事件，成本可忽略；**Phase 1D.2 統一處理計畫**：simulator 只為取樣對局（代表性、異常、失敗）建立 Replay；需要大量記錄時改用只追加 entries、不累積事件的 builder（或分塊陣列），並保留目前 API 作為驗證參考。本階段不重構 Replay Engine。

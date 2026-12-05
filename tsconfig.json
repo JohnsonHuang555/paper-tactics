@@ -19,5 +19,11 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src", "tests", "vitest.config.ts", "vitest.bench.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "vitest.config.ts",
+    "vitest.bench.config.ts",
+    "vitest.smoke.config.ts"
+  ]
 }

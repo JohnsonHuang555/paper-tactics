@@ -96,6 +96,36 @@ export function startTurn(
 }
 
 /**
+ * The draw rule at TURN_END (single source of truth, shared with the AI's
+ * turn-end preview): DRAW_NO_PROGRESS before DRAW_TURN_LIMIT, else null.
+ * `noProgressTurnCount` is the counter AFTER this turn's update.
+ */
+export function drawAtTurnEnd(
+  noProgressTurnCount: number,
+  turnNumber: number,
+  rules: Ruleset,
+): GameResult | null {
+  if (noProgressTurnCount >= rules.draw.noProgressTurnLimit) {
+    return { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' };
+  }
+  if (turnNumber >= rules.draw.totalTurnLimit) return { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' };
+  return null;
+}
+
+/**
+ * What a PLAYER-initiated end of the current turn would do to the draw rules,
+ * from PUBLIC data only (hadProgressThisTurn, noProgressTurnCount, turnNumber).
+ * Pure; no draw, no RNG. AFK cannot apply to a player END_TURN (it resets).
+ */
+export function previewPlayerTurnEnd(
+  state: Pick<GameState, 'noProgressTurnCount' | 'turn'>,
+  rules: Ruleset,
+): { readonly noProgressTurnCount: number; readonly result: GameResult | null } {
+  const np = state.turn.hadProgressThisTurn ? 0 : state.noProgressTurnCount + 1;
+  return { noProgressTurnCount: np, result: drawAtTurnEnd(np, state.turn.turnNumber, rules) };
+}
+
+/**
  * TURN_END of the active seat, then (if the game goes on) TURN_START of the other seat.
  * Priority: AFK loss > draw (DRAW_NO_PROGRESS before DRAW_TURN_LIMIT) > next turn.
  * (Victory by king/base is resolved during the action itself and never reaches here.)
@@ -126,14 +156,9 @@ export function completeTurn(
       : state.noProgressTurnCount + 1;
   events.push({ type: 'TURN_ENDED', seat, turnNumber, endedBy, hadProgress, noProgressTurnCount });
 
-  let result: GameResult | null = null;
-  if (afkLoss) {
-    result = { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' };
-  } else if (noProgressTurnCount >= rules.draw.noProgressTurnLimit) {
-    result = { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' };
-  } else if (turnNumber >= rules.draw.totalTurnLimit) {
-    result = { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' };
-  }
+  const result: GameResult | null = afkLoss
+    ? { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' }
+    : drawAtTurnEnd(noProgressTurnCount, turnNumber, rules);
 
   const ended: GameState = {
     ...state,

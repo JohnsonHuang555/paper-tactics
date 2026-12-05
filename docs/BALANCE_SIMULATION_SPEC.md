@@ -56,6 +56,8 @@ packages/sim
 
 所有 AI 只讀 `PlayerView`。戰術轉換政策需在 AI 設定中明示（例如「只轉換對本陣容無價值的卡」）。
 
+> **Phase 1D.1 實作狀態**（`AI_STRATEGY_SPEC.md`）：已實作 Random、Aggressive、Defensive、Cavalry Rush、Balanced、Tactical 六種。與上表的差異：Random 預設是**分層**抽樣（族 → 卡 → 模式 → 宣告），均勻抽樣保留為研究對照；Tactical 只搜尋己方回合（對手 1 層停用）；Archer Pressure **尚未實作**（DECISION_LOG T-1D1-9）。所有正式 AI 預設不投降。控制實驗必須使用 Host 指定陣容（`FIXED_PRESET` / `FIXED_COMPOSITION`），策略不得覆寫；戰術轉換政策 = 期望效用比較（AI_EVALUATION_SPEC §6）。AI 亂數：Host 為每場每席提供獨立 agent seed（不是 match seed 本身）。
+
 **重要限制**：固定陣容的 AI 對戰只能產生**條件式勝率**（給定雙方陣容與 AI），不能推論真人玩家的陣容選擇率。陣容使用率必須由真人測試或具有組軍策略的 AI 實驗提供。
 
 ## 4. 測試矩陣
@@ -141,3 +143,37 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 
 ## 9. Regression
 規則 PR 必跑 S0 縮小版（10,000 場）與 golden replay hash；hash 改變需在 PR 說明並更新 `rulesetVersion`。平衡數值變更需附 S2 精簡矩陣結果。
+
+## Phase 1D.2 整合說明（Phase 1D.1 記錄）
+- Host 迴圈：`createAgentContext` → `chooseAgentAction` → `applyMatchAction`；REVEAL 由 Host 送 `REVEAL_COMPLETE`；等待方回 `NO_LEGAL_ACTION`。最小參考實作：`tests/game/ai/smoke-runner.ts`（測試專用，不是 simulator）。
+- 每場需要：match seed、每席 agent seed、兩席 `StrategyConfig`（含指定陣容）、Ruleset、安全上限（超過 → `ENGINE_OR_AGENT_FAILURE`，不算和局）。
+- 大量模擬時 `diagnostics: 'OFF'`；Replay 只為取樣對局建立（REPLAY_SPEC §9）。
+- 時間估算見 `AI_BENCHMARK_REPORT.md` §4（理論推估）。Phase 1D.1 的 96 場 smoke 是工程驗證，**不是**平衡證據。
+
+## Phase 1D.1a 補充（AI 決策強化與和局診斷）
+- 1D.2 Host 必須在 REVEAL 時以 `verifyFormation`（`src/game/experiment/formation-verification.ts`）驗證 FIXED_* 陣容；不符 → `EXPERIMENT_CONFIGURATION_MISMATCH`，**不計入勝 / 負 / 和**，另列並保留重現資訊。
+- 每場的主機端分析（`MatchAnalytics`，trusted host，不給 agent）：AP 給予 / 花費 / 放棄 / 終局未用、完成回合 AP 使用率、Full-AP END_TURN、首次傷害 / 擊殺 / 主帥傷害回合、盤面重複（公開盤面，非規則）、和局訊號 A–H（非互斥，訊號 ≠ 已證明原因）、逐卡統計。定義見 `AI_DRAW_DIAGNOSTICS.md`。
+- 實驗 manifest：`docs/reports/ai-smoke-manifest-IN.json`（調參組）與 `-OOS.json`（固定驗證組，seed 在看到結果前固定，不得依其結果調權重）。1D.3 也必須沿用「調參組 / 驗證組分離」。
+- `evaluationModel`：正式實驗使用 `TURN_END_1D1A`；`LEGACY_1D1` 只為重現 PR #5 行為的對照。
+- 96 場 paired smoke（`AI_SMOKE_COMPARISON_REPORT.md`）是工程驗證，**不是**平衡證據；和局率沒有目標值，不得為了降低和局率修改規則或強迫進攻。
+
+## Phase 1D.1b 補充：實驗輸入去重與樣本計算（F10，1D.2 必須實作）
+1D.1a 發現 PR #5 的 96 場 smoke manifest 有 **12 場重複輸入**（6 種鏡像配對 X vs X 在兩種席位順序下是同一組輸入，各被列了兩次），且 `matchId = smoke-<seed>` 不唯一。歷史 manifest、A/B/C IN 與 A/C OOS 結果**保留原樣**（不重新產生），但它們的 96 場**不是** 96 個獨立樣本（有效不同輸入 84 場）。1D.2 的 simulator 必須：
+
+| 項目 | 要求 |
+|---|---|
+| Unique Case ID | 每個 case 有唯一 id（例如 `<experiment>/<manifest>/<index>`），與 match seed 分開；報表一律以 case id 配對 |
+| Canonical Experiment Input Key | 由 Ruleset 版本、AI policy 版本、雙方完整 `StrategyConfig`（含陣容）、席位順序、match seed、agent seed、安全上限組成的正規化 key（排序鍵、固定數值格式後雜湊） |
+| Duplicate Detection | 產生 manifest 時以 canonical key 偵測重複；重複 → 拒絕或明確標記 `duplicateOf`，不得默默重跑後當成新樣本 |
+| Seed Management | match seed 與 agent seed 由實驗 seed 決定性導出並記錄；同一 seed 只能在**有意設計**的配對比較中重用（例如同一局面比較兩個 policy） |
+| Seat Balance | 每個策略 / 陣容配對兩種席位順序的樣本數相同 |
+| First-player Balance | 先手由對局 RNG 決定；報表分別列出先手 / 後手結果並檢查兩者樣本數是否接近，不平衡時明確標示 |
+| Mirror Match Handling | X vs X 只產生一種席位順序（兩種順序是同一輸入），或以不同 seed 產生；報表單獨列出鏡像配對 |
+| Independent Sample Accounting | 信賴區間 / 檢定只以去重後的獨立 case 計算；同一 seed 的兩種席位順序視為成對樣本而非兩個獨立樣本 |
+| Paired Experiment Accounting | policy 對照（A/B/C）以相同 case id 配對，報告配對差異（轉移表、配對檢定），不把兩次執行的同一 case 算成兩個樣本 |
+
+本階段（1D.1b）只記錄要求，不開發 experiment scheduler。
+
+## Phase 1D.1b 補充：AI policy 版本
+- `AI_POLICY_VERSION = '1D.1b'`（F08 硬預算、F09 轉換和局評分）。歷史結果各自保留其 policy 與 commit：PR #5 = `c977f23`（實驗 A）、1D.1a = `bef4d6f`（`docs/reports/ai-smoke-results/{A,B,C}-IN.json`、`{A,C}-OOS.json`）、1D.1b 的 96 場 IN 重跑見 `AI_SMOKE_COMPARISON_REPORT.md` §7。1D.1b **尚未**在 OOS 上重新驗證。
+- 1D.2 Host 必須在每個決策比對工作量與設定預算（`budgetViolations` 必須為 0；與 `budgetExhaustions` 分開統計）。

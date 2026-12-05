@@ -116,6 +116,13 @@ export interface BattleView {
     readonly movedUnitIds: readonly string[];
     readonly attackedUnitIds: readonly string[];
     readonly tacticalConversionUsed: boolean;
+    /**
+     * Phase 1D.1 (public facts both players observe): a unit lost real HP this
+     * turn (no-progress draw rule) / the active player acted this turn (AFK).
+     * Needed so an observation-only search sandbox can rebuild a valid board.
+     */
+    readonly hadProgressThisTurn: boolean;
+    readonly hadPlayerActionThisTurn: boolean;
   };
   readonly noProgressTurnCount: number;
   readonly seats: readonly [SeatCardsPublicView, SeatCardsPublicView];
@@ -230,6 +237,8 @@ export function projectPlayerState(
           movedUnitIds: [...b.turn.movedUnitIds],
           attackedUnitIds: [...b.turn.attackedUnitIds],
           tacticalConversionUsed: b.turn.tacticalConversionUsed,
+          hadProgressThisTurn: b.turn.hadProgressThisTurn,
+          hadPlayerActionThisTurn: b.turn.hadPlayerActionThisTurn,
         },
         noProgressTurnCount: b.noProgressTurnCount,
         seats: [seatView(0), seatView(1)],

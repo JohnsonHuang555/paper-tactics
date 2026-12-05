@@ -10,7 +10,7 @@ import type { Seat, Unit, UnitType } from '../domain/unit';
 import { validateCompleteDeployment, validatePartialDeployment } from '../deployment/army';
 import { autoCompletePlacements, type Placement } from '../deployment/auto-complete';
 import { backRowY, isDeploymentCell } from '../deployment/geometry';
-import { presetPlacements } from '../deployment/presets';
+import { presetPlacements, presetIssues } from '../deployment/presets';
 import { deploymentUnitIdValue, isValidRngState } from '../random/prng';
 
 /**
@@ -176,6 +176,10 @@ export function checkPreset(
   d: SeatDeployment,
   presetId: Parameters<typeof presetPlacements>[2],
 ): GameError | null {
+  // P2-01: the WHOLE table must be a legal complete army under the current
+  // ruleset (shared with the resolver and the agent query), then id capacity.
+  const issues = presetIssues(rules, seat, presetId);
+  if (issues.length > 0) return gameError('INVALID_DEPLOYMENT', issues.join('; '));
   return checkIdCapacity(d.unitIdCounter, presetPlacements(rules, seat, presetId).length);
 }
 
