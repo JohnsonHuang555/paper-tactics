@@ -1,0 +1,7 @@
+{
+  "//": "Node-only simulator infrastructure (worker_threads, fs, CLI) and its tests. The engine (src/game) never sees Node types: tsconfig.engine.json proves it.",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "exclude": [],
+  "include": ["./**/*.ts", "../../tests/simulator/node/**/*.ts", "../../src/game/**/*.ts"]
+}

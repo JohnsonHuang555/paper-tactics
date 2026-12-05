@@ -251,6 +251,72 @@ export function recordStep(
   };
 }
 
+/**
+ * Phase 1D.2 (REPLAY_SPEC §10): a trusted-host ACCUMULATOR for recording the
+ * inputs of a match that the host itself executes (the simulator). Unlike
+ * `recordStep` it does not execute the engine and does not copy the entry /
+ * event arrays per step (O(n) instead of O(n²)): the host appends each input
+ * the engine ACCEPTED, then `build` produces an ordinary immutable
+ * `ReplayRecord` that `replayGame` verifies like any other. Entries beyond
+ * `maxEntries` are refused (the record is marked overflowed and `build`
+ * returns an error) — a replay-limit problem is never a game result.
+ */
+export interface ReplayAccumulator {
+  /** Append an accepted input; `stateVersion` = version AFTER applying it. false = limit reached. */
+  append(kind: 'ACTION' | 'SYSTEM', input: unknown, stateVersion: number): boolean;
+  readonly size: number;
+  readonly overflowed: boolean;
+  build(
+    finalState: MatchState,
+  ): { ok: true; record: ReplayRecord } | { ok: false; error: ReplayError };
+}
+
+export function createReplayAccumulator(
+  rules: Ruleset,
+  input: { readonly matchId: string; readonly seed: number },
+  limits: ReplayLimits = DEFAULT_REPLAY_LIMITS,
+): ReplayAccumulator {
+  const bad = checkLimits(limits);
+  if (bad !== null) throw new RangeError(bad.message);
+  const entries: ReplayEntry[] = [];
+  let overflowed = false;
+  return {
+    append(kind, data, stateVersion) {
+      if (entries.length >= limits.maxEntries) {
+        overflowed = true;
+        return false;
+      }
+      entries.push({ kind, input: JSON.parse(JSON.stringify(data)) as unknown, stateVersion });
+      return true;
+    },
+    get size() {
+      return entries.length;
+    },
+    get overflowed() {
+      return overflowed;
+    },
+    build(finalState) {
+      if (overflowed) {
+        return { ok: false, error: limitExceeded(`replay exceeded ${limits.maxEntries} entries`) };
+      }
+      return {
+        ok: true,
+        record: {
+          schemaVersion: REPLAY_SCHEMA_VERSION,
+          engine: ENGINE_ID,
+          engineVersion: ENGINE_VERSION,
+          rulesetVersion: rules.version,
+          engineRandomVersion: ENGINE_RANDOM_VERSION,
+          matchId: input.matchId,
+          seed: input.seed,
+          entries: entries.slice(),
+          final: finalOf(finalState),
+        },
+      };
+    },
+  };
+}
+
 export function serializeReplay(record: ReplayRecord): string {
   return canonicalJson(record);
 }

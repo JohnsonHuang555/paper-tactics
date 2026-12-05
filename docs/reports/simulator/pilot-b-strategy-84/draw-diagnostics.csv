@@ -1,0 +1,34 @@
+ruleset,kind,key,completed,draws,draw_rate,draw_rate_ci_low,draw_rate_ci_high,count
+v1.2-baseline,draw_reason,DRAW_TURN_LIMIT,84,33,,,,8
+v1.2-baseline,draw_reason,DRAW_NO_PROGRESS,84,33,,,,25
+v1.2-baseline,signal,AP_UNDERUTILIZATION,84,33,,,,8
+v1.2-baseline,signal,REPETITIVE_BOARD,84,33,,,,29
+v1.2-baseline,signal,DEFENSIVE_DEADLOCK,84,33,,,,33
+v1.2-baseline,signal,RANDOM_POLICY,84,33,,,,2
+v1.2-baseline,signal,SEARCH_BUDGET_LIMITATION,84,33,,,,13
+v1.2-baseline,signal,LACK_OF_OFFENSIVE_MOBILITY,84,33,,,,7
+v1.2-baseline,signal,POLICY_PASSIVITY,84,33,,,,7
+v1.2-baseline,cause,MULTIPLE_FACTORS,84,33,,,,32
+v1.2-baseline,cause,DEFENSIVE_DEADLOCK,84,33,,,,1
+v1.2-baseline,formation_pair,v1.2-baseline: F01 vs F01,84,33,0.392857,0.295303,0.499782,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs AGGRESSIVE,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs BALANCED,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs CAVALRY_RUSH,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs DEFENSIVE,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs RANDOM,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: AGGRESSIVE vs TACTICAL,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs BALANCED,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs CAVALRY_RUSH,4,4,1,0.510109,1,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs DEFENSIVE,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs RANDOM,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: BALANCED vs TACTICAL,4,3,0.750000,0.300642,0.954413,
+v1.2-baseline,strategy_pair,v1.2-baseline: CAVALRY_RUSH vs CAVALRY_RUSH,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,strategy_pair,v1.2-baseline: CAVALRY_RUSH vs DEFENSIVE,4,1,0.250000,0.045587,0.699358,
+v1.2-baseline,strategy_pair,v1.2-baseline: CAVALRY_RUSH vs RANDOM,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: CAVALRY_RUSH vs TACTICAL,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,strategy_pair,v1.2-baseline: DEFENSIVE vs DEFENSIVE,4,4,1,0.510109,1,
+v1.2-baseline,strategy_pair,v1.2-baseline: DEFENSIVE vs RANDOM,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: DEFENSIVE vs TACTICAL,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,strategy_pair,v1.2-baseline: RANDOM vs RANDOM,4,2,0.500000,0.150039,0.849961,
+v1.2-baseline,strategy_pair,v1.2-baseline: RANDOM vs TACTICAL,4,0,0,0,0.489891,
+v1.2-baseline,strategy_pair,v1.2-baseline: TACTICAL vs TACTICAL,4,3,0.750000,0.300642,0.954413,

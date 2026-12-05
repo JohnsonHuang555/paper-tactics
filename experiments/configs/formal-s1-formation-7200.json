@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "formal-s1-formation-7200",
+  "description": "Phase 1D.3 planned S1 baseline: 8 reference formations, 36 unordered matchups incl. mirrors, 200 matches each, BALANCED vs BALANCED, v1.2-baseline. Phase 1D.2 only generates and validates this manifest (dry run); it is NOT executed in 1D.2.",
+  "masterSeed": 20261205,
+  "rulesets": [{ "id": "v1.2-baseline" }],
+  "formations": ["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08"],
+  "strategyProfiles": [{ "id": "BALANCED", "strategyId": "BALANCED" }],
+  "matrix": { "kind": "FORMATION", "strategyProfile": "BALANCED" },
+  "replication": { "matchesPerCell": 200 },
+  "execution": { "workers": "auto", "replayPolicy": { "mode": "FAILURES_ONLY" } },
+  "reporting": { "title": "S1 baseline — 8 formations × 36 matchups × 200 (Phase 1D.3)" }
+}

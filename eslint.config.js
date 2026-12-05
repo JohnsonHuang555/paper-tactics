@@ -29,7 +29,17 @@ const engineRestrictedGlobals = [
 }));
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'coverage/**', 'scripts/**', 'docs/**', 'fixtures/**'] },
+  {
+    ignores: [
+      'node_modules/**',
+      'coverage/**',
+      'scripts/analysis/**',
+      'scripts/reports/**',
+      'docs/**',
+      'fixtures/**',
+      'reports/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

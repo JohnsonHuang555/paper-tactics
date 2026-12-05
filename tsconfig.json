@@ -25,5 +25,6 @@
     "vitest.config.ts",
     "vitest.bench.config.ts",
     "vitest.smoke.config.ts"
-  ]
+  ],
+  "exclude": ["tests/simulator/node"]
 }

@@ -57,13 +57,21 @@
 - **完成範圍**：F08 所有搜尋預算改為真正的硬上限（先取得額度才做工作；卡牌候選原子消耗 generated + dry-run）；F09 轉換後必然和局時不計卡牌效用；F10 記錄 1D.2 的 manifest 去重要求；`AI_POLICY_VERSION = '1D.1b'`；96 場 IN smoke 重跑（含 Budget Violation 量測）；針對性 budget benchmark。
 - **未包含**：OOS 重跑、480 場對照重跑、權重調整、1D.2。
 
-### Phase 1D.2 — Battle Simulator（下一階段，尚未開始）
-Headless runner、batch、parallel workers、實驗設定、seed 管理、統計彙整、Replay 取樣、重現性、CSV / JSON / Markdown 報表、simulator benchmark。前置：1D.1 PR 確認；評估效能優化（AI_SEARCH_SPEC §8）視需要先做。
-- **必須包含（F10，BALANCE_SIMULATION_SPEC「Phase 1D.1b 補充」）**：Unique Case ID、Canonical Experiment Input Key、Duplicate Detection、Seed Management、Seat Balance、First-player Balance、Mirror Match Handling、Independent Sample Accounting、Paired Experiment Accounting；每個決策的 Budget Violation 檢查。
-- 建議：1D.1b 的 TACTICAL 預設生成預算（8,192）是否提高，以 1D.2 的效能量測決定。
+### Phase 1D.2 — Battle Simulator & Experiment Infrastructure（本階段，完成，等待 review）
+- **完成範圍**：正式 headless match runner（8 種狀態分類、safety limits、每決策預算監控、先手與陣容驗證）；嚴格 experiment config；決定性 manifest（unique case id、canonical input key、重複偵測、鏡像、席位 × 先手平衡、CRN、seed 碰撞偵測）；experimental ruleset registry；八種參考陣容；worker pool；統計（三種勝率定義、Wilson CI、陣容 / 策略 / matchup / ruleset / 卡牌 / 和局）；JSON / CSV / Markdown；replay 取樣與 O(n) 累積器；checkpoint / resume / retry / restart；失敗重現；CLI；Pilot A（144）/ B（84）/ C（72 + 負面範例）；7,200 manifest dry run；1 / 2 / 4 worker benchmark。文件：SIMULATOR_IMPLEMENTATION、EXPERIMENT_CONFIG_SPEC、EXPERIMENT_REPORT_SPEC、SIMULATOR_BENCHMARK_REPORT、SIMULATOR_PILOT_REPORT。
+- **F10 已解決**：Unique Case ID、Canonical Experiment Input Key、Duplicate Detection、Seed Management、Seat / First-player Balance、Mirror Match Handling、Independent / Paired Sample Accounting 全部實作於 `src/game/simulator/`。
+- **未包含**：正式 7,200 場實驗、任何數值修改、Archer Pressure、AI 重新校準、MCTS、UI。
 
 ### Phase 1D.3 — Balance Experiments（尚未開始）
 8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。
+- **前置：AI 校準（必須在正式 7,200 場之前）**
+  - **Balanced AI Calibration**：Pilot A 的 BALANCED vs BALANCED 和局率約一半，鏡像配對大量和局（SIMULATOR_PILOT_REPORT）。條件式勝率會被「雙方都不交戰」主導；先以獨立調參組校準（剩餘和局主要是 DEFENSIVE_DEADLOCK + REPETITIVE_BOARD，AI_DRAW_DIAGNOSTICS §4），再凍結權重。
+  - **Archer Pressure Strategy Profile**：以 StrategyConfig 權重 + 射程帶特徵實作（AI_DRAW_DIAGNOSTICS §6），只用於 Experiment B / G。
+  - **多策略交叉驗證**：每個陣容結論至少以 2 種非 RANDOM 策略重複，結論方向不一致時不得宣稱陣容強弱。
+  - **調參樣本與驗證樣本隔離**：調參用一個 `masterSeed`，驗證用另一個事先固定、從未看過的 `masterSeed`；驗證組不得回頭調參。
+  - **獨立 Seed 驗證**：同一設定以至少兩個 `masterSeed` 重跑，報告差異。
+  - **兵種與卡牌敏感度分析**：Experiment A~G 以 experimental ruleset registry（CRN 配對）執行；比較使用配對差的 bootstrap CI 與多重比較校正（BALANCE_SIMULATION_SPEC §7），不合併不同 ruleset 的樣本。
+- **執行**：`formal-s1-formation-7200.json` 的 manifest 已固定（hash 釘在 `experiment-manifest.test.ts`）；正式執行需 `--allow-large`，預估時間見 SIMULATOR_BENCHMARK_REPORT。
 
 ### 原 Phase 1D 交付清單（保留供對照）
 - **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重（canonical key、語意去重、搜尋分支縮減、對應、一致性測試；AI_INTEGRATION_SPEC.md §9）。

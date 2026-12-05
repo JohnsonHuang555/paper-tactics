@@ -1,0 +1,89 @@
+{
+  "note": "Measured on this machine; non-deterministic. Worker counts above the CPU count are oversubscribed.",
+  "machine": {
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "totalMemGiB": 8,
+    "node": "v22.23.5",
+    "platform": "linux/x64"
+  },
+  "configPath": "experiments/configs/benchmark-40.json",
+  "deterministicAcrossWorkerCounts": true,
+  "runs": [
+    {
+      "workers": 1,
+      "wallMs": 86431.046695,
+      "matches": 40,
+      "matchesPerSecond": 0.4627966631151996,
+      "matchRuntimeMs": {
+        "mean": 2151.8323070500005,
+        "median": 1427.1838979999993,
+        "p95": 6102.427110000004,
+        "max": 6809.378518000012
+      },
+      "phaseMs": {
+        "context": 16168.812350999779,
+        "decision": 68456.96496300056,
+        "execution": 825.5553520001238,
+        "analytics": 178.31425099993572,
+        "replay": 6.349939999767855
+      },
+      "reportWritingMs": 31.518584999997984,
+      "workerUtilization": 0.9958874071575883,
+      "peakRssMiB": 181,
+      "resultsDigest": "419c23fff28922e41c927a05a36622ab6473dc02cd0794de474b14a5119a9b88",
+      "speedup": 1,
+      "efficiency": 1
+    },
+    {
+      "workers": 2,
+      "wallMs": 48227.329613,
+      "matches": 40,
+      "matchesPerSecond": 0.8294052422346381,
+      "matchRuntimeMs": {
+        "mean": 2387.7057628499997,
+        "median": 1641.5153320000027,
+        "p95": 6312.93404,
+        "max": 6764.548256999995
+      },
+      "phaseMs": {
+        "context": 18183.449319000145,
+        "decision": 75566.37417499998,
+        "execution": 1013.7937320002395,
+        "analytics": 219.1459949998877,
+        "replay": 2.819300999867096
+      },
+      "reportWritingMs": 34.51973900000303,
+      "workerUtilization": 0.990256517668079,
+      "peakRssMiB": 281,
+      "resultsDigest": "419c23fff28922e41c927a05a36622ab6473dc02cd0794de474b14a5119a9b88",
+      "speedup": 1.7921590805164946,
+      "efficiency": 0.8960795402582473
+    },
+    {
+      "workers": 4,
+      "wallMs": 50252.45482,
+      "matches": 40,
+      "matchesPerSecond": 0.7959810151220789,
+      "matchRuntimeMs": {
+        "mean": 4918.070055,
+        "median": 3495.164843999999,
+        "p95": 12286.716014999998,
+        "max": 12760.027014
+      },
+      "phaseMs": {
+        "context": 36177.059482999975,
+        "decision": 156553.65309400004,
+        "execution": 2242.0948209997305,
+        "analytics": 612.6755750000128,
+        "replay": 2.054223000120942
+      },
+      "reportWritingMs": 40.53954299999896,
+      "workerUtilization": 0.978712314008703,
+      "peakRssMiB": 433,
+      "resultsDigest": "419c23fff28922e41c927a05a36622ab6473dc02cd0794de474b14a5119a9b88",
+      "speedup": 1.7199368071587473,
+      "efficiency": 0.4299842017896868
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+/**
+ * Experiment ruleset registry (Phase 1D.2, BALANCE_SIMULATION_SPEC §5).
+ * Experimental rulesets are DERIVED from the formal v1.2-baseline by a closed
+ * set of typed patches; the baseline object itself is never modified and its
+ * id can never be reused for different values. Every resolved ruleset carries
+ * a stable id (`version`) and a content hash (`rulesetContentHash`).
+ */
+import { CARD_REGISTRY } from '../cards/card-registry';
+import { deepFreeze, type CardId, type Ruleset } from '../config/ruleset';
+import { V1_2_BASELINE } from '../config/v1.2-baseline';
+import { hashJson } from './hash';
+
+export const BASELINE_RULESET_ID = V1_2_BASELINE.version;
+const ARMY_UNITS = ['INFANTRY', 'ARCHER', 'CAVALRY'] as const;
+type ArmyUnit = (typeof ARMY_UNITS)[number];
+const CARD_IDS = Object.keys(CARD_REGISTRY) as CardId[];
+
+export type RulesetPatch =
+  | { readonly kind: 'KING_HP'; readonly value: number }
+  | { readonly kind: 'UNIT_HP'; readonly unit: ArmyUnit; readonly value: number }
+  | { readonly kind: 'UNIT_COST'; readonly unit: ArmyUnit; readonly value: number }
+  | { readonly kind: 'ARMY_BUDGET'; readonly value: number }
+  | { readonly kind: 'CARD_AP'; readonly card: CardId; readonly value: number }
+  | { readonly kind: 'CARD_COUNTS'; readonly counts: Readonly<Partial<Record<CardId, number>>> }
+  | { readonly kind: 'NO_PROGRESS_LIMIT'; readonly value: number }
+  | { readonly kind: 'TOTAL_TURN_LIMIT'; readonly value: number }
+  | { readonly kind: 'TACTICAL_CONVERSION'; readonly enabled: boolean; readonly perTurn: number };
+
+export const RULESET_PATCH_KINDS = [
+  'KING_HP',
+  'UNIT_HP',
+  'UNIT_COST',
+  'ARMY_BUDGET',
+  'CARD_AP',
+  'CARD_COUNTS',
+  'NO_PROGRESS_LIMIT',
+  'TOTAL_TURN_LIMIT',
+  'TACTICAL_CONVERSION',
+] as const;
+
+/** A ruleset reference as written in an experiment config. */
+export interface RulesetReference {
+  /** `v1.2-baseline`, or an experimental id `exp-…` (never the baseline id with patches). */
+  readonly id: string;
+  readonly patches: readonly RulesetPatch[];
+}
+
+export interface ResolvedRuleset {
+  readonly id: string;
+  readonly hash: string;
+  readonly patches: readonly RulesetPatch[];
+  readonly rules: Ruleset;
+}
+
+const EXP_ID = /^exp-[a-z0-9][a-z0-9.-]{0,62}$/;
+const isInt = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= lo && v <= hi;
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  v !== null &&
+  typeof v === 'object' &&
+  !Array.isArray(v) &&
+  (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+
+/** Strictly parse one patch (unknown keys, wrong types and out-of-range values are errors). */
+export function parseRulesetPatch(
+  input: unknown,
+  where: string,
+  issues: string[],
+): RulesetPatch | null {
+  if (!isRecord(input)) {
+    issues.push(`${where}: patch must be an object`);
+    return null;
+  }
+  const kind = input['kind'];
+  const keys = (allowed: readonly string[]) => {
+    for (const k of Object.keys(input)) {
+      if (!allowed.includes(k)) issues.push(`${where}: unknown key ${k}`);
+    }
+  };
+  const int = (k: string, lo: number, hi: number): number | null => {
+    const v = input[k];
+    if (!isInt(v, lo, hi)) {
+      issues.push(`${where}.${k}: must be an integer in [${lo}, ${hi}]`);
+      return null;
+    }
+    return v;
+  };
+  const unit = (): ArmyUnit | null => {
+    const u = input['unit'];
+    if (typeof u === 'string' && (ARMY_UNITS as readonly string[]).includes(u))
+      return u as ArmyUnit;
+    issues.push(`${where}.unit: must be one of ${ARMY_UNITS.join(', ')}`);
+    return null;
+  };
+  const before = issues.length;
+  let out: RulesetPatch | null = null;
+  switch (kind) {
+    case 'KING_HP': {
+      keys(['kind', 'value']);
+      const value = int('value', 1, 10);
+      if (value !== null) out = { kind, value };
+      break;
+    }
+    case 'UNIT_HP':
+    case 'UNIT_COST': {
+      keys(['kind', 'unit', 'value']);
+      const u = unit();
+      const value = int('value', 1, kind === 'UNIT_HP' ? 10 : 20);
+      if (u !== null && value !== null) out = { kind, unit: u, value };
+      break;
+    }
+    case 'ARMY_BUDGET': {
+      keys(['kind', 'value']);
+      const value = int('value', 1, 100);
+      if (value !== null) out = { kind, value };
+      break;
+    }
+    case 'CARD_AP': {
+      keys(['kind', 'card', 'value']);
+      const card = input['card'];
+      const value = int('value', 1, 2);
+      if (typeof card !== 'string' || !(CARD_IDS as string[]).includes(card)) {
+        issues.push(`${where}.card: unknown card ${String(card)}`);
+      } else if (value !== null) out = { kind, card: card as CardId, value };
+      break;
+    }
+    case 'CARD_COUNTS': {
+      keys(['kind', 'counts']);
+      const c = input['counts'];
+      if (!isRecord(c) || Object.keys(c).length === 0) {
+        issues.push(`${where}.counts: must be a non-empty object`);
+        break;
+      }
+      const counts: Partial<Record<CardId, number>> = {};
+      for (const [k, v] of Object.entries(c)) {
+        if (!(CARD_IDS as string[]).includes(k)) issues.push(`${where}.counts: unknown card ${k}`);
+        else if (!isInt(v, 0, 30))
+          issues.push(`${where}.counts.${k}: must be an integer in [0, 30]`);
+        else counts[k as CardId] = v;
+      }
+      out = { kind, counts };
+      break;
+    }
+    case 'NO_PROGRESS_LIMIT': {
+      keys(['kind', 'value']);
+      const value = int('value', 2, 200);
+      if (value !== null) out = { kind, value };
+      break;
+    }
+    case 'TOTAL_TURN_LIMIT': {
+      keys(['kind', 'value']);
+      const value = int('value', 2, 1000);
+      if (value !== null) out = { kind, value };
+      break;
+    }
+    case 'TACTICAL_CONVERSION': {
+      keys(['kind', 'enabled', 'perTurn']);
+      const enabled = input['enabled'];
+      const perTurn = int('perTurn', 1, 10);
+      if (typeof enabled !== 'boolean') issues.push(`${where}.enabled: must be a boolean`);
+      else if (perTurn !== null) out = { kind, enabled, perTurn };
+      break;
+    }
+    default:
+      issues.push(`${where}.kind: unknown patch kind ${String(kind)}`);
+  }
+  return issues.length === before ? out : null;
+}
+
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/**
+ * Content hash of a ruleset: SHA-256 of its canonical JSON WITHOUT the
+ * `version` label, so two ids with identical values have the same hash (a
+ * renamed ruleset can never pass as a different experimental condition).
+ */
+export const rulesetContentHash = (rules: Ruleset): string => hashJson({ ...rules, version: '' });
+
+/**
+ * Resolve a reference into a frozen ruleset. The baseline id resolves to the
+ * formal object (no patches allowed); an `exp-` id applies its patches to a
+ * deep copy of the baseline. Returns issues for semantic problems (e.g. a
+ * CARD_COUNTS patch that changes the deck size).
+ */
+export function resolveRuleset(
+  ref: RulesetReference,
+): { ok: true; ruleset: ResolvedRuleset } | { ok: false; issues: string[] } {
+  if (ref.id === BASELINE_RULESET_ID) {
+    if (ref.patches.length > 0) {
+      return {
+        ok: false,
+        issues: [`${ref.id}: the formal ruleset cannot be patched; use an exp- id`],
+      };
+    }
+    return {
+      ok: true,
+      ruleset: {
+        id: ref.id,
+        hash: rulesetContentHash(V1_2_BASELINE),
+        patches: [],
+        rules: V1_2_BASELINE,
+      },
+    };
+  }
+  if (!EXP_ID.test(ref.id)) {
+    return {
+      ok: false,
+      issues: [`${ref.id}: experimental ruleset ids must match ${EXP_ID.source}`],
+    };
+  }
+  if (ref.patches.length === 0)
+    return { ok: false, issues: [`${ref.id}: an experimental ruleset needs ≥ 1 patch`] };
+  const r = clone(V1_2_BASELINE) as unknown as {
+    -readonly [K in keyof Ruleset]: Ruleset[K];
+  } & Record<string, unknown>;
+  const issues: string[] = [];
+  const units = r.units as unknown as Record<string, { hp: number; cost: number }>;
+  const cards = r.cards as unknown as Record<string, { count: number; actionPoints: number }>;
+  const seen = new Set<string>();
+  for (const p of ref.patches) {
+    const key = `${p.kind}:${'unit' in p ? p.unit : 'card' in p ? p.card : ''}`;
+    if (seen.has(key)) issues.push(`${ref.id}: duplicate patch ${key}`);
+    seen.add(key);
+    switch (p.kind) {
+      case 'KING_HP':
+        (units['KING'] as { hp: number }).hp = p.value;
+        break;
+      case 'UNIT_HP':
+        (units[p.unit] as { hp: number }).hp = p.value;
+        break;
+      case 'UNIT_COST':
+        (units[p.unit] as { cost: number }).cost = p.value;
+        break;
+      case 'ARMY_BUDGET':
+        (r.army as { budget: number }).budget = p.value;
+        break;
+      case 'CARD_AP':
+        if (p.value > r.turn.actionPoints)
+          issues.push(`${ref.id}: ${p.card} AP exceeds the turn AP`);
+        (cards[p.card] as { actionPoints: number }).actionPoints = p.value;
+        break;
+      case 'CARD_COUNTS': {
+        const before = Object.values(cards).reduce((s, c) => s + c.count, 0);
+        for (const [k, v] of Object.entries(p.counts)) (cards[k] as { count: number }).count = v;
+        const after = Object.values(cards).reduce((s, c) => s + c.count, 0);
+        if (after !== before)
+          issues.push(`${ref.id}: CARD_COUNTS must keep the deck size ${before} (got ${after})`);
+        break;
+      }
+      case 'NO_PROGRESS_LIMIT':
+        (r.draw as { noProgressTurnLimit: number }).noProgressTurnLimit = p.value;
+        break;
+      case 'TOTAL_TURN_LIMIT':
+        (r.draw as { totalTurnLimit: number }).totalTurnLimit = p.value;
+        break;
+      case 'TACTICAL_CONVERSION':
+        (r.tacticalConversion as { enabled: boolean; perTurn: number }).enabled = p.enabled;
+        (r.tacticalConversion as { enabled: boolean; perTurn: number }).perTurn = p.perTurn;
+        break;
+    }
+  }
+  if (issues.length > 0) return { ok: false, issues };
+  r.version = ref.id;
+  const rules = deepFreeze(r as unknown as Ruleset);
+  return {
+    ok: true,
+    ruleset: { id: ref.id, hash: rulesetContentHash(rules), patches: clone(ref.patches), rules },
+  };
+}

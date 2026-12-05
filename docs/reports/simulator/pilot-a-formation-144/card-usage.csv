@@ -1,0 +1,11 @@
+ruleset,card,drawn,held,opportunity_decisions,exclusive_opportunity_decisions,played,exclusive,generic,converted,discarded,unused_at_finish,hp_damage,kills,immediate_wins
+v1.2-baseline,ARROW_VOLLEY,1357,3315,1230,1230,22,22,0,846,370,119,62,14,1
+v1.2-baseline,ASSAULT,2252,16080,3649,3649,678,678,0,0,629,945,1485,260,35
+v1.2-baseline,CAVALRY_CHARGE,893,2420,1890,1890,312,312,0,417,65,99,431,170,4
+v1.2-baseline,FORTIFY,1479,1648,2369,1635,1278,118,1160,0,171,30,0,0,0
+v1.2-baseline,GALLOP,1404,2811,5233,3514,141,104,37,0,1216,47,0,0,1
+v1.2-baseline,HEAVY_STRIKE,967,1802,336,336,218,218,0,0,689,60,630,199,7
+v1.2-baseline,MARCH,1307,4954,9412,8482,279,163,116,0,863,165,0,0,0
+v1.2-baseline,MOBILIZE,1443,2486,4647,4647,112,112,0,0,1278,53,0,0,1
+v1.2-baseline,PINCER,736,5406,238,238,42,42,0,0,412,282,99,19,0
+v1.2-baseline,REPOSITION,1449,1735,3053,1671,414,304,110,0,1016,19,0,0,0

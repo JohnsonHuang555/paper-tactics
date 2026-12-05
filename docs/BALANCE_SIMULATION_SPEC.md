@@ -177,3 +177,12 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 ## Phase 1D.1b 補充：AI policy 版本
 - `AI_POLICY_VERSION = '1D.1b'`（F08 硬預算、F09 轉換和局評分）。歷史結果各自保留其 policy 與 commit：PR #5 = `c977f23`（實驗 A）、1D.1a = `bef4d6f`（`docs/reports/ai-smoke-results/{A,B,C}-IN.json`、`{A,C}-OOS.json`）、1D.1b 的 96 場 IN 重跑見 `AI_SMOKE_COMPARISON_REPORT.md` §7。1D.1b **尚未**在 OOS 上重新驗證。
 - 1D.2 Host 必須在每個決策比對工作量與設定預算（`budgetViolations` 必須為 0；與 `budgetExhaustions` 分開統計）。
+
+## Phase 1D.2 實作狀態（Simulator & Experiment Infrastructure）
+- §2 架構已實作為 `src/game/simulator/`（純 TS：runner、config、manifest、seed、統計、報表）+ `scripts/simulator/`（Node：worker pool、checkpoint、CLI）。說明：`SIMULATOR_IMPLEMENTATION.md`、`EXPERIMENT_CONFIG_SPEC.md`、`EXPERIMENT_REPORT_SPEC.md`。
+- §2.1 決定性：seed 由 SHA-256(masterSeed, experimentId, purpose, identity, attempt) 導出（取代原規劃的 SplitMix64；Engine 的 match seed 契約仍是 uint32 mulberry32）。match seed、seat 0 / seat 1 agent seed、scheduling 四個獨立用途。相同 config → 相同 manifest（hash 測試）；任何 worker 數量 → 相同 results digest。
+- §2.2：CRN = 同一 cell + replicate 在所有 ruleset 變體使用同一組 seed（`pairId`）。「交換先後手」改為**席位 × 先手的完全平衡設計**：非鏡像 cell 每 4 場涵蓋 A 在 seat 0 / 1 × 先手 / 後手；先手由合法 seed 選擇達成（不覆寫 Engine）。
+- §2.3 MatchResult：`MatchSimulationResult`（狀態、結果、先手、回合、陣容驗證、MatchAnalytics、預算、版本、digest）。`illegalActionAccepted` 必須為 0：simulator 在每個決策驗證行動在合法清單內，否則 `INVALID_ACTION`（失敗）。
+- §4 測試矩陣：S1 的 7,200 場 manifest（`experiments/configs/formal-s1-formation-7200.json`）已產生並驗證：36 cells × 200、7,200 個唯一輸入、0 重複、先手 3,600 / 3,600、四種席位 × 先手組合各 1,400；**未執行**。
+- §7：Wilson CI 已實作；CRN 配對差的 bootstrap 與 Benjamini–Hochberg 留給 1D.3。
+- F10（1D.1b 記錄的 manifest 去重要求）全部實作；舊 96 場 smoke manifest 保留原樣作為歷史基準。

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-c-rejected-cavalry-cost-6",
+  "description": "Negative compatibility check (must be REJECTED by sim:validate before any match): cavalry cost 6 makes F03 (0/1/4 = 27 points) illegal under the 20-point budget. The simulator never substitutes another army.",
+  "masterSeed": 1605,
+  "rulesets": [
+    {
+      "id": "exp-cavalry-cost-6",
+      "patches": [{ "kind": "UNIT_COST", "unit": "CAVALRY", "value": 6 }]
+    }
+  ],
+  "formations": ["F01", "F03"],
+  "strategyProfiles": [{ "id": "BALANCED", "strategyId": "BALANCED" }],
+  "matrix": { "kind": "FORMATION", "strategyProfile": "BALANCED" },
+  "replication": { "matchesPerCell": 4 }
+}

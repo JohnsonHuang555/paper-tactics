@@ -338,3 +338,18 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Benchmark | `tests/bench/search-budget.perf.ts` | — | 7 個情境（高分支移動卡、多棋子攻擊卡、預設、極小、生成耗盡、dry-run 耗盡、立即勝利），只用決策 API，可在 1D.1a commit 上執行做前後比較 |
 
 既有測試未修改。Vitest 1138 → 1173。
+
+## 15. Phase 1D.2 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| A Experiment Config | `tests/simulator/experiment-config.test.ts` | 55 | 合法設定與明確預設；八種參考陣容組成與成本（由 Ruleset 計算）；configHash 忽略執行欄位、隨影響對局的欄位改變；不修改輸入；未知欄位（頂層 / 巢狀 / patch）、null、schema、id；陣容（未知、超預算、保留 id、缺鍵、在實驗 ruleset 下不合法、重複）；ruleset（未知 patch、patch baseline、id 格式、無 patch、牌庫張數改變、卡牌 AP、未知卡、**兩個 id 內容相同**、id 重複、NaN）；AI 設定（未知策略、卡牌偏好拼錯、NaN 權重、超過預算上限、非物件 search、覆寫 deployment、未允許的投降）；全域搜尋預算；worker 數量 6 種、master seed 7 種、replication 4 種非法值；replay policy；一次列出所有問題 |
+| B Manifest | `experiment-manifest.test.ts` | 13 | 相同設定 → 位元組相同、與執行設定無關；case / match id 唯一、Engine 推導先手 = 預期；seed 用途分離且不重複；**改名複製的 case 被判定為重複輸入**；偽造 inputKey / seed、未重算 hash 被拒；輸入 key 不含執行參數；32 位元 seed 碰撞（注入）被偵測並決定性解決；鏡像只產生一次、交替先手；每 4 場席位 × 先手完全平衡；ruleset 變體共用 seed（CRN）但輸入不同；策略矩陣 21 配對 / 84 場；**正式 7,200 場 dry run**（36 × 200、0 重複、先手 3,600/3,600、四組合各 1,400、hash 釘住） |
+| C/F/H Runner | `match-runner.test.ts` | 16 | 完整生命週期（佈陣 → 亮陣驗證 → 戰鬥 → 結束、AP 守恆、決定性）；正常和局；立即勝利（主帥 HP 1）；INVALID_ACTION、AGENT_FAILURE（陣容不可達、未允許投降）、SAFETY_CAP_EXCEEDED ×3、BUDGET_VIOLATION、陣容 / 先手 MISMATCH、host 失敗結果；replay 不改變結果且可重播、筆數上限只產生 replayError；DETAILED 診斷不改變對局並受記錄上限；隱私：AI 輸入只有 `{context, rules, randomState, config}` |
+| E Statistics | `statistics.test.ts` | 13 | Wilson 參考值、n = 0；ratio / mean / percentile 無 NaN；三種勝率定義與分母；全和局；無完成對局；失敗不進入勝負和；鏡像排除與不重複計數；訊號非互斥、AP 守恆；結果順序無關、重複結果拒絕；CSV 固定欄位與跳脫；Markdown 標示；SAMPLE_RATE 只依 case id；REPRESENTATIVE 依 manifest 順序 |
+| D/G Node | `tests/simulator/node/parallel-and-resume.test.ts` | 8 | 1 / 2 / 4 workers 逐 case 與 digest 相同、報表依 case 排序；worker 當機 / 結束 → 只有該 case WORKER_FAILURE、pool 替換；中斷 → resume 不重跑且結果等於完整執行；config / manifest / AI policy / random 版本不同拒絕 resume、fresh run 遇到 checkpoint 拒絕、無 checkpoint 拒絕 resume；retry-failed 只重跑失敗、restart 重新開始；截斷的最後一行被忽略；失敗重現檔；CLI validate 0/1、> 1,000 case 需子集合、dry run |
+| Patches / integrity | `tests/simulator/rulesets-and-validation.test.ts` | 28 | 每種 ruleset patch 只改變自己的欄位（在副本上，baseline 不變、凍結）；內容 hash 不含 id；重複 patch 拒絕；10 種非法 patch；依 ruleset 的陣容合法性；manifest 的 6 種標頭不符與 7 種 case 錯誤被拒；EXPLICIT 矩陣；batch 守衛 |
+| SHA-256 | `tests/simulator/node/hash.test.ts` | 12 | 與 Node `crypto` 比對：空字串、兩個區塊、padding 邊界、2 / 3 / 4 位元組 UTF-8、孤立 surrogate、長字串；`hashJson` 與鍵順序無關 |
+| I Search regression | `tests/game/ai/search-budget.test.ts`（修改） | — | 根合法集合測試改為重建 context 後比較完整 action key 集合，並逐卡與 `enumerateLegalCardPlays` 比對 |
+
+Vitest 1173 → 1318（+145）。Python unittest 39（不變）。CI 新增 `simulator` job（所有設定驗證、負面範例必須被拒、7,200 dry run、1 / 2 workers digest 相同、0 違規 / 0 失敗）。

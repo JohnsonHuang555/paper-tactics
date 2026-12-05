@@ -165,6 +165,27 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D1b-6 | `AI_POLICY_VERSION = '1D.1b'`；Ruleset、ENGINE_RANDOM_VERSION、ENGINE_VERSION 不變；歷史實驗保留各自的 policy 與 commit | F08 / F09 可能改變決策 | — |
 | T-1D1b-7 | F10 manifest 去重延至 1D.2（要求寫入 BALANCE_SIMULATION_SPEC）；歷史 manifest 與結果不重產 | 保持 baseline 可比較 | 1D.2 |
 
+## 5.6 Phase 1D.2 技術決策（2026-12-05）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D2-1 | 正式 Host 迴圈 `runHeadlessMatch`（`src/game/simulator/`，純 TS）；單執行緒與 worker 都呼叫同一個 `runManifestCase` | 不可能因模式不同而走不同的戰鬥流程 | — |
+| T-1D2-2 | Node 專屬功能只在 `scripts/simulator/`；以 `tsx` 執行 TS（固定版本 dev dependency），`@types/node` 只供 scripts 的 tsconfig | Engine 保持可在瀏覽器 / Web Worker 重用；repo 原本沒有 TS 執行器，Node 內建 type stripping 不支援本專案的無副檔名 import 與參數屬性 | Phase 3/4 |
+| T-1D2-3 | 純 TS SHA-256（`hash.ts`）作為 config / manifest / ruleset / input key / digest 與實驗 seed 的雜湊 | 跨平台、無 Node crypto；與 Node `crypto` 對照測試 | — |
+| T-1D2-4 | 先手以**合法 seed 選擇**達成：拒絕取樣直到 `deriveFirstSeat(seed)` 等於目標，不覆寫 Engine 規則 | 先手分布與正式規則完全一致；沒有實驗專用 API | — |
+| T-1D2-5 | 非鏡像 cell 每 4 個 replicate 依序涵蓋 A seat 0/1 × 先/後手；鏡像只交替先手、不產生交換副本；`matchesPerCell` 必須是 4 的倍數 | 席位與先手完全平衡；鏡像不重複 | 1D.3 |
+| T-1D2-6 | 每個 case 獨立 seed（同一 ruleset 內為獨立樣本）；ruleset 不屬於 seed slot → 變體共用 seed（CRN，`pairId`），報表逐 ruleset 分開、不合併 | BALANCE_SIMULATION_SPEC §2.2；避免把配對樣本當獨立 | 1D.3 配對分析 |
+| T-1D2-7 | canonical input key 不含 case id / match id / worker / diagnostics / replay / 順序；manifest 驗證時重新計算，重複即拒絕 | F10：改名不能讓同一場遊戲變成新樣本 | — |
+| T-1D2-8 | ruleset hash = 不含 id 的內容 hash；兩個 id 內容相同即拒絕 | 測試中發現：含 id 的 hash 讓改名的 ruleset 逃過重複偵測 | — |
+| T-1D2-9 | 32 位元 seed 碰撞以決定性拒絕取樣處理並計數；不宣稱密碼學安全 | Engine 的 mulberry32 契約是 uint32 | Phase 5（線上 seed） |
+| T-1D2-10 | Simulator 讓 AI 一律計算 SUMMARY 診斷，每個決策檢查工作量 ≤ 設定預算；違規 = `BUDGET_VIOLATION` 失敗 | 1D.1b 硬預算在大量模擬中持續驗證 | — |
+| T-1D2-11 | 失敗（8 種 status）不進入勝負和；報表同時列 Attempted / Completed / Failed / Completion Rate | 不以排除失敗美化結果 | — |
+| T-1D2-12 | 陣容 / 策略勝率排除鏡像（另列）；matrix 每個無序配對一列 | 鏡像必然 50 %，會稀釋結果；不重複計算樣本 | — |
+| T-1D2-13 | Replay：simulator 用 O(n) 累積器；REPRESENTATIVE 以決定性重跑產生並比對 digest；SAMPLE_RATE 只依 case id | 不依完成順序；replay 失敗與對局結果分開 | — |
+| T-1D2-14 | Checkpoint：append-only `results.partial.jsonl`（每行 fsync）為真實來源 + 原子寫入 `checkpoint.json`；身分欄位任一不同即拒絕 resume | 中斷安全、不混合不同實驗 | — |
+| T-1D2-15 | CLI 預設拒絕 > 1,000 case 的完整執行（需子集合或 `--allow-large`） | 避免意外啟動 7,200 場 | — |
+| T-1D2-16 | `candidates()` 不改為 lazy generator | 沒有 profiling 證據顯示為主要瓶頸（SIMULATOR_BENCHMARK_REPORT） | 1D.3 若 TACTICAL 為主 |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

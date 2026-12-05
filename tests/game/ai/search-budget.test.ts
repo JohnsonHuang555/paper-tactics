@@ -13,7 +13,11 @@ import {
 import { budgetedChildren, SearchWork } from '../../../src/game/ai/search/search-work';
 import { chooseAgentAction } from '../../../src/game/ai/strategy';
 import { resolvePlayCardInContext } from '../../../src/game/cards/card-resolution';
-import { legalCardPlaysBudgeted } from '../../../src/game/cards/legal-card-actions';
+import { exactActionKey } from '../../../src/game/ai/canonical-action';
+import {
+  enumerateLegalCardPlays,
+  legalCardPlaysBudgeted,
+} from '../../../src/game/cards/legal-card-actions';
 import { deepFreeze, type CardId } from '../../../src/game/config/ruleset';
 import type { CardInstance } from '../../../src/game/domain/card';
 import type { GameState } from '../../../src/game/domain/game-state';
@@ -226,17 +230,38 @@ describe(
 
     it('the public / host card query is never budgeted (root legal set unchanged)', () => {
       const s = army();
-      const c = createAgentContext(s, RULES, 0);
-      if (!c.ok) throw new Error('ctx');
-      const n = c.context.legalActions.length;
+      const keysOf = () => {
+        const c = createAgentContext(s, RULES, 0);
+        if (!c.ok) throw new Error('ctx');
+        return {
+          context: c.context,
+          keys: c.context.legalActions.map((a) => exactActionKey(a)).sort(),
+        };
+      };
+      const before = keysOf();
+      // the root set must contain card plays, or this test would prove nothing
+      expect(before.keys.some((k) => k.includes('PLAY_CARD'))).toBe(true);
       const r = chooseAgentAction({
-        context: c.context,
+        context: before.context,
         rules: RULES,
         randomState: createAgentRandomState(1, 0),
         config: config('TACTICAL', { search: { maxGeneratedCandidates: 1, maxCardDryRuns: 1 } }),
       });
-      expect(createAgentContext(s, RULES, 0).ok && c.context.legalActions.length).toBe(n);
       expect(r.ok).toBe(true);
+      // Phase 1D.2 §22: rebuild the context and compare the COMPLETE action-key sets.
+      const after = keysOf();
+      expect(after.keys).toEqual(before.keys);
+      // …and the PLAY_CARD part equals the unbudgeted public card query, card by card.
+      const battle = gs(s);
+      const viaPublic = battle.players[0].hand
+        .flatMap((c) =>
+          (['EXCLUSIVE', 'GENERIC'] as const).flatMap((mode) =>
+            enumerateLegalCardPlays(battle, RULES, 0, c.id, mode),
+          ),
+        )
+        .map((a) => exactActionKey(a))
+        .sort();
+      expect(after.keys.filter((k) => k.includes('PLAY_CARD'))).toEqual(viaPublic);
     });
   },
 );

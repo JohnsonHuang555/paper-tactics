@@ -45,6 +45,42 @@ jobs:
       - run: npm ci
       - run: npm run smoke:ai
 
+  simulator:
+    name: simulator quick checks (config, manifest dry run, small runs, worker determinism)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Config validation (every shipped config; the negative one must be rejected)
+        run: |
+          for f in experiments/configs/*.json; do
+            case "$f" in
+              *rejected*) if npm run -s sim:validate -- --config "$f"; then echo "::error::$f should be rejected"; exit 1; fi ;;
+              *) npm run -s sim:validate -- --config "$f" > /dev/null ;;
+            esac
+          done
+
+      - name: Formal 7,200-case manifest dry run (generated + validated, never executed)
+        run: |
+          npm run -s sim:run -- --config experiments/configs/formal-s1-formation-7200.json --dry-run
+          npm run -s sim:manifest -- --config experiments/configs/formal-s1-formation-7200.json --out reports
+          node -e "const s=require('./reports/formal-s1-formation-7200/manifest-summary.json'); if (s.summary.totalCases!==7200||s.summary.duplicateCases!==0||s.validationIssues.length) process.exit(1); console.log(s.manifestHash)"
+
+      - name: Small complete runs with 1 and 2 workers must give the same results digest
+        run: |
+          npm run -s sim:run -- --config experiments/configs/pilot-a-formation-144.json --out reports/w1 --workers 1 --max-matches 8
+          npm run -s sim:run -- --config experiments/configs/pilot-a-formation-144.json --out reports/w2 --workers 2 --max-matches 8
+          node -e "const a=require('./reports/w1/last-run.json'),b=require('./reports/w2/last-run.json'); console.log(a.resultsDigest,b.resultsDigest); if(!a.resultsDigest||a.resultsDigest!==b.resultsDigest) process.exit(1)"
+
+      - name: Budget violations and failures must be 0 in the small run
+        run: node -e "const s=require('./reports/w2/pilot-a-formation-144/summary.json'); console.log(JSON.stringify(s.budget)); if(s.budget.violations!==0||s.failures.length!==0) process.exit(1)"
+
   docker:
     name: docker compose build + test
     runs-on: ubuntu-latest

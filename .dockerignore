@@ -3,3 +3,4 @@ coverage
 .git
 scripts/analysis/output
 **/__pycache__
+reports
