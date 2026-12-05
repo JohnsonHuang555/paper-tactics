@@ -147,9 +147,7 @@ describe('manifest integrity checks', () => {
     ],
   ] as const)('a case with a bad %s is rejected', (_n, patch, re) => {
     const cases = [{ ...first, ...patch }, ...manifest.cases.slice(1)];
-    expect(
-      validateManifest(rehash({ ...manifest, cases }), exp).join('\n'),
-    ).toMatch(re);
+    expect(validateManifest(rehash({ ...manifest, cases }), exp).join('\n')).toMatch(re);
   });
 
   it('explicit matrices: fixed seats and first seat, no balance requirement', () => {
