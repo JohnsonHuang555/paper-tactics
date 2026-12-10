@@ -19,7 +19,7 @@
 | 初始僅主帥（K0） | 開戰時記為 `exempt`，永遠不觸發 | `lone-king.test.ts`、`lone-king-sim.test.ts`；§4 邊界實驗 |
 | 雙方皆孤王 | A1：同一次檢查雙方都孤王 → 規則不適用；A2 / A3：各自倒數，截止回合必在不同席位的回合 | `lone-king.test.ts` |
 | 最後普通兵種在敵方回合被擊殺 | A1 立即判負；A2 / A3 截止回合 = 下一個己方回合起第 N 個 | `lone-king.test.ts`（turn 5 → 截止 10） |
-| 在己方回合成為孤王 | 該回合不計 | `lone-king.test.ts`（turn 5 → 截止 11） |
+| 在己方回合成為孤王 | 該回合不計（正式合法操作中不可達：攻擊只能打敵方棋子，Phase 1E.1 確認；此列只以人工狀態測試） | `lone-king.test.ts`（turn 5 → 截止 11） |
 | 多效果卡牌中途觸發 | A1：與其他立即勝利相同，在該原子步驟結束，剩餘效果丟棄；倒數：記錄截止回合，卡牌繼續 | `lone-king.test.ts`（萬箭齊發第二擊未發生） |
 | 與斬首 / 攻陷同時 | 斬首 / 攻陷優先 | `lone-king.test.ts` |
 | 倒數與和局門檻同時 | TURN_END：AFK > `LONE_KING_TIMEOUT` > 無進展 / 回合上限；截止回合 > 60 時回合上限和局先發生 | `lone-king.test.ts` |

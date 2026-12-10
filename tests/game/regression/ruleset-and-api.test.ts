@@ -106,6 +106,7 @@ describe('public API boundary', () => {
         'applyTimeout',
         'createBattle',
         'getAvailableCardModes',
+        'getLoneKingCountdowns',
         'getFormalRuleset',
         'getLegalCardDestinations',
         'getLegalCardTargets',

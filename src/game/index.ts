@@ -165,6 +165,13 @@ export type {
   ViewUnit,
 } from './view/player-view';
 export { projectPlayerState } from './view/player-view';
+// Phase 1E.1 — lone-king countdown display contract (public data only)
+export type {
+  LoneKingCountdown,
+  LoneKingCountdownSource,
+  LoneKingCountdownStatus,
+} from './view/lone-king-countdown';
+export { getLoneKingCountdowns } from './view/lone-king-countdown';
 
 // Phase 1C — AI information boundary (trusted host only)
 export type { AgentContext, AgentContextResult } from './ai/agent-context';

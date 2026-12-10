@@ -1,14 +1,19 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 1E（2026-12-10）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 1E.1（2026-12-10）。
 
 ## 目前狀態
 - 規則 / 數值：**正式 Ruleset `v1.3`**（Phase 1E）= `v1.2-baseline` + 孤王倒數 5 個己方回合（[GAME_RULES.md §7.6](GAME_RULES.md)、[DECISION_LOG.md §5.12](DECISION_LOG.md)）。新對局預設 `DEFAULT_RULESET = V1_3`。`v1.2-baseline` 保留為歷史版本（所有 1D 實驗、7,200 場基準、測試 fixture 預設），可照常驗證與 replay；replay 拒絕跨版本。
 - **v1.3 沒有做正式 7,200 場平衡驗證**；v1.3 與 A3（`exp-lk-5`）行為等價由測試證明（`tests/game/regression/ruleset-v1.3.test.ts`、`tests/simulator/ruleset-v1.3-sim.test.ts`）。
 - 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` 1D.3a、預設 AI `BASELINE_1D1B`（皆未變）。
 - 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b、1D.3b.1）、正式化 v1.3 與 UI 設計需求（1E，待 review）。
-- 最新階段：**Phase 1E**——分支 `feat/phase-1e-ruleset-v1.3`。
-- 下一步：Phase 1E review 通過後進入 **Phase 2 Claude Design**，輸入為 [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)。**不要**自行進入 Phase 2。
+- 最新階段：**Phase 1E / 1E.1**——分支 `feat/phase-1e-ruleset-v1.3`（PR #9）。1E.1 只修正 UI 交接規格，並新增倒數顯示用的共用純函式 `getLoneKingCountdowns`（view 層，不改 Engine）。
+- 下一步：PR #9 review 通過後進入 **Phase 2 Claude Design**，輸入為 [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)。
+- UI 交接要點（細節見 UI_DESIGN_BRIEF）：
+  - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。
+  - 孤王倒數一律用 `getLoneKingCountdowns`；「在己方回合成為孤王」在正式規則中不可達。
+  - 線上為 Server-authoritative（既有決策 Q15：TypeScript Engine + Next.js + Supabase）；**沒有 Go 後端**（那是舊 repo paper-warfare 的設計）。
+  - 待開發：佈陣 Undo、結算畫面的歷史細節（需安全事件紀錄）、佈陣 / 亮陣投降（O-1C-2）、hot-seat 測試用回合時間（需決策）。**不要**自行進入 Phase 2。
 
 ### 1D.3b 實驗狀態與 checkpoint
 | 實驗 | 狀態 | 結果目錄（gitignored） |

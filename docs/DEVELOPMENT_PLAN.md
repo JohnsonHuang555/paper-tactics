@@ -88,6 +88,7 @@
 
 ### Phase 1E — Ruleset v1.3 Finalization（本階段，完成，等待 review）
 - **完成範圍**：使用者批准 A3 → 新正式 ruleset `v1.3`（= `v1.2-baseline` + 孤王倒數 5 個己方回合，正式欄位 `Ruleset.loneKing`）；新對局預設 v1.3；`v1.2-baseline` 與所有實驗 ruleset 保留、hash 不變；replay 拒絕跨版本；模擬結果記錄 ruleset id 與內容 hash；v1.3 ≡ `exp-lk-5` 等價測試；20 場小型相容性模擬；`docs/UI_DESIGN_BRIEF.md`。
+- **Phase 1E.1（同一 PR #9）**：UI 設計交接修正——孤王倒數顯示契約與共用純函式 `getLoneKingCountdowns`、戰術轉換順序、卡牌模式選擇、資訊邊界、線上架構改為 Server-authoritative（引用 Q15）、沙盒自訂 ruleset 驗證需求。沒有修改 Engine 判負語意，沒有新增模擬。
 - **未包含**：v1.3 正式 7,200 場平衡驗證（延後）、F06 / F07 陣容失衡處理（交給真人遊玩）、主帥 HP 3、任何其他規則變更、UI 實作、Phase 2。
 
 ### Phase 1D.3b（原建議，保留對照）

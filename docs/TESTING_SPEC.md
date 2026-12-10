@@ -414,3 +414,8 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/simulator/lone-king-terminal-sim.test.ts`：`loneAtTurn` 同時排除 null / undefined。
 - 合計：Vitest 1,539 → 1,554（+15），沒有刪除或放寬任何測試。
 
+## 23. Phase 1E.1 測試（已實作）
+- `tests/game/view/lone-king-countdown.test.ts`（6，新增）：v1.3 合法流程（全域第 5 回合擊殺最後一枚兵 → 截止 14）中孤王方己方回合顯示 5 → 4 → 3 → 2 → 1、對手回合不含本回合、最後一回合旗標、結束後 `TIMED_OUT`；PlayerView（雙方與觀戰者）與原始狀態結果相同；DISCARD / TURN_START / TURN_END 仍計入本回合；雙孤王各自一筆；回合上限先到（含上限當回合與截止 = 60）；FINISHED 歷史（`ENDED_OTHERWISE` / `TIMED_OUT`）；v1.2 與 exempt 不回傳。
+- `tests/game/regression/ruleset-and-api.test.ts`：公開 API 新增 `getLoneKingCountdowns`。
+- 合計：Vitest 1,554 → 1,560（+6）；沒有新增模擬；沒有刪除或放寬任何測試。
+

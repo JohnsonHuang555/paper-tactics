@@ -288,6 +288,16 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1E-10 | F06 / F07 陣容失衡（93.4 % / 1.8 %）暫不處理 | 使用者決策：先做可遊玩版本 | 真人遊玩後 |
 | T-1E-11 | v1.3 正式基準（7,200 場）延後 | 使用者決策；v1.3 與 A3 行為等價已由測試證明 | 需要平衡數據時 |
 
+## 5.13 Phase 1E.1：UI 設計交接修正（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1E1-1 | 新增共用純函式 `getLoneKingCountdowns(view, rules)`（view 層，只讀公開欄位）作為倒數顯示唯一來源 | 避免 Desktop / Mobile 各自實作公式；不改 Engine 判負語意 | — |
+| T-1E1-2 | 「在己方回合成為孤王」記為正式合法操作不可達，不修改 Engine | 攻擊只能由行動方打敵方棋子（`FRIENDLY_TARGET`），沒有其他移除來源 | 若新增自傷 / 反擊類規則 |
+| T-1E1-3 | `rulesetIssues()` 不加入 Engine 驗證；未來沙盒自訂 ruleset 時必須呼叫 | registry 與 resolver 已保證不產生衝突（正式 id 不接受 patch；實驗 ruleset 由 v1.2 衍生） | 沙盒開放自訂 ruleset 時 |
+| T-1E1-4 | UI_DESIGN_BRIEF 移除「Go 後端」，改為與後端技術無關的 Server-authoritative Online Multiplayer，並引用既有 Q15 | 沒有任何 Go 後端的使用者決策（「Go 後端」來自舊 repo paper-warfare 的設計，GDD_REVIEW）；既有決策為 Q15（TypeScript Engine + Next.js + Supabase） | — |
+| T-1E1-5 | 佈陣 Undo 標記為待開發；結算畫面不在 PlayerView 的歷史資料標記為未來由安全投影事件取得 | 不捏造資料、不擅自擴充 Engine | Phase 3 |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 
