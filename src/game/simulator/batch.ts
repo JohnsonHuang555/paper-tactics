@@ -63,6 +63,7 @@ export function matchConfigForCase(
     allowSurrender: ctx.manifest.allowSurrender,
     validateEveryState: ctx.execution.validateEveryState,
     ...(ctx.execution.engagementDiagnostics ? { engagementDiagnostics: true } : {}),
+    ...(ctx.execution.endgameDiagnostics ? { endgameDiagnostics: true } : {}),
   };
 }
 

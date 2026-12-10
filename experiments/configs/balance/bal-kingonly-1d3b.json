@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "bal-kingonly-1d3b",
+  "description": "Phase 1D.3b initial King-only boundary (§3.3): K0 vs F01 / F02 / F03 × 8 under A0–A3.",
+  "masterSeed": 4105,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    },
+    {
+      "id": "exp-lk-army",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-3",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 3
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-5",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 5
+        }
+      ]
+    }
+  ],
+  "rulesetComparisons": [
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-army",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-3",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 3
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-5",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 5
+        }
+      ]
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    {
+      "id": "K0",
+      "name": "King only",
+      "composition": {
+        "INFANTRY": 0,
+        "ARCHER": 0,
+        "CAVALRY": 0
+      }
+    }
+  ],
+  "strategyProfiles": [
+    {
+      "id": "BAL",
+      "strategyId": "BALANCED"
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "k0-f01-a0f",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f01-a0s",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f01-a1f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f01-a1s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f02-a0f",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f02-a0s",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f02-a1f",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f02-a1s",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f03-a0f",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f03-a0s",
+        "seat0": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f03-a1f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "k0-f03-a1s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "BAL"
+        },
+        "seat1": {
+          "formation": "K0",
+          "strategyProfile": "BAL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true,
+    "endgameDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3b King-only boundary (exploratory)"
+  }
+}

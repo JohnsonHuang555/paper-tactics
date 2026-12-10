@@ -389,3 +389,19 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/simulator/node/watchdog.test.ts`（+5）：正常 shutdown、shutdown 卡死被終止（結果不重跑、不失敗、不重複）、`stop` / `run` 的 postMessage 拋出、`terminate()` 被拒絕的回報（含 abort）、真實 worker thread 卡在 stop 時結果 digest 與參考相同。
 - `tests/simulator/engagement.test.ts`：配對統計測試改用已驗證配對 API（檢查內容保留並增加 n / 失敗配對 / STRICT 拒絕）。
 - 合計：Vitest 1,433 → 1,466（+33），沒有刪除或放寬任何測試。
+
+## 20. Phase 1D.3b 測試（已實作）
+- `tests/game/engine/lone-king.test.ts`（14，新增）：baseline 不受影響；ARMY_ELIMINATED（立即判負、斬首 / 攻陷優先、萬箭齊發中途結束、雙方孤王、初始孤王豁免）；COUNTDOWN（敵方回合 / 己方回合成為孤王的截止回合、倒數期間仍可攻陷、AFK > 倒數 > 和局、截止超過回合上限）；AI 評估在截止回合為必敗；狀態驗證（缺少 / 多餘狀態、豁免、奇偶、ARMY 模式不可倒數、必須倒數）；勝利原因條件。
+- `tests/game/engine/experimental-rulesets.test.ts`（10，新增）：主帥 HP 3、ZoC（baseline / GALLOP_EXEMPT / OFF）、萬箭 2 AP、無進展 15、PlayerView 公開孤王狀態、觀察沙盒重建、立即勝利預篩、AI 在 ARMY_ELIMINATED 下選擇消滅最後一兵為立即勝利。
+- `tests/simulator/lone-king-sim.test.ts`（7，新增）：真實對局（兩種模式）、endgame 一致性、結果驗證與竄改拒絕、replay 重現、endgame 開 / 關只差區塊、baseline 不由孤王決定勝負、K0 合法且豁免、決定性。
+- `tests/simulator/ruleset-diff.test.ts`（5，新增）：差異列舉、白名單驗證（錯值 / 未宣告 / 未發生）、設定被拒絕、既有設定 hash 不變、實驗 ruleset 不修改 baseline。
+- `tests/simulator/node/balance.test.ts`（6，新增）：設定 = 產生器、宣告差異缺漏即拒絕、seed 與 1D.3a / 正式實驗不重疊、screening 每個變體 96 組完整配對、對戰分層對應、零完成配對 p = N/A 且不選擇。
+- `tests/simulator/pairing.test.ts`（+3）：零完成配對 N/A、分層 bootstrap、Holm。
+- `tests/simulator/node/watchdog.test.ts`（+1，改寫 1）：終止未確認 → 停止派發 / 不替換 / 明確錯誤；真實 worker 的 INTERRUPTED checkpoint 與 resume。
+
+## 21. Phase 1D.3b.1 測試（已實作）
+- `tests/game/engine/lone-king-terminal.test.ts`（14，新增）：F01 終局 10 項（A2 / A3 倒數中被斬首、A1 / A3 初始孤王被斬首、孤王攻陷、孤王斬首、雙孤王、多效果卡牌中途斬首、FINISHED match 驗證、PlayerView）與 F04 上下限 4 項。
+- `tests/simulator/lone-king-terminal-sim.test.ts`（2，新增）：8 場 A3 實戰（seed 4199，逐狀態驗證）中孤王倒數被斬首；結果驗證；replay round trip 與 FINISHED 狀態驗證。修正前這些測試失敗（ENGINE_FAILURE）。
+- `tests/simulator/node/balance.test.ts`（+9）：F02 鏡像排除 6 項、F03 契約 3 項。
+- `tests/simulator/ruleset-diff.test.ts`（+2）：`rulesetContractIssues`。
+- 合計：Vitest 1,512 → 1,539（+27），沒有刪除或放寬任何測試（`lone-king.test.ts` 兩個斷言的訊息文字隨新檢查更新，檢查內容不變）。

@@ -147,6 +147,13 @@ function battle(b: InputRecord, issues: string[]): void {
   str(b, 'phase', 'battle', issues);
   num(b, 'firstSeat', 'battle', issues);
   num(b, 'noProgressTurnCount', 'battle', issues);
+  // Phase 1D.3b: optional experimental lone-king state (values checked by validateGameState).
+  if (b['loneKing'] !== undefined) {
+    const lk = b['loneKing'];
+    const pair = (v: unknown) => dense(v, 2, 2);
+    if (!isPlainRecord(lk) || pair(lk['exempt']) === null || pair(lk['deadline']) === null)
+      issues.push('battle: loneKing must be {exempt: [2], deadline: [2]}');
+  }
   units(b['units'], 'battle', issues);
   bases(b['bases'], 'battle', issues);
   const t = b['turn'];

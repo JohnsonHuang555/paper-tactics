@@ -11,7 +11,8 @@ import { V1_2_BASELINE } from '../config/v1.2-baseline';
 import { cardInstanceId, deckDefinitions, generateCardIds } from '../cards/deck-manager';
 import type { CardId } from '../config/ruleset';
 import type { CardInstance, PlayerState } from '../domain/card';
-import type { GameState, TurnState } from '../domain/game-state';
+import type { GameState, LoneKingState, TurnState } from '../domain/game-state';
+import { initialLoneKingState } from '../engine/lone-king';
 import type { Position } from '../domain/position';
 import { otherSeat, type Seat, type Unit, type UnitType } from '../domain/unit';
 import {
@@ -56,6 +57,11 @@ export interface BattleSpec {
   readonly opaqueIds?: boolean;
   readonly rules?: Ruleset;
   readonly validate?: boolean;
+  /**
+   * Phase 1D.3b: experimental lone-king state. Default under a lone-king ruleset: exempt =
+   * seats without non-king units, no countdown; never set under v1.2-baseline.
+   */
+  readonly loneKing?: LoneKingState;
 }
 
 /**
@@ -175,6 +181,8 @@ export function createBattleState(spec: BattleSpec): GameState {
     noProgressTurnCount: spec.noProgressTurnCount ?? 0,
     result: null,
   };
+  const loneKing = spec.loneKing ?? initialLoneKingState(rules, units);
+  if (loneKing !== undefined) (state as { loneKing?: LoneKingState }).loneKing = loneKing;
   if (spec.validate !== false) {
     const issues = validateGameState(state, rules);
     if (issues.length > 0) throw new Error(`invalid fixture: ${issues.join('; ')}`);

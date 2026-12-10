@@ -1,6 +1,6 @@
 import type { CardId, Ruleset } from '../config/ruleset';
 import type { CardInstance } from '../domain/card';
-import type { GameResult, TurnPhase } from '../domain/game-state';
+import type { GameResult, LoneKingState, TurnPhase } from '../domain/game-state';
 import { getMatchStateVersion, type MatchState } from '../domain/match';
 import type { Position } from '../domain/position';
 import type { Seat, Unit, UnitType } from '../domain/unit';
@@ -125,6 +125,8 @@ export interface BattleView {
     readonly hadPlayerActionThisTurn: boolean;
   };
   readonly noProgressTurnCount: number;
+  /** Phase 1D.3b: experimental lone-king state (public); absent under v1.2-baseline. */
+  readonly loneKing?: LoneKingState;
   readonly seats: readonly [SeatCardsPublicView, SeatCardsPublicView];
   /** null for spectators. */
   readonly own: OwnCardsView | null;
@@ -241,6 +243,14 @@ export function projectPlayerState(
           hadPlayerActionThisTurn: b.turn.hadPlayerActionThisTurn,
         },
         noProgressTurnCount: b.noProgressTurnCount,
+        ...(b.loneKing === undefined
+          ? {}
+          : {
+              loneKing: {
+                exempt: [b.loneKing.exempt[0], b.loneKing.exempt[1]],
+                deadline: [b.loneKing.deadline[0], b.loneKing.deadline[1]],
+              },
+            }),
         seats: [seatView(0), seatView(1)],
         own:
           viewer === 'SPECTATOR'

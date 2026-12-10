@@ -18,7 +18,9 @@ import { hashJson } from './hash';
 import {
   parseRulesetPatch,
   resolveRuleset,
+  validateRulesetComparison,
   type ResolvedRuleset,
+  type RulesetComparisonSpec,
   type RulesetPatch,
 } from './rulesets';
 
@@ -91,6 +93,11 @@ export interface ExperimentConfig {
   readonly description: string;
   readonly masterSeed: number;
   readonly rulesets: readonly { readonly id: string; readonly patches: readonly RulesetPatch[] }[];
+  /**
+   * Phase 1D.3b: declared ruleset comparisons (whitelist of changed paths with expected
+   * before / after values). Present only when given (absent keys keep older config hashes).
+   */
+  readonly rulesetComparisons?: readonly RulesetComparisonSpec[];
   readonly formations: readonly FormationDefinition[];
   readonly strategyProfiles: readonly StrategyProfile[];
   readonly matrix: MatchMatrixConfig;
@@ -121,6 +128,8 @@ export interface ExperimentConfig {
      * identically with it on or off (only the result gains `engagement`).
      */
     readonly engagementDiagnostics: boolean;
+    /** Collect host-side endgame (lone-king) diagnostics (Phase 1D.3b); read-only like engagement. */
+    readonly endgameDiagnostics: boolean;
   };
   readonly reporting: { readonly title: string; readonly representativePerReason: number };
 }
@@ -250,7 +259,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
       'matrix',
       'replication',
     ],
-    ['description', 'searchBudget', 'execution', 'reporting'],
+    ['description', 'searchBudget', 'execution', 'reporting', 'rulesetComparisons'],
   );
   if (input['schemaVersion'] !== EXPERIMENT_SCHEMA_VERSION) {
     issues.push(`config.schemaVersion: must be ${EXPERIMENT_SCHEMA_VERSION}`);
@@ -298,6 +307,47 @@ export function parseExperimentConfig(input: unknown): ParseResult {
     if (other !== undefined)
       issues.push(`config.rulesets: ${r.id} has the same content as ${other}`);
     hashes.set(r.hash, r.id);
+  }
+
+  // ---------- declared ruleset comparisons (Phase 1D.3b): any undeclared difference is an error
+  let rulesetComparisons: RulesetComparisonSpec[] | undefined;
+  if (input['rulesetComparisons'] !== undefined) {
+    rulesetComparisons = [];
+    arr(input['rulesetComparisons'], 'config.rulesetComparisons', 1, 32).forEach((c, i) => {
+      const w = `config.rulesetComparisons[${i}]`;
+      if (!isRecord(c)) {
+        issues.push(`${w}: must be an object`);
+        return;
+      }
+      obj(c, w, ['baseline', 'candidate', 'changes'], []);
+      const b = resolved.find((x) => x.id === c['baseline']);
+      const k = resolved.find((x) => x.id === c['candidate']);
+      if (b === undefined) issues.push(`${w}.baseline: not one of config.rulesets`);
+      if (k === undefined) issues.push(`${w}.candidate: not one of config.rulesets`);
+      const changes: { path: string; before: unknown; after: unknown }[] = [];
+      arr(c['changes'], `${w}.changes`, 1, 32).forEach((ch, j) => {
+        const cw = `${w}.changes[${j}]`;
+        if (!isRecord(ch)) {
+          issues.push(`${cw}: must be an object`);
+          return;
+        }
+        obj(ch, cw, ['path', 'after'], ['before']);
+        const path = str(ch['path'], `${cw}.path`, /^[A-Za-z0-9_.]{1,200}$/);
+        if (path !== null) changes.push({ path, before: ch['before'], after: ch['after'] });
+      });
+      unique(
+        changes.map((x) => x.path),
+        `${w}.changes`,
+      );
+      const spec: RulesetComparisonSpec = {
+        baseline: String(c['baseline']),
+        candidate: String(c['candidate']),
+        changes,
+      };
+      if (b !== undefined && k !== undefined)
+        issues.push(...validateRulesetComparison(spec, b.rules, k.rules).map((m) => `${w}: ${m}`));
+      rulesetComparisons?.push(spec);
+    });
   }
 
   // ---------- formations
@@ -398,6 +448,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
     safetyLimits: DEFAULT_SAFETY_LIMITS,
     watchdog: DEFAULT_WATCHDOG,
     engagementDiagnostics: false,
+    endgameDiagnostics: false,
   };
   if (!isRecord(exIn)) issues.push('config.execution: must be an object');
   else {
@@ -415,6 +466,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
         'safetyLimits',
         'watchdog',
         'engagementDiagnostics',
+        'endgameDiagnostics',
       ],
     );
     let workers: number | 'auto' = 'auto';
@@ -530,6 +582,11 @@ export function parseExperimentConfig(input: unknown): ParseResult {
       engagementDiagnostics: bool(
         exIn['engagementDiagnostics'],
         'config.execution.engagementDiagnostics',
+        false,
+      ),
+      endgameDiagnostics: bool(
+        exIn['endgameDiagnostics'],
+        'config.execution.endgameDiagnostics',
         false,
       ),
     };
@@ -690,6 +747,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
     description: description as string,
     masterSeed,
     rulesets,
+    ...(rulesetComparisons === undefined ? {} : { rulesetComparisons }),
     formations,
     strategyProfiles: profiles,
     matrix,

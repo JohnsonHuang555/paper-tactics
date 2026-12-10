@@ -1,0 +1,35 @@
+screening.json         A0  range 75.0% → 75.0% | maxMatchup 87.5% → 87.5%
+screening.json         A1  range 75.0% → 75.0% | maxMatchup 100.0% → 100.0%
+screening.json         A2  range 75.0% → 75.0% | maxMatchup 100.0% → 100.0%
+screening.json         A3  range 75.0% → 75.0% | maxMatchup 100.0% → 100.0%
+screening.json         B1  range 93.8% → 93.8% | maxMatchup 100.0% → 100.0%
+screening.json         C1  range 78.1% → 78.1% | maxMatchup 93.8% → 93.8%
+screening.json         C2  range 81.3% → 81.3% | maxMatchup 93.8% → 93.8%
+screening.json         D1  range 75.0% → 75.0% | maxMatchup 93.8% → 93.8%
+screening.json         D2  range 78.1% → 78.1% | maxMatchup 93.8% → 93.8%
+screening.json         E1  range 59.4% → 59.4% | maxMatchup 81.3% → 81.3%
+screening.json         E2  range 68.8% → 68.8% | maxMatchup 87.5% → 87.5%
+screening.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+confirmation.json      A0  range 42.4% → 54.5% | maxMatchup 100.0% → 100.0%
+confirmation.json      A1  range 47.2% → 60.7% | maxMatchup 100.0% → 100.0%
+confirmation.json      A2  range 47.9% → 61.6% | maxMatchup 100.0% → 100.0%
+confirmation.json      A3  range 47.9% → 61.6% | maxMatchup 100.0% → 100.0%
+confirmation.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+xpolicy.json           A0  range 81.3% → 81.3% | maxMatchup 93.8% → 93.8%
+xpolicy.json           A1  range 75.0% → 75.0% | maxMatchup 93.8% → 93.8%
+xpolicy.json           A2  range 75.0% → 75.0% | maxMatchup 93.8% → 93.8%
+xpolicy.json           A3  range 75.0% → 75.0% | maxMatchup 93.8% → 93.8%
+xpolicy.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+kingonly-1d3b.json     A0  range 95.8% → 95.8% | maxMatchup 100.0% → 100.0%
+kingonly-1d3b.json     A1  range 95.8% → 95.8% | maxMatchup 100.0% → 100.0%
+kingonly-1d3b.json     A2  range 95.8% → 95.8% | maxMatchup 100.0% → 100.0%
+kingonly-1d3b.json     A3  range 95.8% → 95.8% | maxMatchup 100.0% → 100.0%
+kingonly-1d3b.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+volley-ap-1d3b.json    A0  range 75.0% → 75.0% | maxMatchup 87.5% → 87.5%
+volley-ap-1d3b.json    D1  range 50.0% → 50.0% | maxMatchup 81.3% → 81.3%
+volley-ap-1d3b.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+charge-cav-1d3b.json   A0  range 26.6% → 34.4% | maxMatchup 68.8% → 68.8%
+charge-cav-1d3b.json   D2  range 12.5% → 12.5% | maxMatchup 56.3% → 56.3%
+charge-cav-1d3b.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true
+formal-7200.json       A0  range 43.3% → 55.7% | maxMatchup 93.8% → 93.8%
+formal-7200.json other metric fields changed: 0 | paired comparisons identical: true | selection identical: true

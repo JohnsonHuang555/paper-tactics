@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## Phase 1D.3b.1 — Endgame & Balance Report Fix（2026-12-10，同一 PR #8）
+正式規則、AI、正式 7,200 場結果（digest `dcd60a37…`、manifest `52111dbe…`）與所有歷史實驗結果都不變；沒有重跑任何實驗（新增模擬 32 場，僅用於回歸 / 重現）。
+- F01（P1）：孤王合法終局（倒數中 / 初始孤王被斬首）不再被狀態驗證誤判；終局歷史保留。
+- F02（P1）：balance-report 陣容 / 對戰分數改用 aggregator 的競爭口徑（排除鏡像、`competitiveMatchCount`、零樣本 null）；重新產生所有平衡報告；選擇結果不變，A3 仍通過護欄。
+- F03（P2）：正式 ruleset 比較必須有已驗證的差異契約（`rulesetContractIssues`），缺少時拒絕或僅探索性。
+- F04（P2）：倒數截止回合上下限（剩餘己方回合 ≤ ownTurns、不早於目前回合）。
+- 測試 +27（Vitest 1,512 → 1,539）；覆蓋率 95.13 / 91.00 / 98.86 / 96.85。
+
+## Phase 1D.3b — Ruleset Sensitivity & Formal Balance Experiments（2026-12-10）
+正式 `v1.2-baseline`、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`（1D.3a）、正式預設 AI 都不變；baseline 內容 hash、S1 manifest（`52111dbe…`）與 baseline 結果 digest 不變。
+- 前置：worker 終止未確認 → 停止派發、不替換、INTERRUPTED checkpoint；`rulesetComparisons` 差異白名單；分層 bootstrap、Holm、零配對 p = N/A。
+- 實驗性規則：`LONE_KING`（ARMY_ELIMINATED / COUNTDOWN）完整整合 engine、驗證、PlayerView、AI 沙盒 / 立即勝利 / 評估、replay、模擬器、結果驗證；`ZONE_OF_CONTROL`（GALLOP_EXEMPT / OFF）；`execution.endgameDiagnostics`。
+- 修正：結果驗證改由 manifest 的部署取得自訂陣型組成（K0 之前被誤拒）。
+- 工具：`balance-configs.ts`、`balance-report.ts`。
+- 實驗：screening 1,056、初始孤王 96、卡牌 AP 交叉 128、獨立確認 1,152、跨 profile 384、正式 7,200 場基準。
+- 文件：BALANCE_EXPERIMENT_PLAN（事前）、BALANCE_EXPERIMENT_REPORT、LONE_KING_EXPERIMENT、RULESET_SENSITIVITY_REPORT、RULESET_RECOMMENDATION。
+- 測試 +46（Vitest 1,466 → 1,512）。
+
 ## Phase 1D.3a.1 — Paired Experiment Statistical Integrity（2026-12-10，同一 PR #7）
 Ruleset、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`（1D.3a）、所有 AI profile 與正式預設（BASELINE_1D1B）都不變；S1 manifest hash 不變（`52111dbe…`），仍未執行。
 - F01 / F02：新增 `statistics/pairing.ts`（`pairRuns`、`POLICY_COMPARISON` / `RULESET_COMPARISON` 契約、STRICT / PARTIAL、pairing identity、完整性欄位）；`pairedComparison` 只接受已驗證配對，每項估計附 n；每場比率平均差與總和比率差分開。`calibration-report.ts` 的 `loadRun` 保留 manifest / hash / config / index，新增 `--contract`、`--partial`。

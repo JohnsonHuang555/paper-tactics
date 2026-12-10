@@ -94,3 +94,12 @@
 - StrategyConfig 新增評估模型 `TURN_END_1D3A` 與權重鍵 `offenseEmphasis`、`focusFire`、`stagnationEngagement`、`archerPressure`（AI_EVALUATION_SPEC §14）。
 - `AI_POLICY_VERSION` 1D.3a 進入 manifest identity：S1 hash `d4c508c0…` → `52111dbe4c9358f5bcf6b67ea7a9fbade38ed0533e2ef64d6b3469630c8b2cfd`；設定檔與 configHash（`cdbe0d87…`）不變。
 - 校準設定：`experiments/configs/calibration/`（由 `scripts/simulator/calibration-configs.ts` 產生，勿手改）。policy 變體之間以相同 experimentId、masterSeed、matrix 與 profile id "P" 配對（CRN）；各階段 seed：tuning 3131、validation 3132、cross 3133、archer 3134（測試確認無重疊）。
+
+### 8.2 Phase 1D.3b
+- 新增 patch（只用於 `exp-` ruleset；`v1.2-baseline` 不變，其內容 hash 與所有既有 manifest hash 不變）：
+  - `LONE_KING`：`{mode: 'ARMY_ELIMINATED'}` 或 `{mode: 'COUNTDOWN', ownTurns: 1..30}` → `experimental.loneKing`（規則：BALANCE_EXPERIMENT_PLAN §3.1）。
+  - `ZONE_OF_CONTROL`：`{mode: 'GALLOP_EXEMPT'}`（只有騎兵 gallop profile 不受阻擊）或 `{mode: 'OFF'}`（騎兵 basic / normal / gallop 皆不受阻擊）。
+- `rulesetComparisons`（選用，頂層）：`[{baseline, candidate, changes: [{path, before?, after}]}]`。實際差異（`rulesetDiff`，葉節點 path，不含 `version`；只存在一邊的物件以葉節點列出）必須與宣告**完全相同**：未宣告的差異、before / after 不符、宣告了但沒有發生的變更，都會讓設定被拒絕（sim:validate / run 都不執行）。未提供此欄位的設定，config hash 與以前相同。
+- `execution.endgameDiagnostics`（boolean，預設 false）：結果加上唯讀的 `endgame` 區塊（不進入 identity）。
+- 自訂陣型（如 `K0` 步 / 弓 / 馬皆 0）合法；結果驗證改由 manifest 的 FIXED_COMPOSITION 部署取得預期組成（之前只認得 F01–F08）。
+- 1D.3b 設定：`experiments/configs/balance/`（`scripts/simulator/balance-configs.ts` 產生，勿手改；seed 4101–4107）。

@@ -1,0 +1,10 @@
+matchups (first formation score, draw rate):
+F05 vs F06 6.3% draws 12.5%
+F06 vs F07 90.8% draws 17.5%
+F02 vs F06 10.3% draws 10.5%
+F01 vs F07 80.8% draws 38.5%
+F06 vs F08 78.8% draws 34.5%
+F04 vs F06 22.3% draws 35.5%
+F07 vs F08 23.8% draws 44.5%
+F01 vs F06 24.8% draws 38.5%
+matchups > 75% or < 25%: 8 of 28

@@ -9,12 +9,14 @@ import type { ExperimentManifest } from '../../src/game/simulator/experiment-man
 import type { MatchSimulationResult } from '../../src/game/simulator/match-runner';
 import {
   assertFiniteReport,
+  holmAdjust,
   mcnemarExact,
   mcnemarExactLog,
   mcnemarExactLog10,
   pairedBootstrap,
   pairedComparison,
   pairedRatioBootstrap,
+  stratifiedPairedBootstrap,
 } from '../../src/game/simulator/statistics/engagement-summary';
 import {
   FORMAL_EVIDENCE_LABEL,
@@ -418,5 +420,70 @@ describe('1D.3a.1 paired bootstrap contract', () => {
     expect(() => {
       assertFiniteReport({ p: Infinity });
     }).toThrow(/non-finite/);
+  });
+});
+
+describe('1D.3b statistics: N/A p-value, stratified bootstrap, Holm', () => {
+  it('zero completed pairs → McNemar p is N/A (null), never 1', () => {
+    const results = cand.results.map((r) => ({
+      ...r,
+      status: 'WORKER_FAILURE' as const,
+      result: null,
+    }));
+    const s = pairedComparison(
+      pairRuns(base, { manifest: cand.manifest, results }, POLICY_COMPARISON),
+    );
+    expect(s.completedPairs).toBe(0);
+    expect(s.mcnemarP).toBeNull();
+    expect(s.mcnemarLog10P).toBeNull();
+    const ok = pairedComparison(pairRuns(base, cand, POLICY_COMPARISON));
+    expect(ok.mcnemarP).not.toBeNull();
+  });
+
+  it('stratified bootstrap resamples within cells: deterministic, keeps n, ignores a constant-within-cell shift', () => {
+    const items = [
+      ...[1, 1, 1, 1].map((d) => ({ stratum: 'A', d })),
+      ...[0, 0, 0, 0].map((d) => ({ stratum: 'B', d })),
+    ];
+    const r = stratifiedPairedBootstrap(items, 500, 1);
+    // every resample keeps 4 A's and 4 B's → the interval collapses to the mean
+    expect(r).toEqual({ n: 8, strata: 2, mean: 0.5, low: 0.5, high: 0.5 });
+    // a plain case bootstrap mixes cells and varies
+    const plain = pairedBootstrap(
+      items.map((x) => x.d),
+      500,
+      1,
+    );
+    expect(plain.high).toBeGreaterThan(plain.low ?? 1);
+    const mixed = [0.4, -0.2, 0.9, 0.1, -0.5, 0.3].map((d, i) => ({
+      stratum: i < 3 ? 'X' : 'Y',
+      d,
+    }));
+    expect(stratifiedPairedBootstrap(mixed, 300, 9)).toEqual(
+      stratifiedPairedBootstrap(mixed, 300, 9),
+    );
+    expect(stratifiedPairedBootstrap([])).toEqual({
+      n: 0,
+      strata: 0,
+      mean: null,
+      low: null,
+      high: null,
+    });
+    expect(() => stratifiedPairedBootstrap([{ stratum: 'A', d: NaN }])).toThrow(/finite/);
+    // the comparison reports the scheme and uses cells as strata
+    const s = pairedComparison(pairRuns(base, cand, POLICY_COMPARISON), 'STRATIFIED_BY_CELL');
+    expect(s.bootstrap).toBe('STRATIFIED_BY_CELL');
+    expect(s.drawRateDifference.n).toBe(24);
+    expect(pairedComparison(pairRuns(base, cand, POLICY_COMPARISON)).bootstrap).toBe('CASE');
+  });
+
+  it('Holm: step-down, monotone, capped at 1, nulls kept out of the family', () => {
+    expect(holmAdjust([0.01, 0.04, 0.03])).toEqual([0.03, 0.06, 0.06]);
+    expect(holmAdjust([0.5, 0.6])).toEqual([1, 1]);
+    expect(holmAdjust([0.01, null, 0.02])).toEqual([0.02, null, 0.02]);
+    expect(holmAdjust([])).toEqual([]);
+    expect(holmAdjust([0, 0.2])).toEqual([0, 0.2]);
+    expect(() => holmAdjust([1.2])).toThrow(RangeError);
+    expect(() => holmAdjust([NaN])).toThrow(RangeError);
   });
 });

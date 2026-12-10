@@ -1,0 +1,2407 @@
+{
+  "run": {
+    "dir": "reports/1d3b/screen/bal-screen-1d3b",
+    "manifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+    "configHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+    "results": 1056
+  },
+  "multiplicity": {
+    "method": "HOLM",
+    "family": [
+      "A1",
+      "A2",
+      "A3",
+      "B1",
+      "C1",
+      "C2",
+      "D1",
+      "D2",
+      "E1",
+      "E2"
+    ],
+    "note": "Tests outside the family are exploratory (BALANCE_EXPERIMENT_PLAN.md §7)."
+  },
+  "bootstrap": "STRATIFIED_BY_CELL (formation matchup), 4000 iterations, seed 20261210",
+  "metrics": {
+    "A0": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.5104166666666666,
+      "noProgressDrawRate": 0.3645833333333333,
+      "turnLimitDrawRate": 0.14583333333333334,
+      "winReasons": {
+        "DRAW_TURN_LIMIT": 14,
+        "KING_KILLED": 42,
+        "DRAW_NO_PROGRESS": 35,
+        "BASE_CAPTURED": 5
+      },
+      "firstPlayerMatchScore": 0.5260416666666666,
+      "firstPlayerDecisiveWinRate": 0.5531914893617021,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.375,
+        "F02": 0.3333333333333333,
+        "F03": 0.53125,
+        "F04": 0.6666666666666666,
+        "F05": 0.125,
+        "F06": 0.8125,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.75,
+      "maxMatchupScore": 0.875,
+      "turns": {
+        "mean": 39.479166666666664,
+        "median": 40,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.4595602669807617,
+      "damageTurnRatio": 0.2955145118733509,
+      "repetitionRate": 0.19102902374670186,
+      "apUtilization": 0.6806520577231427,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 917,
+          "exclusive": 14,
+          "converted": 574,
+          "exclusiveRate": 0.015267175572519083,
+          "conversionShareOfDrawn": 0.602308499475341,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1094,
+          "exclusive": 198,
+          "converted": 338,
+          "exclusiveRate": 0.1809872029250457,
+          "conversionShareOfDrawn": 0.5331230283911672,
+          "hpDamage": 274,
+          "kills": 112,
+          "immediateWins": 5
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.006448641179180101
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 48,
+        "loneKingMatchRate": 0.5,
+        "firstLoneTurnMean": 28.520833333333332,
+        "loneTurnsMean": 16.020833333333332,
+        "loneSeats": 48,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 31,
+        "loneSeatLost": 17,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.6326530612244898,
+        "autoLossRate": 0
+      }
+    },
+    "A1": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.17708333333333334,
+      "noProgressDrawRate": 0.11458333333333333,
+      "turnLimitDrawRate": 0.0625,
+      "winReasons": {
+        "ARMY_ELIMINATED": 50,
+        "KING_KILLED": 28,
+        "DRAW_NO_PROGRESS": 11,
+        "DRAW_TURN_LIMIT": 6,
+        "BASE_CAPTURED": 1
+      },
+      "firstPlayerMatchScore": 0.4947916666666667,
+      "firstPlayerDecisiveWinRate": 0.4936708860759494,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.3541666666666667,
+        "F02": 0.2916666666666667,
+        "F03": 0.421875,
+        "F04": 0.875,
+        "F05": 0.125,
+        "F06": 0.8125,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.75,
+      "maxMatchupScore": 1,
+      "turns": {
+        "mean": 31.166666666666668,
+        "median": 26,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.48580786026200873,
+      "damageTurnRatio": 0.3536096256684492,
+      "repetitionRate": 0.09491978609625669,
+      "apUtilization": 0.7778532608695652,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 845,
+          "exclusive": 14,
+          "converted": 441,
+          "exclusiveRate": 0.016568047337278107,
+          "conversionShareOfDrawn": 0.5719844357976653,
+          "hpDamage": 41,
+          "kills": 12,
+          "immediateWins": 1
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1085,
+          "exclusive": 194,
+          "converted": 212,
+          "exclusiveRate": 0.17880184331797236,
+          "conversionShareOfDrawn": 0.43983402489626555,
+          "hpDamage": 272,
+          "kills": 111,
+          "immediateWins": 5
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0064773293472845045
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 50,
+        "loneKingMatchRate": 0.5208333333333334,
+        "firstLoneTurnMean": 28.44,
+        "loneTurnsMean": 0,
+        "loneSeats": 50,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 0,
+        "loneSeatLost": 50,
+        "loneSeatAutoLoss": 50,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0,
+        "autoLossRate": 0.5208333333333334
+      }
+    },
+    "A2": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.19791666666666666,
+      "noProgressDrawRate": 0.125,
+      "turnLimitDrawRate": 0.07291666666666667,
+      "winReasons": {
+        "LONE_KING_TIMEOUT": 42,
+        "KING_KILLED": 30,
+        "DRAW_NO_PROGRESS": 12,
+        "BASE_CAPTURED": 5,
+        "DRAW_TURN_LIMIT": 7
+      },
+      "firstPlayerMatchScore": 0.4947916666666667,
+      "firstPlayerDecisiveWinRate": 0.4935064935064935,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.3333333333333333,
+        "F02": 0.3125,
+        "F03": 0.421875,
+        "F04": 0.875,
+        "F05": 0.125,
+        "F06": 0.8125,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.75,
+      "maxMatchupScore": 1,
+      "turns": {
+        "mean": 33.84375,
+        "median": 29,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.4712834335475845,
+      "damageTurnRatio": 0.33364112034472143,
+      "repetitionRate": 0.10495537088334872,
+      "apUtilization": 0.753358325523274,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 891,
+          "exclusive": 14,
+          "converted": 493,
+          "exclusiveRate": 0.015712682379349047,
+          "conversionShareOfDrawn": 0.5939759036144578,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1091,
+          "exclusive": 196,
+          "converted": 262,
+          "exclusiveRate": 0.17965169569202566,
+          "conversionShareOfDrawn": 0.48698884758364314,
+          "hpDamage": 273,
+          "kills": 111,
+          "immediateWins": 4
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.008060692271218587
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 48,
+        "loneKingMatchRate": 0.5,
+        "firstLoneTurnMean": 28.520833333333332,
+        "loneTurnsMean": 4.75,
+        "loneSeats": 48,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 1,
+        "loneSeatLost": 47,
+        "loneSeatAutoLoss": 42,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.05263157894736842,
+        "autoLossRate": 0.4375
+      }
+    },
+    "A3": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.20833333333333334,
+      "noProgressDrawRate": 0.125,
+      "turnLimitDrawRate": 0.08333333333333333,
+      "winReasons": {
+        "LONE_KING_TIMEOUT": 34,
+        "KING_KILLED": 37,
+        "DRAW_NO_PROGRESS": 12,
+        "BASE_CAPTURED": 5,
+        "DRAW_TURN_LIMIT": 8
+      },
+      "firstPlayerMatchScore": 0.5,
+      "firstPlayerDecisiveWinRate": 0.5,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.3125,
+        "F02": 0.3333333333333333,
+        "F03": 0.421875,
+        "F04": 0.875,
+        "F05": 0.125,
+        "F06": 0.8125,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.75,
+      "maxMatchupScore": 1,
+      "turns": {
+        "mean": 35.385416666666664,
+        "median": 32,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.46929646197641317,
+      "damageTurnRatio": 0.324403885781572,
+      "repetitionRate": 0.12187224021195173,
+      "apUtilization": 0.734249029561063,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 905,
+          "exclusive": 14,
+          "converted": 512,
+          "exclusiveRate": 0.015469613259668509,
+          "conversionShareOfDrawn": 0.5939675174013921,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1093,
+          "exclusive": 197,
+          "converted": 275,
+          "exclusiveRate": 0.18023787740164685,
+          "conversionShareOfDrawn": 0.4963898916967509,
+          "hpDamage": 274,
+          "kills": 112,
+          "immediateWins": 5
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.007029053420805998
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 48,
+        "loneKingMatchRate": 0.5,
+        "firstLoneTurnMean": 28.520833333333332,
+        "loneTurnsMean": 7.833333333333333,
+        "loneSeats": 48,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 2,
+        "loneSeatLost": 46,
+        "loneSeatAutoLoss": 34,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.1,
+        "autoLossRate": 0.3541666666666667
+      }
+    },
+    "B1": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.28125,
+      "noProgressDrawRate": 0.21875,
+      "turnLimitDrawRate": 0.0625,
+      "winReasons": {
+        "KING_KILLED": 64,
+        "DRAW_NO_PROGRESS": 21,
+        "DRAW_TURN_LIMIT": 6,
+        "BASE_CAPTURED": 5
+      },
+      "firstPlayerMatchScore": 0.4947916666666667,
+      "firstPlayerDecisiveWinRate": 0.4927536231884058,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.3958333333333333,
+        "F02": 0.3125,
+        "F03": 0.515625,
+        "F04": 0.6458333333333334,
+        "F05": 0,
+        "F06": 0.9375,
+        "F07": 0.1875,
+        "F08": 0.8125
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.9375,
+      "maxMatchupScore": 1,
+      "turns": {
+        "mean": 30.71875,
+        "median": 27,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.447916666666667,
+      "hpDamagePerAp": 0.44605475040257647,
+      "damageTurnRatio": 0.31739572736520855,
+      "repetitionRate": 0.1353001017293998,
+      "apUtilization": 0.749224405377456,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 815,
+          "exclusive": 18,
+          "converted": 435,
+          "exclusiveRate": 0.022085889570552148,
+          "conversionShareOfDrawn": 0.5886332882273342,
+          "hpDamage": 57,
+          "kills": 15,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 884,
+          "exclusive": 185,
+          "converted": 225,
+          "exclusiveRate": 0.20927601809954752,
+          "conversionShareOfDrawn": 0.45,
+          "hpDamage": 253,
+          "kills": 100,
+          "immediateWins": 6
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0075910931174089065
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 25,
+        "loneKingMatchRate": 0.2604166666666667,
+        "firstLoneTurnMean": 29.2,
+        "loneTurnsMean": 12.36,
+        "loneSeats": 25,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 11,
+        "loneSeatLost": 14,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.4074074074074074,
+        "autoLossRate": 0
+      }
+    },
+    "C1": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.5104166666666666,
+      "noProgressDrawRate": 0.3645833333333333,
+      "turnLimitDrawRate": 0.14583333333333334,
+      "winReasons": {
+        "DRAW_TURN_LIMIT": 14,
+        "KING_KILLED": 42,
+        "DRAW_NO_PROGRESS": 35,
+        "BASE_CAPTURED": 5
+      },
+      "firstPlayerMatchScore": 0.5260416666666666,
+      "firstPlayerDecisiveWinRate": 0.5531914893617021,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.375,
+        "F02": 0.3333333333333333,
+        "F03": 0.515625,
+        "F04": 0.6875,
+        "F05": 0.0625,
+        "F06": 0.84375,
+        "F07": 0.1875,
+        "F08": 0.8125
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.78125,
+      "maxMatchupScore": 0.9375,
+      "turns": {
+        "mean": 39.9375,
+        "median": 41,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.4624009278948386,
+      "damageTurnRatio": 0.2994261867501304,
+      "repetitionRate": 0.18935837245696402,
+      "apUtilization": 0.683174854727945,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 939,
+          "exclusive": 14,
+          "converted": 589,
+          "exclusiveRate": 0.014909478168264111,
+          "conversionShareOfDrawn": 0.6072164948453608,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1077,
+          "exclusive": 196,
+          "converted": 338,
+          "exclusiveRate": 0.18198700092850512,
+          "conversionShareOfDrawn": 0.5297805642633229,
+          "hpDamage": 273,
+          "kills": 113,
+          "immediateWins": 4
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.006861848124428179
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 50,
+        "loneKingMatchRate": 0.5208333333333334,
+        "firstLoneTurnMean": 28.64,
+        "loneTurnsMean": 15.58,
+        "loneSeats": 50,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 30,
+        "loneSeatLost": 20,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.6122448979591837,
+        "autoLossRate": 0
+      }
+    },
+    "C2": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.5,
+      "noProgressDrawRate": 0.3645833333333333,
+      "turnLimitDrawRate": 0.13541666666666666,
+      "winReasons": {
+        "DRAW_TURN_LIMIT": 13,
+        "KING_KILLED": 43,
+        "DRAW_NO_PROGRESS": 35,
+        "BASE_CAPTURED": 5
+      },
+      "firstPlayerMatchScore": 0.5208333333333334,
+      "firstPlayerDecisiveWinRate": 0.5416666666666666,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.375,
+        "F02": 0.3333333333333333,
+        "F03": 0.515625,
+        "F04": 0.6875,
+        "F05": 0.0625,
+        "F06": 0.84375,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.8125,
+      "maxMatchupScore": 0.9375,
+      "turns": {
+        "mean": 39.645833333333336,
+        "median": 41,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.46326252192555056,
+      "damageTurnRatio": 0.2997898055701524,
+      "repetitionRate": 0.1904887020493957,
+      "apUtilization": 0.6826769558275678,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 937,
+          "exclusive": 14,
+          "converted": 582,
+          "exclusiveRate": 0.014941302027748132,
+          "conversionShareOfDrawn": 0.604989604989605,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1077,
+          "exclusive": 194,
+          "converted": 338,
+          "exclusiveRate": 0.18012999071494892,
+          "conversionShareOfDrawn": 0.5306122448979592,
+          "hpDamage": 270,
+          "kills": 113,
+          "immediateWins": 4
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.006934812760055479
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 50,
+        "loneKingMatchRate": 0.5208333333333334,
+        "firstLoneTurnMean": 28.64,
+        "loneTurnsMean": 15.58,
+        "loneSeats": 50,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 30,
+        "loneSeatLost": 20,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.625,
+        "autoLossRate": 0
+      }
+    },
+    "D1": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.4479166666666667,
+      "noProgressDrawRate": 0.3541666666666667,
+      "turnLimitDrawRate": 0.09375,
+      "winReasons": {
+        "DRAW_TURN_LIMIT": 9,
+        "DRAW_NO_PROGRESS": 34,
+        "KING_KILLED": 50,
+        "BASE_CAPTURED": 3
+      },
+      "firstPlayerMatchScore": 0.5052083333333334,
+      "firstPlayerDecisiveWinRate": 0.5094339622641509,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.5,
+        "F02": 0.375,
+        "F03": 0.5,
+        "F04": 0.4791666666666667,
+        "F05": 0.25,
+        "F06": 0.84375,
+        "F07": 0.125,
+        "F08": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.75,
+      "maxMatchupScore": 0.9375,
+      "turns": {
+        "mean": 38.65625,
+        "median": 39,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.416666666666667,
+      "hpDamagePerAp": 0.45881659131118535,
+      "damageTurnRatio": 0.3012665049851792,
+      "repetitionRate": 0.18027485852869846,
+      "apUtilization": 0.6943761943761944,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 272,
+          "exclusive": 14,
+          "converted": 716,
+          "exclusiveRate": 0.051470588235294115,
+          "conversionShareOfDrawn": 0.7203219315895373,
+          "hpDamage": 36,
+          "kills": 11,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1112,
+          "exclusive": 201,
+          "converted": 329,
+          "exclusiveRate": 0.18075539568345322,
+          "conversionShareOfDrawn": 0.5323624595469255,
+          "hpDamage": 282,
+          "kills": 119,
+          "immediateWins": 2
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.006010171058714748
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 43,
+        "loneKingMatchRate": 0.4479166666666667,
+        "firstLoneTurnMean": 27.162790697674417,
+        "loneTurnsMean": 17.13953488372093,
+        "loneSeats": 43,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 25,
+        "loneSeatLost": 18,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.5813953488372093,
+        "autoLossRate": 0
+      }
+    },
+    "D2": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.4375,
+      "noProgressDrawRate": 0.3958333333333333,
+      "turnLimitDrawRate": 0.041666666666666664,
+      "winReasons": {
+        "DRAW_NO_PROGRESS": 38,
+        "KING_KILLED": 53,
+        "DRAW_TURN_LIMIT": 4,
+        "BASE_CAPTURED": 1
+      },
+      "firstPlayerMatchScore": 0.5104166666666666,
+      "firstPlayerDecisiveWinRate": 0.5185185185185185,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.4166666666666667,
+        "F02": 0.3541666666666667,
+        "F03": 0.453125,
+        "F04": 0.7083333333333334,
+        "F05": 0.0625,
+        "F06": 0.84375,
+        "F07": 0.1875,
+        "F08": 0.8125
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.78125,
+      "maxMatchupScore": 0.9375,
+      "turns": {
+        "mean": 36.697916666666664,
+        "median": 36,
+        "p95": 59
+      },
+      "firstHpDamageTurnMean": 4.614583333333333,
+      "hpDamagePerAp": 0.43717065261451155,
+      "damageTurnRatio": 0.29718989497587284,
+      "repetitionRate": 0.17030939540164633,
+      "apUtilization": 0.7099280575539568,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 967,
+          "exclusive": 18,
+          "converted": 536,
+          "exclusiveRate": 0.01861427094105481,
+          "conversionShareOfDrawn": 0.6225319396051103,
+          "hpDamage": 51,
+          "kills": 16,
+          "immediateWins": 1
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 297,
+          "exclusive": 113,
+          "converted": 361,
+          "exclusiveRate": 0.38047138047138046,
+          "conversionShareOfDrawn": 0.582258064516129,
+          "hpDamage": 172,
+          "kills": 69,
+          "immediateWins": 0
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.005671077504725898
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 39,
+        "loneKingMatchRate": 0.40625,
+        "firstLoneTurnMean": 25.307692307692307,
+        "loneTurnsMean": 16.743589743589745,
+        "loneSeats": 39,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 22,
+        "loneSeatLost": 17,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.5238095238095238,
+        "autoLossRate": 0
+      }
+    },
+    "E1": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.5833333333333334,
+      "noProgressDrawRate": 0.5104166666666666,
+      "turnLimitDrawRate": 0.07291666666666667,
+      "winReasons": {
+        "DRAW_NO_PROGRESS": 49,
+        "KING_KILLED": 35,
+        "BASE_CAPTURED": 5,
+        "DRAW_TURN_LIMIT": 7
+      },
+      "firstPlayerMatchScore": 0.5208333333333334,
+      "firstPlayerDecisiveWinRate": 0.55,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.4166666666666667,
+        "F02": 0.3333333333333333,
+        "F03": 0.53125,
+        "F04": 0.625,
+        "F05": 0.1875,
+        "F06": 0.78125,
+        "F07": 0.3125,
+        "F08": 0.6875
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.59375,
+      "maxMatchupScore": 0.8125,
+      "turns": {
+        "mean": 35.072916666666664,
+        "median": 35,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.46902469652574297,
+      "damageTurnRatio": 0.3174933174933175,
+      "repetitionRate": 0.13988713988713988,
+      "apUtilization": 0.7197951190117505,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 905,
+          "exclusive": 14,
+          "converted": 497,
+          "exclusiveRate": 0.015469613259668509,
+          "conversionShareOfDrawn": 0.5930787589498807,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 915,
+          "exclusive": 189,
+          "converted": 284,
+          "exclusiveRate": 0.20655737704918034,
+          "conversionShareOfDrawn": 0.5026548672566372,
+          "hpDamage": 264,
+          "kills": 111,
+          "immediateWins": 5
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.007313505607020965
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 45,
+        "loneKingMatchRate": 0.46875,
+        "firstLoneTurnMean": 27.977777777777778,
+        "loneTurnsMean": 12.822222222222223,
+        "loneSeats": 45,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 31,
+        "loneSeatLost": 14,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.5535714285714286,
+        "autoLossRate": 0
+      }
+    },
+    "E2": {
+      "attempted": 96,
+      "completed": 96,
+      "failed": 0,
+      "drawRate": 0.53125,
+      "noProgressDrawRate": 0.3541666666666667,
+      "turnLimitDrawRate": 0.17708333333333334,
+      "winReasons": {
+        "DRAW_TURN_LIMIT": 17,
+        "KING_KILLED": 40,
+        "DRAW_NO_PROGRESS": 34,
+        "BASE_CAPTURED": 5
+      },
+      "firstPlayerMatchScore": 0.515625,
+      "firstPlayerDecisiveWinRate": 0.5333333333333333,
+      "earlyWinRate": 0,
+      "formationMatchScore": {
+        "F01": 0.3958333333333333,
+        "F02": 0.3333333333333333,
+        "F03": 0.53125,
+        "F04": 0.6458333333333334,
+        "F05": 0.125,
+        "F06": 0.8125,
+        "F07": 0.1875,
+        "F08": 0.8125
+      },
+      "competitiveMatchCount": {
+        "F01": 24,
+        "F02": 24,
+        "F03": 32,
+        "F04": 24,
+        "F05": 8,
+        "F06": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.6875,
+      "maxMatchupScore": 0.875,
+      "turns": {
+        "mean": 41.197916666666664,
+        "median": 45,
+        "p95": 60
+      },
+      "firstHpDamageTurnMean": 4.427083333333333,
+      "hpDamagePerAp": 0.4508323654665118,
+      "damageTurnRatio": 0.2814159292035398,
+      "repetitionRate": 0.22326169405815424,
+      "apUtilization": 0.661121064755567,
+      "cards": {
+        "ARROW_VOLLEY": {
+          "exclusiveOpportunities": 915,
+          "exclusive": 14,
+          "converted": 600,
+          "exclusiveRate": 0.015300546448087432,
+          "conversionShareOfDrawn": 0.6048387096774194,
+          "hpDamage": 39,
+          "kills": 12,
+          "immediateWins": 0
+        },
+        "CAVALRY_CHARGE": {
+          "exclusiveOpportunities": 1133,
+          "exclusive": 197,
+          "converted": 347,
+          "exclusiveRate": 0.17387466902030008,
+          "conversionShareOfDrawn": 0.5322085889570553,
+          "hpDamage": 273,
+          "kills": 113,
+          "immediateWins": 5
+        }
+      },
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.006846188954815153
+      },
+      "loneKing": {
+        "withEndgameData": 96,
+        "matchesWithLoneKing": 48,
+        "loneKingMatchRate": 0.5,
+        "firstLoneTurnMean": 28.520833333333332,
+        "loneTurnsMean": 18.125,
+        "loneSeats": 48,
+        "loneSeatWon": 0,
+        "loneSeatDrew": 32,
+        "loneSeatLost": 16,
+        "loneSeatAutoLoss": 0,
+        "reversalRate": 0,
+        "drawsWithLoneKingShare": 0.6274509803921569,
+        "autoLossRate": 0
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "code": "A1",
+      "rulesetId": "exp-lk-army",
+      "holmP": 4.656612873077388e-9,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 32,
+        "byKingOrBase": 0,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → ARMY_ELIMINATED": 32,
+          "KING_KILLED → KING_KILLED": 28,
+          "DRAW → DRAW": 17,
+          "KING_KILLED → ARMY_ELIMINATED": 14,
+          "BASE_CAPTURED → ARMY_ELIMINATED": 4,
+          "BASE_CAPTURED → BASE_CAPTURED": 1
+        },
+        "sameWinner": 47,
+        "winnerChanged": 0,
+        "drawToDecisive": 32,
+        "decisiveToDraw": 0,
+        "mcnemarP": 4.656612873077388e-10,
+        "mcnemarLog10P": -9.331929865583417,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.3333333333333333,
+          "low": -0.4166666666666667,
+          "high": -0.25
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -8.3125,
+          "low": -10.166666666666666,
+          "high": -6.479166666666667
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.0339816404056613,
+          "low": 0.025215230195584703,
+          "high": 0.043208744919586074
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.48580786026200873,
+          "mean": 0.02624759328124704,
+          "low": 0.01669389081712125,
+          "high": 0.037055416909668404
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.08962012510942598,
+          "low": -0.11404490185767902,
+          "high": -0.06504803650104139
+        }
+      }
+    },
+    {
+      "code": "A2",
+      "rulesetId": "exp-lk-3",
+      "holmP": 1.67638063430786e-8,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 30,
+        "byKingOrBase": 0,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → LONE_KING_TIMEOUT": 30,
+          "KING_KILLED → KING_KILLED": 30,
+          "DRAW → DRAW": 19,
+          "KING_KILLED → LONE_KING_TIMEOUT": 12,
+          "BASE_CAPTURED → BASE_CAPTURED": 5
+        },
+        "sameWinner": 47,
+        "winnerChanged": 0,
+        "drawToDecisive": 30,
+        "decisiveToDraw": 0,
+        "mcnemarP": 1.8626451492309556e-9,
+        "mcnemarLog10P": -8.729869874255455,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.3125,
+          "low": -0.3958333333333333,
+          "high": -0.22916666666666666
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -5.635416666666667,
+          "low": -7.197916666666667,
+          "high": -4.145833333333333
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.014100328322205367,
+          "low": 0.008381536165144515,
+          "high": 0.02017042349295291
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.4712834335475845,
+          "mean": 0.011723166566822818,
+          "low": 0.005343049553023227,
+          "high": 0.01869818242362703
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.07587908566167009,
+          "low": -0.09704827536424136,
+          "high": -0.05474998715889428
+        }
+      }
+    },
+    {
+      "code": "A3",
+      "rulesetId": "exp-lk-5",
+      "holmP": 2.980232238769524e-8,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 29,
+        "byKingOrBase": 0,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → LONE_KING_TIMEOUT": 29,
+          "KING_KILLED → KING_KILLED": 37,
+          "DRAW → DRAW": 20,
+          "BASE_CAPTURED → BASE_CAPTURED": 5,
+          "KING_KILLED → LONE_KING_TIMEOUT": 5
+        },
+        "sameWinner": 47,
+        "winnerChanged": 0,
+        "drawToDecisive": 29,
+        "decisiveToDraw": 0,
+        "mcnemarP": 3.725290298461905e-9,
+        "mcnemarLog10P": -8.428839878591473,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.3020833333333333,
+          "low": -0.3854166666666667,
+          "high": -0.21875
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -4.09375,
+          "low": -5.395833333333333,
+          "high": -2.875
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.010830183901594142,
+          "low": 0.006728138506554277,
+          "high": 0.01504546195544397
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.46929646197641317,
+          "mean": 0.009736194995651481,
+          "low": 0.0054463902396088,
+          "high": 0.014660771042662446
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.05742213541824592,
+          "low": -0.07458447738460619,
+          "high": -0.04090947988155503
+        }
+      }
+    },
+    {
+      "code": "B1",
+      "rulesetId": "exp-king-hp-3",
+      "holmP": 0.0013658790849149238,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 28,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → KING_KILLED": 27,
+          "KING_KILLED → KING_KILLED": 35,
+          "KING_KILLED → DRAW": 6,
+          "DRAW → DRAW": 21,
+          "BASE_CAPTURED → KING_KILLED": 2,
+          "BASE_CAPTURED → BASE_CAPTURED": 3,
+          "DRAW → BASE_CAPTURED": 1,
+          "KING_KILLED → BASE_CAPTURED": 1
+        },
+        "sameWinner": 39,
+        "winnerChanged": 2,
+        "drawToDecisive": 28,
+        "decisiveToDraw": 6,
+        "mcnemarP": 0.00019512558355927484,
+        "mcnemarLog10P": -3.7096857850893263,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.22916666666666666,
+          "low": -0.3333333333333333,
+          "high": -0.125
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -8.760416666666666,
+          "low": -12.145833333333334,
+          "high": -5.583333333333333
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0.020833333333333332,
+          "low": -0.041666666666666664,
+          "high": 0.09375
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": -0.010816119213901765,
+          "low": -0.03321785043088691,
+          "high": 0.011251357851913007
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.44605475040257647,
+          "mean": -0.013505516578185217,
+          "low": -0.03569422328483768,
+          "high": 0.008774032315794822
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.0634997060341847,
+          "low": -0.09604810463010788,
+          "high": -0.029972931278237757
+        }
+      }
+    },
+    {
+      "code": "C1",
+      "rulesetId": "exp-zoc-gallop",
+      "holmP": 1,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 3,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 46,
+          "KING_KILLED → KING_KILLED": 39,
+          "BASE_CAPTURED → BASE_CAPTURED": 5,
+          "DRAW → KING_KILLED": 3,
+          "KING_KILLED → DRAW": 3
+        },
+        "sameWinner": 44,
+        "winnerChanged": 0,
+        "drawToDecisive": 3,
+        "decisiveToDraw": 3,
+        "mcnemarP": 1,
+        "mcnemarLog10P": 0,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": -0.052083333333333336,
+          "high": 0.052083333333333336
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": 0.4583333333333333,
+          "low": -0.75,
+          "high": 1.75
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.0030644509976477997,
+          "low": -0.0014257289002263891,
+          "high": 0.0075982114409168695
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.4624009278948386,
+          "mean": 0.00284066091407692,
+          "low": -0.0038979735676942795,
+          "high": 0.009906220628326856
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": 0.0010495283086367632,
+          "low": -0.010533489368130913,
+          "high": 0.012252955493087069
+        }
+      }
+    },
+    {
+      "code": "C2",
+      "rulesetId": "exp-zoc-off",
+      "holmP": 1,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 3,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 46,
+          "KING_KILLED → KING_KILLED": 40,
+          "BASE_CAPTURED → BASE_CAPTURED": 5,
+          "DRAW → KING_KILLED": 3,
+          "KING_KILLED → DRAW": 2
+        },
+        "sameWinner": 45,
+        "winnerChanged": 0,
+        "drawToDecisive": 3,
+        "decisiveToDraw": 2,
+        "mcnemarP": 1,
+        "mcnemarLog10P": 0,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.010416666666666666,
+          "low": -0.052083333333333336,
+          "high": 0.03125
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": 0.16666666666666666,
+          "low": -1.15625,
+          "high": 1.4791666666666667
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.002571583728464741,
+          "low": -0.0021270326923297778,
+          "high": 0.007272857288501485
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.46326252192555056,
+          "mean": 0.003702254944788874,
+          "low": -0.0031667324826260557,
+          "high": 0.010729561604406856
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": 0.000875917197525652,
+          "low": -0.010763356311191219,
+          "high": 0.012079344381975958
+        }
+      }
+    },
+    {
+      "code": "D1",
+      "rulesetId": "exp-volley-2ap",
+      "holmP": 1,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 17,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 32,
+          "KING_KILLED → DRAW": 11,
+          "KING_KILLED → KING_KILLED": 30,
+          "DRAW → KING_KILLED": 16,
+          "KING_KILLED → BASE_CAPTURED": 1,
+          "BASE_CAPTURED → KING_KILLED": 4,
+          "BASE_CAPTURED → BASE_CAPTURED": 1,
+          "DRAW → BASE_CAPTURED": 1
+        },
+        "sameWinner": 33,
+        "winnerChanged": 3,
+        "drawToDecisive": 17,
+        "decisiveToDraw": 11,
+        "mcnemarP": 0.3449284508824357,
+        "mcnemarLog10P": -0.4622709820557814,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.0625,
+          "low": -0.15625,
+          "high": 0.041666666666666664
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -0.8229166666666666,
+          "low": -3.2708333333333335,
+          "high": 1.7916666666666667
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": -0.010416666666666666,
+          "low": -0.041666666666666664,
+          "high": 0.020833333333333332
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": -0.0036316927666780988,
+          "low": -0.024597306625304485,
+          "high": 0.016200540631031757
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.45881659131118535,
+          "mean": -0.000743675669576338,
+          "low": -0.022732591621101472,
+          "high": 0.020009208128432654
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.01005783181525264,
+          "low": -0.03748088691634324,
+          "high": 0.01816547121744897
+        }
+      }
+    },
+    {
+      "code": "D2",
+      "rulesetId": "exp-charge-2ap",
+      "holmP": 1,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 19,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 30,
+          "KING_KILLED → KING_KILLED": 31,
+          "KING_KILLED → DRAW": 11,
+          "DRAW → KING_KILLED": 19,
+          "BASE_CAPTURED → KING_KILLED": 3,
+          "BASE_CAPTURED → DRAW": 1,
+          "BASE_CAPTURED → BASE_CAPTURED": 1
+        },
+        "sameWinner": 32,
+        "winnerChanged": 3,
+        "drawToDecisive": 19,
+        "decisiveToDraw": 12,
+        "mcnemarP": 0.28104151505976877,
+        "mcnemarLog10P": -0.5512295219823139,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": -0.07291666666666667,
+          "low": -0.17708333333333334,
+          "high": 0.041666666666666664
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -2.78125,
+          "low": -6.0625,
+          "high": 0.7916666666666666
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0.1875,
+          "low": 0.041666666666666664,
+          "high": 0.3541666666666667
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": -0.025815573194524512,
+          "low": -0.05020918112023711,
+          "high": -0.0025810307315212292
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.43717065261451155,
+          "mean": -0.022389614366250143,
+          "low": -0.05301485320724719,
+          "high": 0.005600676953111894
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.01697587287591859,
+          "low": -0.046158114225909035,
+          "high": 0.013773262505241912
+        }
+      }
+    },
+    {
+      "code": "E1",
+      "rulesetId": "exp-np-15",
+      "holmP": 0.09375000000000004,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 0,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 49,
+          "KING_KILLED → KING_KILLED": 35,
+          "KING_KILLED → DRAW": 7,
+          "BASE_CAPTURED → BASE_CAPTURED": 5
+        },
+        "sameWinner": 40,
+        "winnerChanged": 0,
+        "drawToDecisive": 0,
+        "decisiveToDraw": 7,
+        "mcnemarP": 0.015625000000000007,
+        "mcnemarLog10P": -1.8061799739838869,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": 0.07291666666666667,
+          "low": 0.03125,
+          "high": 0.125
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": -4.40625,
+          "low": -5.729166666666667,
+          "high": -3.1666666666666665
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": 0.0025874181440844056,
+          "low": -0.004976314282459458,
+          "high": 0.009719970231495227
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.46902469652574297,
+          "mean": 0.009464429544981279,
+          "low": 0.0014975474151988633,
+          "high": 0.017168052767725372
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": -0.03757018134503708,
+          "low": -0.046017279907313975,
+          "high": -0.029651199764157116
+        }
+      }
+    },
+    {
+      "code": "E2",
+      "rulesetId": "exp-np-25",
+      "holmP": 1,
+      "contract": "VERIFIED",
+      "contractIssues": [],
+      "conversion": {
+        "byLoneKingRule": 0,
+        "byKingOrBase": 0,
+        "other": 0
+      },
+      "paired": {
+        "pairing": {
+          "contract": {
+            "kind": "RULESET_COMPARISON",
+            "allowedDifferences": [
+              "RULESET"
+            ]
+          },
+          "mode": "STRICT",
+          "status": "COMPLETE",
+          "label": "COMPLETE PAIRED COMPARISON",
+          "baselineManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "candidateManifestHash": "0e7967cc0dd9e861db0e4ff8d83a341e585967d27abf78e844f0152689707d84",
+          "baselineConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "candidateConfigHash": "cf0c59ca3398b23d2a89c3332aa7fad062fa114688fa248882eb29c6bd021d88",
+          "experimentId": "bal-screen-1d3b",
+          "masterSeed": 4101,
+          "pairingIdentity": "146c56ee4721ac0b089549835de8dd050c9ba32182cf67226281537b5eb92fe1",
+          "controlledVariables": [
+            "experimentId",
+            "masterSeed",
+            "engineVersion",
+            "engineRandomVersion",
+            "aiPolicyVersion",
+            "allowSurrender",
+            "matchSeed",
+            "seat0.agentSeed",
+            "seat1.agentSeed",
+            "expectedFirstSeat",
+            "aSeat",
+            "mirror",
+            "cellKey",
+            "replicate",
+            "pairingGroup",
+            "seat0.side / seat1.side",
+            "seat0.formation / seat1.formation",
+            "seat0.strategyProfile / seat1.strategyProfile",
+            "seat0.deployment / seat1.deployment",
+            "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+            "ruleset id and hash (unless RULESET is allowed)",
+            "result case id / match id / versions = manifest"
+          ],
+          "comparedVariables": [
+            "ruleset"
+          ],
+          "expectedPairs": 96,
+          "matchedPairs": 96,
+          "completedPairs": 96,
+          "failedPairs": 0,
+          "unmatchedBaseline": [],
+          "unmatchedCandidate": [],
+          "duplicateBaselineKeys": [],
+          "duplicateCandidateKeys": [],
+          "missingBaselineResults": [],
+          "missingCandidateResults": [],
+          "identityMismatches": [],
+          "runIssues": []
+        },
+        "evidence": "COMPLETE PAIRED COMPARISON",
+        "matchedPairs": 96,
+        "completedPairs": 96,
+        "failedPairs": 0,
+        "transitions": {
+          "DRAW → DRAW": 49,
+          "KING_KILLED → KING_KILLED": 40,
+          "BASE_CAPTURED → BASE_CAPTURED": 5,
+          "KING_KILLED → DRAW": 2
+        },
+        "sameWinner": 45,
+        "winnerChanged": 0,
+        "drawToDecisive": 0,
+        "decisiveToDraw": 2,
+        "mcnemarP": 0.5,
+        "mcnemarLog10P": -0.30102999566398114,
+        "bootstrap": "STRATIFIED_BY_CELL",
+        "drawRateDifference": {
+          "n": 96,
+          "mean": 0.020833333333333332,
+          "low": 0,
+          "high": 0.052083333333333336
+        },
+        "turnsDifference": {
+          "n": 96,
+          "mean": 1.71875,
+          "low": 0.8229166666666666,
+          "high": 2.6770833333333335
+        },
+        "firstDamageTurnDifference": {
+          "n": 96,
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "meanMatchHpDamagePerApDifference": {
+          "n": 96,
+          "mean": -0.007729674952643835,
+          "low": -0.01363985018016072,
+          "high": -0.0022521422153025444
+        },
+        "aggregateHpDamagePerAp": {
+          "n": 96,
+          "baseline": 0.4595602669807617,
+          "candidate": 0.4508323654665118,
+          "mean": -0.008727901514249903,
+          "low": -0.013548724890808272,
+          "high": -0.004025529637495084
+        },
+        "repetitionDifference": {
+          "n": 96,
+          "mean": 0.022660343335631536,
+          "low": 0.015523433614159204,
+          "high": 0.02963618044300008
+        }
+      }
+    }
+  ],
+  "selection": {
+    "rows": [
+      {
+        "code": "A1",
+        "rulesetId": "exp-lk-army",
+        "drawDifference": -0.3333333333333333,
+        "holmP": 4.656612873077388e-9,
+        "passes": true,
+        "reasons": []
+      },
+      {
+        "code": "A2",
+        "rulesetId": "exp-lk-3",
+        "drawDifference": -0.3125,
+        "holmP": 1.67638063430786e-8,
+        "passes": true,
+        "reasons": []
+      },
+      {
+        "code": "A3",
+        "rulesetId": "exp-lk-5",
+        "drawDifference": -0.3020833333333333,
+        "holmP": 2.980232238769524e-8,
+        "passes": true,
+        "reasons": []
+      },
+      {
+        "code": "B1",
+        "rulesetId": "exp-king-hp-3",
+        "drawDifference": -0.22916666666666666,
+        "holmP": 0.0013658790849149238,
+        "passes": true,
+        "reasons": []
+      },
+      {
+        "code": "C1",
+        "rulesetId": "exp-zoc-gallop",
+        "drawDifference": 0,
+        "holmP": 1,
+        "passes": false,
+        "reasons": [
+          "draw difference > −10 pp",
+          "Holm-adjusted McNemar p ≥ 0.05",
+          "wrong direction"
+        ]
+      }
+    ],
+    "selected": [
+      "exp-lk-army",
+      "exp-lk-3",
+      "exp-lk-5"
+    ]
+  },
+  "performance": {
+    "wallMs": 929837.5495440001,
+    "matchesPerSecond": 1.1356822495691543,
+    "matchRuntimeMs": {
+      "mean": 1752.6796865672325,
+      "median": 1325.7388250000076,
+      "p95": 4008.5361649999977,
+      "max": 12402.05356
+    },
+    "workers": 2
+  }
+}

@@ -12,6 +12,7 @@ import type {
 import { gameError, type GameError } from '../domain/error';
 import type { GameEvent } from '../domain/event';
 import type { GameResult, GameState } from '../domain/game-state';
+import { initialLoneKingState, loneKingTimeoutAtTurnEnd } from '../engine/lone-king';
 import type { Position } from '../domain/position';
 import { SEATS, otherSeat, type Seat, type Unit } from '../domain/unit';
 import { checkActionContext, checkStateIntegrity } from '../engine/eligibility';
@@ -118,11 +119,15 @@ export function drawAtTurnEnd(
  * Pure; no draw, no RNG. AFK cannot apply to a player END_TURN (it resets).
  */
 export function previewPlayerTurnEnd(
-  state: Pick<GameState, 'noProgressTurnCount' | 'turn'>,
+  state: Pick<GameState, 'noProgressTurnCount' | 'turn' | 'loneKing'>,
   rules: Ruleset,
 ): { readonly noProgressTurnCount: number; readonly result: GameResult | null } {
   const np = state.turn.hadProgressThisTurn ? 0 : state.noProgressTurnCount + 1;
-  return { noProgressTurnCount: np, result: drawAtTurnEnd(np, state.turn.turnNumber, rules) };
+  return {
+    noProgressTurnCount: np,
+    // Phase 1D.3b: an experimental lone-king timeout precedes the draw rules (public data).
+    result: loneKingTimeoutAtTurnEnd(state) ?? drawAtTurnEnd(np, state.turn.turnNumber, rules),
+  };
 }
 
 /**
@@ -156,9 +161,10 @@ export function completeTurn(
       : state.noProgressTurnCount + 1;
   events.push({ type: 'TURN_ENDED', seat, turnNumber, endedBy, hadProgress, noProgressTurnCount });
 
+  // Priority: AFK loss > experimental LONE_KING_TIMEOUT (Phase 1D.3b) > draw.
   const result: GameResult | null = afkLoss
     ? { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' }
-    : drawAtTurnEnd(noProgressTurnCount, turnNumber, rules);
+    : (loneKingTimeoutAtTurnEnd(state) ?? drawAtTurnEnd(noProgressTurnCount, turnNumber, rules));
 
   const ended: GameState = {
     ...state,
@@ -390,7 +396,14 @@ export function createBattleFromSetup(
     noProgressTurnCount: 0,
     result: null,
   };
-  const started = startTurn(base, rules, setup.firstSeat, 1);
+  // Phase 1D.3b: the experimental lone-king state exists only under such a ruleset.
+  const loneKing = initialLoneKingState(rules, base.units);
+  const started = startTurn(
+    loneKing === undefined ? base : { ...base, loneKing },
+    rules,
+    setup.firstSeat,
+    1,
+  );
   const issues = validateGameState(started.state, rules);
   if (issues.length > 0)
     return fail('INVALID_SETUP', `setup violates invariants: ${issues.join('; ')}`);

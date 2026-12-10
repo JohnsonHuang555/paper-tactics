@@ -459,6 +459,33 @@ function budgetSummary(rows: readonly Row[], manifest: ExperimentManifest) {
   };
 }
 
+/**
+ * Per-side statistics with the aggregator's sample scopes (Phase 1D.3b.1 F02,
+ * reused by balance-report): the competitive scope (wins / losses / draws /
+ * match score, `competitiveMatchCount`) uses completed NON-mirror matches
+ * only (a match is a mirror for this key when both seats map to the same
+ * value); the behavioural scope includes mirrors; failed matches enter
+ * neither. `key` maps (case, seat) to the side, e.g. its formation, or
+ * `formation vs opponent formation` for matchups.
+ */
+export function competitiveBySide(
+  cases: readonly ManifestCase[],
+  results: readonly MatchSimulationResult[],
+  key: (c: ManifestCase, seat: 0 | 1) => string,
+) {
+  const byId = new Map(cases.map((c) => [c.caseId, c]));
+  const rows: Row[] = [];
+  for (const r of results) {
+    const c = byId.get(r.caseId);
+    if (c === undefined) throw new RangeError(`result for unknown case ${r.caseId}`);
+    rows.push({ c, r });
+  }
+  return bySide(
+    rows.sort((x, y) => x.c.index - y.c.index),
+    key,
+  );
+}
+
 export function aggregate(manifest: ExperimentManifest, results: readonly MatchSimulationResult[]) {
   const byId = new Map(manifest.cases.map((c) => [c.caseId, c]));
   const rows: Row[] = [];

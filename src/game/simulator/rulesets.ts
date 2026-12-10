@@ -24,7 +24,15 @@ export type RulesetPatch =
   | { readonly kind: 'CARD_COUNTS'; readonly counts: Readonly<Partial<Record<CardId, number>>> }
   | { readonly kind: 'NO_PROGRESS_LIMIT'; readonly value: number }
   | { readonly kind: 'TOTAL_TURN_LIMIT'; readonly value: number }
-  | { readonly kind: 'TACTICAL_CONVERSION'; readonly enabled: boolean; readonly perTurn: number };
+  | { readonly kind: 'TACTICAL_CONVERSION'; readonly enabled: boolean; readonly perTurn: number }
+  /** Phase 1D.3b experimental lone-king endgame (BALANCE_EXPERIMENT_PLAN.md §3.1). */
+  | { readonly kind: 'LONE_KING'; readonly mode: 'ARMY_ELIMINATED' }
+  | { readonly kind: 'LONE_KING'; readonly mode: 'COUNTDOWN'; readonly ownTurns: number }
+  /**
+   * Phase 1D.3b cavalry zone of control: GALLOP_EXEMPT = the GALLOP profile ignores ZoC
+   * (C1); OFF = no cavalry profile is stopped by ZoC (C2, diagnostic).
+   */
+  | { readonly kind: 'ZONE_OF_CONTROL'; readonly mode: 'GALLOP_EXEMPT' | 'OFF' };
 
 export const RULESET_PATCH_KINDS = [
   'KING_HP',
@@ -36,6 +44,8 @@ export const RULESET_PATCH_KINDS = [
   'NO_PROGRESS_LIMIT',
   'TOTAL_TURN_LIMIT',
   'TACTICAL_CONVERSION',
+  'LONE_KING',
+  'ZONE_OF_CONTROL',
 ] as const;
 
 /** A ruleset reference as written in an experiment config. */
@@ -161,6 +171,25 @@ export function parseRulesetPatch(
       else if (perTurn !== null) out = { kind, enabled, perTurn };
       break;
     }
+    case 'LONE_KING': {
+      const mode = input['mode'];
+      if (mode === 'ARMY_ELIMINATED') {
+        keys(['kind', 'mode']);
+        out = { kind, mode };
+      } else if (mode === 'COUNTDOWN') {
+        keys(['kind', 'mode', 'ownTurns']);
+        const ownTurns = int('ownTurns', 1, 30);
+        if (ownTurns !== null) out = { kind, mode, ownTurns };
+      } else issues.push(`${where}.mode: must be ARMY_ELIMINATED or COUNTDOWN`);
+      break;
+    }
+    case 'ZONE_OF_CONTROL': {
+      keys(['kind', 'mode']);
+      const mode = input['mode'];
+      if (mode === 'GALLOP_EXEMPT' || mode === 'OFF') out = { kind, mode };
+      else issues.push(`${where}.mode: must be GALLOP_EXEMPT or OFF`);
+      break;
+    }
     default:
       issues.push(`${where}.kind: unknown patch kind ${String(kind)}`);
   }
@@ -257,6 +286,29 @@ export function resolveRuleset(
         (r.tacticalConversion as { enabled: boolean; perTurn: number }).enabled = p.enabled;
         (r.tacticalConversion as { enabled: boolean; perTurn: number }).perTurn = p.perTurn;
         break;
+      case 'LONE_KING':
+        r.experimental = {
+          ...r.experimental,
+          loneKing:
+            p.mode === 'ARMY_ELIMINATED'
+              ? { mode: 'ARMY_ELIMINATED' }
+              : { mode: 'COUNTDOWN', ownTurns: p.ownTurns },
+        };
+        break;
+      case 'ZONE_OF_CONTROL': {
+        const mv = (
+          r.units as unknown as Record<
+            string,
+            { movement: Record<string, { zoneOfControlApplies: boolean } | undefined> }
+          >
+        )['CAVALRY']?.movement;
+        const profiles = p.mode === 'GALLOP_EXEMPT' ? ['gallop'] : ['basic', 'normal', 'gallop'];
+        for (const k of profiles) {
+          const prof = mv?.[k];
+          if (prof !== undefined) prof.zoneOfControlApplies = false;
+        }
+        break;
+      }
     }
   }
   if (issues.length > 0) return { ok: false, issues };
@@ -266,4 +318,107 @@ export function resolveRuleset(
     ok: true,
     ruleset: { id: ref.id, hash: rulesetContentHash(rules), patches: clone(ref.patches), rules },
   };
+}
+
+/** One leaf difference between two rulesets (JSON path, e.g. `units.KING.hp`). */
+export interface RulesetChange {
+  readonly path: string;
+  /** `undefined` = the path does not exist on that side. */
+  readonly before: unknown;
+  readonly after: unknown;
+}
+
+/**
+ * Every leaf difference between two rulesets, excluding the `version` label
+ * (Phase 1D.3b ruleset diff validation). Objects are compared key by key;
+ * arrays and scalars are compared as whole values (canonical JSON). Sorted
+ * by path.
+ */
+export function rulesetDiff(a: Ruleset, b: Ruleset): RulesetChange[] {
+  const out: RulesetChange[] = [];
+  const walk = (x: unknown, y: unknown, path: string) => {
+    // Descend into objects; an object present on one side only is compared leaf by leaf
+    // (so an added experimental block is reported as its leaf paths).
+    const objOrAbsent = (v: unknown) => isRecord(v) || v === undefined;
+    if (objOrAbsent(x) && objOrAbsent(y) && (isRecord(x) || isRecord(y))) {
+      const kx = isRecord(x) ? Object.keys(x) : [];
+      const ky = isRecord(y) ? Object.keys(y) : [];
+      const get = (v: unknown, k: string) => (isRecord(v) ? v[k] : undefined);
+      for (const k of [...new Set([...kx, ...ky])].sort()) {
+        if (path === '' && k === 'version') continue;
+        walk(get(x, k), get(y, k), path === '' ? k : `${path}.${k}`);
+      }
+      return;
+    }
+    if (JSON.stringify(x) !== JSON.stringify(y)) out.push({ path, before: x, after: y });
+  };
+  walk(clone(a), clone(b), '');
+  return out.sort((p, q) => (p.path < q.path ? -1 : p.path > q.path ? 1 : 0));
+}
+
+/** A declared ruleset comparison: the ONLY changes allowed between the two rulesets. */
+export interface RulesetComparisonSpec {
+  readonly baseline: string;
+  readonly candidate: string;
+  /** Allowed changed paths with their expected before / after values (whitelist). */
+  readonly changes: readonly RulesetChange[];
+}
+
+const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+
+/**
+ * Verify that `candidate` differs from `baseline` EXACTLY by the declared
+ * changes: every actual difference must be declared (path whitelisted, before
+ * and after as expected) and every declared change must actually occur.
+ * Returns the problems (empty = valid).
+ */
+export function validateRulesetComparison(
+  spec: RulesetComparisonSpec,
+  baseline: Ruleset,
+  candidate: Ruleset,
+): string[] {
+  const issues: string[] = [];
+  const actual = rulesetDiff(baseline, candidate);
+  const declared = new Map(spec.changes.map((c) => [c.path, c]));
+  const where = `${spec.baseline} → ${spec.candidate}`;
+  for (const c of actual) {
+    const d = declared.get(c.path);
+    if (d === undefined)
+      issues.push(
+        `${where}: undeclared ruleset difference at ${c.path} (${JSON.stringify(c.before)} → ${JSON.stringify(c.after)})`,
+      );
+    else if (!same(d.before, c.before) || !same(d.after, c.after))
+      issues.push(
+        `${where}: ${c.path} is ${JSON.stringify(c.before)} → ${JSON.stringify(c.after)}, declared ${JSON.stringify(d.before)} → ${JSON.stringify(d.after)}`,
+      );
+  }
+  const actualPaths = new Set(actual.map((c) => c.path));
+  for (const d of spec.changes)
+    if (!actualPaths.has(d.path)) issues.push(`${where}: declared change ${d.path} does not occur`);
+  if (spec.changes.length === 0) issues.push(`${where}: a comparison must declare ≥ 1 change`);
+  return issues;
+}
+
+/**
+ * Phase 1D.3b.1 F03: the declared contract a FORMAL ruleset-sensitivity
+ * comparison requires. The candidate must have exactly one comparison spec
+ * whose baseline is `baselineId`, and the actual difference between the two
+ * resolved rulesets must equal its declared changes (paths, before / after).
+ * Returns the problems (empty = the comparison may yield formal results).
+ * Configs without `rulesetComparisons` stay valid as configs (older pilots);
+ * they simply cannot produce a formal ruleset comparison.
+ */
+export function rulesetContractIssues(
+  comparisons: readonly RulesetComparisonSpec[] | undefined,
+  baseline: ResolvedRuleset,
+  candidate: ResolvedRuleset,
+): string[] {
+  const specs = (comparisons ?? []).filter((c) => c.candidate === candidate.id);
+  if (specs.length === 0)
+    return [`${candidate.id}: no rulesetComparisons entry declares its changes`];
+  if (specs.length > 1) return [`${candidate.id}: more than one rulesetComparisons entry`];
+  const spec = specs[0] as RulesetComparisonSpec;
+  if (spec.baseline !== baseline.id)
+    return [`${candidate.id}: declared against ${spec.baseline}, compared with ${baseline.id}`];
+  return validateRulesetComparison(spec, baseline.rules, candidate.rules);
 }

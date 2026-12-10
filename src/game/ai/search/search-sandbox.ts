@@ -127,6 +127,14 @@ export function buildSyntheticBattle(
     players: [player(0), player(1)],
     noProgressTurnCount: view.noProgressTurnCount,
     result: view.result,
+    ...(view.loneKing === undefined
+      ? {}
+      : {
+          loneKing: {
+            exempt: [view.loneKing.exempt[0], view.loneKing.exempt[1]],
+            deadline: [view.loneKing.deadline[0], view.loneKing.deadline[1]],
+          },
+        }),
   };
   if (validateGameState(state, rules).length > 0) return null; // validated ONCE per decision
   return { kind: 'SYNTHETIC_BATTLE', seat, state };

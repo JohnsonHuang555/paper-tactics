@@ -54,6 +54,18 @@ export interface CardDefinition {
   readonly actionPoints: number;
 }
 
+/**
+ * Phase 1D.3b EXPERIMENTAL lone-king endgame (BALANCE_EXPERIMENT_PLAN.md §3.1).
+ * Never present in v1.2-baseline; only experimental rulesets set it.
+ */
+export type LoneKingRule =
+  { readonly mode: 'ARMY_ELIMINATED' } | { readonly mode: 'COUNTDOWN'; readonly ownTurns: number };
+
+/** Experimental rule extensions (absent in the formal ruleset, so its content hash is unchanged). */
+export interface ExperimentalRules {
+  readonly loneKing?: LoneKingRule;
+}
+
 export interface Ruleset {
   readonly version: string;
   readonly board: { readonly width: number; readonly height: number };
@@ -95,6 +107,8 @@ export interface Ruleset {
   };
   readonly shields: { readonly fortifyExclusive: number; readonly fortifyGeneric: number };
   readonly cards: Readonly<Record<CardId, CardDefinition>>;
+  /** Phase 1D.3b: experimental extensions; never set in v1.2-baseline. */
+  readonly experimental?: ExperimentalRules;
 }
 
 /** Recursively freeze plain data so a ruleset cannot be mutated by accident. */

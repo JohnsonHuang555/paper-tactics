@@ -203,3 +203,8 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 - 所有配對比較（policy 或 ruleset）必須經 `pairRuns` 驗證控制變數，STRICT 模式下重複、缺失、未配對或身分不符即拒絕；部分結果只能以 PARTIAL 模式產生，且標記為非正式證據（EXPERIMENT_REPORT_SPEC §10）。
 - McNemar 已改為對數空間計算，7,200 場規模（任意 b + c ≤ 14,400）保證有限。
 - 尚未處理：分層 bootstrap 與多重比較校正（§7），列為 1D.3b 的必要工作。
+
+## Phase 1D.3b 補充：規則敏感度實驗
+- 事前計畫：BALANCE_EXPERIMENT_PLAN.md（commit `2cbb689`，在任何實驗之前）。報告：BALANCE_EXPERIMENT_REPORT.md、RULESET_SENSITIVITY_REPORT.md、LONE_KING_EXPERIMENT.md、RULESET_RECOMMENDATION.md。
+- 所有規則變體只存在於 `exp-` ruleset，並以 `rulesetComparisons` 宣告完整差異白名單；比較一律 STRICT 配對（`RULESET_COMPARISON`）、分層 bootstrap、Holm（事先宣告的 family），其他檢定為探索性。
+- 正式 7,200 場只以 baseline 執行一次；不對任何候選 ruleset 執行 7,200 場。
