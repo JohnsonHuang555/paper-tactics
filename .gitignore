@@ -9,3 +9,4 @@ coverage/
 # Phase 2 review PNGs (regenerate: python3 design/screenshots/capture.py; shared as a ZIP)
 /design/screenshots/png/
 /design/screenshots/video/
+/design/screenshots/v2.1/

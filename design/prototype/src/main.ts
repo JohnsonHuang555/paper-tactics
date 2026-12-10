@@ -862,7 +862,7 @@ function homeScreen(): string {
           <span class="menu-item locked" aria-disabled="true">${icon('trophy', 20)}<span><b>積分排位</b><small>尚未開放</small></span>${icon('lock', 16)}</span>
         </div>
       </nav>
-      <footer class="home-foot"><span>正式 Ruleset v1.3・原型預設 v1.4-playtest（真人測試）</span><span aria-hidden="true">・</span><span>Phase 2 互動原型</span><a href="#/review" class="link-subtle">原型導覽（設計審查）</a></footer>
+      <footer class="home-foot"><span>正式 Ruleset v1.3・原型預設 v1.4-playtest（真人測試）</span><span aria-hidden="true">・</span><span>設計版本 Gameplay UX V2.1</span><a href="#/review" class="link-subtle">原型導覽（設計審查）</a></footer>
     </div>
   </main>`;
 }
@@ -1115,14 +1115,18 @@ function battleScreen(): string {
   const discard = c.discardPhase ? discardPanel(c) : '';
 
   if (mobile) {
-    return `<main class="${cls('battle m', (decl !== '' || discard !== '' || S.pendingAttack !== null) && 'has-decl', S.anim !== null && 'is-animating')}" aria-label="對戰" aria-busy="${S.anim !== null}">
+    // V2.1 F04: the card prompt lives in the status line and the buttons in the fixed action bar,
+    // so selecting a card never pushes the board or squeezes the hand. Choices float over the hand.
+    const isTray = decl.includes('class="panel decl tray"');
+    const floating = decl !== '' && !isTray;
+    return `<main class="${cls('battle m', (discard !== '' || S.pendingAttack !== null) && 'has-decl', S.anim !== null && 'is-animating')}" aria-label="對戰" aria-busy="${S.anim !== null}">
       ${top}
       ${sideStrip(c, opp, true)}
       ${banners}
       ${aiBar}
       <div class="board-col">${board}${animChip()}</div>
       <div class="m-status">${turnPanel}</div>
-      ${decl !== '' ? `<div class="m-decl">${decl}</div>` : ''}
+      ${floating ? `<div class="m-pop">${decl}</div>` : ''}
       ${discard !== '' ? `<div class="m-decl">${discard}</div>` : ''}
       ${S.pendingAttack !== null && decl === '' ? `<div class="m-decl">${attackConfirm(c)}</div>` : ''}
       ${hand}
@@ -1236,7 +1240,7 @@ function turnPanelHTML(c: Ctx): string {
       ${v.turn.turnNumber === 1 ? '<span class="note">先手第 1 回合只有 1 AP</span>' : ''}
       ${mine && v.turn.actionPoints === 0 && v.turn.phase === 'ACTION' && !c.finished ? '<span class="note">AP 0 不會自動結束回合</span>' : ''}
     </div>
-    <p class="hint" role="status">${hintText(c)}</p>
+    ${hintText(c) !== '' ? `<p class="${cls('hint', S.sel.kind === 'card' && 'hint-card')}" role="status">${hintText(c)}</p>` : ''}
   </section>`;
 }
 
@@ -1249,8 +1253,7 @@ function hintText(c: Ctx): string {
       : '對手回合中：你只能查看棋子與卡牌，無法操作。';
   if (c.discardPhase) return '棄牌階段：選擇要棄掉的牌。不可移動、攻擊、出牌或戰術轉換。';
   const sel = S.sel;
-  if (sel.kind === 'card')
-    return `依${isMobile() ? '下方' : '右側'}步驟完成卡牌宣告；提交前不會消耗 AP 或卡牌。`;
+  if (sel.kind === 'card') return isMobile() ? cardPrompt(c) : '';
   if (sel.kind === 'unit') {
     const u = c.units.get(sel.id);
     if (u === undefined) return '';
@@ -1258,7 +1261,7 @@ function hintText(c: Ctx): string {
     const o = unitOptions(c, u.id);
     if (o.moves.length + o.attacks.length === 0)
       return unitBlockReason(c, u).join('；') || '這枚棋子目前沒有可執行的基本動作。';
-    return `圓圈 = 可移動（${o.moves.length}）・角框 = 可攻擊（${o.attacks.length}）。基本動作各 1 AP。`;
+    return o.attacks.length > 0 ? '選擇移動位置或指定攻擊目標（1 AP）' : '選擇移動位置（1 AP）';
   }
   if (c.v.turn.actionPoints === 0) {
     const conv = c.legal.some((a) => a.type === 'TACTICAL_CONVERSION');
@@ -1285,6 +1288,15 @@ function boardHTML(c: Ctx): string {
     dmg?: string;
     /** Attack direction line: screen offset (in cells) from the target back to the attacker. */
     aim?: { dx: number; dy: number };
+    /** Small chips next to the damage: 剋 +1 (counter), 盾 n (shield on the target). */
+    tags?: string[];
+  };
+  const targetTags = (attacker: ViewUnit | undefined, t: ViewUnit): string[] => {
+    const out: string[] = [];
+    if (attacker !== undefined && (RULES.counters[attacker.type]?.[t.type] ?? 0) > 0)
+      out.push('剋+1');
+    if (t.shield > 0) out.push(`盾${t.shield}`);
+    return out;
   };
   const dmgTag = (p: Preview | null, targetId: string): string | undefined => {
     const dd = p?.deltas.find((x) => x.unitId === targetId);
@@ -1325,6 +1337,7 @@ function boardHTML(c: Ctx): string {
           win: isWinFor(p, viewer),
           dmg: dmgTag(p, t.id),
           aim: aimFrom(u.position, t.position),
+          tags: targetTags(u, t),
         });
       }
       zocFor = u.type === 'CAVALRY';
@@ -1361,6 +1374,7 @@ function boardHTML(c: Ctx): string {
               ? (c.units.get(last) as ViewUnit).position
               : parseKey(last);
         const tu = n.k === 'target' ? c.units.get(n.v) : undefined;
+        const attackerId = [...picks].reverse().find((x) => c.units.get(x)?.owner === viewer);
         mark(
           k,
           n.k === 'cell'
@@ -1372,6 +1386,13 @@ function boardHTML(c: Ctx): string {
                   dmg: fp !== null ? dmgTag(fp, n.v) : undefined,
                   aim:
                     origin !== null && tu !== undefined ? aimFrom(origin, tu.position) : undefined,
+                  tags:
+                    tu !== undefined
+                      ? targetTags(
+                          attackerId !== undefined ? c.units.get(attackerId) : undefined,
+                          tu,
+                        )
+                      : undefined,
                 }
               : { next: true },
         );
@@ -1430,7 +1451,7 @@ function boardHTML(c: Ctx): string {
         ${m.attack ? '<span class="m-attack" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
         ${m.next ? '<span class="m-next" aria-hidden="true"></span>' : ''}
         ${m.aim !== undefined && (m.aim.dx !== 0 || m.aim.dy !== 0) ? `<span class="m-aim" aria-hidden="true" style="--len:${Math.hypot(m.aim.dx, m.aim.dy).toFixed(3)};--ang:${((Math.atan2(m.aim.dy, m.aim.dx) * 180) / Math.PI).toFixed(1)}deg"></span>` : ''}
-        ${m.dmg !== undefined ? `<span class="${cls('m-dmg', m.dmg === '擊殺' && 'kill')}" aria-hidden="true">${m.dmg}</span>` : ''}
+        ${m.dmg !== undefined || (m.tags?.length ?? 0) > 0 ? `<span class="m-est" aria-hidden="true">${m.dmg !== undefined ? `<b class="${cls('m-dmg', m.dmg === '擊殺' && 'kill')}">${m.dmg}</b>` : ''}${(m.tags ?? []).map((x) => `<i class="${x.startsWith('剋') ? 'ctr' : 'sh'}">${x}</i>`).join('')}</span>` : ''}
         ${m.win ? `<span class="m-win" aria-hidden="true">${icon('star', 11)}${m.capture ? '陷' : '勝'}</span>` : ''}
         ${m.pick !== undefined ? `<span class="m-pick" aria-hidden="true">${m.pick}</span>` : ''}
       </button>`);
@@ -1575,7 +1596,8 @@ function handHTML(c: Ctx): string {
         ? S!.discardSel.includes(card.id)
         : sel.kind === 'card' && sel.id === card.id;
       const reason = usable ? '' : cardReason(c, card);
-      return `<li>${cardFace(card.definitionId, {
+      const playable = !discard && c.actionPhase && usable;
+      return `<li class="${playable ? 'playable' : ''}">${cardFace(card.definitionId, {
         id: card.id,
         act: discard ? 'dpick-card' : 'card',
         disabled: !discard && !usable && c.myTurn,
@@ -1671,6 +1693,40 @@ function trayMode(cands: readonly PlayCardAction[]): 'EXCLUSIVE' | 'GENERIC' | n
  * 上一步 / 取消, and 「完成出牌」 only when the declaration may stop early (multi-unit cards).
  * A complete declaration with nothing more to add is submitted on the last board click.
  */
+/** The ONE prompt line for the current card declaration (V2.1 F02: no duplicate hints). */
+function cardPrompt(c: Ctx): string {
+  if (S === null) return '';
+  const sel = S.sel;
+  if (sel.kind !== 'card' || sel.use === null || sel.use === 'CONVERT') return '';
+  if (S.modePick !== null) return '選擇效果';
+  const card = c.v.own?.hand.find((x) => x.id === sel.id);
+  if (card === undefined) return '';
+  const all = candsOf(c, card.id, sel.use);
+  const d = declaration(all, sel.picks);
+  if (all.length === 0) return '目前沒有合法宣告';
+  const mode = trayMode(d.candidates.length > 0 ? d.candidates : all);
+  const labels = stepLabels(card.definitionId, mode ?? 'EXCLUSIVE');
+  if (d.next.length === 0) return '';
+  if (d.complete !== null) return '可再選下一枚，或完成出牌';
+  if (mode === null && sel.picks.length === 0) return '選擇棋子';
+  return labels[sel.picks.length] ?? '選擇目標';
+}
+
+/** Short effect words for a card mode result: 護盾 +2 / 移動 / 傷害 … (from the engine preview). */
+function effectWords(c: Ctx, p: Preview | null): string {
+  if (p === null) return '';
+  const sh = p.deltas.find((d) => d.shieldAfter > d.shieldBefore);
+  if (sh !== undefined) {
+    const u = c.units.get(sh.unitId);
+    return `${u ? UNIT_GLYPH[u.type] : ''} 護盾 +${sh.shieldAfter - sh.shieldBefore}`;
+  }
+  return previewShort(c, p);
+}
+
+/**
+ * V2.1 出牌匣: card name + AP, the single prompt line, and only the buttons the step needs
+ * (上一步 / 取消 / 完成出牌). The board shows the targets and their numbers.
+ */
 function cardTray(c: Ctx, card: CardInstance): string {
   if (S === null) return '';
   const sel = S.sel;
@@ -1680,41 +1736,27 @@ function cardTray(c: Ctx, card: CardInstance): string {
   const all = candsOf(c, card.id, sel.use);
   const d = declaration(all, sel.picks);
   const mode = trayMode(d.candidates.length > 0 ? d.candidates : all);
-  const labels = stepLabels(def, mode ?? 'EXCLUSIVE');
-  const optional = d.complete !== null && d.next.length > 0;
   const head = `<div class="decl-head"><span class="decl-card">${t.name}</span>${
     mode === null && t.second !== null
-      ? `<span class="badge">專屬 ${t.ap} AP</span><span class="badge">${t.second.label} ${t.second.ap} AP</span>`
+      ? `<span class="badge">${t.ap} AP</span>`
       : `<span class="badge">${modeLabel(mode ?? 'EXCLUSIVE', def)}・${mode === 'GENERIC' ? (t.second?.ap ?? t.ap) : t.ap} AP</span>`
   }${btn('', 'cancel', { kind: 'ghost', ic: 'close', title: '取消（Esc）' })}</div>`;
   if (S.modePick !== null) {
     const opts = S.modePick
       .map((a, i) => {
         const p = preview(a);
-        const eff = a.mode === 'GENERIC' ? (t.second?.text ?? '') : t.exclusiveShort;
-        return `<button type="button" class="mode-opt" data-act="mode-pick" data-i="${i}"><span class="mode-ap">${apOf(a, def)}<small>AP</small></span><span class="mode-text"><b>${modeLabel(a.mode, def)}</b><small>${eff}</small>${p !== null ? `<em class="mode-res">${previewShort(c, p)}</em>` : ''}</span></button>`;
+        return `<button type="button" class="mode-opt fx-opt" data-act="mode-pick" data-i="${i}"><span class="mode-big">${esc(effectWords(c, p))}</span><span class="mode-sub">${modeLabel(a.mode, def)}・${apOf(a, def)} AP</span></button>`;
       })
       .join('');
     return `<section class="panel decl tray popover" aria-label="選擇效果">${head}
-      <p class="decl-q">${icon('info', 15)}這個選擇有兩種不同效果，請選一種：</p>
-      <div class="mode-opts">${opts}</div>
+      <div class="mode-opts two">${opts}</div>
       <div class="decl-actions">${btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' })}${btn('取消', 'cancel', { kind: 'ghost', size: 'sm' })}</div>
     </section>`;
   }
   const nk = d.next[0]?.k;
-  const prompt =
-    d.next.length === 0
-      ? ''
-      : optional
-        ? `可再選${labels[sel.picks.length]?.replace('（可略過）', '') ?? '下一枚'}，或按「完成出牌」`
-        : mode === null && sel.picks.length === 0
-          ? '選擇要使用的己方棋子（選到的棋子決定效果）'
-          : `${labels[sel.picks.length] ?? '在棋盤上選擇'}`;
-  const prev = d.complete !== null ? preview(d.complete) : null;
+  const prompt = cardPrompt(c);
   return `<section class="panel decl tray" aria-label="出牌">${head}
-    ${prompt !== '' ? `<p class="decl-q">${icon(nk === 'cell' ? 'move' : nk === 'target' ? 'attack' : 'info', 15)}${prompt}<span class="muted">・棋盤上已標示</span></p>` : ''}
-    ${prev !== null ? previewList(c, prev, true) : ''}
-    ${all.length === 0 ? '<p class="issue">目前沒有合法宣告。</p>' : ''}
+    ${prompt !== '' ? `<p class="decl-q">${icon(nk === 'cell' ? 'move' : nk === 'target' ? 'attack' : 'info', 15)}${prompt}</p>` : ''}
     <div class="decl-actions">
       ${sel.picks.length > 0 ? btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' }) : ''}
       ${btn('取消', 'cancel', { kind: 'ghost', size: 'sm' })}
@@ -1887,7 +1929,8 @@ function actionBar(c: Ctx): string {
       const d = declaration(candsOf(c, sel.id, sel.use), sel.picks);
       // normally a complete declaration auto-submits; the button covers optional continuations
       const optional = d.complete !== null && S.modePick === null;
-      return `<div class="action-bar ctx">${sel.picks.length > 0 ? btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' }) : ''}${btn('取消出牌', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}${optional ? btn('完成出牌', 'decl-finish', { kind: 'primary', size: 'lg', ic: 'check' }) : `<span class="end-wait">${S.modePick !== null ? '請選擇效果' : '點棋盤上標示的格子'}</span>`}</div>`;
+      const card2 = card !== undefined ? CARDS[card.definitionId] : null;
+      return `<div class="action-bar ctx">${btn('取消', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}${sel.picks.length > 0 ? btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' }) : ''}<span class="ab-card">${card2 !== null ? `<b>${card2.name}</b>` : ''}</span>${optional ? btn('完成出牌', 'decl-finish', { kind: 'primary', size: 'lg', ic: 'check' }) : ''}</div>`;
     }
     if (sel.kind === 'card') {
       return `<div class="action-bar ctx">${btn('取消選卡', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}</div>`;
@@ -2166,14 +2209,14 @@ function reviewScreen(): string {
   const flows = [
     ['A', '主畫面 → 單人 → 佈陣 → 鎖定 → 亮陣 → 戰鬥', '/'],
     ['B', '選取棋子 → 移動 → 攻擊 → AP 變化 → 結束回合', '/s/midgame'],
-    ['C', '選卡 → 模式 → 多步驟目標 → 確認', '/s/midgame'],
+    ['C', '選卡（或拖曳）→ 棋盤選棋子 → 指定目標即出牌（V2.1）', '/s/card-flow'],
     ['D', 'AP 歸零 → 戰術轉換 → 結束回合 → 棄牌', '/s/ap-zero'],
     ['E', '孤王警告 → 最後回合 → 勝利或失敗', '/s/lk-1'],
     ['F', '本機雙人 → 秘密佈陣 → 換手遮蔽', '/setup/hotseat'],
   ];
   return `<main class="page review" aria-labelledby="rv-t">
     <header class="page-head">${btn('主畫面', 'nav', { kind: 'ghost', ic: 'back', data: { to: '/' } })}${brandMark('sm')}</header>
-    <h1 id="rv-t" class="h-display">原型導覽</h1>
+    <h1 id="rv-t" class="h-display">原型導覽 <span class="badge">Gameplay UX V2.1</span></h1>
     <p class="muted">Phase 2 設計審查用。所有棋盤情境由正式引擎的測試建構器建立並驗證；所有操作由正式引擎判定（情境使用原型限定的 v1.4-playtest：騎兵基礎移動 1~2 格，其餘同 v1.3）。</p>
     <div class="rv-links">${btn('設計系統', 'nav', { data: { to: '/design-system' }, ic: 'cards' })}${btn('畫面流程', 'nav', { data: { to: '/flow' }, ic: 'swap' })}${btn('規則與設定', 'nav', { data: { to: '/rules' }, ic: 'book' })}${btn('動畫展示', 'nav', { data: { to: '/animations' }, ic: 'play', kind: 'primary' })}${btn('開發者沙盒（預留）', 'nav', { data: { to: '/dev' }, ic: 'gear', kind: 'ghost' })}</div>
     <section class="rule-sec"><h2 class="h-sec">互動流程 A–F</h2><ol class="flow-list">${flows.map(([k, t, to]) => `<li><span class="flow-k">${k}</span><span>${t}</span>${btn('開始', 'nav', { data: { to: to ?? '/' }, size: 'sm', kind: 'primary' })}</li>`).join('')}</ol></section>
@@ -2189,7 +2232,7 @@ function flowScreen(): string {
     <h1 id="fl-t" class="h-display">畫面流程 Screen Flow</h1>
     <div class="flow-grid" role="img" aria-label="主要畫面流程">
       ${node('home', '01 主畫面', '單人・本機雙人・規則・設定', '/')}<span class="fl-arrow">→</span>
-      ${node('setup', '02 對局設定', 'v1.3・AI 預設 BASELINE_1D1B', '/setup/ai')}<span class="fl-arrow">→</span>
+      ${node('setup', '02 對局設定', '回合時間 45 秒預設・AI BASELINE_1D1B', '/setup/ai')}<span class="fl-arrow">→</span>
       ${node('deploy', '03 秘密佈陣', '軍備 20・60 秒', '/setup/ai')}<span class="fl-arrow">→</span>
       ${node('wait', '04 等待・亮陣', '雙方鎖定 → 3 秒亮陣 → 先後手')}
       <span class="fl-down">↓</span>
@@ -2264,7 +2307,7 @@ function designSystemScreen(): string {
     <section class="rule-sec"><h2 class="h-sec">徽章・提示・計時</h2><div class="demo-row">
       <span class="badge">已移動</span><span class="badge badge-ok">可行動</span><span class="badge badge-counter">相剋 +1</span><span class="badge badge-zero">0 AP</span><span class="badge badge-warn">需棄 2 張</span><span class="badge badge-lone">${icon('hourglass', 12)}孤王 3</span><span class="badge badge-turn">行動中</span>
       ${apHTML(2, 2)}${apHTML(1, 2)}${apHTML(0, 2)}${apHTML(1, 1)}
-      <span class="timer"><b>0:24</b><span class="timer-bar"><i style="width:80%"></i></span>${icon('clock', 16)}</span><span class="timer warn">${icon('clock', 16)}<b>0:07</b><span class="timer-bar"><i style="width:23%"></i></span></span><span class="timer paused">${icon('pause', 16)}<b>0:30</b><span class="timer-bar"><i style="width:100%"></i></span></span>
+      <span class="timer"><b>0:24</b><span class="timer-bar"><i style="width:80%"></i></span>${icon('clock', 16)}</span><span class="timer warn">${icon('clock', 16)}<b>0:07</b><span class="timer-bar"><i style="width:23%"></i></span></span><span class="timer paused">${icon('pause', 16)}<b>0:45</b><span class="timer-bar"><i style="width:100%"></i></span></span><span class="timer unlimited"><b>∞</b><span>不限時</span></span>
       <span class="tooltip-demo" role="tooltip">護盾 1：先吸收傷害，到持有者下回合開始清除</span></div></section>
     <section class="rule-sec"><h2 class="h-sec">棋子狀態</h2><div class="demo-row pieces-demo">
       ${(['KING', 'INFANTRY', 'ARCHER', 'CAVALRY'] as const).map((t) => `<figure>${pieceHTML(demoUnit(t, 0), 0, { big: true })}<figcaption>己方${UNIT_NAME[t]}</figcaption></figure>`).join('')}

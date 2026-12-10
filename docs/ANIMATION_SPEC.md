@@ -5,7 +5,9 @@
 > 匯出：`python3 design/screenshots/record.py` → `showcase-all.mp4`（全部示範依序 1×）、`mobile-battle.mp4`（Mobile 實戰：萬箭齊發 → 騎兵擊殺 → 結束回合 → AI 回合）、29 個 `anim-*.gif`。
 > 相關：[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)。規則以 GAME_RULES / CARD_CATALOG 為準；**引擎沒有任何修改**。
 
-> **V2 更新**：`CARD_PLAYED` 不再在棋盤中央顯示卡名橫幅，改為小卡從手牌（對手：手牌 HUD）飛到棋盤邊緣，效果播完後飛入該方棄牌堆（`fx-play`，420ms；簡化模式省略）。見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md) §5。
+> **V2.1 更新（現行）**：出牌 = 手牌浮起 `cardLift` 80ms → 飛向效果落點 `cardFly` 200ms → 放大＋水墨印記 `cardStamp` 140ms（與效果重疊）→ 卡牌縮小飛入棄牌堆（不阻塞）；小型卡名 Banner 保留。受擊與傷害重疊：傷害阻塞 0.45×（擊殺 0.15×）`damage`，陣亡只阻塞 0.4× `death`。單次出牌實測 0.57~0.73 秒（正常速度）。實作：`anim.ts` `castCard` / `anchor`。
+>
+> **V2 更新（已被 V2.1 取代）**：`CARD_PLAYED` 不再在棋盤中央顯示卡名橫幅，改為小卡從手牌（對手：手牌 HUD）飛到棋盤邊緣，效果播完後飛入該方棄牌堆（`fx-play`，420ms；簡化模式省略）。見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md) §5。
 
 ## 1. 架構：事件驅動
 

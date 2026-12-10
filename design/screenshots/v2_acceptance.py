@@ -1,4 +1,4 @@
-"""V2 acceptance (Gameplay UX Refinement V2 §9) — drives the built prototype with real clicks.
+"""V2 / V2.1 acceptance (Gameplay UX Refinement V2 §9 + V2.1 F01–F05) — drives the built prototype with real clicks.
 
 python3 design/screenshots/v2_acceptance.py   (needs Playwright + /usr/bin/google-chrome)
 Prints PASS/FAIL per item and exits non-zero on failure.
@@ -192,10 +192,9 @@ async def desktop(b):
     await (await cell(pg, 6, 3)).click()
     await (await cell(pg, 6, 4)).click()
     await pg.wait_for_timeout(120)
-    play_el = await pg.locator('.fx-play').count()
-    big = await pg.locator('.fx-cast').count()
+    play_el = await pg.locator('.fx-castcard').count()
     await idle(pg)
-    check('出牌動畫：小卡從手牌飛出（無全螢幕大卡）', play_el == 1 and big == 0)
+    check('出牌動畫：小卡從手牌飛出（無全螢幕大卡）', play_el == 1)
 
     # 12. turn time setting
     await pg.goto(URL + '#/setup/ai')
@@ -213,6 +212,35 @@ async def desktop(b):
     await pg.goto(URL + '#/setup/ai')
     default_on = await pg.locator('[data-act="pref-time"][aria-checked="true"]').inner_text()
     check('回合時間選項 不限時/30/45/60/90', await pg.locator('[data-act="pref-time"]').count() == 5, f'目前 {default_on.strip()}')
+
+    # ---- V2.1
+    await open_s(pg, 'card-flow')
+    await pg.locator('.hand [data-act="card"]', has_text='破軍').first.click()
+    prompts = await pg.locator('.decl-q:visible, .hint:visible').all_inner_texts()
+    check('V2.1 提示只有一行（不重複）', len(prompts) == 1 and prompts[0].strip() == '選擇攻擊者', ' | '.join(p.strip() for p in prompts))
+    lifted = await pg.locator('.hand .card.selected').evaluate('e=>getComputedStyle(e).transform')
+    playable = await pg.locator('.hand-list li.playable').count()
+    check('V2.1 可用卡有可用狀態、選取時浮起', playable >= 4 and lifted not in ('none', ''), f'可用 {playable}')
+    await (await cell(pg, 6, 3)).click()
+    chips = await (await cell(pg, 6, 4)).locator('.m-est').inner_text()
+    check('V2.1 目標旁顯示預計傷害與相剋', '擊殺' in chips and '剋' in chips, chips.replace('\n', ' '))
+    await pg.keyboard.press('Escape')
+    await pg.locator('.hand [data-act="card"]', has_text='堅守陣地').first.click()
+    await (await cell(pg, 2, 2)).click()
+    opts = await pg.locator('.decl.popover .mode-big').all_inner_texts()
+    check('V2.1 堅守陣地選單清楚標示護盾 +2 / +1', any('+2' in o for o in opts) and any('+1' in o for o in opts), ' / '.join(opts))
+    await pg.keyboard.press('Escape')
+    # cast animation timing (normal speed): card-flow 破軍 cavalry → archer
+    await open_s(pg, 'card-flow', speed=1)
+    await pg.locator('.hand [data-act="card"]', has_text='破軍').first.click()
+    await (await cell(pg, 6, 3)).click()
+    t0 = await pg.evaluate('performance.now()')
+    await (await cell(pg, 6, 4)).click()
+    await pg.wait_for_selector('.fx-castcard', timeout=2000)
+    saw = True
+    await idle(pg)
+    t1 = await pg.evaluate('performance.now()')
+    check('V2.1 出牌動畫：卡牌由手牌飛向目標＋印記（非全螢幕）', saw and await pg.locator('.fx-cast-full, .card-reveal').count() == 0, f'破軍整段 {int(t1 - t0 - 60)}ms（正常速度，含攻擊與傷害）')
 
     check('桌面無 JS 錯誤', not errs, '; '.join(errs[:2]))
 
@@ -241,6 +269,23 @@ async def mobile(b):
     await idle(pg)
     check('手機：基本移動兩次點擊', await ap(pg) == a0 - 1)
     check('手機無 JS 錯誤', not errs, '; '.join(errs[:2]))
+    # V2.1 F04: board and hand do not move when a card is selected (390 / 360)
+    for w in (390, 360):
+        c2 = await b.new_context(viewport={'width': w, 'height': 780}, has_touch=True, is_mobile=True)
+        p2 = await c2.new_page()
+        await open_s(p2, 'card-flow')
+        b0 = await p2.locator('.board').bounding_box()
+        h0b = await p2.locator('.hand').bounding_box()
+        await p2.locator('.hand [data-act="card"]', has_text='堅守陣地').first.tap()
+        b1 = await p2.locator('.board').bounding_box()
+        h1b = await p2.locator('.hand').bounding_box()
+        await p2.locator('.board .cell[data-x="2"][data-y="2"]').tap()
+        b2 = await p2.locator('.board').bounding_box()
+        pop = await p2.locator('.m-pop').bounding_box()
+        covers_board = pop is not None and pop['y'] < b2['y'] + b2['height']
+        same = abs(b0['y'] - b1['y']) < 1 and abs(b0['y'] - b2['y']) < 1 and abs(h0b['height'] - h1b['height']) < 1
+        check(f'V2.1 手機 {w}px：選卡時棋盤與手牌不位移、選單不遮棋盤', same and not covers_board, f"board y {b0['y']:.0f}/{b1['y']:.0f}/{b2['y']:.0f}")
+        await c2.close()
 
 
 async def main():

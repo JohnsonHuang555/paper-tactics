@@ -32,6 +32,10 @@ export const TIMING = {
   charge: 460,
   chargeImpact: 240,
   card: 420,
+  /** V2.1 card cast: lift in hand → fly to the acting piece → ink stamp (blocking ≈ 350ms). */
+  cardLift: 80,
+  cardFly: 200,
+  cardStamp: 140,
   damage: 480,
   death: 420,
   shield: 320,
@@ -102,7 +106,8 @@ export class Stage {
   private readonly els = new Map<string, HTMLElement>();
   private card: { id: CardId; mode: string } | null = null;
   private cast: HTMLElement | null = null;
-  private castSeat: Seat = 0;
+  /** Events after the one being played (look-ahead for the card's landing cell). */
+  private rest: readonly PlayerEvent[] = [];
   private finished = false;
 
   constructor(o: StageOptions) {
@@ -193,9 +198,10 @@ export class Stage {
 
   // -------------------------------------------------------------- public
   async play(events: readonly PlayerEvent[], extras: readonly Extra[] = []): Promise<void> {
-    for (const e of events) {
+    for (let i = 0; i < events.length; i += 1) {
       if (this.o.signal.aborted || this.finished) break;
-      await this.step(e);
+      this.rest = events.slice(i + 1);
+      await this.step(events[i] as PlayerEvent);
     }
     this.endCast();
     for (const x of extras) {
@@ -270,71 +276,147 @@ export class Stage {
     }
   }
 
+  /** Board cell where the card's effect lands (target / shielded unit / moving unit), from the next events. */
+  private anchor(): { x: number; y: number } | null {
+    for (const e of this.rest) {
+      if (e.type === 'TURN_STARTED' || e.type === 'CARD_PLAYED') break;
+      const id =
+        e.type === 'UNIT_ATTACKED'
+          ? e.targetId
+          : e.type === 'SHIELD_GRANTED'
+            ? e.unitId
+            : e.type === 'UNIT_MOVED'
+              ? e.unitId
+              : null;
+      if (id === null) continue;
+      const u = this.o.units.get(id);
+      if (u) return { x: u.x, y: u.y };
+    }
+    return null;
+  }
+
   /**
-   * V2 §6: the played card lifts out of its hand slot (own) or the opponent hand HUD, flies to the
-   * board edge as a small label (no full-screen card), stays while the effect resolves, then
-   * flies to that side's discard pile. Purely presentational: the engine already resolved it.
+   * V2.1 F03 card cast (presentation only — the engine already resolved the card):
+   * 1. the card lifts out of its hand slot (opponent: hand HUD)       cardLift  80ms
+   * 2. flies to the piece / target the effect lands on                cardFly  200ms
+   * 3. short enlarge + ink stamp on that cell (overlaps the effect)   cardStamp 140ms
+   * 4. shrinks into the discard pile (non-blocking) while a small name banner stays on the
+   *    board edge; the move / attack / shield events then play as usual.
+   * No full-screen card. Simple mode skips 1–3 (banner only).
    */
   private async castCard(id: CardId, mode: string, seat: Seat) {
     this.endCast();
     this.card = { id, mode };
-    this.castSeat = seat;
-    if (this.simple) return;
     const c = CARDS[id];
     const t = c.type === '攻擊' ? 'atk' : c.type === '移動' ? 'mov' : 'tac';
     const ap = mode === 'GENERIC' && c.second ? c.second.ap : c.ap;
-    const src =
-      seat === this.o.viewer && this.o.castFrom ? this.o.castFrom : this.hud(`hand-${seat}`);
-    const br = this.o.board.getBoundingClientRect();
-    const el = document.createElement('div');
-    el.className = `fx-play card-${t} ${this.side(seat)}`;
-    el.innerHTML = `<span class="fx-cast-ap">${ap}</span><b>${c.name}</b><small>${mode === 'GENERIC' ? (c.second?.label ?? '通用') : '專屬'}</small>`;
-    const tx = br.left + br.width / 2;
-    const ty = seat === this.o.viewer ? br.bottom - 22 : br.top + 22;
-    el.style.left = `${tx}px`;
-    el.style.top = `${ty}px`;
-    this.global.appendChild(el);
-    this.cast = el;
-    const sx = src ? src.left + src.width / 2 - tx : 0;
-    const sy = src ? src.top + src.height / 2 - ty : seat === this.o.viewer ? 80 : -80;
+    const label = mode === 'GENERIC' ? (c.second?.label ?? '通用') : '專屬';
+    if (!this.simple) {
+      const src =
+        seat === this.o.viewer && this.o.castFrom ? this.o.castFrom : this.hud(`hand-${seat}`);
+      const br = this.o.board.getBoundingClientRect();
+      const an = this.anchor();
+      const pt = an ? this.cell(an.x, an.y) : null;
+      const tx = br.left + (pt ? pt.cx : br.width / 2);
+      const ty = br.top + (pt ? pt.cy : br.height / 2);
+      const sx = src ? src.left + src.width / 2 : tx;
+      const sy = src ? src.top + src.height / 2 : ty + (seat === this.o.viewer ? 200 : -200);
+      const el = document.createElement('div');
+      el.className = `fx-castcard card-${t} ${this.side(seat)}`;
+      el.innerHTML = `<span class="fx-cast-ap">${ap}</span><b>${c.name}</b><small>${label}</small>`;
+      el.style.left = `${tx}px`;
+      el.style.top = `${ty}px`;
+      this.global.appendChild(el);
+      const at = (dx: number, dy: number, sc: number, r = 0) =>
+        `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(${r}deg)`;
+      // 1. lift
+      this.anim(
+        el,
+        [
+          { transform: at(sx - tx, sy - ty, 1), opacity: 0.9 },
+          { transform: at(sx - tx, sy - ty - 16, 1.06), opacity: 1 },
+        ],
+        TIMING.cardLift,
+        'ease-out',
+      );
+      await this.wait(TIMING.cardLift);
+      // 2. fly to the landing cell
+      this.anim(
+        el,
+        [{ transform: at(sx - tx, sy - ty - 16, 1.06, -4) }, { transform: at(0, 0, 0.82, 0) }],
+        TIMING.cardFly,
+      );
+      await this.wait(TIMING.cardFly);
+      // 3. enlarge + ink stamp
+      this.anim(
+        el,
+        [{ transform: at(0, 0, 0.82) }, { transform: at(0, 0, 1.12) }, { transform: at(0, 0, 1) }],
+        TIMING.cardStamp,
+        'ease-out',
+      );
+      if (pt) {
+        const ink = document.createElement('div');
+        ink.className = `fx-ink card-${t}`;
+        ink.style.left = `${pt.cx}px`;
+        ink.style.top = `${pt.cy}px`;
+        ink.style.setProperty('--s', `${pt.s * 1.5}px`);
+        this.layer.appendChild(ink);
+        this.anim(
+          ink,
+          [
+            { transform: 'translate(-50%,-50%) scale(.35)', opacity: 0.75 },
+            { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 },
+          ],
+          TIMING.cardStamp * 3,
+          'ease-out',
+          true,
+        );
+      }
+      // 4. stamp + exit into the discard pile run while the effect starts (non-blocking)
+      const pile = this.hud(`pile-${seat}`);
+      const dx = pile ? pile.left + pile.width / 2 - tx : 0;
+      const dy = pile ? pile.top + pile.height / 2 - ty : -20;
+      window.setTimeout(
+        () =>
+          this.anim(
+            el,
+            [
+              { transform: at(0, 0, 1), opacity: 1 },
+              { transform: at(dx, dy, 0.35), opacity: 0 },
+            ],
+            TIMING.discard,
+            'ease-in',
+            true,
+          ),
+        this.t(TIMING.cardStamp),
+      );
+      await this.wait(40);
+    }
+    // small name banner on the board edge while the effect plays (kept from V2)
+    const bn = document.createElement('div');
+    bn.className = `fx-cast card-${t}`;
+    bn.innerHTML = `<span class="fx-cast-ap">${ap}</span><b>${c.name}</b><small>${label}</small>`;
+    this.layer.appendChild(bn);
+    this.cast = bn;
     this.anim(
-      el,
+      bn,
       [
-        {
-          transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px)) scale(1.05)`,
-          opacity: 0.4,
-        },
-        {
-          transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy - 24}px)) scale(1.15)`,
-          opacity: 1,
-          offset: 0.25,
-        },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        { opacity: 0, transform: 'translate(-50%, 6px)' },
+        { opacity: 1, transform: 'translate(-50%, 0)' },
       ],
-      TIMING.card,
+      160,
     );
-    await this.wait(TIMING.card * 0.8);
   }
   private endCast() {
     const c = this.cast;
     if (c === null) return;
     this.cast = null;
     this.card = null;
-    const pile = this.hud(`pile-${this.castSeat}`);
-    const r = c.getBoundingClientRect();
-    const dx = pile ? pile.left + pile.width / 2 - (r.left + r.width / 2) : 0;
-    const dy = pile ? pile.top + pile.height / 2 - (r.top + r.height / 2) : -12;
     this.anim(
       c,
-      [
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        {
-          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.45)`,
-          opacity: 0,
-        },
-      ],
-      TIMING.discard,
-      'ease-in',
+      [{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, -8px)' }],
+      180,
+      'ease-out',
       true,
     );
   }
@@ -618,7 +700,8 @@ export class Stage {
     const pip = this.els.get(t.id)?.querySelector('.hp');
     if (pip && !this.simple)
       this.anim(pip, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 260);
-    await this.wait(TIMING.damage * (e.killed ? 0.5 : 0.75));
+    // V2.1: damage and hit reaction overlap — a kill hands over to the death fade almost at once
+    await this.wait(TIMING.damage * (e.killed ? 0.15 : 0.45));
   }
 
   private slash(t: PUnit, side: string, kind: 'single' | 'double' | 'heavy' | 'seal' | 'charge') {
@@ -689,10 +772,11 @@ export class Stage {
       this.simple ? 200 : TIMING.death,
       'ease-in',
     );
-    await a.finished.catch(() => undefined);
-    el.remove();
+    // only the first 40% blocks; the fade finishes while the next step starts (V2.1 overlap)
     this.els.delete(id);
     this.o.units.delete(id);
+    a.finished.then(() => el.remove()).catch(() => el.remove());
+    await this.wait(TIMING.death * 0.4);
   }
 
   private async shieldUp(id: string, value: number) {

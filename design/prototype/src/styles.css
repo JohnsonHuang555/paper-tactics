@@ -4489,3 +4489,232 @@ body.dragging-card * {
   font-size: 11px;
   color: var(--ink-2);
 }
+
+/* ============================================================ V2.1 */
+.fx-castcard {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 78px;
+  height: 104px;
+  padding: 6px;
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--ink);
+  border-radius: 8px;
+  background: var(--card-bg);
+  box-shadow: var(--sh-2);
+  pointer-events: none;
+  text-align: center;
+}
+.fx-castcard.card-atk {
+  border-top-color: var(--enemy);
+}
+.fx-castcard.card-mov {
+  border-top-color: var(--own);
+}
+.fx-castcard.card-tac {
+  border-top-color: var(--gold);
+}
+.fx-castcard b {
+  font: 700 17px/1.15 var(--serif);
+}
+.fx-castcard small {
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+.fx-castcard .fx-cast-ap {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+.fx-ink {
+  position: absolute;
+  z-index: 2;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(31, 29, 26, 0.55) 0 38%,
+    rgba(31, 29, 26, 0.18) 55%,
+    transparent 70%
+  );
+}
+.fx-ink.card-atk {
+  background: radial-gradient(
+    circle,
+    rgba(176, 68, 43, 0.55) 0 38%,
+    rgba(176, 68, 43, 0.16) 55%,
+    transparent 70%
+  );
+}
+.fx-ink.card-mov {
+  background: radial-gradient(
+    circle,
+    rgba(44, 74, 126, 0.5) 0 38%,
+    rgba(44, 74, 126, 0.15) 55%,
+    transparent 70%
+  );
+}
+.fx-ink.card-tac {
+  background: radial-gradient(
+    circle,
+    rgba(143, 103, 22, 0.5) 0 38%,
+    rgba(143, 103, 22, 0.15) 55%,
+    transparent 70%
+  );
+}
+/* target estimate chips: damage + counter + shield (V2.1 F02) */
+.m-est {
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: calc(100% - 2px);
+  pointer-events: none;
+}
+.m-est .m-dmg {
+  position: static;
+}
+.m-est i {
+  font: 700 10px/1 var(--serif);
+  font-style: normal;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: var(--card-bg);
+  border: 1px solid currentColor;
+}
+.m-est i.ctr {
+  color: var(--enemy);
+}
+.m-est i.sh {
+  color: var(--own);
+}
+/* aim arrow: dashed shaft from the target toward the attacker, head at the target */
+.m-aim::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  top: 50%;
+  border: 6px solid transparent;
+  border-right: 9px solid var(--enemy);
+  border-left: 0;
+  transform: translateY(-50%);
+}
+.m-aim {
+  left: 50%;
+}
+/* usable cards: clear state */
+.hand-list li.playable .card {
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    var(--sh-1, 0 1px 2px rgba(0, 0, 0, 0.1));
+}
+.hand-list li.playable .card .card-ap {
+  background: var(--gold);
+  color: #fff;
+}
+.hand-list li.playable .card.selected {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    var(--sh-2);
+}
+/* effect chooser (fortify +2 / +1) */
+.mode-opts.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-opt.fx-opt {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  min-height: 64px;
+}
+.mode-big {
+  font: 700 18px/1.2 var(--serif);
+  color: var(--ink);
+}
+.mode-sub {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.hint.hint-card {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ab-card {
+  flex: 1;
+  text-align: center;
+  font: 700 15px var(--serif);
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* mobile: choices float over the hand, above the fixed action bar — the board never moves */
+.m-pop {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(68px + var(--safe-b, 0px));
+  z-index: 40;
+}
+.m-pop .panel {
+  padding: 8px 10px;
+  box-shadow: var(--sh-2);
+}
+.m-pop .decl-head .decl-card {
+  font-size: 16px;
+}
+.m-pop .decl-actions,
+.m-pop .decl-head .btn {
+  display: none;
+}
+/* estimate chips sit ABOVE the target cell so they never cover the piece being targeted */
+.m-est {
+  left: 50%;
+  bottom: auto;
+  top: -9px;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  max-width: none;
+  white-space: nowrap;
+  z-index: 7;
+}
+.m-est .m-dmg {
+  padding: 2px 4px;
+  font-size: 11px;
+}
+@media (max-width: 370px) {
+  .topbar .turn-chip,
+  .topbar-turn {
+    white-space: nowrap;
+  }
+  .topbar .turn-chip {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .topbar-turn {
+    font-size: 12px;
+  }
+}
+.m-aim {
+  height: 4px;
+}
+.m-aim::after {
+  border-width: 8px;
+  border-right-width: 12px;
+  border-left-width: 0;
+}

@@ -1,6 +1,7 @@
 # Phase 3 前端實作交接（PHASE3_FRONTEND_HANDOFF）
 
 > 對象：Phase 3（Playable Local Prototype）的前端實作。輸入：[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)（畫面與互動）、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)（token 與元件）、[UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)（需求與資訊邊界）。
+> **設計版本：Gameplay UX V2.1**（最後一次 Design Review 前）。V2 / V2.1 的變更與理由見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md)；本文件 §0 列出 Phase 3 必須照做的部分。
 > Phase 2 原型（`design/prototype/`）是**行為參考**，不是要沿用的程式碼。技術棧依 DECISION_LOG Q15（TypeScript Engine + Next.js + Supabase）；Phase 3 只做本機可玩版本，不接 Supabase、不部署。
 
 ## 1. 架構（必須保留的分層）
@@ -54,20 +55,36 @@
 | 戰鬥紀錄 / 浮字 / 動畫 | 投影事件：`UNIT_MOVED`（含 path、被阻擊）、`DAMAGE_RESOLVED`、`UNIT_REMOVED`、`CARD_PLAYED`、`TACTICAL_CONVERTED`、`CARDS_DRAWN(_COUNT)`、`CARDS_DISCARDED`、`TURN_STARTED/ENDED`、`TURN_TIMED_OUT`、`GAME_FINISHED` |
 | 不可用原因文字 | 由 PlayerView 推導（AP < 成本、已移動、已攻擊、轉換已用、階段），找不到時「沒有合法目標」；**合法性本身只看 legalActions** |
 
-## 3. 互動狀態機（戰鬥）
+## 0. Gameplay UX V2.1 — Phase 3 必須實作 / 同步
+
+| # | 項目 | 原型參考 | Phase 3 做法 |
+|---|---|---|---|
+| H1 | **騎兵基礎移動 1~2 格（`v1.4-playtest`）只存在原型** | `design/prototype/src/rulesets.ts`、`checks/cavalry-v14.ts` | 若最後 Review 採用：在 `src/game/config/` **新增** Ruleset（v1.3 不可修改），把 `checks/cavalry-v14.ts` 的 14 項轉成 `tests/game/regression/` 正式測試（含 AI、PlayerView、Replay 版本相容），並決定是否需要小型固定種子模擬。未同步前，產品預設仍是 v1.3。 |
+| H2 | 回合時間設定（不限時／30／45 預設／60／90；佈陣 60） | `main.ts` `phaseSeconds` / `resetTimer` | 權威端的 session 設定，不寫進 Ruleset；不限時 = 權威端從不送 `TIMEOUT`（不會 AFK 判負）；孤王倒數與回合上限照常。 |
+| H3 | 棋盤優先出牌：兩種模式取合法動作聯集、最後合法目標即送出、效果不同才顯示小選單、多棋子卡「完成出牌」 | `cards.ts` `allCardCandidates` / `declaration().completes`；`main.ts` `advanceCard` / `finishCard` | 見 §3 狀態機；「效果相同」以 AP 與權威端預覽比對（UX_REFINEMENT_V2 §3.1）。 |
+| H4 | 提示只有一行（選擇攻擊者 / 指定攻擊目標 / 選擇移動位置 …） | `main.ts` `cardPrompt` | Desktop 在出牌匣，Mobile 在狀態列；不在其他地方重複。 |
+| H5 | 目標旁的預估（傷害 / 擊殺、剋 +1、盾 n）與攻擊方向箭頭 | `boardHTML` 的 `m-est` / `m-aim` | 數值一律來自權威端預覽。 |
+| H6 | 出牌動畫：手牌浮起 → 飛向目標 → 放大＋水墨印記 → 效果 → 進棄牌堆 | `anim.ts` `castCard`，ANIMATION_SPEC §3 V2.1 | 單次出牌約 0.5~0.8 秒（實測 0.57~0.73 秒）；不做全螢幕卡牌。 |
+| H7 | Mobile 版面穩定：選卡不插入面板，選單浮在手牌上方，棋盤位置不變（390 / 360px 驗證） | `.m-pop`、mobile `actionBar` | 以 Playwright 斷言棋盤 bounding box 不變。 |
+| H8 | Desktop 拖曳卡牌（放下 = 選該棋子）；Mobile 以點擊為主 | `main.ts` pointer handlers | 拖曳只是點擊之外的增強。 |
+
+## 3. 互動狀態機（戰鬥，V2.1）
 
 ```
 idle ──點己方棋子──▶ unitSelected ──點移動格──▶ apply(BASIC_MOVE) ──▶ unitSelected
-  ▲                     │ 點攻擊目標
+  ▲                     │ 點攻擊目標（不再確認；設定可開「攻擊前確認」）
   │                     ▼
-  │               attackPending（預覽）──確認──▶ apply(BASIC_ATTACK)
+  │                apply(BASIC_ATTACK)
   │
-  ├─點卡牌（單一效果）──────────────▶ declaring(EXCLUSIVE, picks=[])
-  ├─點卡牌（兩種用法）──▶ choosingMode ──▶ declaring(mode) / converting
-  │                                         │ 點棋盤（next 之一）→ picks.push
-  │                                         │ 上一步 → picks.pop（空 → 回模式選擇）
-  │                                         │ complete ≠ null → 可提交 → apply(PLAY_CARD)
-  └─ Esc / 取消 ◀─────────────────────────┘
+  ├─點卡牌 / 拖曳卡牌 ──▶ declaring(ANY | EXCLUSIVE, picks=[])
+  │      （萬箭齊發 / 鐵騎衝鋒：EXCLUSIVE；只能轉換時 → converting）
+  │                    │ 點棋盤（next 之一）→ picks.push
+  │                    │   next 為空且有完整動作 → 效果相同：apply(PLAY_CARD)
+  │                    │                       → 效果不同：choosingEffect（小選單）→ apply
+  │                    │   完整但還能加第二枚 → 顯示「完成出牌」
+  │                    │ 上一步 → picks.pop（空 → 取消）
+  ├─卡旁 ⇄ 0 AP ──▶ apply(TACTICAL_CONVERSION)
+  └─ Esc / 取消 / 點空白處（已選步驟時需點兩次）◀──┘
 END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS)
 對手 / AI 回合：所有輸入鎖定，只能查看（點棋子看詳情、看卡牌詳情、看棄牌堆）
 本機雙人：每次 activeSeat 改變 → handOffMask（不渲染任何私密資料）→ 確認 → 以新席位渲染
@@ -96,7 +113,8 @@ END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS
 |---|---|---|
 | P0 | 權威端與渲染層分離（Web Worker 承載引擎與 AI） | 原型在主執行緒；正式版不可讓渲染層持有 MatchState |
 | P1 | 安全事件紀錄（投影事件累積與保存），供結算統計與 Replay | 結算的擊殺數 / 總傷害 / 關鍵回合目前標「待實作」 |
-| P1 | 計時：權威端計時器 + 超時系統命令；本機雙人遮蔽期間計時政策 | 原型遮蔽期間暫停（D8，待決定） |
+| P0 | H1：騎兵 v1.4-playtest 同步正式引擎（新增 Ruleset、保留 v1.3、正式測試） | 只在最後 Review 採用後；未同步不可宣稱已平衡 |
+| P1 | 計時：權威端計時器 + 超時系統命令（含 V2.1 回合時間選項與不限時）；本機雙人遮蔽期間計時政策 | 原型遮蔽期間暫停（D8，待決定） |
 | P1 | Design Review 決定 D1–D8（UI_PROTOTYPE_SPEC §5） | 特別是 D1 視角 |
 | P2 | 佈陣 Undo | 引擎沒有對應動作；可用 UI 操作歷史重送，或提出引擎需求 |
 | P2 | Desktop 拖放佈陣 | 只能是點擊放置之外的增強 |
@@ -112,5 +130,6 @@ END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS
 ## 9. 測試建議
 
 - 以 Playwright 重現流程 A–F（原型的 `design/screenshots/capture.py` 與 Phase 2 端對端點擊可作為起點），斷言：0 次引擎拒絕、遮蔽時 DOM 無手牌、對手回合輸入鎖定。
-- 視覺回歸：沿用 81 個畫面 / 情境的 PNG 作為基準。
+- 視覺回歸：沿用 Phase 2 畫面 PNG；V2.1 受影響畫面以 `design/screenshots/v21_deliver.py` 產生的版本為準（舊版設計稿已被取代）。
+- V2 / V2.1 行為：`design/screenshots/v2_acceptance.py`（28 項，含 390 / 360px 版面穩定）可直接改寫為 Phase 3 E2E。
 - 單元測試：宣告步驟（`declaration`）對每張卡的 `next` / `complete`；`getLoneKingCountdowns` 已有引擎測試，UI 只測顯示文字。

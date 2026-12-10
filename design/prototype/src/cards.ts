@@ -125,26 +125,28 @@ export function declaration(
 /** Step prompts per card + mode (index = token index). */
 export function stepLabels(card: CardId, mode: 'EXCLUSIVE' | 'GENERIC'): string[] {
   if (mode === 'GENERIC') {
-    return card === 'FORTIFY' ? ['選擇一枚己方棋子（含主帥）'] : ['選擇要移動的棋子', '選擇終點'];
+    return card === 'FORTIFY'
+      ? ['選擇一枚己方棋子（含主帥）']
+      : ['選擇要移動的棋子', '選擇移動位置'];
   }
   switch (card) {
     case 'ASSAULT':
     case 'HEAVY_STRIKE':
-      return ['選擇攻擊者', '選擇攻擊目標'];
+      return ['選擇攻擊者', '指定攻擊目標'];
     case 'PINCER':
-      return ['選擇第一枚攻擊者', '選擇第二枚攻擊者', '選擇共同目標'];
+      return ['選擇第一枚攻擊者', '選擇第二枚攻擊者', '指定共同目標'];
     case 'MOBILIZE':
-      return ['選擇要移動的棋子', '選擇終點'];
+      return ['選擇要移動的棋子', '選擇移動位置'];
     case 'MARCH':
-      return ['選擇第一枚步兵', '選擇終點', '第二枚步兵（可略過）', '選擇終點'];
+      return ['選擇第一枚步兵', '選擇移動位置', '第二枚步兵（可略過）', '選擇移動位置'];
     case 'GALLOP':
-      return ['選擇騎兵', '選擇終點（直線 1~4）'];
+      return ['選擇騎兵', '選擇移動位置（直線 1~4）'];
     case 'REPOSITION':
-      return ['選擇第一枚弓兵', '選擇終點', '第二枚弓兵（可略過）', '選擇終點'];
+      return ['選擇第一枚弓兵', '選擇移動位置', '第二枚弓兵（可略過）', '選擇移動位置'];
     case 'ARROW_VOLLEY':
-      return ['選擇第一枚弓兵', '選擇目標', '第二枚弓兵（可略過）', '選擇目標'];
+      return ['選擇第一枚弓兵', '指定攻擊目標', '第二枚弓兵（可略過）', '指定攻擊目標'];
     case 'CAVALRY_CHARGE':
-      return ['選擇騎兵', '選擇終點', '選擇攻擊目標'];
+      return ['選擇騎兵', '選擇移動位置', '指定攻擊目標'];
     case 'FORTIFY':
       return ['選擇步兵'];
   }

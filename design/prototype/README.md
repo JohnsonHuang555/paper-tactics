@@ -12,7 +12,8 @@
 npm run design:build          # = npx tsx design/prototype/build.ts
 npm run design:typecheck      # 原型自己的 tsconfig（含 DOM）
 npm run design:check          # 騎兵 v1.4-playtest 回歸（真引擎）
-python3 design/screenshots/v2_acceptance.py  # V2 實際操作驗收（21 項）
+python3 design/screenshots/v2_acceptance.py  # V2 / V2.1 實際操作驗收（28 項）
+python3 design/screenshots/v21_deliver.py    # V2.1 受影響畫面與影片 → design/screenshots/v2.1/
 python3 design/screenshots/capture.py   # 105 張 PNG → design/screenshots/png（需 playwright + Chrome）
 python3 design/screenshots/record.py    # MP4 / GIF → design/screenshots/video（另需 ffmpeg）
 ```

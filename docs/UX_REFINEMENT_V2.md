@@ -1,4 +1,6 @@
-# Gameplay UX Refinement V2（第一次真人試玩後）
+# Gameplay UX Refinement V2 / V2.1（第一次真人試玩後）
+
+> **目前設計版本：Gameplay UX V2.1**（§8 為 V2.1 的 Review Findings 修正）。
 
 > 範圍：Phase 2 設計原型（`design/prototype/`）。**正式引擎 `src/game` 沒有修改**；正式 Ruleset 仍為 `v1.3`。
 > 本文件記錄這次 V2 的三項調整、前後流程比較與驗收結果，等待第二次真人試玩。
@@ -73,6 +75,25 @@
 
 ## 6. 驗收（實際操作，`python3 design/screenshots/v2_acceptance.py`）
 21 項全部通過：兩次點擊移動（騎兵 2 格）、攻擊無確認、預覽傷害與方向線、單一效果卡最後一下出牌、效果不同時顯示小選單且可上一步、只有一種效果時直接出牌、Esc／空白取消不耗 AP 與卡、完成出牌、桌面拖曳、AP 0 快捷轉換、連點不重複送出、動畫略過後狀態一致、小卡飛行（無大卡）、不限時顯示 ∞、五個時間選項、手機點擊流程與效果選單（不依賴 hover）、桌面 / 手機無 JS 錯誤。另以既有 e2e 腳本跑完桌面與手機的完整對 AI 對局（0 錯誤、0 引擎拒絕）與本機雙人遮蔽檢查。
+
+## 8. V2.1 Final Refinement（Design Review Findings F01–F05）
+
+| Finding | 修正 |
+|---|---|
+| F01 回合時間 | 所有新版設計稿統一為 不限時／30／45（預設）／60／90；佈陣 60 秒。規則頁、設計系統頁（新增 ∞ 計時器樣式）、UI_DESIGN_BRIEF 棄牌段落皆已改；不再出現「30 秒」為唯一值。 |
+| F02 棋盤優先 | 提示只剩一行（選擇攻擊者 / 指定攻擊目標 / 選擇移動位置 / 選擇棋子 / 選擇效果），不在回合面板、出牌匣、操作列重複。可用的卡有金框與金色 AP（不可用則灰並寫原因）；選取時浮起。目標**上方**顯示預估：傷害或擊殺、剋 +1、盾 n（不蓋住目標棋子）；攻擊方向改為帶箭頭的虛線。 |
+| F03 出牌動畫 | 手牌浮起 80ms → 飛向效果落點（目標 / 被加護盾 / 移動的棋子）200ms → 放大＋水墨印記 140ms（與效果重疊）→ 攻擊 / 移動 / 護盾 → 傷害與受擊重疊 → 卡牌縮小進棄牌堆。小型卡名 Banner 保留在棋盤上緣。實測（正常速度，從最後一下點擊到輸入解鎖）：基本攻擊 0.43 秒、堅守陣地 0.57 秒、破軍擊殺 0.63 秒、破軍步兵 0.73 秒。無全螢幕卡牌；正常 / 快速 / 簡化保留。 |
+| F04 Mobile 穩定 | 選卡不再在手牌上方插入面板：提示放在狀態列（原本就有的那一行）、按鈕放在固定操作列（取消 / 上一步 / 卡名 / 完成出牌），效果選單浮在手牌上方、不蓋棋盤。實測 390px 與 360px：選卡前後、開啟選單後，棋盤 y 座標與手牌高度都不變。堅守陣地選單大字顯示「步 護盾 +2 / 步 護盾 +1」。360px 頂列不再換行。 |
+| F05 騎兵 | `v1.4-playtest` 確認為十字直線 1~2 格、1 AP；其他不變（一般移動卡 1~3、疾行 1~4、鐵騎衝鋒不變、不可轉彎 / 跳躍 / 穿越、進入阻擊格立即停止）。三組情境：A `cav-a-open`（空曠 2 格）、B `cav-b-blocked`（上方第一格有己方步兵 → 0 格；右方第二格有敵方弓兵 → 只能 1 格）、C `cav-c-zoc`（第一格是阻擊格 → 停在第一格）。**只改了設計原型，需要在 Phase 3 同步正式引擎**（PHASE3_FRONTEND_HANDOFF §0 H1）；v1.3 未修改。 |
+
+### 8.1 V2.1 交付（只含受影響的畫面與影片）
+`python3 design/screenshots/v21_deliver.py` → `design/screenshots/v2.1/`（不進 git，以 ZIP 分享；資料夾內不含任何舊版設計稿）：
+
+- PNG：`desktop-setup-timer*`、`mobile-setup-timer*`、`desktop-setup-hotseat-timer`、`*-unlimited-match`、`*-card-select`、`*-card-target`、`desktop-card-hover`、`*-fortify-mode`（含 360px）、`*-cavalry-{a-open,b-blocked,c-zoc}`。
+- 影片（MP4 + GIF）：`desktop-card-flow`、`mobile-card-flow`、`desktop-card-drag`、`anim-assault-cast`（破軍）、`anim-arrow-volley-cast`（萬箭齊發）、`desktop-unlimited-match`、`desktop-cavalry-abc`。
+
+### 8.2 驗收
+`python3 design/screenshots/v2_acceptance.py`：28 項全部通過（V2 的 21 項 + V2.1 的 7 項：單行提示、可用狀態與浮起、預估傷害與相剋、護盾 +2 / +1、出牌動畫、390 / 360px 版面穩定）。`npm run design:check` 騎兵回歸全部通過。
 
 ## 7. 第二次試玩請特別觀察
 - 45 秒是否合適；不限時是否讓節奏過慢。

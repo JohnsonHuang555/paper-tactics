@@ -110,15 +110,26 @@ export const DEMOS: readonly Demo[] = [
     actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 1, y: 3 } }],
   },
   {
-    id: 'cav-zoc1',
+    id: 'cav-blocked',
     group: 'V2 真人測試規則',
-    title: '騎兵第一格進入阻擊 → 只走 1 格',
-    timing: '移動 210ms + 「阻擊」標記',
-    note: '敵方步兵 (2,3) 的阻擊格包含 (1,3)：騎兵往上第一格就停下，無法走到第二格。',
+    title: '中間有棋子：不可穿越，只走 1 格',
+    timing: '150 + 60 = 210ms',
+    note: '右方第二格有敵方弓兵：騎兵最多走到它前一格，不能跳過。',
     kind: 'battle',
     build: () =>
-      battle({ units: [K0, u('C0', 0, 'CAVALRY', 1, 2), K1, u('I1', 1, 'INFANTRY', 2, 3)] }),
-    actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 1, y: 3 } }],
+      battle({ units: [K0, u('C0', 0, 'CAVALRY', 2, 2), K1, u('A1', 1, 'ARCHER', 4, 2)] }),
+    actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 3, y: 2 } }],
+  },
+  {
+    id: 'cav-zoc1',
+    group: 'V2 真人測試規則',
+    title: '第一格觸發步兵阻擊 → 立即停止',
+    timing: '移動 210ms + 「阻擊」標記',
+    note: '敵方步兵 (D4) 的阻擊格包含騎兵上方第一格：進入即停止，不能走第二格。',
+    kind: 'battle',
+    build: () =>
+      battle({ units: [K0, u('C0', 0, 'CAVALRY', 2, 2), K1, u('I1', 1, 'INFANTRY', 3, 3)] }),
+    actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 2, y: 3 } }],
   },
   {
     id: 'cav-2-attack',
