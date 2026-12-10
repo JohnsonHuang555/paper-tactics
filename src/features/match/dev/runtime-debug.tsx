@@ -66,7 +66,7 @@ function describe(a: MatchAction, units: readonly ViewUnit[]): string {
 }
 
 export function RuntimeDebug() {
-  const [aiKind, setAiKind] = useState<'WORKER' | 'INLINE'>('WORKER');
+  const [aiKind, setAiKind] = useState<'WORKER' | 'INLINE' | 'WORKER_CRASH'>('WORKER');
   const runtime = useMatchRuntime({ ai: aiKind, devDiagnostics: true });
   const [rulesetId, setRulesetId] = useState<LocalRulesetId>('v1.4-playtest');
   const [mode, setMode] = useState<MatchMode>('PLAYER_VS_AI');
@@ -176,13 +176,15 @@ export function RuntimeDebug() {
         <label className="flex flex-col">
           AI Runner
           <select
+            data-testid="ai-runner"
             value={aiKind}
             onChange={(e) => {
-              setAiKind(e.target.value as 'WORKER' | 'INLINE');
+              setAiKind(e.target.value as 'WORKER' | 'INLINE' | 'WORKER_CRASH');
             }}
           >
             <option value="WORKER">Web Worker</option>
             <option value="INLINE">Inline（主執行緒）</option>
+            <option value="WORKER_CRASH">Worker（模擬崩潰・故障注入）</option>
           </select>
         </label>
         <button
@@ -401,6 +403,31 @@ export function RuntimeDebug() {
                 </li>
               ))}
             </ol>
+            {snap.settings?.ai !== null && snap.settings?.ai !== undefined ? (
+              <>
+                <h2 className="mt-3 font-bold">AI 座位查詢（一般玩家 API：應為公開視角）</h2>
+                <pre
+                  className="overflow-auto rounded border p-2 text-xs"
+                  data-testid="ai-seat-view"
+                >
+                  {JSON.stringify(
+                    {
+                      viewer: runtime?.getSnapshot(snap.settings.ai.seat).viewer,
+                      own:
+                        (() => {
+                          const v = runtime?.getSnapshot(snap.settings.ai.seat).view;
+                          return v === null || v === undefined ? null : 'own' in v ? v.own : null;
+                        })() ?? null,
+                      privateDraws: runtime
+                        ?.getEvents(snap.settings.ai.seat)
+                        .filter((e) => e.event.type === 'CARDS_DRAWN').length,
+                    },
+                    null,
+                    1,
+                  )}
+                </pre>
+              </>
+            ) : null}
             <h2 className="mt-3 font-bold text-warn">開發診斷（含 Seed，僅限 Debug Page）</h2>
             <pre
               className="overflow-auto rounded bg-ink p-2 text-xs text-paper"

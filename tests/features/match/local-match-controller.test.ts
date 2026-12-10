@@ -52,6 +52,14 @@ function vsAiBattle(turnTime?: unknown, rulesetId = 'v1.4-playtest') {
   return t;
 }
 
+/**
+ * Full-match integration tests play a whole fixed-seed game (bounded by a 400-step cap and
+ * must still end): ~1–2 s normally, ~3–4× slower under CI coverage instrumentation
+ * (Phase 3A.1: CI timed out at the 5 s default while the game was still progressing).
+ * Only these tests get a longer limit; unit tests keep the default.
+ */
+const FULL_MATCH = { timeout: 30_000 };
+
 describe('lifecycle and match creation', () => {
   it('starts in secret deployment with a 60 s deadline; reveal lasts 3 s; then battle', () => {
     const { time, ctrl } = setup();
@@ -111,24 +119,28 @@ describe('lifecycle and match creation', () => {
     }
   });
 
-  it('a full PLAYER_VS_AI match runs to a result (human ends turns, AI plays BASELINE_1D1B)', () => {
-    const { time, ctrl } = vsAiBattle({ kind: 'UNLIMITED' });
-    for (let i = 0; i < 400 && ctrl.getSnapshot(0).status === 'RUNNING'; i += 1) {
-      const legal = ctrl.getLegalActions(0);
-      const discard = legal.find((a) => a.type === 'SELECT_DISCARDS');
-      const end = legal.find((a) => a.type === 'END_TURN');
-      if (discard !== undefined) expectOk(ctrl.submitAction(0, discard));
-      else if (end !== undefined) expectOk(ctrl.submitAction(0, end));
-      time.flush();
-    }
-    const s = ctrl.getSnapshot(0);
-    expect(s.status).toBe('FINISHED');
-    expect(isBattle(s.view) && s.view.result).not.toBeNull();
-    expect(s.timer).toBeNull();
-    expect(s.awaiting).toEqual({ kind: 'NONE' });
-    expect(time.pending).toBe(0);
-    expect(ctrl.getEvents(0).at(-1)?.event.type).toBe('GAME_FINISHED');
-  });
+  it(
+    'a full PLAYER_VS_AI match runs to a result (human ends turns, AI plays BASELINE_1D1B)',
+    FULL_MATCH,
+    () => {
+      const { time, ctrl } = vsAiBattle({ kind: 'UNLIMITED' });
+      for (let i = 0; i < 400 && ctrl.getSnapshot(0).status === 'RUNNING'; i += 1) {
+        const legal = ctrl.getLegalActions(0);
+        const discard = legal.find((a) => a.type === 'SELECT_DISCARDS');
+        const end = legal.find((a) => a.type === 'END_TURN');
+        if (discard !== undefined) expectOk(ctrl.submitAction(0, discard));
+        else if (end !== undefined) expectOk(ctrl.submitAction(0, end));
+        time.flush();
+      }
+      const s = ctrl.getSnapshot(0);
+      expect(s.status).toBe('FINISHED');
+      expect(isBattle(s.view) && s.view.result).not.toBeNull();
+      expect(s.timer).toBeNull();
+      expect(s.awaiting).toEqual({ kind: 'NONE' });
+      expect(time.pending).toBe(0);
+      expect(ctrl.getEvents(0).at(-1)?.event.type).toBe('GAME_FINISHED');
+    },
+  );
 });
 
 describe('PlayerView boundary', () => {
@@ -522,36 +534,40 @@ describe('AI host integration', () => {
 });
 
 describe('events for the animation contract', () => {
-  it('battle events carry what V2.1 animation needs (move, attack, damage, turn, finish)', () => {
-    const { time, ctrl } = vsAiBattle({ kind: 'UNLIMITED' });
-    for (let i = 0; i < 400 && ctrl.getSnapshot(0).status === 'RUNNING'; i += 1) {
-      const legal = ctrl.getLegalActions(0);
-      const a =
-        legal.find((x) => x.type === 'BASIC_ATTACK') ??
-        legal.find((x) => x.type === 'PLAY_CARD') ??
-        legal.find((x) => x.type === 'BASIC_MOVE') ??
-        legal.find((x) => x.type === 'SELECT_DISCARDS') ??
-        legal.find((x) => x.type === 'END_TURN');
-      if (a !== undefined) ctrl.submitAction(0, a);
-      time.flush();
-    }
-    const types = new Set(ctrl.getEvents(0).map((e) => e.event.type));
-    for (const t of [
-      'CARD_PLAYED',
-      'UNIT_MOVED',
-      'UNIT_ATTACKED',
-      'DAMAGE_RESOLVED',
-      'UNIT_REMOVED',
-      'AP_SPENT',
-      'TURN_STARTED',
-      'TURN_ENDED',
-      'GAME_FINISHED',
-    ])
-      expect(types.has(t as never), t).toBe(true);
-    const seqs = ctrl.getEvents(0).map((e) => e.seq);
-    expect(seqs).toEqual(seqs.map((_, i) => i + 1));
-    expect(ctrl.getEvents(0, seqs.length - 1)).toHaveLength(1);
-  });
+  it(
+    'battle events carry what V2.1 animation needs (move, attack, damage, turn, finish)',
+    FULL_MATCH,
+    () => {
+      const { time, ctrl } = vsAiBattle({ kind: 'UNLIMITED' });
+      for (let i = 0; i < 400 && ctrl.getSnapshot(0).status === 'RUNNING'; i += 1) {
+        const legal = ctrl.getLegalActions(0);
+        const a =
+          legal.find((x) => x.type === 'BASIC_ATTACK') ??
+          legal.find((x) => x.type === 'PLAY_CARD') ??
+          legal.find((x) => x.type === 'BASIC_MOVE') ??
+          legal.find((x) => x.type === 'SELECT_DISCARDS') ??
+          legal.find((x) => x.type === 'END_TURN');
+        if (a !== undefined) ctrl.submitAction(0, a);
+        time.flush();
+      }
+      const types = new Set(ctrl.getEvents(0).map((e) => e.event.type));
+      for (const t of [
+        'CARD_PLAYED',
+        'UNIT_MOVED',
+        'UNIT_ATTACKED',
+        'DAMAGE_RESOLVED',
+        'UNIT_REMOVED',
+        'AP_SPENT',
+        'TURN_STARTED',
+        'TURN_ENDED',
+        'GAME_FINISHED',
+      ])
+        expect(types.has(t as never), t).toBe(true);
+      const seqs = ctrl.getEvents(0).map((e) => e.seq);
+      expect(seqs).toEqual(seqs.map((_, i) => i + 1));
+      expect(ctrl.getEvents(0, seqs.length - 1)).toHaveLength(1);
+    },
+  );
 });
 
 describe('disposal', () => {

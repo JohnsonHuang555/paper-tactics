@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Phase 3A.1 — Runtime Reliability & Information Boundary Fix（2026-12-11，同一 PR #11）
+沒有修改 v1.3 / v1.4-playtest 數值、騎兵規則、回合時間選項、AI 權重；沒有新增模擬。細節：`docs/LOCAL_MATCH_RUNTIME.md` §9。
+- F01：AI 結果與真人遵守同一 deadline；過期結果不改 GameState / Agent RNG，timeout 後重新驗證 generation / requestId / viewVersion / 行動方。
+- F02 / F06：`WorkerAiRunner` 移入 runtime（可注入 Worker / Scheduler）；保存完整 pending 請求；啟動失敗、postMessage 例外、error、messageerror、格式錯誤、10 秒 Watchdog 皆轉交 Inline Runner；取消不復活、不重複 RNG / 提交；AI 例外 → `AI_ERROR` → 安全 fallback；所有 AI 計時器有完整生命週期。
+- F03：一般玩家 API 只對本機玩家座位回私有投影；AI 座位與非法 viewer → 公開觀戰投影；revision 與通知改為逐 viewer（秘密佈陣不洩漏活動）。
+- F04：AI 操作必須是 AI 座位，否則不執行並走 fallback（不替人類投降 / 改軍隊）。
+- F05：`bindMatchStores`：viewer 與 view 原子更新、換手 / 重置先清 Interaction / Presentation、清除 lastSubmit；Presentation 游標依 stream 隔離。
+- F07：Snapshot 與事件深度凍結。
+- 其他：clientActionId 依座位隔離；重入通知修正（不再讓訂閱者停在過期 Snapshot）。
+- CI：三個完整對局整合測試設 30 秒（coverage 下 6.7 秒超過預設 5 秒，非卡住）；Next build 改為獨立 job。
+- 測試 1,638 → 1,676（+38）；瀏覽器檢查 17 → 20 項。
+
 ## Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（2026-12-11，`feat/phase-3a-local-game-runtime`）
 Gameplay UX V2.1 已通過 Design Review。沒有修改 v1.3 / v1.2-baseline / 實驗規則、其他兵種數值、卡牌效果、孤王規則、AI 權重；沒有執行大型模擬。
 - **Ruleset `v1.4-playtest`**（使用者批准的真人測試規則，**未平衡驗證**）：v1.3 + 騎兵 Basic Move 直線 1~2 格。新增 `PLAYTEST_RULESETS`、`getPlaytestRuleset`、`getShippedRuleset`；`FORMAL_RULESETS` 與 `DEFAULT_RULESET`（v1.3）不變；Simulator 可解析 `v1.4-playtest`（不可 patch）。設計原型改為 re-export Engine 物件。

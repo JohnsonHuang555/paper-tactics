@@ -16,6 +16,13 @@ import type { PublicMatchSettings } from './match-settings';
 
 export type RuntimeStatus = 'IDLE' | 'RUNNING' | 'FINISHED' | 'DISPOSED';
 
+/**
+ * Who a snapshot / event stream is for. A seat is honoured only when a LOCAL HUMAN controls
+ * it (PLAYER_VS_AI: the human seat; HOT_SEAT: both). Anything else — the AI seat, an invalid
+ * value — is answered with the PUBLIC spectator projection, never silently with seat 0.
+ */
+export type ViewerKey = Seat | 'SPECTATOR';
+
 /** Live deadline in runtime clock milliseconds (null kind = no deadline, e.g. 不限時 turns). */
 export interface TimerInfo {
   readonly kind: DeadlineKind;
@@ -37,12 +44,22 @@ export interface ProjectedEventEntry {
   readonly event: PlayerEvent;
 }
 
-/** Immutable per-viewer snapshot; the same object is returned until something changes. */
+/**
+ * Deeply frozen per-viewer snapshot; the same object is returned until something THIS viewer
+ * can see changes (so `revision` and notifications never reveal hidden activity, e.g. the
+ * opponent's secret deployment edits).
+ */
 export interface RuntimeSnapshot {
   readonly status: RuntimeStatus;
-  /** Increments on every runtime change (any seat); stable between changes. */
+  /** Per-viewer counter: increments only when this viewer's snapshot content changes. */
   readonly revision: number;
-  readonly viewer: Seat;
+  /** The projection actually used (see ViewerKey). */
+  readonly viewer: ViewerKey;
+  /**
+   * Identity of this viewer's event stream (match generation + viewer). Event `seq` values are
+   * only comparable within one stream: a new match or another viewer starts a new stream.
+   */
+  readonly eventStream: string;
   readonly settings: PublicMatchSettings | null;
   /** Seats a local human controls (PLAYER_VS_AI: one; HOT_SEAT: both). */
   readonly humanSeats: readonly Seat[];
@@ -87,9 +104,13 @@ export type SubmitResult =
     };
 
 export interface SubmitOptions {
-  /** viewVersion the action was built from; mismatch → STALE (nothing applied). */
+  /**
+   * viewVersion the action was built from; mismatch → STALE (nothing applied). It carries the
+   * match generation, so an action built in an earlier match is always STALE. Player UIs must
+   * always send it (Phase 3B contract); it is optional only for tests / tooling.
+   */
   readonly expectedViewVersion?: string;
-  /** Client id for de-duplication: a repeated id → STALE / DUPLICATE (nothing applied). */
+  /** Client id for de-duplication, per seat and match: a repeated id → STALE / DUPLICATE. */
   readonly clientActionId?: string;
 }
 
@@ -98,9 +119,12 @@ export interface MatchRuntime {
   startMatch(settings: unknown): { ok: true } | { ok: false; issues: readonly string[] };
   /** Start a new match with the same settings (fresh seeds unless the settings fixed them). */
   resetMatch(): { ok: true } | { ok: false; issues: readonly string[] };
-  getSnapshot(viewer: Seat): RuntimeSnapshot;
-  /** Called after every change; returns the unsubscribe function. */
-  subscribe(listener: () => void): () => void;
+  getSnapshot(viewer: ViewerKey): RuntimeSnapshot;
+  /**
+   * Called after a change; returns the unsubscribe function. With `viewer`, only when that
+   * viewer's snapshot changed (what a player UI should use); without, after any change.
+   */
+  subscribe(listener: () => void, viewer?: ViewerKey): () => void;
   submitAction(seat: Seat, action: unknown, options?: SubmitOptions): SubmitResult;
   /** Legal actions of `seat` (empty when it may not act now). */
   getLegalActions(seat: Seat): readonly MatchAction[];
@@ -111,8 +135,8 @@ export interface MatchRuntime {
     mode: CardMode,
     prefix?: readonly CardChoice[],
   ): NextCardChoices;
-  /** Projected events for `viewer` with seq > `afterSeq`. */
-  getEvents(viewer: Seat, afterSeq?: number): readonly ProjectedEventEntry[];
+  /** Deeply frozen projected events of `viewer`'s stream with seq > `afterSeq`. */
+  getEvents(viewer: ViewerKey, afterSeq?: number): readonly ProjectedEventEntry[];
   /** Runtime clock (ms), for rendering remaining time = timer.deadlineAt − now(). */
   now(): number;
   /** Re-check deadlines now (hosts call it on visibility change / focus). */

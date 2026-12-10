@@ -22,7 +22,7 @@ src/
   features/match/
     runtime/                  Local Match Runtime（純 TS；時間 / 熵注入；ESLint 禁 DOM、timer、Date、React）
     store/                    Zustand stores（vanilla；同上限制）
-    browser/                  瀏覽器接線：時間來源、Web Worker AI、React hooks
+    browser/                  瀏覽器接線：時間來源、真實 Web Worker 工廠（+ 開發用崩潰注入）、React hooks
     dev/                      /dev/runtime 的 Debug 元件（開發用）
   app/                        Next.js App Router
     layout.tsx, page.tsx      根版面、Phase 3A 佔位首頁
@@ -53,11 +53,13 @@ Engine ──▶ LocalMatchController ──getSnapshot/subscribe──▶ bindR
 
 | Store | 檔案 | 內容 | 不可以 |
 |---|---|---|---|
-| Match View | `store/match-view-store.ts` | PlayerView、viewer、mode / 公開設定、Runtime 狀態、deadline、awaiting、最後提交結果 | 存 MatchState、seed、RNG、對手手牌 / 牌庫、秘密佈陣資訊（只由 `bindRuntime` 從 Snapshot 填入） |
+| Match View | `store/match-view-store.ts` | PlayerView、viewer（與 view 同一次更新）、eventStream、mode / 公開設定、Runtime 狀態、deadline、awaiting、最後提交結果 | 存 MatchState、seed、RNG、對手手牌 / 牌庫、秘密佈陣資訊（只由 `bindMatchStores` 從 Snapshot 填入）；單獨改 viewer |
 | Interaction | `store/interaction-store.ts` | 選取的棋子 / 卡牌 / 模式（`null` = 尚未決定，V2.1 由棋子決定）、choice prefix、Runtime 回傳的合法下一步、`canFinish`、互動階段 | 自行判斷合法性；viewVersion 改變時自動清空 |
-| Presentation | `store/presentation-store.ts` | 動畫佇列（投影事件，依 seq 去重）、速度（正常 / 快速 / 簡化）、播放狀態、播放期間顯示的前一個 view | 改變遊戲結果（佇列只含已結算事件） |
+| Presentation | `store/presentation-store.ts` | 動畫佇列（投影事件，依 `stream` + seq 去重）、速度（正常 / 快速 / 簡化）、播放狀態、播放期間顯示的前一個 view | 改變遊戲結果（佇列只含已結算事件）；跨 stream 重用游標 |
 
 三個 store 分開建立（避免單一巨大 store），都不重新實作傷害、移動、AP 或勝負。
+
+**綁定與換手契約（Phase 3A.1）**：`bindMatchStores(runtime, stores, viewer)` 以 viewer 範圍訂閱 Runtime。換視角（本機雙人）或新對局時：先清 Interaction 與 Presentation，再以一次更新把 viewer + view 換到 View Store，並清除 `lastSubmit`。`submit()` 自動帶 `expectedViewVersion`。PLAYER_VS_AI 綁定 AI 座位只會得到公開觀戰投影。細節：[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md) §9。
 
 ## 5. 開發頁面與正式入口
 

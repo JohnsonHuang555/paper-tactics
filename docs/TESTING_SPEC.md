@@ -431,3 +431,13 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/game/regression/ruleset-and-api.test.ts`：公開 API 新增 `PLAYTEST_RULESETS` / `V1_4_PLAYTEST` / `getPlaytestRuleset` / `getShippedRuleset`（斷言更新，未刪除）。
 - 覆蓋率：`src/features/**`（runtime + store）另設同樣門檻（90 / 90 / 90 / 85），不與 Engine 平均：Engine lines 96.88 / branches 91.09；Runtime lines 99.52 / branches 91.67。React / Next / 瀏覽器接線不計單元覆蓋，以 `next build` 與 `scripts/web/runtime-smoke.py`（17 項瀏覽器檢查，dev 與 production build 皆通過；需 Playwright + Chrome，未進 CI）驗證。
 - 合計：Vitest 1,560 → 1,638（+78）；新增模擬 8 場 + 2 場固定種子 AI 對局；沒有刪除或放寬任何既有測試。
+
+## 25. Phase 3A.1 測試（已實作）
+- `tests/features/match/ai-deadline-and-seat.test.ts`（12，新增；假時鐘 + 手動回答的 AI Runner）：F01 — Deadline 前收到正常套用；剛好於 Deadline、Deadline 後（計時回呼被節流）收到 → 先套用正式 timeout、AI 結果丟棄、不改狀態；過期結果不推進 Agent RNG（下一次請求帶同一 RNG 狀態）且不能作用於下一個 AI 回合；佈陣 60 秒同樣有效；不限時 AI 任何時間回答都有效。F04 — 佈陣期 AI 回傳人類座位 PLACE_UNIT / CLEAR_DEPLOYMENT / LOCK_DEPLOYMENT / SURRENDER 皆不執行、人類軍隊不變、走 AI 自己的 fallback；戰鬥中 AI 回傳人類 SURRENDER 不結束對局；非法 / 格式錯誤操作走 fallback；正常 AI 操作不受影響。
+- `tests/features/match/worker-ai-runner.test.ts`（13，新增；Fake Worker + 假 Scheduler）：正常回覆只送一次、350 ms 顯示延遲、無殘留計時器；回覆前與顯示延遲中取消都不呼叫 `onResult`；dispose 終止 Worker 並清除全部計時器；Worker 無法建立；**Worker 收到請求後（處理中）崩潰** → fallback 只回答一次、死掉 Worker 的遲到訊息被忽略；已回答（顯示延遲中）的請求在崩潰時不重算；postMessage 拋出、messageerror、格式錯誤回覆皆恢復；10 秒 Watchdog；已取消請求不會在崩潰後復活；AI 例外 → `AI_ERROR`；Controller + 每次收到就崩潰的 Worker（不限時）與 Inline Runner 走出**完全相同**的對局（無多餘 RNG 步、無重複操作）。
+- `tests/features/match/runtime-boundary.test.ts`（10，新增）：F03 — AI 在 Seat 0 / Seat 1：`getSnapshot` / `getEvents`（AI 座位）只得公開投影、無 `CARDS_DRAWN`；非法 viewer（2、-1、字串、null、undefined、0.5、'0'）不預設 Seat 0；三種秘密佈陣情境下所有可查詢 Snapshot / 事件逐字相同，隱藏編輯不改 revision、不通知；完整對局中 AI 的戰術轉換私有抽牌不進入人類或 AI 座位串流；本機雙人各自私有視角。F07 — Snapshot（humanSeats、view.units、hand、settings）與事件深度凍結，外部修改丟 TypeError 且不影響 Controller；Reference stability。§11 — clientActionId 依座位隔離；重置後舊 viewVersion → STALE；重入變更後所有訂閱者都拿到最新 Snapshot。
+- `tests/features/match/stores.test.ts`（7，改寫）：`bindMatchStores`；AI 座位綁定只得公開投影且不能提交；`submit` 自動帶 viewVersion；**F05：記錄 View Store 每一次可觀測更新** — 換視角只有一次更新、viewer 與 view 一致、`lastSubmit` 清除、不含前一玩家卡牌 ID，且該更新發生時 Interaction / Presentation 已清空；重置同樣先清空；Presentation 佇列依 stream 隔離游標。
+- `tests/features/match/runtime-edges.test.ts`：重入測試改為「不遞迴、之後再通知一輪」（舊斷言對應已修正的缺陷）。
+- CI 逾時：只對三個完整對局整合測試設 `{ timeout: 30_000 }`（`FULL_MATCH`），其餘維持預設；Coverage 門檻不變。
+- 瀏覽器：`scripts/web/runtime-smoke.py` 17 → 20 項（AI 座位查詢為公開視角；真實 Worker 收到請求後崩潰 → AI 繼續行動、不限時不卡住；崩潰 Worker 已終止），dev 與 production build 皆通過。
+- 合計：Vitest 1,638 → 1,676（+38）；沒有新增模擬；沒有刪除或放寬任何既有測試。

@@ -37,11 +37,34 @@ export class ManualAiRunner implements AiRunner {
   dispose(): void {
     this.disposed = true;
   }
+  private answered = 0;
   /** Answer request `i` with the real AI decision (even if it was cancelled — tests staleness). */
   answer(i: number): void {
     const r = this.requests[i];
     if (r === undefined) throw new Error(`no request ${i}`);
+    this.answered = Math.max(this.answered, i + 1);
     r.done(decide(r.req));
+  }
+  /** Answer request `i` with an arbitrary action (a misbehaving AI). */
+  respond(i: number, action: unknown): void {
+    const r = this.requests[i];
+    if (r === undefined) throw new Error(`no request ${i}`);
+    this.answered = Math.max(this.answered, i + 1);
+    r.done({
+      requestId: r.req.requestId,
+      ok: true,
+      action: action as never,
+      nextRandomState: r.req.randomState,
+    });
+  }
+  /** Answer every not-yet-answered request (newly created ones too) until the AI is idle. */
+  drain(limit = 500): void {
+    for (let n = 0; this.answered < this.requests.length && n < limit; n += 1)
+      this.answer(this.answered);
+  }
+  /** Index of the newest request. */
+  get last(): number {
+    return this.requests.length - 1;
   }
 }
 

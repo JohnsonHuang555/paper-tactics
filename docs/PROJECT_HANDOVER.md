@@ -14,6 +14,8 @@
   - 前端：Next.js 16 App Router + React 19 + Tailwind 4 + Zustand 5（[FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md)）；`npm run dev` / `npm run build`。
   - **`v1.4-playtest` 已進正式 Engine**：與 v1.3 唯一差異 = 騎兵 Basic Move 直線 1~2 格；Engine、合法移動、AgentContext、AI（含 Immediate Win、Search Sandbox）、PlayerView、Replay、Simulator 都用同一物件（有測試）。**未經正式平衡驗證**；正式 `DEFAULT_RULESET` 仍是 v1.3，本機遊玩預設 v1.4-playtest。
   - Local Match Runtime（[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md)）：`LocalMatchController`（唯一持有 MatchState）、MatchRuntime 介面、deadline 制計時器（45 秒預設、不限時）、PlayerView / 合法操作 / 事件投影、Web Worker AI、三個 Zustand store；開發頁 `/dev/runtime`（只在 `next dev`）。
+  - **Phase 3A.1（同一 PR #11，Code Review 修正）**：AI 遵守 deadline（過期結果不改狀態 / RNG）、Worker 崩潰 / 無回應復原（10 秒 Watchdog、fallback、不重複 RNG / 提交）、AI 座位與非法 viewer 只得公開投影、AI 操作座位驗證、本機雙人 Store 原子換手、AI 計時器生命週期、Snapshot / 事件深度凍結、CI 逾時（只對完整對局測試設 30 秒）與 Next build 獨立 job。細節：[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md) §9。
+  - PR #11 疊在 PR #10 上（base `design/phase-2-ui-prototype`）；#10 合併後再把 #11 的 base 改為 main（需確認 rebase、無重複設計檔、無衝突、最新 CI）。
   - 下一步：Phase 3B 正式戰鬥 UI（[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md)）。**不要**自行進入 Phase 3B。
 - （Phase 2 時的下一步）Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：

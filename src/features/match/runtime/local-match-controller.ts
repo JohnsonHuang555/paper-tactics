@@ -1,16 +1,18 @@
 /**
- * LocalMatchController (Phase 3A) — the authoritative host of ONE local match at a time.
+ * LocalMatchController (Phase 3A / 3A.1) — the authoritative host of ONE local match at a time.
  *
  * It alone holds the MatchState (a private field, never returned). Everything leaves through
- * the MatchRuntime contract as safe data: PlayerView, legal-action answers for local human
- * seats, projected events and deadlines. Every rule decision is the formal engine's
- * (applyMatchAction / applyMatchSystemCommand / createAgentContext / getNextCardChoices);
- * this class only sequences them, checks WHO may submit, owns the deadlines and drives
- * the AI seat.
+ * the MatchRuntime contract as safe, deeply frozen data: PlayerView, legal-action answers for
+ * local human seats, projected events and deadlines. Every rule decision is the formal
+ * engine's (applyMatchAction / applyMatchSystemCommand / createAgentContext /
+ * getNextCardChoices); this class only sequences them, checks WHO may submit or view, owns
+ * the deadlines and drives the AI seat.
  *
- * This is an ARCHITECTURAL information boundary for local play, not anti-cheat: the whole
- * match runs on the player's device (a local player could read memory). Online security
- * needs the server-side runtime of a later phase.
+ * Information boundary (3A.1 F03): private projections are served only for LOCAL HUMAN seats.
+ * In PLAYER_VS_AI the AI seat (and any invalid viewer) gets the public spectator projection;
+ * in HOT_SEAT both seats are human, so the UI may switch between them (a local hand-over, not
+ * anti-cheat). The whole match runs on the player's device, so this is an ARCHITECTURAL
+ * boundary for local play; online security needs the server-side runtime of a later phase.
  */
 import { createAgentContext } from '../../../game/ai/agent-context';
 import { createAgentRandomState, type AgentRandomState } from '../../../game/ai/agent-random';
@@ -20,7 +22,7 @@ import {
   type CardChoice,
   type NextCardChoices,
 } from '../../../game/cards/legal-card-actions';
-import type { Ruleset } from '../../../game/config/ruleset';
+import { deepFreeze, type Ruleset } from '../../../game/config/ruleset';
 import type { MatchAction, MatchSystemCommand } from '../../../game/domain/action';
 import type { CardMode } from '../../../game/domain/card';
 import { getMatchStateVersion, type MatchState } from '../../../game/domain/match';
@@ -52,6 +54,7 @@ import type {
   SubmitOptions,
   SubmitResult,
   TimerInfo,
+  ViewerKey,
 } from './runtime-types';
 import { TimerController, type ActiveDeadline, type DeadlineSpec } from './timer-controller';
 import type { TimeSource } from './time-source';
@@ -70,7 +73,8 @@ export interface LocalMatchControllerOptions {
 
 /**
  * DEVELOPMENT DIAGNOSTICS — contains the secret seeds. Only for the explicitly marked
- * /dev/runtime page; never part of RuntimeSnapshot or a UI store.
+ * /dev/runtime page; never part of RuntimeSnapshot or a UI store. It holds no PlayerView,
+ * hand or deployment of any seat.
  */
 export interface DevDiagnostics {
   readonly matchId: string;
@@ -83,12 +87,18 @@ export interface DevDiagnostics {
   readonly generation: number;
   readonly aiPendingRequest: number | null;
   readonly staleAiResults: number;
+  readonly rejectedAiActions: number;
   readonly appliedTimeouts: number;
 }
 
 const STALE_ENGINE_CODES = new Set(['NOT_YOUR_TURN', 'INVALID_SEAT']);
+const VIEWER_KEYS: readonly ViewerKey[] = [0, 1, 'SPECTATOR'];
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+
+type Logs = Record<'0' | '1' | 'SPECTATOR', ProjectedEventEntry[]>;
+const logOf = (logs: Logs, v: ViewerKey) =>
+  logs[v === 'SPECTATOR' ? 'SPECTATOR' : v === 1 ? '1' : '0'];
 
 interface Active {
   readonly settings: MatchSettings;
@@ -101,8 +111,23 @@ interface Active {
   readonly aiConfig: StrategyConfig | null;
   state: MatchState;
   aiRandom: AgentRandomState | null;
-  readonly logs: [ProjectedEventEntry[], ProjectedEventEntry[]];
+  readonly logs: Logs;
+  /** `${seat}:${clientActionId}` — duplicates are per seat and per match. */
   readonly clientIds: Set<string>;
+}
+
+interface Listener {
+  readonly fn: () => void;
+  /** null = notified after any change (dev tooling); otherwise only for this viewer. */
+  readonly viewer: unknown;
+}
+
+interface CachedSnapshot {
+  readonly snap: RuntimeSnapshot;
+  /** Serialized content (everything but `revision`) to detect real changes. */
+  readonly content: string;
+  /** Internal change counter the snapshot was last validated at. */
+  readonly at: number;
 }
 
 export class LocalMatchController implements MatchRuntime {
@@ -111,17 +136,20 @@ export class LocalMatchController implements MatchRuntime {
   private readonly ai: AiRunner;
   private readonly devEnabled: boolean;
   private readonly timer: TimerController<MatchSystemCommand>;
-  private readonly listeners = new Set<() => void>();
-  private readonly snapshots = new Map<Seat, RuntimeSnapshot>();
+  private readonly listeners = new Set<Listener>();
+  private readonly snapshots = new Map<ViewerKey, CachedSnapshot>();
   private m: Active | null = null;
   private generation = 0;
-  private revision = 0;
+  /** Internal change counter (never exposed: per-viewer revisions are). */
+  private changes = 0;
   private disposed = false;
   private aiSeq = 0;
   private aiPending: { readonly id: number; readonly viewVersion: string } | null = null;
   private staleAiResults = 0;
+  private rejectedAiActions = 0;
   private appliedTimeouts = 0;
   private notifying = false;
+  private notifyAgain = false;
 
   constructor(options: LocalMatchControllerOptions) {
     this.time = options.time;
@@ -147,7 +175,7 @@ export class LocalMatchController implements MatchRuntime {
     this.generation += 1;
     const matchId = `local-${this.generation}-${(this.entropy() >>> 0).toString(36)}`;
     const created = createMatch(rules, { matchId, seed: matchSeed });
-    if (!created.ok) return { ok: false, issues: [created.error.message] };
+    if (!created.ok) throw new Error(`createMatch refused valid input: ${created.error.message}`);
     const aiSeat = settings.ai?.seat ?? null;
     this.m = {
       settings,
@@ -155,12 +183,12 @@ export class LocalMatchController implements MatchRuntime {
       generation: this.generation,
       matchSeed,
       aiSeed,
-      humanSeats: aiSeat === null ? [...SEATS] : [otherSeat(aiSeat)],
+      humanSeats: Object.freeze(aiSeat === null ? [...SEATS] : [otherSeat(aiSeat)]),
       aiSeat,
       aiConfig: settings.ai === null ? null : strategyConfigOf(settings.ai.profileId),
       state: created.state,
       aiRandom: aiSeat === null ? null : createAgentRandomState(aiSeed, aiSeat),
-      logs: [[], []],
+      logs: { '0': [], '1': [], SPECTATOR: [] },
       clientIds: new Set(),
     };
     this.record(created.events);
@@ -180,8 +208,7 @@ export class LocalMatchController implements MatchRuntime {
     this.timer.dispose();
     this.ai.dispose();
     this.disposed = true;
-    this.m = null;
-    this.bump();
+    this.changes += 1;
     this.notify();
     this.listeners.clear();
   }
@@ -200,43 +227,19 @@ export class LocalMatchController implements MatchRuntime {
     if (!this.disposed) this.timer.check();
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: () => void, viewer?: ViewerKey): () => void {
     if (this.disposed) return () => undefined;
-    this.listeners.add(listener);
+    const entry: Listener = { fn: listener, viewer: viewer ?? null };
+    // baseline: the snapshot the subscriber can already read is not a "change"
+    if (viewer !== undefined) this.seen.set(entry, this.getSnapshot(viewer));
+    this.listeners.add(entry);
     return () => {
-      this.listeners.delete(listener);
+      this.listeners.delete(entry);
     };
   }
 
-  getSnapshot(viewer: Seat): RuntimeSnapshot {
-    const seat: Seat = viewer === 1 ? 1 : 0;
-    const cached = this.snapshots.get(seat);
-    if (cached !== undefined && cached.revision === this.revision) return cached;
-    const m = this.m;
-    const d = this.timer.deadline;
-    const timer: TimerInfo | null =
-      m === null || d === null
-        ? null
-        : {
-            kind: d.kind,
-            startedAt: d.startedAt,
-            deadlineAt: d.deadlineAt,
-            durationMs: d.durationMs,
-          };
-    const snap: RuntimeSnapshot = Object.freeze({
-      status: this.status(),
-      revision: this.revision,
-      viewer: seat,
-      settings: m === null ? null : publicSettings(m.settings),
-      humanSeats: m === null ? [] : m.humanSeats,
-      view: m === null ? null : projectPlayerState(m.state, m.rules, seat),
-      viewVersion: m === null ? 'none' : this.viewVersion(m, seat),
-      timer,
-      awaiting: this.awaiting(),
-      lastEventSeq: m === null ? 0 : (m.logs[seat].at(-1)?.seq ?? 0),
-    });
-    this.snapshots.set(seat, snap);
-    return snap;
+  getSnapshot(viewer: ViewerKey): RuntimeSnapshot {
+    return this.snapshotOf(this.viewerOf(viewer));
   }
 
   getLegalActions(seat: Seat): readonly MatchAction[] {
@@ -258,10 +261,10 @@ export class LocalMatchController implements MatchRuntime {
     return engineNextCardChoices(m.state.battle, m.rules, seat, cardInstanceId, mode, prefix);
   }
 
-  getEvents(viewer: Seat, afterSeq = 0): readonly ProjectedEventEntry[] {
+  getEvents(viewer: ViewerKey, afterSeq = 0): readonly ProjectedEventEntry[] {
     const m = this.m;
     if (m === null) return [];
-    return m.logs[viewer === 1 ? 1 : 0].filter((e) => e.seq > afterSeq);
+    return logOf(m.logs, this.viewerOf(viewer)).filter((e) => e.seq > afterSeq);
   }
 
   /** DEVELOPMENT ONLY (see DevDiagnostics). Throws unless enabled at construction. */
@@ -280,6 +283,7 @@ export class LocalMatchController implements MatchRuntime {
       generation: m.generation,
       aiPendingRequest: this.aiPending?.id ?? null,
       staleAiResults: this.staleAiResults,
+      rejectedAiActions: this.rejectedAiActions,
       appliedTimeouts: this.appliedTimeouts,
     };
   }
@@ -303,13 +307,14 @@ export class LocalMatchController implements MatchRuntime {
       return { status: 'WRONG_SEAT', message: 'action.seat must equal the submitting seat' };
     const id = options.clientActionId;
     if (id !== undefined) {
-      if (m.clientIds.has(id))
+      const key = `${seat}:${id}`;
+      if (m.clientIds.has(key))
         return {
           status: 'STALE',
           reason: 'DUPLICATE',
           currentViewVersion: this.viewVersion(m, seat),
         };
-      m.clientIds.add(id);
+      m.clientIds.add(key);
     }
     // A deadline that has passed wins over the action (timeout first, inclusive of the deadline).
     const deadline = this.timer.deadline;
@@ -324,18 +329,69 @@ export class LocalMatchController implements MatchRuntime {
         ? { status: 'WRONG_SEAT', message: r.error.message }
         : { status: 'REJECTED', code: r.error.code, message: r.error.message };
     }
-    const from = m.logs[seat].at(-1)?.seq ?? 0;
+    const log = logOf(m.logs, seat);
+    const from = log.at(-1)?.seq ?? 0;
     m.state = r.state;
     this.record(r.events);
     this.afterChange();
     return {
       status: 'ACCEPTED',
       viewVersion: this.viewVersion(m, seat),
-      events: m.logs[seat].filter((e) => e.seq > from),
+      events: log.filter((e) => e.seq > from),
     };
   }
 
-  // ------------------------------------------------------------------ internals
+  // ------------------------------------------------------------------ viewers & snapshots
+
+  /** Private projection only for local human seats; everything else → public spectator view. */
+  private viewerOf(viewer: unknown): ViewerKey {
+    if (viewer !== 0 && viewer !== 1) return 'SPECTATOR';
+    const m = this.m;
+    if (m === null) return viewer; // no match: nothing to protect yet
+    return m.humanSeats.includes(viewer) ? viewer : 'SPECTATOR';
+  }
+
+  private snapshotOf(v: ViewerKey): RuntimeSnapshot {
+    const cached = this.snapshots.get(v);
+    if (cached !== undefined && cached.at === this.changes) return cached.snap;
+    const m = this.m;
+    const d = this.timer.deadline;
+    const timer: TimerInfo | null =
+      m === null || d === null
+        ? null
+        : {
+            kind: d.kind,
+            startedAt: d.startedAt,
+            deadlineAt: d.deadlineAt,
+            durationMs: d.durationMs,
+          };
+    const content = {
+      status: this.status(),
+      viewer: v,
+      eventStream: `g${this.generation}:${v}`,
+      settings: m === null ? null : publicSettings(m.settings),
+      humanSeats: m === null ? [] : [...m.humanSeats],
+      view: m === null ? null : projectPlayerState(m.state, m.rules, v),
+      viewVersion:
+        m === null ? 'none' : v === 'SPECTATOR' ? this.publicVersion(m) : this.viewVersion(m, v),
+      timer,
+      awaiting: this.awaiting(),
+      lastEventSeq: m === null ? 0 : (logOf(m.logs, v).at(-1)?.seq ?? 0),
+    };
+    const text = JSON.stringify(content);
+    if (cached?.content === text) {
+      // nothing this viewer can see changed: same object, same revision, no notification
+      this.snapshots.set(v, { ...cached, at: this.changes });
+      return cached.snap;
+    }
+    // fresh objects from the projection → deep-freeze them (nothing shared with the runtime)
+    const snap: RuntimeSnapshot = deepFreeze({
+      ...content,
+      revision: (cached?.snap.revision ?? 0) + 1,
+    });
+    this.snapshots.set(v, { snap, content: text, at: this.changes });
+    return snap;
+  }
 
   private status(): RuntimeStatus {
     if (this.disposed) return 'DISPOSED';
@@ -345,17 +401,20 @@ export class LocalMatchController implements MatchRuntime {
 
   private viewVersion(m: Active, seat: Seat): string {
     const s = m.state;
-    switch (s.kind) {
-      case 'DEPLOYMENT': {
-        const d = s.deployments[seat];
-        return `g${m.generation}:D:${d.revision}:${d.locked ? 1 : 0}`;
-      }
-      case 'REVEAL':
-        return `g${m.generation}:R`;
-      case 'BATTLE':
-      case 'FINISHED':
-        return `g${m.generation}:B:${getMatchStateVersion(s) - s.revealVersion}`;
+    if (s.kind !== 'DEPLOYMENT') return this.publicVersion(m);
+    const d = s.deployments[seat];
+    return `g${m.generation}:D:${d.revision}:${d.locked ? 1 : 0}`;
+  }
+
+  /** Version built from public facts only (spectators; every seat after the reveal). */
+  private publicVersion(m: Active): string {
+    const s = m.state;
+    if (s.kind === 'DEPLOYMENT') {
+      const lk = s.deployments.map((d) => (d.locked ? 1 : 0)).join('');
+      return `g${m.generation}:D:${lk}`;
     }
+    if (s.kind === 'REVEAL') return `g${m.generation}:R`;
+    return `g${m.generation}:B:${getMatchStateVersion(s) - s.revealVersion}`;
   }
 
   private awaiting(): Awaiting {
@@ -368,6 +427,7 @@ export class LocalMatchController implements MatchRuntime {
       case 'REVEAL':
         return { kind: 'SYSTEM' };
       case 'DEPLOYMENT': {
+        // only lock flags (public) are used: no hidden deployment activity is revealed
         const humans = m.humanSeats.filter((x) => !s.deployments[x].locked);
         if (humans.length > 0) return { kind: 'HUMAN', seats: humans };
         return m.aiSeat !== null && !s.deployments[m.aiSeat].locked
@@ -380,6 +440,8 @@ export class LocalMatchController implements MatchRuntime {
       }
     }
   }
+
+  // ------------------------------------------------------------------ deadlines & changes
 
   private deadlineSpec(m: Active): DeadlineSpec<MatchSystemCommand> | null {
     const s = m.state;
@@ -420,7 +482,7 @@ export class LocalMatchController implements MatchRuntime {
 
   private onDeadline(d: ActiveDeadline<MatchSystemCommand>): void {
     const m = this.m;
-    if (m === null || this.disposed) return;
+    if (m === null) return;
     const r = applyMatchSystemCommand(m.state, m.rules, d.command);
     if (!r.ok) return; // stale (already moved on): the engine refused it, nothing changed
     if (d.kind === 'TURN') this.appliedTimeouts += 1;
@@ -432,10 +494,11 @@ export class LocalMatchController implements MatchRuntime {
   private record(events: readonly MatchEvent[]): void {
     const m = this.m;
     if (m === null) return;
-    for (const seat of SEATS) {
-      const log = m.logs[seat];
-      for (const event of projectEventsForPlayer(events, seat)) {
-        log.push({ seq: (log.at(-1)?.seq ?? 0) + 1, event });
+    for (const v of VIEWER_KEYS) {
+      const log = logOf(m.logs, v);
+      for (const event of projectEventsForPlayer(events, v)) {
+        // fresh projected objects → frozen, so callers can never edit the stored history
+        log.push(deepFreeze({ seq: (log.at(-1)?.seq ?? 0) + 1, event }));
       }
     }
   }
@@ -444,24 +507,48 @@ export class LocalMatchController implements MatchRuntime {
     const m = this.m;
     if (m === null) return;
     this.timer.sync(this.deadlineSpec(m));
-    this.bump();
+    this.changes += 1;
     this.pumpAi();
     this.notify();
   }
 
-  private bump(): void {
-    this.revision += 1;
-    this.snapshots.clear();
-  }
-
+  /**
+   * Notify listeners whose viewer snapshot changed (global listeners: any change). A change
+   * made by a listener while notifying triggers another full round afterwards, so no listener
+   * is left on a stale snapshot.
+   */
   private notify(): void {
-    if (this.notifying) return; // re-entrant changes are covered by the outer notification
+    if (this.notifying) {
+      this.notifyAgain = true;
+      return;
+    }
     this.notifying = true;
     try {
-      for (const l of [...this.listeners]) l();
+      do {
+        this.notifyAgain = false;
+        for (const l of [...this.listeners]) {
+          if (!this.listeners.has(l)) continue;
+          if (l.viewer === null || this.changedFor(l)) l.fn();
+        }
+      } while (this.changedDuringNotify());
     } finally {
       this.notifying = false;
     }
+  }
+
+  /** Read through a method: listeners may set the flag re-entrantly during the loop. */
+  private changedDuringNotify(): boolean {
+    return this.notifyAgain;
+  }
+
+  /** Last snapshot object each listener was notified about (per-viewer change detection). */
+  private readonly seen = new WeakMap<Listener, RuntimeSnapshot>();
+
+  private changedFor(l: Listener): boolean {
+    const snap = this.getSnapshot(l.viewer as ViewerKey);
+    const prev = this.seen.get(l);
+    this.seen.set(l, snap);
+    return prev !== snap;
   }
 
   private endCurrent(): void {
@@ -497,13 +584,7 @@ export class LocalMatchController implements MatchRuntime {
     if (this.aiPending?.viewVersion === vv) return; // already deciding for this state
     this.cancelAi();
     const ctx = createAgentContext(m.state, m.rules, seat);
-    if (
-      !ctx.ok ||
-      ctx.context.legalActions.length === 0 ||
-      m.aiRandom === null ||
-      m.aiConfig === null
-    )
-      return;
+    if (!ctx.ok || m.aiRandom === null || m.aiConfig === null) return;
     this.aiSeq += 1;
     const id = this.aiSeq;
     const generation = m.generation;
@@ -524,29 +605,54 @@ export class LocalMatchController implements MatchRuntime {
     );
   }
 
-  private onAiResult(res: AiDecisionResponse, id: number, generation: number, vv: string): void {
+  /** The answer still belongs to the current match, request, AI turn and AI view. */
+  private aiResultIsCurrent(id: number, generation: number, vv: string): Active | null {
     const m = this.m;
-    // Drop answers for an old match, a cancelled request or a view that moved on.
     if (
       this.disposed ||
       m === null ||
       m.generation !== generation ||
       this.aiPending?.id !== id ||
-      res.requestId !== id ||
       m.aiSeat === null ||
+      !this.aiMustAct(m) ||
       this.viewVersion(m, m.aiSeat) !== vv
-    ) {
+    )
+      return null;
+    return m;
+  }
+
+  private onAiResult(res: AiDecisionResponse, id: number, generation: number, vv: string): void {
+    // 1. Drop answers for an old match, a cancelled request or a view that moved on.
+    if (res.requestId !== id || this.aiResultIsCurrent(id, generation, vv) === null) {
+      this.staleAiResults += 1;
+      return;
+    }
+    // 2. The AI obeys the same deadline as a human (3A.1 F01): if it has passed, the formal
+    //    timeout is applied first. That changes the state, so everything is re-checked and the
+    //    late answer can touch neither the GameState nor the agent RNG.
+    this.timer.check();
+    const m = this.aiResultIsCurrent(id, generation, vv);
+    if (m === null || m.aiSeat === null) {
       this.staleAiResults += 1;
       return;
     }
     this.aiPending = null;
     m.aiRandom = res.nextRandomState;
     const seat = m.aiSeat;
-    const action = res.ok ? res.action : this.aiFallback(m, seat);
+    // 3. The action must be the AI seat's own (3A.1 F04) — never trust the runner for that:
+    //    secret deployment edits and SURRENDER are legal for a non-active seat in the engine.
+    let action: MatchAction | null = null;
+    if (res.ok) {
+      const a: unknown = res.action;
+      if (isObj(a) && a['seat'] === seat) action = res.action;
+      else this.rejectedAiActions += 1;
+    }
+    action ??= this.aiFallback(m, seat);
     if (action === null) return;
-    // The AI's action goes through the same engine validation as a human's.
+    // 4. Same engine validation as a human action; an illegal one falls back to a safe action.
     let r = applyMatchAction(m.state, m.rules, action);
     if (!r.ok) {
+      this.rejectedAiActions += 1;
       const fb = this.aiFallback(m, seat);
       if (fb === null) return;
       r = applyMatchAction(m.state, m.rules, fb);
@@ -557,13 +663,15 @@ export class LocalMatchController implements MatchRuntime {
     this.afterChange();
   }
 
-  /** Deterministic safe action if the AI cannot decide (keeps 不限時 matches from stalling). */
+  /**
+   * Deterministic safe action of the AI seat when it cannot decide (keeps 不限時 matches from
+   * stalling). Built from the engine's legal actions FOR THE AI SEAT; never SURRENDER.
+   */
   private aiFallback(m: Active, seat: Seat): MatchAction | null {
     const c = createAgentContext(m.state, m.rules, seat);
     if (!c.ok) return null;
-    const legal = c.context.legalActions;
-    // END_TURN in battle; deployment: AUTO_COMPLETE, then (next round) LOCK
-    const pick = ['END_TURN', 'LOCK_DEPLOYMENT', 'AUTO_COMPLETE_DEPLOYMENT', 'SELECT_DISCARDS'];
-    return legal.find((a) => pick.includes(a.type)) ?? null;
+    // END_TURN in battle; DISCARD selection; deployment: LOCK when complete, else AUTO_COMPLETE
+    const pick = ['END_TURN', 'SELECT_DISCARDS', 'LOCK_DEPLOYMENT', 'AUTO_COMPLETE_DEPLOYMENT'];
+    return c.context.legalActions.find((a) => pick.includes(a.type) && a.seat === seat) ?? null;
   }
 }

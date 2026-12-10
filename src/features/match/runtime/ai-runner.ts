@@ -58,12 +58,23 @@ export function decide(req: AiDecisionRequest): AiDecisionResponse {
       nextRandomState: req.randomState,
     };
   }
-  const r = chooseAgentAction({
-    context: req.context,
-    rules,
-    randomState: req.randomState,
-    config: req.config,
-  });
+  let r: ReturnType<typeof chooseAgentAction>;
+  try {
+    r = chooseAgentAction({
+      context: req.context,
+      rules,
+      randomState: req.randomState,
+      config: req.config,
+    });
+  } catch {
+    // an AI bug must not stall the match: explicit failure → the controller's safe fallback
+    return {
+      requestId: req.requestId,
+      ok: false,
+      reason: 'AI_ERROR',
+      nextRandomState: req.randomState,
+    };
+  }
   return r.ok
     ? { requestId: req.requestId, ok: true, action: r.action, nextRandomState: r.nextRandomState }
     : { requestId: req.requestId, ok: false, reason: r.reason, nextRandomState: r.nextRandomState };

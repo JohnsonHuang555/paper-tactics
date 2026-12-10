@@ -8,15 +8,15 @@
  *   as the tab is visible again, so background throttling never extends a limited turn.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Seat } from '../../../game/domain/unit';
 import { LocalMatchController } from '../runtime/local-match-controller';
-import type { RuntimeSnapshot } from '../runtime/runtime-types';
+import type { RuntimeSnapshot, ViewerKey } from '../runtime/runtime-types';
 import { browserEntropy, browserTimeSource } from './browser-time-source';
-import { WorkerAiRunner } from './worker-ai-runner';
+import { createBrowserAiRunner, createCrashingBrowserAiRunner } from './worker-ai-runner';
 import { InlineAiRunner } from '../runtime/ai-runner';
 
 export interface UseMatchRuntimeOptions {
-  readonly ai: 'WORKER' | 'INLINE';
+  /** WORKER_CRASH: development fault injection (see createCrashingBrowserAiRunner). */
+  readonly ai: 'WORKER' | 'INLINE' | 'WORKER_CRASH';
   readonly devDiagnostics?: boolean;
 }
 
@@ -29,8 +29,10 @@ export function useMatchRuntime(options: UseMatchRuntimeOptions): LocalMatchCont
       entropy: browserEntropy,
       aiRunner:
         ai === 'WORKER'
-          ? new WorkerAiRunner(browserTimeSource)
-          : new InlineAiRunner(browserTimeSource, 350),
+          ? createBrowserAiRunner(browserTimeSource)
+          : ai === 'WORKER_CRASH'
+            ? createCrashingBrowserAiRunner(browserTimeSource)
+            : new InlineAiRunner(browserTimeSource, 350),
       devDiagnostics: devDiagnostics === true,
     });
     const poll = () => {
@@ -53,10 +55,10 @@ const NOOP_SUBSCRIBE = () => () => undefined;
 
 export function useRuntimeSnapshot(
   runtime: LocalMatchController | null,
-  viewer: Seat,
+  viewer: ViewerKey,
 ): RuntimeSnapshot | null {
   return useSyncExternalStore(
-    runtime === null ? NOOP_SUBSCRIBE : (cb) => runtime.subscribe(cb),
+    runtime === null ? NOOP_SUBSCRIBE : (cb) => runtime.subscribe(cb, viewer),
     () => (runtime === null ? null : runtime.getSnapshot(viewer)),
     () => null,
   );

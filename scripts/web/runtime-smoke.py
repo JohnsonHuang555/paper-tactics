@@ -71,6 +71,9 @@ def main(base):
         wait_human_turn(pg)
         t = text(pg, 'timer')
         check('turn timer 45 s by default', t.startswith('TURN') and t.endswith('/ 0:45'), t)
+        aiv = re.sub(r'\s+', ' ', text(pg, 'ai-seat-view'))
+        check('AI seat via the player API = public view (no hand, no private draws)',
+              '"viewer": "SPECTATOR"' in aiv and '"own": null' in aiv and '"privateDraws": 0' in aiv, aiv)
         n = int(text(pg, 'legal-count'))
         check('legal actions listed from the engine', n > 0, f'{n} legal actions')
         # a legal move, then end the turn; let the AI (worker) play its turn
@@ -127,6 +130,30 @@ def main(base):
         pg.get_by_test_id('lock').click()
         wait_phase(pg, 'BATTLE', timeout=15_000)
         check('hot-seat battle under v1.3, 30 s', text(pg, 'ruleset-version') == 'v1.3' and text(pg, 'timer').endswith('/ 0:30'), text(pg, 'timer'))
+
+        # ---- 3A.1: worker crashes after receiving a request → inline fallback, match continues
+        pg.get_by_test_id('ai-runner').select_option('WORKER_CRASH')
+        pg.wait_for_timeout(500)
+        pg.get_by_test_id('ruleset').select_option('v1.4-playtest')
+        pg.get_by_test_id('mode').select_option('PLAYER_VS_AI')
+        pg.get_by_test_id('time-none').click()
+        pg.get_by_test_id('start').click()
+        wait_phase(pg, 'DEPLOYMENT')
+        pg.get_by_test_id('preset-BALANCED').click()
+        pg.get_by_test_id('lock').click()
+        wait_phase(pg, 'BATTLE', timeout=15_000)  # the AI (fallback) deployed + locked
+        wait_human_turn(pg)
+        pg.get_by_test_id('end-turn').click()
+        wait_human_turn(pg, timeout=30_000)  # the AI played its turn after the crash
+        d = re.sub(r'\s+', ' ', text(pg, 'diagnostics'))
+        check('worker crash after receipt: AI keeps playing through the inline fallback (不限時 not stuck)',
+              text(pg, 'awaiting').startswith('玩家') and '"rejectedAiActions": 0' in d, text(pg, 'turn'))
+        check('crashed worker terminated (no live worker)', len(pg.workers) == 0, f'{len(pg.workers)} workers')
+        pg.get_by_test_id('ai-runner').select_option('WORKER')
+        pg.wait_for_timeout(500)
+        pg.get_by_test_id('mode').select_option('HOT_SEAT')
+        pg.get_by_test_id('start').click()
+        wait_phase(pg, 'DEPLOYMENT')
 
         diag = text(pg, 'diagnostics')
         check('dev diagnostics: state validates', '"validationIssues": []' in re.sub(r'\s+', ' ', diag).replace('[ ]', '[]'))

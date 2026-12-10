@@ -20,20 +20,32 @@ export interface PresentationState {
   readonly speed: AnimationSpeed;
   readonly playback: PlaybackStatus;
   readonly snapshot: PlayerView | null;
-  /** Highest event seq already handed to the queue (so nothing is queued twice). */
+  /**
+   * Event stream the queue and cursor belong to (RuntimeSnapshot.eventStream = match generation
+   * + viewer). `seq` numbers are only comparable inside one stream.
+   */
+  readonly stream: string | null;
+  /** Highest event seq of `stream` already handed to the queue (so nothing is queued twice). */
   readonly queuedThrough: number;
 }
 
 export interface PresentationActions {
-  /** Queue events with seq > queuedThrough, keeping `snapshot` as the pre-event view. */
-  enqueue(events: readonly ProjectedEventEntry[], snapshot: PlayerView | null): void;
+  /**
+   * Queue events of `stream` with seq > queuedThrough, keeping `snapshot` as the pre-event view.
+   * Events of another stream (other viewer / new match) first drop the old queue and cursor.
+   */
+  enqueue(
+    events: readonly ProjectedEventEntry[],
+    snapshot: PlayerView | null,
+    stream: string,
+  ): void;
   /** Remove and return the next item (null when empty; playback becomes IDLE). */
   dequeue(): ProjectedEventEntry | null;
   /** Drop everything queued (skip / reconnect): the live PlayerView is shown at once. */
   skip(): void;
   setSpeed(speed: AnimationSpeed): void;
-  /** New match: forget queue and counters. */
-  reset(): void;
+  /** New match or viewer: forget queue, snapshot and cursor (optionally starting `stream`). */
+  reset(stream?: string | null): void;
 }
 
 export type PresentationStore = StoreApi<PresentationState & PresentationActions>;
@@ -44,8 +56,10 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
     speed,
     playback: 'IDLE',
     snapshot: null,
+    stream: null,
     queuedThrough: 0,
-    enqueue: (events, snapshot) => {
+    enqueue: (events, snapshot, stream) => {
+      if (get().stream !== stream) get().reset(stream);
       const s = get();
       const fresh = events.filter((e) => e.seq > s.queuedThrough);
       if (fresh.length === 0) return;
@@ -71,8 +85,8 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
     setSpeed: (sp) => {
       set({ speed: sp });
     },
-    reset: () => {
-      set({ queue: [], playback: 'IDLE', snapshot: null, queuedThrough: 0 });
+    reset: (stream = null) => {
+      set({ queue: [], playback: 'IDLE', snapshot: null, queuedThrough: 0, stream });
     },
   }));
 }

@@ -31,8 +31,20 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run test:coverage
-      - name: Next.js production build (Phase 3A web app)
-        run: npm run build
+
+  # Phase 3A.1: a separate job, so a failing / slow test step can never skip the build check.
+  web-build:
+    name: Next.js production build (web app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
 
   ai-smoke:
     name: AI smoke matrix (84 + 12 fixed-seed matches, not balance evidence)

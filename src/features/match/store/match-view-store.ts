@@ -1,8 +1,16 @@
 /**
- * Match View Store (Phase 3A) — the SAFE match data a screen renders: the viewer's
- * PlayerView and runtime metadata. It is filled only from RuntimeSnapshot (bindRuntime), so
- * it can never hold MatchState, seeds, RNG, the opponent's hand / deck order or — during
- * secret deployment — anything about the opponent's army. No rule logic lives here.
+ * Match View Store (Phase 3A / 3A.1) — the SAFE match data a screen renders: one viewer's
+ * PlayerView and runtime metadata. It is filled only from RuntimeSnapshot, so it can never hold
+ * MatchState, seeds, RNG, the opponent's hand / deck order or — during secret deployment —
+ * anything about the opponent's army. No rule logic lives here.
+ *
+ * Viewer-switch contract (3A.1 F05, hot-seat hand-over):
+ * - `viewer` is never set on its own: it always comes from the same snapshot as `view`, in ONE
+ *   store update, so no observable state pairs a viewer with another seat's view;
+ * - a new event stream (other viewer, new match / reset) clears `lastSubmit` in that update;
+ * - bindMatchStores clears the Interaction and Presentation stores BEFORE the view store
+ *   switches, so nothing of the previous player (selection, card instance ids, queued draws,
+ *   presentation snapshot) is observable together with the next player's view.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Seat } from '../../../game/domain/unit';
@@ -13,12 +21,18 @@ import type {
   MatchRuntime,
   RuntimeSnapshot,
   RuntimeStatus,
+  SubmitOptions,
   SubmitResult,
   TimerInfo,
+  ViewerKey,
 } from '../runtime/runtime-types';
+import type { InteractionStore } from './interaction-store';
+import type { PresentationStore } from './presentation-store';
 
 export interface MatchViewState {
-  readonly viewer: Seat;
+  readonly viewer: ViewerKey;
+  /** Event stream of `view` (match generation + viewer). */
+  readonly eventStream: string;
   readonly status: RuntimeStatus;
   readonly settings: PublicMatchSettings | null;
   readonly humanSeats: readonly Seat[];
@@ -28,34 +42,22 @@ export interface MatchViewState {
   readonly timer: TimerInfo | null;
   readonly awaiting: Awaiting;
   readonly lastEventSeq: number;
-  /** Outcome of the last local submission (feedback only). */
+  /** Outcome of the last local submission of THIS viewer in THIS stream (feedback only). */
   readonly lastSubmit: SubmitResult | null;
 }
 
 export interface MatchViewActions {
-  /** Replace the safe snapshot (called by bindRuntime only). */
+  /** Replace the safe snapshot atomically (viewer + view + metadata in one update). */
   applySnapshot(s: RuntimeSnapshot): void;
-  setViewer(seat: Seat): void;
   setLastSubmit(r: SubmitResult | null): void;
 }
 
 export type MatchViewStore = StoreApi<MatchViewState & MatchViewActions>;
 
-const fromSnapshot = (s: RuntimeSnapshot) => ({
-  viewer: s.viewer,
-  status: s.status,
-  settings: s.settings,
-  humanSeats: s.humanSeats,
-  view: s.view,
-  viewVersion: s.viewVersion,
-  timer: s.timer,
-  awaiting: s.awaiting,
-  lastEventSeq: s.lastEventSeq,
-});
-
-export function createMatchViewStore(viewer: Seat = 0): MatchViewStore {
-  return createStore<MatchViewState & MatchViewActions>()((set) => ({
-    viewer,
+export function createMatchViewStore(): MatchViewStore {
+  return createStore<MatchViewState & MatchViewActions>()((set, get) => ({
+    viewer: 'SPECTATOR',
+    eventStream: 'none',
     status: 'IDLE',
     settings: null,
     humanSeats: [],
@@ -66,10 +68,20 @@ export function createMatchViewStore(viewer: Seat = 0): MatchViewStore {
     lastEventSeq: 0,
     lastSubmit: null,
     applySnapshot: (s) => {
-      set(fromSnapshot(s));
-    },
-    setViewer: (seat) => {
-      set({ viewer: seat });
+      const sameStream = get().eventStream === s.eventStream;
+      set({
+        viewer: s.viewer,
+        eventStream: s.eventStream,
+        status: s.status,
+        settings: s.settings,
+        humanSeats: s.humanSeats,
+        view: s.view,
+        viewVersion: s.viewVersion,
+        timer: s.timer,
+        awaiting: s.awaiting,
+        lastEventSeq: s.lastEventSeq,
+        ...(sameStream ? {} : { lastSubmit: null }),
+      });
     },
     setLastSubmit: (r) => {
       set({ lastSubmit: r });
@@ -77,25 +89,79 @@ export function createMatchViewStore(viewer: Seat = 0): MatchViewStore {
   }));
 }
 
+export interface MatchStores {
+  readonly view: MatchViewStore;
+  readonly interaction?: InteractionStore;
+  readonly presentation?: PresentationStore;
+}
+
+export interface MatchStoreBinding {
+  /** Hot-seat hand-over: atomically switch every store to `viewer`. */
+  switchViewer(viewer: ViewerKey): void;
+  /** Submit for the current viewer with its current viewVersion; records lastSubmit. */
+  submit(action: unknown, options?: Omit<SubmitOptions, 'expectedViewVersion'>): SubmitResult;
+  readonly viewer: ViewerKey;
+  /** Unbind (idempotent; safe under React Strict Mode double cleanup). */
+  unbind(): void;
+}
+
 /**
- * Keep `store` in sync with `runtime` for the store's current viewer. Returns the unbind
- * function (call it on unmount; safe to call twice, e.g. under React Strict Mode).
+ * Keep the stores in sync with `runtime` for one viewer. The runtime subscription is scoped to
+ * that viewer, so the stores update only when something this viewer can see changes.
  */
-export function bindRuntime(runtime: MatchRuntime, store: MatchViewStore): () => void {
+export function bindMatchStores(
+  runtime: MatchRuntime,
+  stores: MatchStores,
+  initialViewer: ViewerKey,
+): MatchStoreBinding {
+  let viewer = initialViewer;
   let active = true;
+  let unsub: () => void = () => undefined;
+
   const push = () => {
     if (!active) return;
-    store.getState().applySnapshot(runtime.getSnapshot(store.getState().viewer));
+    const snap = runtime.getSnapshot(viewer);
+    const current = stores.view.getState();
+    if (current.eventStream !== snap.eventStream) {
+      // another viewer or another match: drop everything of the previous one FIRST
+      stores.interaction?.getState().clear(snap.viewVersion);
+      stores.presentation?.getState().reset(snap.eventStream);
+    } else {
+      stores.interaction?.getState().syncViewVersion(snap.viewVersion);
+    }
+    stores.view.getState().applySnapshot(snap);
   };
-  const unsubRuntime = runtime.subscribe(push);
-  // re-project when the viewer changes (hot-seat hand-over)
-  const unsubViewer = store.subscribe((s, prev) => {
-    if (s.viewer !== prev.viewer) push();
-  });
+  const listen = () => {
+    unsub();
+    unsub = runtime.subscribe(push, viewer);
+  };
+  listen();
   push();
-  return () => {
-    active = false;
-    unsubRuntime();
-    unsubViewer();
+
+  return {
+    get viewer() {
+      return viewer;
+    },
+    switchViewer(next) {
+      if (!active) return;
+      viewer = next;
+      listen();
+      push();
+    },
+    submit(action, options = {}) {
+      const s = stores.view.getState();
+      const seat = s.viewer;
+      const r: SubmitResult =
+        seat === 'SPECTATOR'
+          ? { status: 'WRONG_SEAT', message: 'a spectator view cannot submit actions' }
+          : runtime.submitAction(seat, action, { ...options, expectedViewVersion: s.viewVersion });
+      if (active) stores.view.getState().setLastSubmit(r);
+      return r;
+    },
+    unbind() {
+      if (!active) return;
+      active = false;
+      unsub();
+    },
   };
 }

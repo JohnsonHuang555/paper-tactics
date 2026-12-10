@@ -86,7 +86,7 @@ describe('AI failures never stall the match', () => {
 });
 
 describe('controller edges', () => {
-  it('a listener may submit during a notification (re-entrancy is safe and coalesced)', () => {
+  it('a listener may submit during a notification (no recursion; one more round afterwards)', () => {
     const t = hotSeatBattle();
     const seat = activeSeat(t.ctrl);
     let calls = 0;
@@ -101,8 +101,9 @@ describe('controller edges', () => {
     const mv = t.ctrl.getLegalActions(seat).find((a) => a.type === 'BASIC_MOVE');
     if (mv === undefined) throw new Error('fixture');
     expectOk(t.ctrl.submitAction(seat, mv));
-    expect(calls).toBe(1); // the nested change did not notify recursively…
-    expect(activeSeat(t.ctrl)).not.toBe(seat); // …but it was applied
+    // no recursion, but a second round after the nested change (3A.1: never left stale)
+    expect(calls).toBe(2);
+    expect(activeSeat(t.ctrl)).not.toBe(seat);
     expect(t.ctrl.getSnapshot(seat).revision).toBeGreaterThan(0);
   });
 
