@@ -6,3 +6,5 @@ coverage/
 .env*
 # Phase 1D.2 simulator output (experiments write here; only curated reports are committed under docs/)
 /reports/
+# Phase 2 review PNGs (regenerate: python3 design/screenshots/capture.py; shared as a ZIP)
+/design/screenshots/png/

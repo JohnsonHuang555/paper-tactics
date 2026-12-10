@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 2 — UI/UX Design & Interactive Prototype（2026-12-10）
+規則、數值、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`、預設 AI、所有 hash 都不變；沒有執行任何模擬。
+- 互動原型 `design/prototype/`（單一 HTML，打包正式引擎 v1.3）：主畫面、對局設定、秘密佈陣、等待與亮陣、戰鬥（選取、移動、攻擊預覽、10 張卡牌、模式選擇、多步驟宣告、戰術轉換、棄牌、孤王倒數、AI 逐步播放）、本機雙人遮蔽、結算（7 種原因）、規則與設定、開發者沙盒（預留）、設計系統頁、畫面流程頁、39 個情境。
+- 文件：`DESIGN_SYSTEM.md`、`UI_PROTOTYPE_SPEC.md`、`PHASE3_FRONTEND_HANDOFF.md`；更新 PROJECT_HANDOVER、DEVELOPMENT_PLAN、DECISION_LOG §5.14。
+- 工具：`npm run design:build`、`npm run design:typecheck`（併入 `typecheck`）、`design/screenshots/capture.py`（81 張 PNG）。
+
 ## Phase 1E.1 — UI Design Handoff Fix（2026-12-10，同一 PR #9）
 規則、數值、Engine 判負語意、AI、所有 hash 都不變；沒有新增模擬。
 - F01：`docs/UI_DESIGN_BRIEF.md` §11 重寫孤王倒數顯示契約（全域回合 / 剩餘己方回合 / 是否含本回合 / 截止回合 / FINISHED 歷史，雙孤王、DISCARD、最後一回合、回合上限先到）；新增共用純函式 `getLoneKingCountdowns`（`src/game/view/lone-king-countdown.ts`，公開 API）。確認「在己方回合成為孤王」在正式合法操作中不可達，GAME_RULES §7.6 範例修正。

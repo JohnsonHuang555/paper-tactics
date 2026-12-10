@@ -298,6 +298,19 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1E1-4 | UI_DESIGN_BRIEF 移除「Go 後端」，改為與後端技術無關的 Server-authoritative Online Multiplayer，並引用既有 Q15 | 沒有任何 Go 後端的使用者決策（「Go 後端」來自舊 repo paper-warfare 的設計，GDD_REVIEW）；既有決策為 Q15（TypeScript Engine + Next.js + Supabase） | — |
 | T-1E1-5 | 佈陣 Undo 標記為待開發；結算畫面不在 PlayerView 的歷史資料標記為未來由安全投影事件取得 | 不捏造資料、不擅自擴充 Engine | Phase 3 |
 
+## 5.14 Phase 2：UI/UX 設計與互動原型（2026-12-10）
+
+規則、數值、引擎、AI 皆未修改。以下為技術決策；畫面設計上的選擇（D1–D8）列在 UI_PROTOTYPE_SPEC §5，等待 Design Review。
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-2-1 | 原型直接打包正式引擎（esbuild 單一 HTML），不自寫規則 | 所有示範操作必然符合 v1.3 | — |
+| T-2-2 | UI 的合法操作一律取自 `createAgentContext(...).legalActions`；預覽用權威端對副本 `applyMatchAction` 試算 | 不重寫規則；渲染層不持有 MatchState | Phase 3：移到 Web Worker |
+| T-2-3 | 多步驟卡牌由合法動作列表推導步驟（`design/prototype/src/cards.ts`） | 與引擎完全一致，且適用全部 10 張卡 | — |
+| T-2-4 | 原型為 vanilla TS + 字串模板，不建立 React 專案 | 本階段禁止開始正式 React 實作 | Phase 3 |
+| T-2-5 | `design/**` 不進 ESLint（非產品程式碼），但納入 `npm run typecheck` | 保持 CI 嚴格度，不讓原型降低產品 lint 規則 | Phase 3 |
+| T-2-6 | PNG 不進 git，以 capture 腳本重現並以 ZIP 分享 | 避免 15 MB 二進位檔進入歷史 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 
