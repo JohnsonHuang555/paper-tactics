@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v1.3 — Phase 1E Ruleset Finalization（2026-12-10）
+使用者批准 A3。正式 ruleset **`v1.3`** = `v1.2-baseline` + 孤王倒數（GAME_RULES §7.6）；其他所有數值不變。`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`（2）、`AI_POLICY_VERSION`（1D.3a）、預設 AI 不變；`v1.2-baseline` 內容 hash（`99f62725…`）、正式 7,200 場 manifest（`52111dbe…`）與所有歷史實驗不變。**v1.3 未做正式 7,200 場平衡驗證。**
+- 規則：孤王後再進行 5 個己方完整回合，截止回合 TURN_END 判負（`LONE_KING_TIMEOUT`）；倒數中可斬首 / 攻陷反勝；初始 King-only 豁免（需真人驗證）。
+- 程式：`Ruleset.loneKing` 正式欄位、`src/game/config/v1.3.ts`、`FORMAL_RULESETS` / `getFormalRuleset`、`DEFAULT_RULESET = V1_3`；`resolveRuleset` 接受正式 id；`effectiveGameRules`、`rulesetIssues`。
+- 相容性：v1.2 對局照常驗證與 replay；replay 拒絕跨版本；模擬結果記錄 ruleset id 與 hash。
+- 小修：`competitiveBySide` 拒絕重複結果；lone-king-terminal-sim 的 `loneAtTurn` 同時排除 null / undefined。
+- 測試：v1.3 等價與相容性（單元 10 + 模擬 4）、重複結果 1；Vitest 1,539 → 1,554（+15）；覆蓋率 95.14 / 91.05 / 98.86 / 96.86；新增模擬 20 場。
+- 文件：新增 `UI_DESIGN_BRIEF.md`（Phase 2 設計輸入）；更新 GAME_RULES、GDD、DECISION_LOG §5.12、DEVELOPMENT_PLAN、RULESET_RECOMMENDATION、TESTING_SPEC、PROJECT_HANDOVER。
+
 ## Phase 1D.3b.1 — Endgame & Balance Report Fix（2026-12-10，同一 PR #8）
 正式規則、AI、正式 7,200 場結果（digest `dcd60a37…`、manifest `52111dbe…`）與所有歷史實驗結果都不變；沒有重跑任何實驗（新增模擬 32 場，僅用於回歸 / 重現）。
 - F01（P1）：孤王合法終局（倒數中 / 初始孤王被斬首）不再被狀態驗證誤判；終局歷史保留。

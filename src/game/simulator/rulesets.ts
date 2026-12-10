@@ -8,6 +8,7 @@
 import { CARD_REGISTRY } from '../cards/card-registry';
 import { deepFreeze, type CardId, type Ruleset } from '../config/ruleset';
 import { V1_2_BASELINE } from '../config/v1.2-baseline';
+import { getFormalRuleset } from '../config';
 import { hashJson } from './hash';
 
 export const BASELINE_RULESET_ID = V1_2_BASELINE.version;
@@ -214,7 +215,10 @@ export const rulesetContentHash = (rules: Ruleset): string => hashJson({ ...rule
 export function resolveRuleset(
   ref: RulesetReference,
 ): { ok: true; ruleset: ResolvedRuleset } | { ok: false; issues: string[] } {
-  if (ref.id === BASELINE_RULESET_ID) {
+  // Formal rulesets (v1.2-baseline, v1.3, …) resolve to their shipped objects, unpatched.
+  // Experimental `exp-` rulesets are still derived from v1.2-baseline (their history).
+  const formal = getFormalRuleset(ref.id);
+  if (formal !== null) {
     if (ref.patches.length > 0) {
       return {
         ok: false,
@@ -223,12 +227,7 @@ export function resolveRuleset(
     }
     return {
       ok: true,
-      ruleset: {
-        id: ref.id,
-        hash: rulesetContentHash(V1_2_BASELINE),
-        patches: [],
-        rules: V1_2_BASELINE,
-      },
+      ruleset: { id: ref.id, hash: rulesetContentHash(formal), patches: [], rules: formal },
     };
   }
   if (!EXP_ID.test(ref.id)) {
@@ -421,4 +420,30 @@ export function rulesetContractIssues(
   if (spec.baseline !== baseline.id)
     return [`${candidate.id}: declared against ${spec.baseline}, compared with ${baseline.id}`];
   return validateRulesetComparison(spec, baseline.rules, candidate.rules);
+}
+
+/**
+ * Phase 1E: the GAME RULES of a ruleset, without its version label and with
+ * the lone-king rule in one place (the formal `loneKing` and the 1D.3b
+ * `experimental.loneKing` are the same rule). Two rulesets with equal
+ * effective rules play identical games from identical inputs (tested for
+ * v1.3 vs exp-lk-5).
+ */
+export function effectiveGameRules(rules: Ruleset): Record<string, unknown> {
+  const r = clone(rules) as unknown as Record<string, unknown>;
+  delete r['version'];
+  const exp = r['experimental'] as { loneKing?: unknown } | undefined;
+  if (exp?.loneKing !== undefined) {
+    r['loneKing'] ??= exp.loneKing;
+    delete exp.loneKing;
+  }
+  if (exp !== undefined && Object.keys(exp).length === 0) delete r['experimental'];
+  return r;
+}
+
+/** Structural problems of a ruleset object (Phase 1E): a lone-king rule set twice. */
+export function rulesetIssues(rules: Ruleset): string[] {
+  return rules.loneKing !== undefined && rules.experimental?.loneKing !== undefined
+    ? [`${rules.version}: lone-king rule set both formally and experimentally`]
+    : [];
 }

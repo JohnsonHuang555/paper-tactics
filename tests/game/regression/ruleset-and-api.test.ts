@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import snapshotText from '../../../fixtures/ruleset/v1.2-baseline.json?raw';
 import * as api from '../../../src/game';
-import { DEFAULT_RULESET, V1_2_BASELINE, type UnitType } from '../../../src/game';
+import { DEFAULT_RULESET, V1_2_BASELINE, V1_3, type UnitType } from '../../../src/game';
 
 interface Snapshot {
   version: string;
@@ -24,7 +24,9 @@ describe('TypeScript v1.2-baseline == Python rulesets.py snapshot', () => {
     expect(R.version).toBe(PY.version);
     expect(R.version).toBe('v1.2-baseline');
     expect(R.board).toEqual(PY.board);
-    expect(DEFAULT_RULESET).toBe(R);
+    // Phase 1E: new matches default to v1.3 (= v1.2-baseline + lone-king countdown);
+    // v1.2-baseline itself is unchanged and still matches the Python snapshot.
+    expect(DEFAULT_RULESET).toBe(V1_3);
   });
   it('units', () => {
     for (const t of ['KING', 'INFANTRY', 'ARCHER', 'CAVALRY'] as const) {
@@ -97,11 +99,14 @@ describe('public API boundary', () => {
     expect(Object.keys(api).sort()).toEqual(
       [
         'DEFAULT_RULESET',
+        'FORMAL_RULESETS',
         'V1_2_BASELINE',
+        'V1_3',
         'applyAction',
         'applyTimeout',
         'createBattle',
         'getAvailableCardModes',
+        'getFormalRuleset',
         'getLegalCardDestinations',
         'getLegalCardTargets',
         'getNextCardChoices',

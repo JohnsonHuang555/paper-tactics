@@ -475,9 +475,13 @@ export function competitiveBySide(
 ) {
   const byId = new Map(cases.map((c) => [c.caseId, c]));
   const rows: Row[] = [];
+  const seen = new Set<string>();
   for (const r of results) {
     const c = byId.get(r.caseId);
     if (c === undefined) throw new RangeError(`result for unknown case ${r.caseId}`);
+    // Phase 1E follow-up: a duplicated result would count one game twice
+    if (seen.has(r.caseId)) throw new RangeError(`duplicate result for case ${r.caseId}`);
+    seen.add(r.caseId);
     rows.push({ c, r });
   }
   return bySide(

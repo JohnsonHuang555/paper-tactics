@@ -405,3 +405,12 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/simulator/node/balance.test.ts`（+9）：F02 鏡像排除 6 項、F03 契約 3 項。
 - `tests/simulator/ruleset-diff.test.ts`（+2）：`rulesetContractIssues`。
 - 合計：Vitest 1,512 → 1,539（+27），沒有刪除或放寬任何測試（`lone-king.test.ts` 兩個斷言的訊息文字隨新檢查更新，檢查內容不變）。
+
+## 22. Phase 1E 測試（已實作）
+- `tests/game/regression/ruleset-v1.3.test.ts`（10，新增）：v1.3 id / 正式欄位；`effectiveGameRules(V1_3)` 與 `exp-lk-5` 完全相等；`rulesetDiff(v1.2, v1.3)` 只有 `loneKing.*`；Task 3 全部數值；v1.2 hash 固定；正式 registry 與預設；`resolveRuleset('v1.3')` 拒絕 patch；`rulesetIssues` 拒絕雙欄位；V1_3 與 exp-lk-5 倒數相同（截止 14、第 14 回合 `LONE_KING_TIMEOUT`）；v1.2 state 無 `loneKing`、跨版本驗證失敗；AI 評估在截止回合回傳必敗終局。
+- `tests/simulator/ruleset-v1.3-sim.test.ts`（4，新增；20 場，seed 4301）：v1.3 與 exp-lk-5 各 8 場（CRN）去除 id / versions / digest 後完全相同；v1.3 8 場 + v1.2 4 場全部 COMPLETED、0 預算違規、逐狀態驗證、結果驗證通過、至少一場 `LONE_KING_TIMEOUT`、v1.2 從不產生；結果與 manifest 記錄 ruleset id / hash、不同版本 manifest hash 不同；replay 在自己的 ruleset 下重現且 PlayerView 只有 v1.3 公開 `loneKing`，換成另一版本即被拒絕（exp-lk-5 replay 也不可用 v1.3 重播）。
+- `tests/simulator/node/balance.test.ts`（+1）：`competitiveBySide` 拒絕重複結果。
+- `tests/game/regression/ruleset-and-api.test.ts`：`DEFAULT_RULESET` 改為 V1_3、公開 API 新增 `FORMAL_RULESETS` / `V1_3` / `getFormalRuleset`（斷言更新，未刪除）。
+- `tests/simulator/lone-king-terminal-sim.test.ts`：`loneAtTurn` 同時排除 null / undefined。
+- 合計：Vitest 1,539 → 1,554（+15），沒有刪除或放寬任何測試。
+

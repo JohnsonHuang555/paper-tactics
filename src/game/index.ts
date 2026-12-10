@@ -58,7 +58,7 @@ export { comparePositions } from './domain/position';
 
 // Ruleset
 export type { AttackProfile, CardId, MovementProfile, Ruleset, UnitDefinition } from './config';
-export { DEFAULT_RULESET, V1_2_BASELINE } from './config';
+export { DEFAULT_RULESET, FORMAL_RULESETS, getFormalRuleset, V1_2_BASELINE, V1_3 } from './config';
 
 // Board
 export {

@@ -1,6 +1,6 @@
-# 紙上談兵 Paper Tactics — Game Design Document v1.2
+# 紙上談兵 Paper Tactics — Game Design Document v1.3
 
-> 規則基準：Ruleset **`v1.2-baseline`**（MVP 開發基準；數值為 MVP Baseline，尚未經實戰驗證）。
+> 規則基準：Ruleset **`v1.3`**（Phase 1E；= `v1.2-baseline` + 孤王倒數，其他數值相同；數值為 MVP Baseline，尚未經真人驗證，v1.3 也未做正式 7,200 場平衡驗證）。`v1.2-baseline` 保留為歷史版本。
 > 精確規則以 `GAME_RULES.md` 為準；卡牌見 `CARD_CATALOG.md`；版本差異見 `CHANGELOG.md`；決策見 `DECISION_LOG.md`。
 > 舊 repo `paper-warfare`（8×9 設計）保留參考，不修改（Q11）。
 
@@ -93,6 +93,7 @@
 3. 投降判負。
 4. 和局：連續 20 個玩家回合沒有任何實際 HP 損失或擊殺（hpOnly），或雙方合計第 60 個玩家回合結束仍未分勝負；不以棋子或 HP 判勝。
 5. AFK：連續 3 個己方回合「完全沒有有效操作且超時」判負；有操作但用完時間只算一般超時。
+6. **孤王倒數（v1.3）**：戰鬥中失去所有非主帥棋子後，只剩 5 個己方回合；期間斬首 / 攻陷仍可反勝，否則第 5 個己方回合結束時判負。開局只帶主帥者豁免（待真人驗證）。設計目的：消除「只剩主帥逃跑」造成的和局（GAME_RULES §7.6）。
 每個原子行動後立即檢查，勝負成立後不再結算任何效果。
 
 ## 9. 回合
@@ -127,7 +128,12 @@
 - AI：規則式 + 啟發式評估 + Beam Search；只讀取玩家可見資訊；有運算預算；瀏覽器端於 Web Worker 執行。
 - 線上：伺服器權威；Supabase Realtime 只負責通知；伺服器計時；玩家專屬狀態投影。詳見 `TECHNICAL_SPEC.md`。
 
-## 13. Phase 0.1 結論摘要
+## 13. Phase 1E 摘要（v1.3）
+- 唯一規則變更：孤王倒數 5 個己方回合（A3）。依據與限制見 RULESET_RECOMMENDATION、DECISION_LOG §5.12。
+- 仍待真人遊玩：F06 弓騎 / F07 步騎陣容失衡、初始 King-only 豁免、倒數長度體感、剩餘的雙方有軍僵局。
+- 下一步：Phase 2 Claude Design，設計輸入見 `UI_DESIGN_BRIEF.md`。
+
+## 14. Phase 0.1 結論摘要
 - 產品決策 Q1~Q15 已收斂為 `v1.2-baseline`；PR #1 的 10 項 P0 全部 Resolved，目前無 Blocking Decision。
 - 仍需模擬驗證的主要風險：萬箭齊發 1 AP 對步兵的爆發、主帥 HP 4 的後手 T4 理論斬首線、主帥離開本陣後的攻陷速度（含三面守）、缺兵種陣容的轉換循環、先手優勢、和局率與時長（`BALANCE_SIMULATION_SPEC.md` Experiment A~G）。
 - `v1.1-original`（原始卡牌數值）與 `v1.0-original`（原始移動）保留為對照組。
