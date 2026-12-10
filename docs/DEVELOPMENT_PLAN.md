@@ -67,6 +67,14 @@
 - **驗證**：Experiment A（1 / 2 / 4 workers digest 相同）、B（resume → 中斷 → resume 越過壞尾端，digest = 未中斷）、C（故障注入）、D（7,200 manifest dry run，hash 不變）；Pilot C 完整重跑 digest 與 1D.2 相同；300 筆歷史結果通過新驗證並重建出相同報表。
 - **未包含**：正式 7,200 場、數值 / AI 修改、逐場 watchdog（記錄為後續項目）。
 
+### Phase 1D.2b — Persistence & Concurrency Boundary Fix（本階段，完成，等待 review；同一 PR #6）
+- **完成範圍**：F08 lock 改為 fail-closed（不自動刪除過期 lock、嚴格 lock schema、ESRCH / EPERM 診斷、取得失敗的安全處理、多行程競爭測試）、子集合選擇於 lock 與所有權驗證後讀取、已知結果檔類型檢查；F09 巢狀 analytics / 卡牌 / 和局 / 陣容 / 預算 / 政策驗證；F10 完整寫入契約。
+- **F11 Watchdog 延後到 Phase 1D.3a**（設計見 SIMULATOR_IMPLEMENTATION §8.11）。
+- **未包含**：正式 7,200 場、數值 / AI 修改。
+
+### Phase 1D.3a — AI Calibration（下一階段，尚未開始）
+- **前置工作（正式 7,200 場之前必須完成）**：worker watchdog（逐場與初始化逾時、終止並替換、計入替換上限、WORKER_FAILURE 而非和局、清除所有 timer）；BALANCED AI 校準（見下方 1D.3 前置）。
+
 ### Phase 1D.3 — Balance Experiments（尚未開始）
 8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。
 - **前置：AI 校準（必須在正式 7,200 場之前）**
@@ -78,7 +86,7 @@
   - **兵種與卡牌敏感度分析**：Experiment A~G 以 experimental ruleset registry（CRN 配對）執行；比較使用配對差的 bootstrap CI 與多重比較校正（BALANCE_SIMULATION_SPEC §7），不合併不同 ruleset 的樣本。
 - **執行**：`formal-s1-formation-7200.json` 的 manifest 已固定（hash 釘在 `experiment-manifest.test.ts`）；正式執行需 `--allow-large`，預估時間見 SIMULATOR_BENCHMARK_REPORT。
 - **資料完整性前置（1D.2a 已完成）**：結果驗證、JSONL 修復、單一寫入者、安全 restart（SIMULATOR_IMPLEMENTATION §8）。正式執行請使用新的、空的 `--out` 目錄；長時間執行時中斷後以 `sim:resume` 繼續。
-- **建議在 1D.3 之前或期間補上**：逐場牆鐘 watchdog（worker 無限迴圈目前只能手動中斷）。
+- **正式執行前置**：逐場牆鐘 watchdog（Phase 1D.3a；worker 無限迴圈目前只能手動中斷）。執行中斷留下的 lock 需人工確認後刪除。
 
 ### 原 Phase 1D 交付清單（保留供對照）
 - **交付**：以 `createAgentContext` 為唯一入口的 AI 策略、對戰模擬器、BALANCE_SIMULATION_SPEC 實驗、合法卡牌查詢效能最佳化與 canonical action 去重（canonical key、語意去重、搜尋分支縮減、對應、一致性測試；AI_INTEGRATION_SPEC.md §9）。

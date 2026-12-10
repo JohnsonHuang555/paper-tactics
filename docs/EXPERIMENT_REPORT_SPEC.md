@@ -1,4 +1,4 @@
-# Experiment Report Specification — Phase 1D.2（1D.2a 更新：樣本範圍、結果驗證、aggregate schema v2）
+# Experiment Report Specification — Phase 1D.2（1D.2a / 1D.2b 更新：樣本範圍、結果驗證、aggregate schema v2）
 
 > 實作：`src/game/simulator/statistics/*`、`report.ts`（純函式），`scripts/simulator/report-writer.ts`（寫檔）。
 
@@ -8,7 +8,7 @@
 | `resolved-config.json` | 原始 config、解析後（含所有預設值）的 config、configHash | ✓ |
 | `manifest.json` | 完整 manifest（case、seed、StrategyConfig、hash） | ✓ |
 | `.paper-tactics-experiment.json` | 所有權標記 `{kind, schemaVersion, experimentId}`（SIMULATOR_IMPLEMENTATION §8.5） | ✓ |
-| `../.<experimentId>.sim-lock` | 單一寫入者 lock（在實驗目錄外；執行中才存在） | ✗ |
+| `../.<experimentId>.sim-lock` | 單一寫入者 lock（在實驗目錄外；執行中才存在；simulator 從不刪除別人的 lock，過期 lock 需人工刪除，SIMULATOR_IMPLEMENTATION §8.6） | ✗ |
 | `checkpoint.json` | schema v2：實驗身分 + 已完成 / 失敗的 case id + 狀態（RUNNING / INTERRUPTED / SUBSET_COMPLETE / COMPLETE），原子寫入；嚴格解析 | ✓（除狀態） |
 | `results.partial.jsonl` | 執行中逐場追加的結果（含 timing），**真實來源**；每行在驗證與寫完 artifact 後才追加 | 依完成順序 |
 | `match-results.jsonl` | 每個 case 一行（manifest 順序），含完整 `MatchSimulationResult` 與 totals | ✓ |
@@ -62,7 +62,7 @@
 - 和局診斷訊號非互斥，總和**不是**和局數，也不是已證明的原因（`AI_DRAW_DIAGNOSTICS.md`）。
 
 ## 6. 輸入驗證（1D.2a F02）
-- 報表只接受通過 `validateSimulationResult` 的結果（身分、結構、統計、重算 digest；SIMULATOR_IMPLEMENTATION §8.2）。`writeReport` 在聚合前驗證全部結果，任何一筆不合法即拒絕產生報表；`sim:report` 以同一個驗證載入器讀取 `results.partial.jsonl`。
+- 報表只接受通過 `validateSimulationResult` 的結果（身分、結構、統計、重算 digest；SIMULATOR_IMPLEMENTATION §8.2）。1D.2b 起包含 aggregate 讀取的所有巢狀欄位（陣容驗證、SeatMetrics、卡牌統計、和局訊號與分類、AP 交叉一致）與每席搜尋預算對照 manifest 的 StrategyConfig；不合法的卡牌統計不會進入 `cardUsage` / `cardsPlayed`。`writeReport` 在聚合前驗證全部結果，任何一筆不合法即拒絕產生報表；`sim:report` 以同一個驗證載入器讀取 `results.partial.jsonl`。
 
 ## 7. 決定性
 - `resultsDigest` = SHA-256（manifest 順序的 [caseId, case digest] 列表）。case digest 涵蓋結果的每個欄位，除了 timing 與 replay。相同 manifest、任何 worker 數量、任何完成順序、中斷後 resume → 相同 digest（測試與 CI 驗證）。

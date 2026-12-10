@@ -1,4 +1,4 @@
-# Simulator Implementation — Phase 1D.2（1D.2a 可靠性與資料完整性補強）
+# Simulator Implementation — Phase 1D.2（1D.2a / 1D.2b 可靠性、並行與資料完整性補強）
 
 > 決定性對戰模擬器與實驗基礎設施。只建立工具，不做平衡調整；本階段**不**執行正式 7,200 場實驗。設定格式見 `EXPERIMENT_CONFIG_SPEC.md`，報表格式見 `EXPERIMENT_REPORT_SPEC.md`。
 
@@ -128,7 +128,7 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - 每席只有卡牌打出次數；完整卡牌統計是兩席合計。
 - `candidates()` 的卡牌參數仍是預先建立的陣列（AI_SEARCH_SPEC §4.2 的幾何查詢）；pilot profiling 沒有顯示它是瓶頸（見 SIMULATOR_BENCHMARK_REPORT），延後。
 - 統計只有 Wilson CI；CRN 配對差、bootstrap、多重比較校正留給 Phase 1D.3。
-- 沒有逐場的牆鐘 watchdog：safety limits 限制對局長度，但 worker 內若出現無限迴圈（不消耗任何決策）會讓該 case 卡住，只能以 SIGINT / 結束行程處理（1D.2a 未處理，見 §8.10）。
+- 沒有逐場的牆鐘 watchdog：safety limits 限制對局長度，但 worker 內若出現無限迴圈（不消耗任何決策）會讓該 case 卡住，只能以 SIGINT / 結束行程處理。延後到 Phase 1D.3a，是正式 7,200 場的**前置條件**（設計見 §8.11）。
 
 ## 8. Phase 1D.2a — 可靠性與資料完整性
 
@@ -140,12 +140,22 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - 修復：**所有**紀錄驗證通過後，`repairJsonLinesTail` 以 `ftruncate` 截到掃描得到的位元組位置，或為完整的最後一筆補上換行，`fsync`。檔案在掃描後被改動則拒絕。之後才以 append 重新開啟。驗證失敗時檔案完全不變。
 - 位移一律是檔案位元組，不使用 JavaScript 字串長度（測試含中文內容與截斷的 3 位元組字元）。
 
-### 8.2 結果完整性驗證（F02）
+### 8.2 結果完整性驗證（F02；1D.2b F09 補齊巢狀欄位與預算）
 - `validateSimulationResult(value, {case, manifest})`（`src/game/simulator/result-validation.ts`，純 TS），不使用型別斷言：
   - 身分：case id、match id、ruleset id 與內容 hash、engine / random / AI policy 版本必須等於 manifest；結果只能屬於它所標示的 case。
   - 結構：已知欄位（不多不少）；已知 status；COMPLETED ⇔ 合法 WIN（winner 0/1、合法原因）/ DRAW（合法原因）、沒有 failure 紀錄、先手 = manifest 預期、陣容已驗證；失敗 status 不得有 WIN / DRAW，必須有 failure 紀錄。
   - 統計：計數為非負安全整數、比率在 [0, 1]、預算摘要完整（原因只能是已知的耗盡原因）、COMPLETED 不得有預算違規；AP 守恆（整場與每席 granted = spent + forfeited + unusedAtFinish）；兩席加總 = 總數；report 與結果的 result / firstSeat / playerTurns / decisions 一致。
   - Digest：由內容**重新計算**（`computeResultDigest`），從不比較兩個檔案中自稱相同的 digest。
+- **1D.2b F09 補齊**（以 `MatchSimulationResult`、`MatchAnalytics` 型別與 aggregate 實際讀取的欄位為準，不另建統計模型）：
+  - 陣容驗證：COMPLETED 必須恰好兩筆、seat i 在 index i、verified、沒有 issue、實際組成等於 manifest 指定的參考陣容（1 個主帥）；失敗在亮陣前可為 null，之後保留（未驗證的紀錄是 mismatch 的證據）。
+  - `report` 欄位不多不少；totals、seats（SeatMetrics 全部欄位）、repetition、cards 的每個必要欄位都必須存在且為非負安全整數 / 合法比例；`endTurnReasons` 只能是已知原因、`cardsByDefinition` 只能是已知卡牌。
+  - 卡牌：恰好所有註冊的卡牌 id、每張卡全部計數欄位與 `exclusiveNotPlayed` 四種原因；只檢查由實作直接推得的關係：exclusive + generic = played、immediateWins ≤ played、exclusiveOpportunity ≤ opportunity、exclusive ≤ exclusiveOpportunity（打出的那一次決策本身就是機會）、played + converted + discarded + unusedAtFinish ≤ drawn（每次抽入最多一個去向）、兩席 `cardsByDefinition` 合計 = played、Σ played = totals.cardsPlayed、Σ converted ≤ totals.conversions。
+  - 和局診斷：已知訊號、不重複；非和局沒有訊號且 drawCause = null；和局 drawCause 依實作推導（無訊號 UNKNOWN、一個訊號即該訊號、多個 MULTIPLE_FACTORS）。
+  - 交叉一致：兩席 apGranted / apSpent / apForfeited / apUnusedAtFinish / decisions / fullApEndTurns / moves / attacks / conversions / cardsUsed 加總 = totals；apUtilization = apSpent / apGranted（容許 1e-9 浮點誤差，分母 0 時必須為 null）；COMPLETED 每席 decisions = 結果的 decisions；apForfeitedBeforeDiscard ≤ apForfeited。
+  - **AP 守恆依實作契約**：COMPLETED 必須相等；中途失敗的對局可能還持有開啟中回合的 AP，只要求 granted ≥ spent + forfeited + unused（1D.2a 對失敗也要求相等，會讓真實的中途失敗結果被拒、使 pool abort 而不是保存失敗——由新的真實失敗測試發現並修正）。
+  - 搜尋預算：每席以 manifest 的 StrategyConfig 交叉檢查 maxWork（generated、dry-runs、evaluated、expanded、depth）≤ 預算；root immediate-win 有自己的額度，不套用一般預算；checked / exhausted ≤ 該席決策數；Σ 耗盡原因 ≤ checked；不得記錄 NONE；violations：BUDGET_VIOLATION 恰好一席為 1（runner 在第一次違規即停止，超額證據保留），其他 status 皆為 0。COMPLETED + 超額工作 + violations = 0 → 拒絕。
+  - 實驗政策：實驗不允許投降時 SURRENDER 勝利不是正常結果；simulator 不發出逾時，AFK 勝利一律拒絕（重用 runner 政策，沒有新規則）。
+  - 結構檢查全部通過後才重算 digest；突變表（重新計算 digest）共 74 條規則各自觸發。
 - 使用邊界：(1) checkpoint 載入（`loadPartialResults`，含重複行：相同 digest 計一次、不同即拒絕）；(2) worker 結果接受（`batch-runner` 在寫任何檔案前驗證）；(3) CLI `report` 載入；(4) `writeReport`（aggregate 的輸入邊界，`assertValidResults`）。不在每個遊戲行動驗證。
 - 300 筆歷史 pilot 結果（A 144 / B 84 / C 72）全部通過新驗證（含重算 digest）。
 - 限制：重算 digest 能偵測內容不一致，**不是**密碼學簽章，無法證明結果來源。
@@ -171,10 +181,23 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - FRESH：目錄不存在 → 建立；空目錄 → 接管；有 checkpoint → 拒絕（請用 resume / retry-failed / restart）；有結果但沒有有效 checkpoint → 拒絕（請檢查後用 restart）；從不靜默追加。
 - `sim:manifest`（dry run）不會寫入執行中或已有 checkpoint 的實驗目錄。
 
-### 8.6 並行寫入政策
-- 每個實驗目錄同時只有一個寫入者：`<root>/.<experimentId>.sim-lock` 以 `O_EXCL` 建立（在目錄**外**，restart 刪除目錄時 lock 仍在），內容含 pid、host、token、開始時間；`run`、`resume`、`retry-failed`、`restart`、`report`、`manifest` 都持有它；結束時只刪除自己的 lock。
-- Stale lock：同一 host 且 pid 已不存在 → 記錄後移除並繼續；pid 存在、其他 host、內容無法讀取 → 拒絕，訊息指出 lock 檔；確認沒有 simulator 在執行後由操作者手動刪除。
-- 已知風險：pid 重用可能讓 stale lock 被誤判為仍在使用（安全方向：拒絕）；NFS 等網路檔案系統的 `O_EXCL` 語意未驗證。
+### 8.6 並行寫入政策（1D.2b F08：fail-closed）
+- 每個實驗目錄同時只有一個寫入者：`<root>/.<experimentId>.sim-lock` 以 `O_EXCL` 建立（在目錄**外**，restart 刪除目錄時 lock 仍在），內容 `{kind, schemaVersion: 1, experimentId, pid, hostname, token, startedAt}`；`run`、`resume`、`retry-failed`、`restart`、`report`、`manifest` 都持有它；結束時只刪除仍是自己 token 的 lock。
+- **Simulator 從不刪除既有的 lock**，包括可證明已過期的 lock。原因：「讀取 → 判斷過期 → unlink」不是原子操作；兩個行程同時判斷同一個舊 lock 過期時，後執行 unlink 的行程會刪掉前一個行程剛建立的新 lock，破壞單一寫入者保證。「刪除前再讀一次 token」也無法消除讀取與 unlink 之間的時間差，所以不採用。
+- 遇到既有 lock 一律拒絕，訊息包含 experiment id、lock 路徑、host、pid 與診斷：process 正在執行 / **不存在（只有 ESRCH 才這樣描述，「可能是過期 lock」）** / 無權檢查（EPERM，「可能正在執行」，不描述為已死亡）/ 狀態無法判斷 / 其他 host / 其他實驗 / 空檔案 / 格式不合法。**人工恢復**：確認沒有任何 simulator 正在執行該實驗後，手動刪除 lock 檔。
+- Lock schema 嚴格驗證（`parseLock`）：七個欄位不多不少、`kind`、`schemaVersion` 1、合法 experiment id、`pid` 為正安全整數、非空 hostname、UUID token、可解析的 `startedAt`。
+- 取得失敗：`O_EXCL` 建立成功但寫入或 fsync 失敗 → 關閉 fd、刪除**自己剛建立**的不完整 lock（協定中沒有任何 simulator 會刪除別人的 lock，因此不會誤刪）、回傳錯誤、不執行實驗；若連刪除都失敗，錯誤訊息說明不完整 lock 需人工移除（fail-closed）。
+- **適用範圍**：同一台主機、同一個本機檔案系統上遵守本協定的 simulator 行程。不抵抗第三方任意刪除或修改檔案；網路檔案系統的 `O_EXCL` 語意、pid 重用、跨主機協調都**不在保證範圍**。
+- 已驗證（真正的子行程）：6 個行程同時遇到同一個過期 lock → 全部拒絕、lock 位元組不變；6 個行程同時搶空的 lock（3 輪）→ 每輪恰好一個取得；3 個行程同時執行同一實驗 + 1 個 restart → 恰好一個寫入者完成，其餘被 lock（或之後的 checkpoint）拒絕，結果 digest 正確。
+- Resume / retry 沿用的子集合選擇（`resolved-config.json`）只在**取得 lock 並驗證所有權之後**讀取。
+- Simulator 自己的已知檔案（checkpoint、結果、manifest、報表、標記）必須是一般檔案，`failures/`、`replays/` 必須是真實目錄；出現 symbolic link / junction 或其他型別 → 拒絕（不是通用的檔案系統 sandbox）。
+
+### 8.6a 完整寫入契約（1D.2b F10）
+- `writeAll(fd, data)`：先轉成 UTF-8 Buffer，依每次 `writeSync` 回報的位元組數推進；short write 繼續寫剩下的；寫入 0 位元組或回報不可能的數字 → 立即失敗（不無限重試；每次成功至少 1 位元組，迴圈有上界）。完整寫入後才 fsync。
+- 套用於：`LineAppender`（fsync 成功才算該 case 已保存；失敗後 appender 拒絕再寫，部分尾端由 resume 移除）、`writeAtomic`（失敗時刪除暫存檔，不以不完整資料取代原檔）、lock 檔、JSONL 補換行。
+- 寫入操作可注入（`WriteOps`），測試以故障注入驗證：一次完整寫入、多次 short write（含多位元組 UTF-8、每次 1 位元組）、0 位元組、不可能的位元組數、寫一半後例外、fsync 失敗、atomic write 保留原檔且無暫存檔、部分 append 後 resume → 中斷 → resume 的 digest = 未中斷。
+- fsync 失敗但資料已完整寫入的行：本次執行不算保存（pool abort）；resume 時它是完整且通過驗證的紀錄，會被採用（決定性結果，與重跑相同）。
+- 不宣稱真實斷電時所有檔案系統的保證（例如目錄項目的 fsync）。
 
 ### 8.7 Artifact 檔名（F07）
 - `artifactFileName(caseId, suffix)` = `<可讀前綴（最多 80 字元，[A-Za-z0-9._-]，不以點開頭）>-<SHA-256(完整 case id) 前 16 hex><suffix>`。同一 case id → 同一檔名；前綴相同的不同 case id 不會互相覆蓋；不含路徑分隔符號。
@@ -196,4 +219,12 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 
 ### 8.10 已驗證與尚未驗證的故障情境
 - 已驗證（自動測試）：JSONL 截斷尾端（含截斷的多位元組字元）、無換行的完整最後一筆、中間壞行、只有壞的第一行、重複 resume、resume → 中斷 → resume（digest = 未中斷執行）、修改內容保留舊 digest、重複行（相同 / 不同 digest）、無效 checkpoint（8 類欄位錯誤、非 JSON）、checkpoint 落後 / 超前 JSONL、worker 初始化失敗（單一 / 多 worker 之一）、建構子例外、worker 執行中例外、正常 / 異常 exit、`onResult` 例外、模擬磁碟寫入失敗（JSONL 與 artifact）、結果 index 不符、重複結果、錯誤 case id、替換超過上限、SIGINT（in-process 與真實 signal）、abort 後無殘留 worker 且行程自行結束、restart 所有權不符（其他實驗 / 使用者資料夾 / 舊目錄 / 大小寫 / 壞標記）、symbolic link 逃逸、兩個執行同時寫同一目錄、stale lock（死 pid / 活 pid / 其他 host / 無法讀取）、artifact 檔名碰撞（模擬）。
+- 1D.2b 新增已驗證：fail-closed lock（過期 / 活著 / EPERM / 其他 host / 其他實驗 / 7 類不合法 lock）、lock 寫入與 fsync 失敗、多行程競爭（見 §8.6）、已知結果檔被換成 symlink、選擇於 lock 後讀取、short write / 0 位元組 / 寫一半例外 / fsync 失敗 / atomic write。
 - 尚未驗證：真正的斷電 / 檔案系統崩潰（只模擬截斷；檔案系統回填 0 的區塊會被判為損壞並拒絕，需要人工處理）、真正的 ENOSPC 與唯讀檔案系統（以注入模擬）、Windows junction 與大小寫不敏感檔案系統（CI 只有 Linux；邏輯以標記比對涵蓋）、網路檔案系統上的 lock、pid 重用、整個行程被 OOM kill（stale lock + resume 路徑有測試，但沒有真實 OOM）、worker 無限迴圈（沒有逐場 watchdog）。
+
+### 8.11 Worker watchdog（1D.2b F11：延後到 Phase 1D.3a，正式 7,200 場前必須完成）
+設計（尚未實作）：
+- 設定：`execution.watchdog = { initTimeoutMs, caseTimeoutMs }`（屬於執行設定，不進入 configHash / 輸入 key / digest）；預設依 benchmark 的單場 P95 乘上安全係數。
+- 監控：worker 建立後到 `ready` 的初始化計時、每次派發 case 到收到結果的計時；收到結果、worker 結束或 pool abort 時取消計時器；pool 結束時不留任何 timer。
+- 逾時：終止該 worker，該 case 記為 `WORKER_FAILURE`（原因 `WATCHDOG_TIMEOUT`，附重現檔），替換 worker 並計入替換上限；初始化逾時視為 pool 失敗（abort）。逾時從不記為和局或任何正常結果。
+- 界線：watchdog 是 **host 基礎設施**，不是 AI 的決定性搜尋預算。對局結果仍是決定性的；逾時失敗取決於硬體與負載，**不宣稱**能在所有硬體上決定性重現（重現檔仍可重跑該 case，結果可能是正常完成）。

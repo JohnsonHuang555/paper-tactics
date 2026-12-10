@@ -85,3 +85,4 @@
 ## 8. 輸出與相容性（Phase 1D.2a）
 - 設定格式（`schemaVersion` 1）與 manifest 內容在 1D.2a **沒有**改變：正式 7,200 場 manifest hash 仍為 `d4c508c0f734e9488e241052bcb78be05c7801d614d79aeb56c10613320e0713`。
 - 1D.2a 改變的是輸出目錄的規則（所有權標記、lock、artifact 檔名、checkpoint schema v2）與報表 schema（aggregate v2），見 SIMULATOR_IMPLEMENTATION §8 與 EXPERIMENT_REPORT_SPEC §2.1。1D.2 之前產生、沒有所有權標記的輸出目錄不能被 `--restart` 刪除，也不能被 resume；請手動確認後刪除，或使用新的 `--out`。
+- 1D.2b：設定格式與 manifest 仍不變（S1 hash 仍為 `d4c508c0…`）。並行規則改為 fail-closed：同一個 `experimentId` 同時只能有一個執行；不同 `experimentId` 可以共用同一個 `--out` 並行。執行中斷（行程被殺）後留下的 lock 必須在確認沒有 simulator 執行後手動刪除，錯誤訊息會列出路徑與診斷。watchdog 設定（`execution.watchdog`）預定於 Phase 1D.3a 加入。

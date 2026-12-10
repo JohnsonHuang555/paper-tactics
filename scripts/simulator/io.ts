@@ -2,6 +2,7 @@
 import {
   closeSync,
   existsSync,
+  rmSync,
   fsyncSync,
   fstatSync,
   ftruncateSync,
@@ -18,18 +19,80 @@ export function ensureDir(path: string): void {
   mkdirSync(path, { recursive: true });
 }
 
-/** Write `text` to `path` atomically: temp file + fsync + rename (never a half-written file). */
-export function writeAtomic(path: string, text: string): void {
+/**
+ * The two low-level write operations (injectable for fault-injection tests,
+ * Phase 1D.2b F10). Defaults to `node:fs`.
+ */
+export interface WriteOps {
+  readonly writeSync: (
+    fd: number,
+    buffer: Uint8Array,
+    offset: number,
+    length: number,
+    position: number | null,
+  ) => number;
+  readonly fsyncSync: (fd: number) => void;
+}
+export const NODE_WRITE_OPS: WriteOps = {
+  writeSync: (fd, buffer, offset, length, position) =>
+    writeSync(fd, buffer, offset, length, position),
+  fsyncSync: (fd) => {
+    fsyncSync(fd);
+  },
+};
+
+/**
+ * Complete-write contract (F10): encode as UTF-8 first, then write until
+ * EVERY byte is written, advancing by the byte count each call reports.
+ * A short write continues with the rest; a call that writes nothing (or
+ * reports an impossible count) fails immediately — no unbounded retry; each
+ * successful call writes ≥ 1 byte, so the loop is bounded by the size. Does
+ * NOT fsync (callers fsync after the complete write).
+ */
+export function writeAll(
+  fd: number,
+  data: string | Uint8Array,
+  ops: WriteOps = NODE_WRITE_OPS,
+  position: number | null = null,
+): void {
+  const buf = typeof data === 'string' ? Buffer.from(data, 'utf8') : data;
+  let off = 0;
+  while (off < buf.length) {
+    const n = ops.writeSync(
+      fd,
+      buf,
+      off,
+      buf.length - off,
+      position === null ? null : position + off,
+    );
+    if (!Number.isSafeInteger(n) || n < 0 || n > buf.length - off)
+      throw new Error(`write reported an impossible byte count ${String(n)}`);
+    if (n === 0) throw new Error(`write made no progress after ${off} of ${buf.length} bytes`);
+    off += n;
+  }
+}
+
+/**
+ * Write `text` to `path` atomically: complete write to a temp file + fsync +
+ * rename. On any failure the temp file is removed and the original file (if
+ * any) is left untouched — never replaced by incomplete data.
+ */
+export function writeAtomic(path: string, text: string, ops: WriteOps = NODE_WRITE_OPS): void {
   ensureDir(dirname(path));
   const tmp = `${path}.tmp-${process.pid}`;
   const fd = openSync(tmp, 'w');
   try {
-    writeSync(fd, text);
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
+    try {
+      writeAll(fd, text, ops);
+      ops.fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(tmp, path);
+  } catch (e) {
+    rmSync(tmp, { force: true });
+    throw e;
   }
-  renameSync(tmp, path);
 }
 
 export const writeJson = (path: string, value: unknown): void => {
@@ -40,23 +103,41 @@ export const readJson = (path: string): unknown =>
   JSON.parse(readFileSync(path, 'utf8')) as unknown;
 
 /**
- * Append complete lines (each line is one JSON document) and fsync. One
- * `writeSync` per line with the newline as its LAST byte, so an interrupted
- * write can only leave an unterminated tail (handled by `scanJsonLines`).
+ * Append complete lines (each line is one JSON document) and fsync. Each line
+ * is written completely (`writeAll`, short writes continued) with the newline
+ * as its LAST byte, so an interrupted write can only leave an unterminated
+ * tail (handled by `scanJsonLines`).
  * After `close()` every append throws: a late callback can never write into a
  * closed (or reused) descriptor.
  */
 export class LineAppender {
   private fd: number | null;
-  constructor(path: string) {
+  private failed: Error | null = null;
+  constructor(
+    path: string,
+    private readonly ops: WriteOps = NODE_WRITE_OPS,
+  ) {
     ensureDir(dirname(path));
     this.fd = openSync(path, 'a');
   }
+  /**
+   * Append one line (complete write, then fsync). A line counts as persisted
+   * only when this returns. After a failed append the appender refuses every
+   * further append: the partial tail it may have left must not get glued to
+   * the next record (resume removes it, `scanJsonLines`).
+   */
   append(line: string): void {
     if (this.fd === null) throw new Error('LineAppender: append after close');
+    if (this.failed !== null)
+      throw new Error(`LineAppender: append after a failed write (${this.failed.message})`);
     if (line.includes('\n')) throw new Error('LineAppender: a line must not contain a newline');
-    writeSync(this.fd, `${line}\n`);
-    fsyncSync(this.fd);
+    try {
+      writeAll(this.fd, `${line}\n`, this.ops);
+      this.ops.fsyncSync(this.fd);
+    } catch (e) {
+      this.failed = e instanceof Error ? e : new Error(String(e));
+      throw e;
+    }
   }
   get closed(): boolean {
     return this.fd === null;
@@ -176,15 +257,15 @@ export function scanJsonLines(path: string): JsonLinesScan {
  * the missing newline of a complete last record. Call only AFTER every record
  * of the scan was validated. Refuses when the file changed since the scan.
  */
-export function repairJsonLinesTail(scan: JsonLinesScan): void {
+export function repairJsonLinesTail(scan: JsonLinesScan, ops: WriteOps = NODE_WRITE_OPS): void {
   if (scan.droppedTailBytes === 0 && !scan.unterminatedLastRecord) return;
   const fd = openSync(scan.path, 'r+');
   try {
     const size = fstatSync(fd).size;
     if (size !== scan.size) throw new Error(`${scan.path} changed while being repaired`);
     if (scan.droppedTailBytes > 0) ftruncateSync(fd, scan.validEnd);
-    if (scan.unterminatedLastRecord) writeSync(fd, '\n', scan.validEnd);
-    fsyncSync(fd);
+    if (scan.unterminatedLastRecord) writeAll(fd, '\n', ops, scan.validEnd);
+    ops.fsyncSync(fd);
   } finally {
     closeSync(fd);
   }

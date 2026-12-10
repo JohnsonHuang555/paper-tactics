@@ -150,35 +150,40 @@ export async function runBatch(opts: RunOptions): Promise<RunReport> {
     ...(opts.diagnostics === undefined ? {} : { diagnostics: opts.diagnostics }),
   };
 
-  // ---- target cases (checked before anything is touched). Resume / retry keep the
-  // selection of the run they continue unless a new one is given explicitly.
-  const stored =
+  // ---- target cases. A new selection (or none) is checked before anything is touched.
+  // Resume / retry without an explicit selection keep the selection of the run they
+  // continue; it is read from the directory only AFTER the lock is held and ownership
+  // is verified (never a file another process may be rewriting).
+  const all = manifest.cases.map((c) => c.index);
+  const usesStored =
     (opts.mode === 'RESUME' || opts.mode === 'RETRY_FAILED') &&
     opts.maxMatches === undefined &&
-    opts.caseRange === undefined
-      ? storedSelection(dir)
-      : null;
-  const all = manifest.cases.map((c) => c.index);
-  let target = all;
-  const maxMatches =
-    opts.maxMatches ?? stored?.maxMatches ?? parsed.config.execution.maxMatches ?? undefined;
-  const range = opts.caseRange ?? stored?.caseRange ?? undefined;
-  if (range !== undefined) target = all.filter((i) => i >= range[0] && i <= range[1]);
-  else if (maxMatches !== undefined) target = all.slice(0, maxMatches);
-  const limit = opts.maxCasesWithoutSubset ?? Infinity;
-  if (target.length === all.length && all.length > limit) {
-    throw new Error(
-      `manifest has ${all.length} cases (> ${limit}); select a subset (--max-matches / --cases) or pass --allow-large to run everything`,
-    );
-  }
-
-  const lock = RunLock.acquire(paths, log);
-  try {
-    prepareExperimentDir(paths, opts.mode);
+    opts.caseRange === undefined;
+  const select = (stored: Selection | null) => {
+    const maxMatches =
+      opts.maxMatches ?? stored?.maxMatches ?? parsed.config.execution.maxMatches ?? undefined;
+    const range = opts.caseRange ?? stored?.caseRange ?? undefined;
+    let target = all;
+    if (range !== undefined) target = all.filter((i) => i >= range[0] && i <= range[1]);
+    else if (maxMatches !== undefined) target = all.slice(0, maxMatches);
+    const limit = opts.maxCasesWithoutSubset ?? Infinity;
+    if (target.length === all.length && all.length > limit) {
+      throw new Error(
+        `manifest has ${all.length} cases (> ${limit}); select a subset (--max-matches / --cases) or pass --allow-large to run everything`,
+      );
+    }
     const selection: Selection = {
       maxMatches: range === undefined ? (maxMatches ?? null) : null,
       caseRange: range ?? null,
     };
+    return { target, selection };
+  };
+  if (!usesStored) select(null); // refuse an accidental full run before taking the lock
+
+  const lock = RunLock.acquire(paths);
+  try {
+    prepareExperimentDir(paths, opts.mode);
+    const { target, selection } = select(usesStored ? storedSelection(dir) : null);
     return await runLocked({
       opts,
       log,

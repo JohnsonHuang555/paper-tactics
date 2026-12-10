@@ -23,16 +23,24 @@
  *  - FRESH never appends to an existing run: a directory with a checkpoint or
  *    with result files but no checkpoint is refused (use resume / restart).
  *  - One writer per experiment directory: the lock is created with O_EXCL.
- *    Stale-lock policy: a lock whose owner process provably no longer exists
- *    (same host name, PID not alive) is removed with a log line; any other
- *    existing lock (live PID, another host, unreadable) is refused and the
- *    operator must delete it after making sure no simulator is running.
+ *    FAIL-CLOSED (Phase 1D.2b F08): an existing lock is NEVER removed by the
+ *    simulator — not even a provably stale one — because "read, decide, then
+ *    unlink" is not atomic: two processes that both judged the same old lock
+ *    stale could each delete it, and the later unlink would remove the lock
+ *    the earlier one had just created. The refusal message carries a
+ *    diagnosis (owner PID running / not running (ESRCH) / not checkable
+ *    (EPERM) / other host / malformed / other experiment) and the manual
+ *    recovery rule: delete the lock file only after making sure no simulator
+ *    is running for that experiment.
+ *  - Scope: processes that follow this protocol on one host and one local
+ *    file system. Not a defence against a third party deleting or editing
+ *    files; network file systems, PID reuse and cross-host coordination are
+ *    not covered (SIMULATOR_IMPLEMENTATION §8.6).
  */
 import { randomUUID } from 'node:crypto';
 import {
   closeSync,
   existsSync,
-  fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -41,12 +49,11 @@ import {
   realpathSync,
   rmSync,
   unlinkSync,
-  writeSync,
 } from 'node:fs';
 import { hostname } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { CHECKPOINT_FILE, PARTIAL_RESULTS } from './checkpoint';
-import { readJson, writeJson } from './io';
+import { NODE_WRITE_OPS, readJson, writeAll, writeJson, type WriteOps } from './io';
 
 export const OWNER_MARKER = '.paper-tactics-experiment.json';
 const MARKER_KIND = 'paper-tactics-simulator-output';
@@ -145,12 +152,45 @@ export function inspectExperimentDir(p: ExperimentPaths): DirState {
       kind: 'FOREIGN',
       reason: `belongs to experiment ${JSON.stringify(m['experimentId'])}`,
     };
+  // the simulator's own files / folders must be what they claim to be (no links)
+  for (const e of entries) {
+    const st = lstatSync(join(p.dir, e));
+    if (
+      KNOWN_DIRS.includes(e)
+        ? !st.isDirectory() || st.isSymbolicLink()
+        : KNOWN_FILES.includes(e) && !st.isFile()
+    )
+      return {
+        kind: 'FOREIGN',
+        reason: `has an unexpected ${st.isSymbolicLink() ? 'symbolic link' : 'entry type'} at ${e}`,
+      };
+  }
   return {
     kind: 'OWNED',
     hasCheckpoint: entries.includes(CHECKPOINT_FILE),
     hasResults: RESULT_FILES.some((f) => entries.includes(f)),
   };
 }
+
+/** Files and folders the simulator writes inside an experiment directory. */
+const KNOWN_FILES = [
+  OWNER_MARKER,
+  CHECKPOINT_FILE,
+  PARTIAL_RESULTS,
+  'match-results.jsonl',
+  'summary.json',
+  'summary.md',
+  'manifest.json',
+  'manifest-summary.json',
+  'resolved-config.json',
+  'performance.json',
+  'matchup-matrix.csv',
+  'formation-summary.csv',
+  'strategy-summary.csv',
+  'card-usage.csv',
+  'draw-diagnostics.csv',
+];
+const KNOWN_DIRS = ['failures', 'replays'];
 
 function writeMarker(p: ExperimentPaths): void {
   writeJson(join(p.dir, OWNER_MARKER), {
@@ -202,32 +242,94 @@ export interface LockInfo {
   readonly startedAt: string;
 }
 
-function pidAlive(pid: number): boolean {
+/** Result of probing a PID with signal 0: only ESRCH proves the process is gone. */
+export type PidStatus = 'RUNNING' | 'NOT_RUNNING' | 'NO_PERMISSION' | 'UNKNOWN';
+
+export function probePid(pid: number): PidStatus {
   try {
     process.kill(pid, 0);
-    return true;
+    return 'RUNNING';
   } catch (e) {
-    return (e as NodeJS.ErrnoException).code === 'EPERM';
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'ESRCH') return 'NOT_RUNNING';
+    if (code === 'EPERM') return 'NO_PERMISSION';
+    return 'UNKNOWN';
   }
 }
 
-function readLock(path: string): LockInfo | null {
+const LOCK_KEYS = [
+  'kind',
+  'schemaVersion',
+  'experimentId',
+  'pid',
+  'hostname',
+  'token',
+  'startedAt',
+];
+
+/** Strict lock parser: null for anything that is not a complete, well-formed lock. */
+export function parseLock(text: string): LockInfo | null {
+  let v: unknown;
   try {
-    const v = JSON.parse(readFileSync(path, 'utf8')) as Partial<LockInfo>;
-    if (
-      v.kind === LOCK_KIND &&
-      typeof v.pid === 'number' &&
-      typeof v.hostname === 'string' &&
-      typeof v.token === 'string'
-    )
-      return v as LockInfo;
+    v = JSON.parse(text);
   } catch {
-    /* unreadable */
+    return null;
   }
-  return null;
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const ok =
+    Object.keys(o).length === LOCK_KEYS.length &&
+    LOCK_KEYS.every((k) => k in o) &&
+    o['kind'] === LOCK_KIND &&
+    o['schemaVersion'] === 1 &&
+    typeof o['experimentId'] === 'string' &&
+    NAME.test(o['experimentId']) &&
+    Number.isSafeInteger(o['pid']) &&
+    (o['pid'] as number) > 0 &&
+    typeof o['hostname'] === 'string' &&
+    o['hostname'] !== '' &&
+    typeof o['token'] === 'string' &&
+    /^[0-9a-f-]{36}$/.test(o['token']) &&
+    typeof o['startedAt'] === 'string' &&
+    !Number.isNaN(Date.parse(o['startedAt']));
+  return ok ? (o as unknown as LockInfo) : null;
 }
 
-/** Exclusive single-writer lock for one experiment directory. */
+export interface LockOptions {
+  readonly ops?: WriteOps;
+  readonly probe?: (pid: number) => PidStatus;
+  readonly host?: string;
+}
+
+/** Human diagnosis of an existing lock (never acted upon automatically). */
+export function diagnoseLock(
+  text: string | null,
+  experimentId: string,
+  probe: (pid: number) => PidStatus = probePid,
+  host: string = hostname(),
+): string {
+  if (text === null) return 'the lock file could not be read';
+  if (text === '') return 'the lock file is EMPTY (a run may have died while creating it)';
+  const l = parseLock(text);
+  if (l === null) return 'the lock file is MALFORMED (not a simulator lock of schema 1)';
+  const who = `pid ${l.pid} on host ${l.hostname}, started ${l.startedAt}`;
+  if (l.experimentId !== experimentId)
+    return `the lock names ANOTHER experiment (${l.experimentId}; ${who})`;
+  if (l.hostname !== host)
+    return `held by ${who} — another host: its process cannot be checked from here`;
+  switch (probe(l.pid)) {
+    case 'RUNNING':
+      return `held by ${who} — that process is RUNNING`;
+    case 'NOT_RUNNING':
+      return `held by ${who} — that process is NOT RUNNING on this host (ESRCH): probably a STALE lock left by a crashed run`;
+    case 'NO_PERMISSION':
+      return `held by ${who} — no permission to check that process (EPERM): it may be running`;
+    case 'UNKNOWN':
+      return `held by ${who} — the process state could not be determined`;
+  }
+}
+
+/** Exclusive single-writer lock for one experiment directory (fail-closed). */
 export class RunLock {
   private released = false;
   private constructor(
@@ -235,53 +337,69 @@ export class RunLock {
     private readonly token: string,
   ) {}
 
-  static acquire(p: ExperimentPaths, log: (s: string) => void = () => undefined): RunLock {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const info: LockInfo = {
-        kind: LOCK_KIND,
-        schemaVersion: 1,
-        experimentId: p.experimentId,
-        pid: process.pid,
-        hostname: hostname(),
-        token: randomUUID(),
-        startedAt: new Date().toISOString(),
-      };
-      let fd: number;
+  static acquire(p: ExperimentPaths, opts: LockOptions = {}): RunLock {
+    const info: LockInfo = {
+      kind: LOCK_KIND,
+      schemaVersion: 1,
+      experimentId: p.experimentId,
+      pid: process.pid,
+      hostname: opts.host ?? hostname(),
+      token: randomUUID(),
+      startedAt: new Date().toISOString(),
+    };
+    let fd: number;
+    try {
+      fd = openSync(p.lockPath, 'wx');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      let text: string | null;
       try {
-        fd = openSync(p.lockPath, 'wx');
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-        const held = readLock(p.lockPath);
-        if (attempt === 0 && held !== null && held.hostname === hostname() && !pidAlive(held.pid)) {
-          log(`[sim] removing stale lock ${p.lockPath} (pid ${held.pid} no longer exists)`);
-          unlinkSync(p.lockPath);
-          continue;
-        }
-        const who =
-          held === null
-            ? 'an unreadable lock'
-            : `pid ${held.pid} on ${held.hostname} since ${held.startedAt}`;
-        throw new Error(
-          `another simulator run holds ${p.lockPath} (${who}); if no simulator is running for ${p.experimentId}, delete the lock file`,
-          { cause: e },
-        );
+        text = readFileSync(p.lockPath, 'utf8');
+      } catch {
+        text = null;
       }
+      throw new Error(
+        `experiment ${p.experimentId} is locked: ${p.lockPath}\n  ${diagnoseLock(text, p.experimentId, opts.probe, opts.host)}.\n  The simulator never removes an existing lock. Delete it by hand ONLY after making sure no simulator is running for ${p.experimentId}.`,
+        { cause: e },
+      );
+    }
+    try {
       try {
-        writeSync(fd, JSON.stringify(info));
-        fsyncSync(fd);
+        writeAll(fd, JSON.stringify(info), opts.ops ?? NODE_WRITE_OPS);
+        (opts.ops ?? NODE_WRITE_OPS).fsyncSync(fd);
       } finally {
         closeSync(fd);
       }
-      return new RunLock(p.lockPath, info.token);
+    } catch (e) {
+      // The file was created by THIS process with O_EXCL and no simulator ever removes a
+      // lock it does not own, so removing our own incomplete lock cannot hit another
+      // writer's lock. If even that fails, the incomplete lock stays and blocks the
+      // experiment until removed by hand (fail-closed).
+      let removed = false;
+      try {
+        unlinkSync(p.lockPath);
+        removed = true;
+      } catch {
+        /* reported below */
+      }
+      throw new Error(
+        `could not write the run lock ${p.lockPath}: ${e instanceof Error ? e.message : String(e)}; ${removed ? 'the incomplete lock was removed; nothing was run' : 'an INCOMPLETE lock remains — delete it by hand after making sure no simulator is running'}`,
+        { cause: e },
+      );
     }
-    throw new Error(`could not acquire ${p.lockPath}`);
+    return new RunLock(p.lockPath, info.token);
   }
 
-  /** Idempotent; removes the lock only if it is still ours. */
+  /** Idempotent; removes the lock only if it still holds this run's token. */
   release(): void {
     if (this.released) return;
     this.released = true;
-    const held = readLock(this.path);
-    if (held?.token === this.token) unlinkSync(this.path);
+    let text: string;
+    try {
+      text = readFileSync(this.path, 'utf8');
+    } catch {
+      return;
+    }
+    if (parseLock(text)?.token === this.token) unlinkSync(this.path);
   }
 }

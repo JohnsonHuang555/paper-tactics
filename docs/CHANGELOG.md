@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Phase 1D.2b — Persistence & Concurrency Boundary Fix（2026-12-10，同一 PR #6）
+Ruleset、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION` 都不變；沒有規則、數值、AI 或戰鬥結算變更；manifest 不變（S1 hash `d4c508c0…`）。
+- F08：run lock 改為 fail-closed（從不自動刪除既有 lock；`parseLock` 嚴格 schema；`probePid` 區分 ESRCH / EPERM / 未知；`diagnoseLock` 診斷與人工恢復訊息；lock 寫入 / fsync 失敗安全處理）。resume 子集合選擇改在 lock 與所有權驗證之後讀取；已知結果檔 / 目錄為 symlink 或型別不符時拒絕。
+- F09：`validateSimulationResult` 補齊陣容驗證（對照 manifest）、`report` 全部必要欄位、SeatMetrics、卡牌統計與實作推得的關係、和局訊號與分類、AP 交叉一致與比例、每席搜尋預算對照 StrategyConfig、BUDGET_VIOLATION 證據規則、SURRENDER / AFK 實驗政策；修正 1D.2a 對中途失敗結果錯誤要求 AP 相等（會使真實失敗無法保存）。
+- F10：`writeAll` 完整寫入契約與可注入 `WriteOps`，用於 LineAppender、writeAtomic、lock、JSONL 補換行；LineAppender 寫入失敗後拒絕再寫；writeAtomic 失敗刪除暫存檔。
+- F11：watchdog 延後到 Phase 1D.3a，列為正式 7,200 場前置條件（設計：SIMULATOR_IMPLEMENTATION §8.11）。
+- 測試 +18（Vitest 1362 → 1380），含真正的多行程 lock 競爭測試。300 筆歷史結果仍全部通過新驗證。
+
 ## Phase 1D.2a — Simulator Reliability & Data Integrity（2026-12-05，同一 PR #6）
 Ruleset 仍為 `v1.2-baseline`；`ENGINE_VERSION` `phase-1c`、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` `1D.1b` 都不變。沒有規則、數值、AI 或戰鬥結算變更；manifest 不變（S1 hash `d4c508c0…`）。
 - F01：`scanJsonLines` / `repairJsonLinesTail`（位元組層級；中間壞行拒絕；驗證後才截斷或補換行）；`LineAppender` 關閉後拒絕寫入。

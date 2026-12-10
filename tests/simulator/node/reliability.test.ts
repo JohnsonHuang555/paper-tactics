@@ -19,7 +19,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
@@ -376,9 +376,9 @@ describe(
       // here: a re-digested edit = a different but internally consistent result)
       const l0 = JSON.parse(lines[0] ?? '') as {
         index: number;
-        result: MatchSimulationResult & { report: { totals: { moves: number } } };
+        result: MatchSimulationResult & { report: { totals: { shieldAbsorbed: number } } };
       };
-      l0.result.report.totals.moves += 1;
+      l0.result.report.totals.shieldAbsorbed += 1; // no structural relation: a different but valid result
       const other = { ...l0, result: { ...l0.result, digest: computeResultDigest(l0.result) } };
       appendFileSync(partial(a.dir), `${JSON.stringify(other)}\n`);
       expect(() => loadPartialResults(a.dir, a.manifest)).toThrow(
@@ -896,52 +896,11 @@ describe('F04 restart safety, ownership and the single-writer lock', { timeout: 
     const dir = out();
     const first = run({ outRoot: dir, workers: 1 });
     for (const mode of ['FRESH', 'RESTART', 'RESUME'] as const)
-      await expect(run({ outRoot: dir, mode })).rejects.toThrow(/another simulator run holds/);
+      await expect(run({ outRoot: dir, mode })).rejects.toThrow(/is locked/);
     const done = await first;
     expect(done.resultsDigest).toBe((await full()).digest);
     expect(existsSync(experimentPaths(dir, 'test-quick').lockPath)).toBe(false);
     const resumed = await run({ outRoot: dir, mode: 'RESUME' });
     expect(resumed.ranThisSession).toBe(0);
-  });
-
-  it('stale lock policy: a dead PID on this host is removed; a live PID or another host is refused', async () => {
-    const dir = out();
-    const lockPath = experimentPaths(dir, 'test-quick').lockPath;
-    const lock = (pid: number, host: string) => {
-      writeFileSync(
-        lockPath,
-        JSON.stringify({
-          kind: 'paper-tactics-simulator-lock',
-          schemaVersion: 1,
-          experimentId: 'test-quick',
-          pid,
-          hostname: host,
-          token: 't',
-          startedAt: 'x',
-        }),
-      );
-    };
-    const dead = spawnSync(process.execPath, ['-e', '']).pid;
-    lock(dead, hostname());
-    const logs: string[] = [];
-    const r = await run({
-      outRoot: dir,
-      workers: 1,
-      log: (s) => logs.push(s),
-      testHooks: { stopAfter: 1 },
-    });
-    expect(logs.some((l) => /removing stale lock/.test(l))).toBe(true);
-    expect(r.ranThisSession).toBeGreaterThanOrEqual(1);
-    lock(process.pid, hostname());
-    await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(
-      /another simulator run holds/,
-    );
-    lock(dead, 'another-host');
-    await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/on another-host/);
-    writeFileSync(lockPath, '');
-    await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/unreadable lock/);
-    rmSync(lockPath);
-    const done = await run({ outRoot: dir, mode: 'RESUME' });
-    expect(done.resultsDigest).toBe((await full()).digest);
   });
 });

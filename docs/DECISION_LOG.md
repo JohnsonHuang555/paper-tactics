@@ -198,12 +198,27 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D2a-6 | Pool 的所有非 case 層級失敗走同一個 idempotent abort：停止派工、忽略之後的訊息、終止並等待所有 worker、只 reject 一次；初始化失敗視為整體失敗（設定問題，替換無意義） | 不留下背景 worker、不寫入已關閉的資源 | — |
 | T-1D2a-7 | 協定違規（index / case id 不符、重複結果、未知訊息）abort 而不是忽略 | 違規代表程式錯誤；忽略會掩蓋資料問題 | — |
 | T-1D2a-8 | 目錄名稱 = experiment id（不正規化）；所有權 = 標記中的 id 完全相同；restart 只刪除已證明擁有的真實子目錄；沒有標記的 1D.2 舊目錄不被刪除 | 不以檔名推斷所有權；寧可拒絕也不誤刪 | — |
-| T-1D2a-9 | 單一寫入者 lock 放在實驗目錄外（`O_EXCL`）；只有同 host 且 pid 已不存在才自動視為 stale，其他情況由操作者處理 | restart 刪除目錄時 lock 仍有效；pid 重用與跨 host 時選擇安全方向 | Phase 5（多機） |
+| T-1D2a-9 | 單一寫入者 lock 放在實驗目錄外（`O_EXCL`）；~~只有同 host 且 pid 已不存在才自動視為 stale~~（1D.2b T-1D2b-1 取代：一律不自動刪除） | restart 刪除目錄時 lock 仍有效 | Phase 5（多機） |
 | T-1D2a-10 | Checkpoint 是 JSONL 的索引而非真實來源：落後是正常；超前（聲稱完成但沒有結果）→ 重跑並回報 | 不把不存在的結果當成完成 | — |
 | T-1D2a-11 | Checkpoint schema v2（SUBSET_COMPLETE）；v1 以相同嚴格規則讀取；其他版本拒絕 | 子集合完成不應被標成整份 manifest 完成 | — |
 | T-1D2a-12 | Artifact 檔名 = 可讀前綴 + SHA-256(完整 case id) 前 16 hex；執行前檢查整份 manifest 不碰撞（不分大小寫） | 正規化 / 截斷不再造成覆蓋；碰撞時拒絕而非覆寫 | — |
 | T-1D2a-13 | 陣容 / 策略統計分成 competitive（排除鏡像、一場一筆）、behavioural（含鏡像、每席一筆）、failed 三個範圍，欄位與 CSV 名稱標明分母；aggregate schema 2 | 保留原政策但不再混用分母；鏡像不被當成兩場獨立對局 | 1D.3 |
 | T-1D2a-14 | 歷史 pilot 報表（schema 1）不重寫；以重建比對證明數字相同 | 不把歷史數據宣稱為新量測，也不覆蓋證據 | — |
+
+## 5.8 Phase 1D.2b 技術決策（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D2b-1 | Lock fail-closed：simulator 從不刪除既有 lock（包括可證明過期的）；拒絕並提供診斷與人工恢復步驟；不實作 force unlock | 「讀取 → 判斷 → unlink」非原子，兩個行程可能互刪對方新建的 lock；重讀 token 也無法消除時間差 | 若需要自動恢復，須有可證明正確的協定 |
+| T-1D2b-2 | 只有 ESRCH 才描述「process 不存在」；EPERM 描述為「無權檢查，可能正在執行」；其他錯誤為「無法判斷」 | 不把無權限誤判為死亡 | — |
+| T-1D2b-3 | lock 寫入 / fsync 失敗時刪除自己剛以 O_EXCL 建立的不完整 lock（協定下不會誤刪別人的 lock）；刪除失敗則保留並要求人工處理 | 不執行實驗、不阻塞於自己的失敗、fail-closed | — |
+| T-1D2b-4 | 單一寫入者保證只針對同 host、本機檔案系統、遵守協定的 simulator 行程 | 不宣稱抵抗惡意刪除、網路檔案系統、pid 重用、跨 host | Phase 5 |
+| T-1D2b-5 | resume 的子集合選擇在取得 lock 並驗證所有權後才讀取；已知結果檔 / 目錄若是 symlink 或型別不符即拒絕 | 不讀取其他行程可能正在改寫的檔案；不建立通用 sandbox | — |
+| T-1D2b-6 | 結果驗證涵蓋 aggregate 讀取的所有巢狀欄位；只檢查由 MatchAnalytics / runner 實作直接推得的關係（不捏造統計不變量），並在 300 筆歷史結果上確認 | 非法卡牌統計 / analytics 不進入聚合 | — |
+| T-1D2b-7 | AP 守恆：COMPLETED 相等；失敗只要求 granted ≥ spent + forfeited + unused | MatchAnalytics 契約：異常停止時開啟中回合的 AP 尚未結算；1D.2a 的相等要求會拒絕真實失敗結果 | — |
+| T-1D2b-8 | 搜尋預算以 manifest StrategyConfig 交叉驗證；BUDGET_VIOLATION 恰好一席一次違規並保留超額證據；其他 status 不得有違規且 maxWork ≤ 預算；root immediate-win 不套用一般預算 | runner 在第一次違規即停止；不讓所有超額失敗因驗證過嚴而無法保存 | — |
+| T-1D2b-9 | `writeAll` 完整寫入契約（0 進展即失敗，不無限重試）；LineAppender 寫入失敗後拒絕再寫；writeAtomic 失敗刪除暫存檔 | 部分尾端可由 resume 移除，不會黏到下一筆 | — |
+| T-1D2b-10 | Watchdog 延後到 1D.3a，列為正式 7,200 場前置條件；屬 host 基礎設施，逾時 = WORKER_FAILURE，不宣稱可決定性重現 | 本階段以小幅修正為原則 | 1D.3a |
 
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：

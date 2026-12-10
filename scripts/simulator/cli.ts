@@ -109,7 +109,7 @@ async function main(): Promise<number> {
       const { manifest } = loadExperiment({ config: raw });
       const issues = validateManifest(manifest, null);
       const paths = experimentPaths(out, manifest.experimentId);
-      const lock = RunLock.acquire(paths, log);
+      const lock = RunLock.acquire(paths);
       try {
         const st = inspectExperimentDir(paths);
         if (st.kind === 'FOREIGN' || (st.kind === 'OWNED' && st.hasCheckpoint))
@@ -226,7 +226,7 @@ async function main(): Promise<number> {
       const st = inspectExperimentDir(paths);
       if (st.kind !== 'OWNED')
         throw new Error(`${dir} is not an output directory of ${current.experimentId}`);
-      const lock = RunLock.acquire(paths, log);
+      const lock = RunLock.acquire(paths);
       try {
         const cp = readCheckpoint(paths.dir);
         // validated loader (identity, structure, statistics, recomputed digests); read-only

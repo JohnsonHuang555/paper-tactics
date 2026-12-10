@@ -4,10 +4,16 @@
  * cannot drift from what the runner produces.
  */
 import { describe, expect, it } from 'vitest';
-import { batchContext, runExperiment, runManifestCase } from '../../src/game/simulator/batch';
+import {
+  batchContext,
+  matchConfigForCase,
+  runExperiment,
+  runManifestCase,
+} from '../../src/game/simulator/batch';
 import {
   computeResultDigest,
   hostFailureResult,
+  runHeadlessMatch,
   type MatchSimulationResult,
 } from '../../src/game/simulator/match-runner';
 import {
@@ -108,9 +114,9 @@ describe('F02 result integrity validation', { timeout: 120_000 }, () => {
     expect(issues(check(flipped, 'win'))).toMatch(/digest does not match/);
     const stat = { ...clone(result0), playerTurns: result0.playerTurns + 1 };
     expect(check(stat).ok).toBe(false);
-    const moves = clone(result0) as unknown as { report: { totals: { moves: number } } };
-    moves.report.totals.moves += 1;
-    expect(issues(check(moves))).toMatch(/digest does not match/);
+    const shield = clone(result0) as unknown as { report: { totals: { shieldAbsorbed: number } } };
+    shield.report.totals.shieldAbsorbed += 1; // no structural relation: only the digest catches it
+    expect(issues(check(shield))).toMatch(/digest does not match/);
     // a digest that is not even a SHA-256 string
     expect(issues(check({ ...clone(result0), digest: 'abc' }))).toMatch(/digest/);
   });
@@ -191,11 +197,15 @@ describe('F02 result integrity validation', { timeout: 120_000 }, () => {
       ],
       ['deployment', (r) => (r['deploymentDecisions'] = -1), /deploymentDecisions/],
       ['system', (r) => (r['systemCommands'] = 'x'), /systemCommands/],
-      ['formation shape', (r) => (r['formation'] = [1]), /formation: malformed/],
+      [
+        'formation shape',
+        (r) => (r['formation'] = [1]),
+        /formation: must hold exactly two records/,
+      ],
       ['formation verified', (r) => (r['formation'][0].verified = false), /unverified formation/],
       ['detailed', (r) => (r['detailedDecisions'] = 'x'), /detailedDecisions/],
       ['budget shape', (r) => (r['budget'] = [1]), /two seat summaries/],
-      ['budget seat', (r) => (r['budget'][0] = 1), /budget\[0\]: not an object/],
+      ['budget seat', (r) => (r['budget'][0] = 1), /budget\[0\]: not a budget summary/],
       ['budget counter', (r) => (r['budget'][0].exhaustions = -1), /exhaustions: malformed/],
       [
         'budget reasons',
@@ -204,8 +214,8 @@ describe('F02 result integrity validation', { timeout: 120_000 }, () => {
       ],
       ['budget max work', (r) => delete r['budget'][1].maxWork.depth, /maxWork/],
       ['no analytics', (r) => (r['report'] = null), /COMPLETED without analytics/],
-      ['totals', (r) => (r['report'].totals = 1), /report.totals: malformed/],
-      ['seats', (r) => (r['report'].seats = [1, 2]), /report.seats: malformed/],
+      ['totals', (r) => (r['report'].totals = 1), /report.totals: missing or unknown fields/],
+      ['seats', (r) => (r['report'].seats = [1, 2]), /report.seats: two seat records/],
       ['ratio', (r) => (r['report'].totals.apUtilization = 1.5), /apUtilization: not a ratio/],
       ['first turn', (r) => (r['report'].totals.firstHpDamageTurn = -2), /firstHpDamageTurn/],
       ['runs', (r) => (r['report'].totals.noProgressRuns = [-1]), /noProgressRuns/],
@@ -294,6 +304,298 @@ describe('F02 result integrity validation', { timeout: 120_000 }, () => {
     }).toThrow(/not in the manifest/);
   });
 });
+
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/restrict-plus-operands, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument -- mutation table edits arbitrary JSON paths */
+describe('F09 complete nested validation (Phase 1D.2b)', { timeout: 120_000 }, () => {
+  const drawIdx = drawResults.findIndex((r) => r.result?.kind === 'DRAW');
+  const drawCase = draw.manifest.cases[drawIdx];
+  const drawRes = drawResults[drawIdx];
+  if (drawCase === undefined || drawRes === undefined) throw new Error('fixture: no draw');
+  const rules = draw.exp.rulesets[0]?.rules;
+  if (rules === undefined) throw new Error('rules');
+  const cfg = matchConfigForCase(drawCtx, drawCase, false);
+  const chk = (v: unknown, which: 'draw' | 'win' = 'draw') =>
+    which === 'win'
+      ? validateSimulationResult(v, { case: winCase, manifest: win.manifest })
+      : validateSimulationResult(v, { case: drawCase, manifest: draw.manifest });
+  const lim = draw.manifest.strategyConfigs[drawCase.seats[0].configKey]?.search;
+  if (lim === undefined) throw new Error('budget');
+
+  it('real failure results from the runner stay storable (incl. BUDGET_VIOLATION evidence above the budget)', () => {
+    let n = 0;
+    const budget = runHeadlessMatch(cfg, rules, {
+      transformDecision: (_s, d) => {
+        n += 1;
+        if (n !== 12 || !d.ok || d.diagnostics?.work === undefined) return d;
+        return {
+          ...d,
+          diagnostics: {
+            ...d.diagnostics,
+            work: { ...d.diagnostics.work, generatedCandidateCount: 1e9 },
+          },
+        };
+      },
+    }).result;
+    expect(budget.status).toBe('BUDGET_VIOLATION');
+    expect(Math.max(budget.budget[0].maxWork.generated, budget.budget[1].maxWork.generated)).toBe(
+      1e9,
+    );
+    let m = 0;
+    const invalid = runHeadlessMatch(cfg, rules, {
+      transformDecision: (seat, d) => {
+        m += 1;
+        return m === 20 && d.ok
+          ? { ...d, action: { type: 'END_TURN', seat: seat === 0 ? 1 : 0 } }
+          : d;
+      },
+    }).result;
+    const s0 = cfg.seats[0];
+    const agent = runHeadlessMatch(
+      {
+        ...cfg,
+        seats: [
+          {
+            ...s0,
+            strategyConfig: {
+              ...s0.strategyConfig,
+              deployment: {
+                mode: 'FIXED_COMPOSITION',
+                composition: { INFANTRY: 4, ARCHER: 4, CAVALRY: 4 },
+              },
+            },
+          },
+          cfg.seats[1],
+        ],
+      },
+      rules,
+    ).result;
+    const cap = runHeadlessMatch(
+      { ...cfg, safetyLimits: { ...cfg.safetyLimits, maxTotalDecisions: 15 } },
+      rules,
+    ).result;
+    const mismatch = runHeadlessMatch(
+      {
+        ...cfg,
+        seats: [
+          { ...s0, expectedComposition: { INFANTRY: 1, ARCHER: 1, CAVALRY: 1 } },
+          cfg.seats[1],
+        ],
+      },
+      rules,
+    ).result;
+    const statuses = [budget, invalid, agent, cap, mismatch].map((r) => r.status);
+    expect(statuses).toEqual([
+      'BUDGET_VIOLATION',
+      'INVALID_ACTION',
+      'AGENT_FAILURE',
+      'SAFETY_CAP_EXCEEDED',
+      'EXPERIMENT_CONFIGURATION_MISMATCH',
+    ]);
+    expect(agent.formation).toBeNull(); // failed before REVEAL
+    expect(mismatch.formation?.some((f) => !f.verified)).toBe(true); // evidence kept
+    for (const r of [budget, invalid, agent, cap, mismatch]) {
+      const v = chk(clone(r));
+      expect(v.ok, `${r.status}: ${issues(v)}`).toBe(true);
+    }
+    // …but a BUDGET_VIOLATION without the violation, or a second violation, is not a legal record
+    const noViol = clone(budget) as any;
+    for (const b of noViol.budget) b.violations = 0;
+    expect(issues(chk(redigest(noViol)))).toMatch(/exactly one violation/);
+    const twice = clone(budget) as any;
+    for (const b of twice.budget) b.violations = 1;
+    expect(issues(chk(redigest(twice)))).toMatch(/exactly one violation/);
+  });
+
+  it('20-case mutation table: every illegal nested record is rejected even with a recomputed digest', () => {
+    type Mut = (r: Record<string, any>) => void;
+    const card = 'ASSAULT';
+    const table: [string, Mut, RegExp, ('draw' | 'win')?][] = [
+      [
+        '1 COMPLETED + formation null',
+        (r) => (r['formation'] = null),
+        /COMPLETED without formation verification records/,
+      ],
+      [
+        '2 formation record missing a field',
+        (r) => delete r['formation'][0].issues,
+        /formation\[0\]: missing or unknown fields/,
+      ],
+      ['3a formation seat', (r) => (r['formation'][0].seat = 1), /seat 1 at index 0/],
+      [
+        '3b formation composition ≠ manifest',
+        (r) => (r['formation'][1].actual.composition.CAVALRY += 1),
+        /composition differs from formation/,
+      ],
+      [
+        '4 unknown card id',
+        (r) => (r['report'].cards.FIREBALL = r['report'].cards[card]),
+        /exactly the registered card ids/,
+      ],
+      [
+        '5 card counter string',
+        (r) => (r['report'].cards[card].played = '1'),
+        /ASSAULT.played: not a non-negative safe integer/,
+      ],
+      ['6 card counter negative', (r) => (r['report'].cards[card].drawn = -1), /ASSAULT.drawn/],
+      [
+        '7 card counter not a safe integer',
+        (r) => (r['report'].cards[card].held = 2 ** 53),
+        /ASSAULT.held/,
+      ],
+      [
+        '8 missing card counter',
+        (r) => delete r['report'].cards[card].kills,
+        /ASSAULT: missing or unknown counters/,
+      ],
+      [
+        '9a inconsistent card counters',
+        (r) => (r['report'].cards[card].exclusive += 1),
+        /exclusive \+ generic ≠ played/,
+      ],
+      [
+        '9b immediate wins > plays',
+        (r) => (r['report'].cards[card].immediateWins = r['report'].cards[card].played + 1),
+        /immediateWins exceed played/,
+      ],
+      [
+        '9c more left the hand than drawn',
+        (r) => (r['report'].cards[card].discarded = r['report'].cards[card].drawn + 1),
+        /left the hand than were drawn/,
+      ],
+      [
+        '10 unknown draw signal',
+        (r) => (r['report'].drawSignals = ['BORED']),
+        /unknown draw signal/,
+      ],
+      [
+        '10b duplicate draw signal',
+        (r) => (r['report'].drawSignals = ['RANDOM_POLICY', 'RANDOM_POLICY']),
+        /duplicate signal/,
+      ],
+      ['11 illegal draw cause', (r) => (r['report'].drawCause = 'BECAUSE'), /report.drawCause/],
+      [
+        '12a missing totals counter',
+        (r) => delete r['report'].totals.attacks,
+        /report.totals: missing or unknown fields/,
+      ],
+      [
+        '12b missing seat counter',
+        (r) => delete r['report'].seats[0].moves,
+        /SeatMetrics fields required/,
+      ],
+      [
+        '12c missing report field',
+        (r) => delete r['report'].repetition,
+        /report: missing or unknown fields/,
+      ],
+      [
+        '13 AP ratio ≠ raw counts',
+        (r) => (r['report'].totals.apUtilization /= 2),
+        /apUtilization differs/,
+      ],
+      [
+        '14 per-seat AP sum ≠ total',
+        (r) => {
+          r['report'].seats[0].apGranted += 1;
+          r['report'].seats[0].apUnusedAtFinish += 1; // seat itself still conserved
+        },
+        /seat apGranted do not sum/,
+      ],
+      [
+        '15 generated over budget, 0 violations',
+        (r) => (r['budget'][0].maxWork.generated = lim.maxGeneratedCandidates + 1),
+        /maxWork.generated .* exceeds/,
+      ],
+      [
+        '16 dry-runs over budget, 0 violations',
+        (r) => (r['budget'][1].maxWork.dryRuns = lim.maxCardDryRuns + 1),
+        /maxWork.dryRuns .* exceeds/,
+      ],
+      [
+        '17 evaluated over budget',
+        (r) => (r['budget'][0].maxWork.evaluated = lim.maxEvaluatedCandidates + 1),
+        /maxWork.evaluated .* exceeds/,
+      ],
+      [
+        '18 expanded over budget',
+        (r) => (r['budget'][0].maxWork.expanded = lim.maxExpandedNodes + 1),
+        /maxWork.expanded .* exceeds/,
+      ],
+      [
+        '19 depth over budget',
+        (r) => (r['budget'][1].maxWork.depth = lim.maxDepth + 1),
+        /maxWork.depth .* exceeds/,
+      ],
+      [
+        '20a SURRENDER not allowed by the experiment',
+        (r) => {
+          r['result'].reason = 'SURRENDER';
+          r['report'].result.reason = 'SURRENDER';
+        },
+        /SURRENDER win although/,
+        'win',
+      ],
+      [
+        '20b AFK win',
+        (r) => {
+          r['result'].reason = 'AFK';
+          r['report'].result.reason = 'AFK';
+        },
+        /AFK win/,
+        'win',
+      ],
+      [
+        'budget: NONE recorded as an exhaustion reason',
+        (r) => (r['budget'][0].exhaustionReasons = { NONE: 1 }),
+        /exhaustionReasons: malformed/,
+      ],
+      [
+        'budget: more checked than decisions',
+        (r) => (r['budget'][0].checkedDecisions = r['decisions'][0] + 1),
+        /more checked decisions than decisions/,
+      ],
+      ['budget: unknown field', (r) => (r['budget'][0].extra = 0), /not a budget summary/],
+      [
+        'seat: unknown end-turn reason',
+        (r) => (r['report'].seats[0].endTurnReasons = { BORED: 1 }),
+        /unknown reason/,
+      ],
+      [
+        'seat: unknown card in cardsByDefinition',
+        (r) => (r['report'].seats[0].cardsByDefinition = { FIREBALL: 0 }),
+        /unknown card/,
+      ],
+      [
+        'seat: discard forfeits > forfeits',
+        (r) =>
+          (r['report'].seats[0].apForfeitedBeforeDiscard = r['report'].seats[0].apForfeited + 1),
+        /apForfeitedBeforeDiscard/,
+      ],
+      [
+        'repetition malformed',
+        (r) => (r['report'].repetition.maxRepeat = -1),
+        /repetition: malformed/,
+      ],
+    ];
+    for (const [name, mutate, err, which = 'draw'] of table) {
+      const r = clone(which === 'draw' ? drawRes : winResult) as unknown as Record<string, any>;
+      mutate(r);
+      const v = chk(redigest(r), which);
+      expect(v.ok, name).toBe(false);
+      expect(issues(v), name).toMatch(err);
+    }
+    expect(table).toHaveLength(34);
+    // a surrender win IS a legal record when the experiment allows it
+    const allowed = { ...win.manifest, allowSurrender: true };
+    const sr = clone(winResult) as unknown as Record<string, any>;
+    sr['result'].reason = 'SURRENDER';
+    sr['report'].result.reason = 'SURRENDER';
+    expect(validateSimulationResult(redigest(sr), { case: winCase, manifest: allowed }).ok).toBe(
+      true,
+    );
+  });
+});
+/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/restrict-plus-operands, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 
 describe('F05 statistics sample scopes', { timeout: 120_000 }, () => {
   it('competitive vs behavioural denominators, mirrors counted once per game, failed matches separate', () => {

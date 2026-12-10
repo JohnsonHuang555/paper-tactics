@@ -363,3 +363,12 @@ Vitest 1173 → 1318（+145）。Python unittest 39（不變）。CI 新增 `sim
 
 Vitest 1318 → 1362（+44：result-validation 7、reliability 37）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）；`result-validation.ts` 100 % statements / 99 % branches。
 
+## 17. Phase 1D.2b 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F09 巢狀驗證 | `tests/simulator/result-validation.test.ts`（+2） | 9 | 真實 runner 失敗結果（BUDGET_VIOLATION 含超額證據、INVALID_ACTION、AGENT_FAILURE 亮陣前、SAFETY_CAP、陣容 MISMATCH）全部可保存；BUDGET_VIOLATION 沒有 / 兩個違規被拒；**34 條突變表**（規格 20 類全部涵蓋：formation null / 缺欄位 / seat / 組成、未知卡牌、字串 / 負數 / 非安全整數 / 缺少卡牌計數、3 種不一致卡牌計數、未知 / 重複和局訊號、非法 drawCause、缺少 totals / seat / report 欄位、AP 比例、每席 AP 加總、5 種搜尋工作超額但 violations = 0、不允許的 SURRENDER、AFK、NONE 耗盡原因、checked > 決策、預算未知欄位、未知 end-turn 原因、未知卡牌、discard 放棄 > 放棄、repetition），每個突變重新計算 digest；允許投降時 SURRENDER 合法 |
+| F08 / §6 / F10 | `tests/simulator/node/lock-and-writes.test.ts`（新） | 17 | lock 取得 / 釋放（只釋放自己的）、**過期 lock 不刪除**（4 種模式拒絕、診斷含 ESRCH / STALE / 人工恢復、lock 與資料位元組不變、手動刪除後 resume digest 正確）、診斷（RUNNING、EPERM 不稱為死亡、UNKNOWN、其他 host、其他實驗、空檔、15 種不合法 lock）、EPERM 經 acquire、lock 寫入 0 位元組 / fsync 失敗、不同實驗可並行 + 同實驗 restart 被拒；symlink 取代 `replays/` 或結果檔被拒；選擇只在 lock 後讀取；writeAll（完整 / short write 3 與 1 位元組 / 0 位元組 / 不可能數字）、LineAppender（short write、寫一半例外後拒絕再寫、可恢復尾端、fsync 失敗）、writeAtomic（保留原檔、無暫存檔）、**Experiment C** 部分 append → resume → 中斷 → resume digest；**Experiment D 真正子行程**：6 行程遇同一過期 lock 全部拒絕、6 行程搶空 lock 3 輪各恰好 1 個、3 個同實驗執行 + 1 個 restart 恰好 1 個寫入者 |
+| 修改 | `reliability.test.ts` | 36 | 移除舊的「自動刪除過期 lock」測試（行為已改為 fail-closed，改由上列測試涵蓋）；訊息更新 |
+
+Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliability −1）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）。
