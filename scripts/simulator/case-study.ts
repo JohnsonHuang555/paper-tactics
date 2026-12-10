@@ -48,15 +48,33 @@ export function studyCase(raw: unknown, index: number, storedDigest: string | nu
   const cfg = {
     ...base,
     seats: [
-      { ...base.seats[0], strategyConfig: { ...base.seats[0].strategyConfig, diagnostics: 'DETAILED' as const } },
-      { ...base.seats[1], strategyConfig: { ...base.seats[1].strategyConfig, diagnostics: 'DETAILED' as const } },
+      {
+        ...base.seats[0],
+        strategyConfig: { ...base.seats[0].strategyConfig, diagnostics: 'DETAILED' as const },
+      },
+      {
+        ...base.seats[1],
+        strategyConfig: { ...base.seats[1].strategyConfig, diagnostics: 'DETAILED' as const },
+      },
     ] as const,
   };
   const rows: DecisionRow[] = [];
+  let lastUnits: string[] = [];
   const lastFrom = new Map<string, string>();
-  const observe = (seat: 0 | 1, st: MatchState, context: AgentContext, d: Parameters<NonNullable<Parameters<typeof runHeadlessMatch>[2]>['observeDecision'] & {}>[3]) => {
+  const observe = (
+    seat: 0 | 1,
+    st: MatchState,
+    context: AgentContext,
+    d: Parameters<NonNullable<Parameters<typeof runHeadlessMatch>[2]>['observeDecision'] & {}>[3],
+  ) => {
     if (st.kind !== 'BATTLE' || !d.ok) return;
     const b = st.battle;
+    lastUnits = b.units
+      .map(
+        (u) =>
+          `${u.owner}:${u.type}@${u.position.x},${u.position.y}:${u.hp}${u.shield > 0 ? `+${u.shield}` : ''}`,
+      )
+      .sort();
     if (b.turn.phase !== 'ACTION') return;
     const a = d.action;
     let reversal = false;
@@ -94,16 +112,15 @@ export function studyCase(raw: unknown, index: number, storedDigest: string | nu
       cardId,
     });
   };
-  const out = runHeadlessMatch(
-    { ...cfg, engagementDiagnostics: false },
-    rules,
-    { observeDecision: observe },
-  );
+  const out = runHeadlessMatch(cfg, rules, {
+    observeDecision: observe,
+  });
   const r = out.result;
   const battle = rows;
   const endTurns = battle.filter((x) => x.type === 'END_TURN');
   const reasons: Record<string, number> = {};
-  for (const e of endTurns) reasons[e.endTurnReason ?? '?'] = (reasons[e.endTurnReason ?? '?'] ?? 0) + 1;
+  for (const e of endTurns)
+    reasons[e.endTurnReason ?? '?'] = (reasons[e.endTurnReason ?? '?'] ?? 0) + 1;
   const reversals = battle.filter((x) => x.reversal);
   const gapToEndTurn = reversals
     .map((x) => {
@@ -112,8 +129,12 @@ export function studyCase(raw: unknown, index: number, storedDigest: string | nu
     })
     .filter((g): g is number => g !== null);
   const volleyLegal = battle.filter((x) => x.volleyExclusiveLegal);
-  const volleyConverted = volleyLegal.filter((x) => x.type === 'TACTICAL_CONVERSION' && x.cardId === 'ARROW_VOLLEY');
-  const volleyPlayed = volleyLegal.filter((x) => x.type === 'PLAY_CARD' && x.cardId === 'ARROW_VOLLEY');
+  const volleyConverted = volleyLegal.filter(
+    (x) => x.type === 'TACTICAL_CONVERSION' && x.cardId === 'ARROW_VOLLEY',
+  );
+  const volleyPlayed = volleyLegal.filter(
+    (x) => x.type === 'PLAY_CARD' && x.cardId === 'ARROW_VOLLEY',
+  );
   // the last stretch of turns without progress (draw anatomy)
   const npStart = (() => {
     let start: number | null = null;
@@ -144,9 +165,16 @@ export function studyCase(raw: unknown, index: number, storedDigest: string | nu
     drawCause: r.report?.drawCause ?? null,
     repetition: r.report?.repetition ?? null,
     lastNoProgressRunStartTurn: npStart,
+    /** Board at the last observed decision (the final position minus its last action). */
+    lastBoard: lastUnits,
+    legalAttackDecisionsInLastRun:
+      npStart === null ? null : battle.filter((x) => x.turn >= npStart && x.legalAttack).length,
+    decisionsInLastRun: npStart === null ? null : battle.filter((x) => x.turn >= npStart).length,
     battleDecisions: battle.length,
     decisionsWithLegalAttack: battle.filter((x) => x.legalAttack).length,
-    attacksWhenLegal: battle.filter((x) => x.legalAttack && (x.type === 'BASIC_ATTACK' || x.type === 'PLAY_CARD')).length,
+    attacksWhenLegal: battle.filter(
+      (x) => x.legalAttack && (x.type === 'BASIC_ATTACK' || x.type === 'PLAY_CARD'),
+    ).length,
     endTurns: endTurns.length,
     endTurnReasons: reasons,
     apForfeitedAtEndTurn: endTurns.reduce((s, x) => s + x.ap, 0),
@@ -155,7 +183,10 @@ export function studyCase(raw: unknown, index: number, storedDigest: string | nu
     reversalMoves: reversals.length,
     reversalVsEndTurnScoreGap: {
       withEndTurnInTop5: gapToEndTurn.length,
-      median: gapToEndTurn.length === 0 ? null : [...gapToEndTurn].sort((a, b) => a - b)[Math.floor(gapToEndTurn.length / 2)],
+      median:
+        gapToEndTurn.length === 0
+          ? null
+          : [...gapToEndTurn].sort((a, b) => a - b)[Math.floor(gapToEndTurn.length / 2)],
       max: gapToEndTurn.length === 0 ? null : Math.max(...gapToEndTurn),
     },
     volley: {
@@ -181,7 +212,10 @@ function main(): void {
       const x = JSON.parse(l) as { index: number; result: { digest: string } };
       stored.set(x.index, x.result.digest);
     }
-  const cases = (get('cases') ?? '').split(',').filter((x) => x !== '').map(Number);
+  const cases = (get('cases') ?? '')
+    .split(',')
+    .filter((x) => x !== '')
+    .map(Number);
   const studies = cases.map((i) => studyCase(raw, i, stored.get(i) ?? null));
   const o = get('out');
   if (o !== undefined) writeJson(o, studies);

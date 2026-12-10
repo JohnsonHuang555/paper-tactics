@@ -1,0 +1,327 @@
+{
+  "base": "BASELINE",
+  "metrics": {
+    "BASELINE": {
+      "attempted": 48,
+      "completed": 48,
+      "failed": 0,
+      "draws": 27,
+      "drawRate": 0.5625,
+      "noProgressDrawRate": 0.3541666666666667,
+      "turnLimitDrawRate": 0.20833333333333334,
+      "kingKills": 18,
+      "baseCaptures": 3,
+      "baseCaptureRate": 0.0625,
+      "firstHpDamageTurnMean": 4.4375,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 43.833333333333336,
+      "medianTurns": 43,
+      "hpDamagePerAp": 0.3831101956745623,
+      "hpDamagePerTurn": 0.5304182509505704,
+      "damageTurnRatio": 0.2709125475285171,
+      "legalAttackUnusedTurnRatio": 0.02044989775051125,
+      "repetitionRate": 0.18250950570342206,
+      "repetitiveBoardDrawRate": 0.4375,
+      "apUtilization": 0.7002403846153846,
+      "exclusiveUtilization": 0.07172708718048401,
+      "arrowVolley": {
+        "drawn": 550,
+        "exclusiveOpportunities": 383,
+        "exclusivePlays": 10,
+        "genericPlays": 0,
+        "converted": 337,
+        "hpDamage": 30,
+        "kills": 7,
+        "immediateWins": 1
+      },
+      "attackCreatingMoveRatio": 0.09129511677282377,
+      "moveReversalRatio": 0.35314932767162066,
+      "kingThreatTurnRatio": 0.19011406844106463,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0021231422505307855
+      }
+    },
+    "A": {
+      "attempted": 48,
+      "completed": 48,
+      "failed": 0,
+      "draws": 26,
+      "drawRate": 0.5416666666666666,
+      "noProgressDrawRate": 0.4583333333333333,
+      "turnLimitDrawRate": 0.08333333333333333,
+      "kingKills": 20,
+      "baseCaptures": 2,
+      "baseCaptureRate": 0.041666666666666664,
+      "firstHpDamageTurnMean": 2.8541666666666665,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 39.166666666666664,
+      "medianTurns": 42,
+      "hpDamagePerAp": 0.4684044233807267,
+      "hpDamagePerTurn": 0.6308510638297873,
+      "damageTurnRatio": 0.31968085106382976,
+      "legalAttackUnusedTurnRatio": 0.040293040293040296,
+      "repetitionRate": 0.20691489361702128,
+      "repetitiveBoardDrawRate": 0.5,
+      "apUtilization": 0.6821120689655172,
+      "exclusiveUtilization": 0.07684086779950838,
+      "arrowVolley": {
+        "drawn": 491,
+        "exclusiveOpportunities": 386,
+        "exclusivePlays": 6,
+        "genericPlays": 0,
+        "converted": 294,
+        "hpDamage": 18,
+        "kills": 1,
+        "immediateWins": 0
+      },
+      "attackCreatingMoveRatio": 0.1477832512315271,
+      "moveReversalRatio": 0.29852216748768473,
+      "kingThreatTurnRatio": 0.1952127659574468,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0009852216748768472
+      }
+    },
+    "B": {
+      "attempted": 48,
+      "completed": 48,
+      "failed": 0,
+      "draws": 28,
+      "drawRate": 0.5833333333333334,
+      "noProgressDrawRate": 0.5,
+      "turnLimitDrawRate": 0.08333333333333333,
+      "kingKills": 18,
+      "baseCaptures": 2,
+      "baseCaptureRate": 0.041666666666666664,
+      "firstHpDamageTurnMean": 2.875,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 37.416666666666664,
+      "medianTurns": 40,
+      "hpDamagePerAp": 0.4629553827261564,
+      "hpDamagePerTurn": 0.6297327394209354,
+      "damageTurnRatio": 0.3145879732739421,
+      "legalAttackUnusedTurnRatio": 0.03968253968253968,
+      "repetitionRate": 0.22494432071269488,
+      "repetitiveBoardDrawRate": 0.5625,
+      "apUtilization": 0.6893340857787811,
+      "exclusiveUtilization": 0.07602209944751381,
+      "arrowVolley": {
+        "drawn": 476,
+        "exclusiveOpportunities": 294,
+        "exclusivePlays": 12,
+        "genericPlays": 0,
+        "converted": 320,
+        "hpDamage": 38,
+        "kills": 9,
+        "immediateWins": 0
+      },
+      "attackCreatingMoveRatio": 0.13702623906705538,
+      "moveReversalRatio": 0.37026239067055394,
+      "kingThreatTurnRatio": 0.18040089086859687,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0058309037900874635
+      }
+    },
+    "C": {
+      "attempted": 48,
+      "completed": 48,
+      "failed": 0,
+      "draws": 27,
+      "drawRate": 0.5625,
+      "noProgressDrawRate": 0.4791666666666667,
+      "turnLimitDrawRate": 0.08333333333333333,
+      "kingKills": 20,
+      "baseCaptures": 1,
+      "baseCaptureRate": 0.020833333333333332,
+      "firstHpDamageTurnMean": 2.8541666666666665,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 39.4375,
+      "medianTurns": 41,
+      "hpDamagePerAp": 0.4819277108433735,
+      "hpDamagePerTurn": 0.612783940834654,
+      "damageTurnRatio": 0.3058637083993661,
+      "legalAttackUnusedTurnRatio": 0.03435114503816794,
+      "repetitionRate": 0.22503961965134706,
+      "repetitiveBoardDrawRate": 0.5625,
+      "apUtilization": 0.6439272338148743,
+      "exclusiveUtilization": 0.07878584979354983,
+      "arrowVolley": {
+        "drawn": 497,
+        "exclusiveOpportunities": 371,
+        "exclusivePlays": 8,
+        "genericPlays": 0,
+        "converted": 294,
+        "hpDamage": 22,
+        "kills": 5,
+        "immediateWins": 1
+      },
+      "attackCreatingMoveRatio": 0.1551912568306011,
+      "moveReversalRatio": 0.3103825136612022,
+      "kingThreatTurnRatio": 0.18119387216059166,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.001092896174863388
+      }
+    }
+  },
+  "paired": {
+    "A": {
+      "pairs": 48,
+      "transitions": {
+        "KING_KILLED → DRAW": 9,
+        "DRAW → DRAW": 16,
+        "KING_KILLED → KING_KILLED": 8,
+        "DRAW → KING_KILLED": 10,
+        "BASE_CAPTURED → KING_KILLED": 2,
+        "DRAW → BASE_CAPTURED": 1,
+        "BASE_CAPTURED → DRAW": 1,
+        "KING_KILLED → BASE_CAPTURED": 1
+      },
+      "sameWinner": 8,
+      "winnerChanged": 3,
+      "drawToDecisive": 11,
+      "decisiveToDraw": 10,
+      "mcnemarP": 1,
+      "drawRateDifference": {
+        "mean": -0.020833333333333332,
+        "low": -0.20833333333333334,
+        "high": 0.16666666666666666
+      },
+      "turnsDifference": {
+        "mean": -4.666666666666667,
+        "low": -9.145833333333334,
+        "high": -0.20833333333333334
+      },
+      "firstDamageTurnDifference": {
+        "mean": -1.5833333333333333,
+        "low": -2.0625,
+        "high": -1.125
+      },
+      "hpDamagePerApDifference": {
+        "mean": 0.09395404046888368,
+        "low": 0.03762768969798242,
+        "high": 0.15200108439611565
+      },
+      "repetitionDifference": {
+        "mean": 0.010113419022575657,
+        "low": -0.03986415964308441,
+        "high": 0.05942070541988493
+      }
+    },
+    "B": {
+      "pairs": 48,
+      "transitions": {
+        "KING_KILLED → DRAW": 10,
+        "DRAW → DRAW": 17,
+        "KING_KILLED → KING_KILLED": 7,
+        "DRAW → KING_KILLED": 9,
+        "BASE_CAPTURED → KING_KILLED": 2,
+        "DRAW → BASE_CAPTURED": 1,
+        "BASE_CAPTURED → DRAW": 1,
+        "KING_KILLED → BASE_CAPTURED": 1
+      },
+      "sameWinner": 7,
+      "winnerChanged": 3,
+      "drawToDecisive": 10,
+      "decisiveToDraw": 11,
+      "mcnemarP": 1,
+      "drawRateDifference": {
+        "mean": 0.020833333333333332,
+        "low": -0.16666666666666666,
+        "high": 0.20833333333333334
+      },
+      "turnsDifference": {
+        "mean": -6.416666666666667,
+        "low": -11.604166666666666,
+        "high": -1.2916666666666667
+      },
+      "firstDamageTurnDifference": {
+        "mean": -1.5625,
+        "low": -2.0416666666666665,
+        "high": -1.1041666666666667
+      },
+      "hpDamagePerApDifference": {
+        "mean": 0.09546426582896685,
+        "low": 0.04931876635044095,
+        "high": 0.14393350688058576
+      },
+      "repetitionDifference": {
+        "mean": 0.023997975245554054,
+        "low": -0.04342866553822633,
+        "high": 0.08792118840464835
+      }
+    },
+    "C": {
+      "pairs": 48,
+      "transitions": {
+        "KING_KILLED → DRAW": 9,
+        "DRAW → DRAW": 16,
+        "KING_KILLED → KING_KILLED": 8,
+        "DRAW → KING_KILLED": 11,
+        "BASE_CAPTURED → DRAW": 2,
+        "BASE_CAPTURED → KING_KILLED": 1,
+        "KING_KILLED → BASE_CAPTURED": 1
+      },
+      "sameWinner": 7,
+      "winnerChanged": 3,
+      "drawToDecisive": 11,
+      "decisiveToDraw": 11,
+      "mcnemarP": 1,
+      "drawRateDifference": {
+        "mean": 0,
+        "low": -0.1875,
+        "high": 0.1875
+      },
+      "turnsDifference": {
+        "mean": -4.395833333333333,
+        "low": -8.958333333333334,
+        "high": 0.14583333333333334
+      },
+      "firstDamageTurnDifference": {
+        "mean": -1.5833333333333333,
+        "low": -2.0625,
+        "high": -1.125
+      },
+      "hpDamagePerApDifference": {
+        "mean": 0.10735491838046808,
+        "low": 0.05216212270410519,
+        "high": 0.16419069099402497
+      },
+      "repetitionDifference": {
+        "mean": 0.02291674459067793,
+        "low": -0.02175506747990287,
+        "high": 0.07096325878303014
+      }
+    }
+  }
+}
