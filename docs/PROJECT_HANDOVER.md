@@ -14,9 +14,9 @@
 |---|---|---|
 | Screening / 邊界 / 卡牌交叉 / 確認 / 跨 profile | 完成 | `reports/1d3b/screen/<experimentId>/`；摘要 `docs/reports/balance-1d3b/` |
 | 組合規則 | 未執行（§6.4 不成立） | — |
-| 正式 7,200 場 | 見 BALANCE_EXPERIMENT_REPORT §5 | `reports/1d3b/formal/formal-s1-formation-7200/` |
+| 正式 7,200 場 | **完成** 7,200 / 7,200（digest `dcd60a37…`） | `reports/1d3b/formal/formal-s1-formation-7200/`；摘要 `docs/reports/balance-1d3b/formal-7200*` |
 
-正式實驗若未完成，接續指令（先確認沒有 simulator 行程；殘留 `reports/1d3b/formal/.formal-s1-formation-7200.sim-lock` 需人工刪除）：
+正式實驗已完成；需要重新產生摘要時（若中斷則先 resume；殘留 lock 須在確認沒有 simulator 行程後人工刪除）：
 ```
 npm run sim:resume -- --checkpoint reports/1d3b/formal/formal-s1-formation-7200 --workers 2 --allow-large
 npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-formation-7200 --out docs/reports/balance-1d3b/formal-7200.json --md docs/reports/balance-1d3b/formal-7200.md
@@ -49,6 +49,6 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 ## 剩餘問題（細節見 AI_CALIBRATION_REPORT §10、§12）
 - P0：無。P1：無（1D.3a.1 的 F01–F03 已修正）。
 - P2：卡牌攻擊機會沒有獨立指標；watchdog 逾時無法決定性重現；分層 bootstrap 只依陣型對戰分層（1D.3b 已加入分層與 Holm）。
-- 規則：即使採用孤王倒數，和局仍約 29 %（雙方仍有軍隊的僵局）；主帥 HP 3 未經獨立確認。
+- 規則：即使採用孤王倒數，和局仍約 29 %（雙方仍有軍隊的僵局）；主帥 HP 3 未經獨立確認；**陣容失衡**：F06 弓騎混合分勝負勝率 93.4 %、F07 步騎混合 1.8 %（正式 7,200 場）。
 - baseline AI 和局率約 56 %；主要假說為一步視野與殘局攻擊力不足（需 1D.3b 驗證）。
 - CANDIDATE_A 降低和局但未通過事先規則；需新的獨立驗證才可採用。
