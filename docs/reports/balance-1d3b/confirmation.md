@@ -7,7 +7,7 @@
 | first-player match score | 49.7% | 49.7% | 49.8% | 49.7% |
 | first-player decisive win rate | 49.3% | 49.5% | 49.8% | 49.5% |
 | early wins (≤ 4 turns) | 0.0% | 0.0% | 0.0% | 0.0% |
-| formation score range / max matchup | 42.4% / 100.0% | 47.2% / 100.0% | 47.9% / 100.0% | 47.9% / 100.0% |
+| formation score range / max matchup | 54.5% / 100.0% | 60.7% / 100.0% | 61.6% / 100.0% | 61.6% / 100.0% |
 | turns mean / median / P95 | 39.9 / 41 / 60 | 33.3 / 29 / 60 | 35.2 / 32 / 60 | 36.5 / 34 / 60 |
 | first HP damage turn | 4.63 | 4.63 | 4.63 | 4.63 |
 | HP damage per AP (aggregate) | 0.428 | 0.442 | 0.434 | 0.433 |

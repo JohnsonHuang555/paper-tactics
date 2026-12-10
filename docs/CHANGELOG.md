@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Phase 1D.3b.1 — Endgame & Balance Report Fix（2026-12-10，同一 PR #8）
+正式規則、AI、正式 7,200 場結果（digest `dcd60a37…`、manifest `52111dbe…`）與所有歷史實驗結果都不變；沒有重跑任何實驗（新增模擬 32 場，僅用於回歸 / 重現）。
+- F01（P1）：孤王合法終局（倒數中 / 初始孤王被斬首）不再被狀態驗證誤判；終局歷史保留。
+- F02（P1）：balance-report 陣容 / 對戰分數改用 aggregator 的競爭口徑（排除鏡像、`competitiveMatchCount`、零樣本 null）；重新產生所有平衡報告；選擇結果不變，A3 仍通過護欄。
+- F03（P2）：正式 ruleset 比較必須有已驗證的差異契約（`rulesetContractIssues`），缺少時拒絕或僅探索性。
+- F04（P2）：倒數截止回合上下限（剩餘己方回合 ≤ ownTurns、不早於目前回合）。
+- 測試 +27（Vitest 1,512 → 1,539）；覆蓋率 95.13 / 91.00 / 98.86 / 96.85。
+
 ## Phase 1D.3b — Ruleset Sensitivity & Formal Balance Experiments（2026-12-10）
 正式 `v1.2-baseline`、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`（1D.3a）、正式預設 AI 都不變；baseline 內容 hash、S1 manifest（`52111dbe…`）與 baseline 結果 digest 不變。
 - 前置：worker 終止未確認 → 停止派發、不替換、INTERRUPTED checkpoint；`rulesetComparisons` 差異白名單；分層 bootstrap、Holm、零配對 p = N/A。

@@ -18,7 +18,14 @@ import {
   VARIANTS,
   volleyConfig,
 } from '../../../scripts/simulator/balance-configs';
-import { analyse, matchupOf, selectScreening } from '../../../scripts/simulator/balance-report';
+import {
+  analyse,
+  matchupOf,
+  rulesetMetrics,
+  selectScreening,
+} from '../../../scripts/simulator/balance-report';
+import type { ManifestCase } from '../../../src/game/simulator/experiment-manifest';
+import type { MatchSimulationResult } from '../../../src/game/simulator/match-runner';
 import type { LoadedRun } from '../../../scripts/simulator/calibration-report';
 import { SEEDS } from '../../../scripts/simulator/calibration-configs';
 import { readJson } from '../../../scripts/simulator/io';
@@ -149,7 +156,7 @@ describe('1D.3b balance report helpers', { timeout: 300_000 }, () => {
       manifest,
       manifestHash: manifest.manifestHash,
       configHash: manifest.configHash,
-      config: {},
+      config: screeningConfig(),
       entries: [],
       results,
     } as unknown as LoadedRun;
@@ -164,3 +171,170 @@ describe('1D.3b balance report helpers', { timeout: 300_000 }, () => {
     expect(a.metrics['A0']?.failed).toBe(96);
   });
 });
+
+describe('1D.3b.1 F02 formation score: competitive scope excludes mirrors', () => {
+  let n = 0;
+  const budget = {
+    checkedDecisions: 0,
+    exhaustions: 0,
+    violations: 0,
+    exhaustionReasons: {},
+    maxWork: {
+      generated: 0,
+      dryRuns: 0,
+      evaluated: 0,
+      expanded: 0,
+      depth: 0,
+      immediateWinChecks: 0,
+    },
+  };
+  /** One synthetic match: seat formations, outcome (winner seat / draw / failure). */
+  const game = (f0: string, f1: string, outcome: 0 | 1 | 'D' | 'FAIL') => {
+    n += 1;
+    const caseId = `c${n}`;
+    const c = {
+      caseId,
+      index: n,
+      mirror: f0 === f1,
+      seats: [{ formation: f0 }, { formation: f1 }],
+    } as unknown as ManifestCase;
+    const r = {
+      caseId,
+      status: outcome === 'FAIL' ? 'WORKER_FAILURE' : 'COMPLETED',
+      result:
+        outcome === 'FAIL'
+          ? null
+          : outcome === 'D'
+            ? { kind: 'DRAW', reason: 'DRAW_NO_PROGRESS' }
+            : { kind: 'WIN', winner: outcome, reason: 'KING_KILLED' },
+      firstSeat: 0,
+      playerTurns: 20,
+      report: null,
+      budget: [budget, budget],
+    } as unknown as MatchSimulationResult;
+    return { c, r };
+  };
+  const metrics = (games: ReturnType<typeof game>[]) =>
+    rulesetMetrics(
+      games.map((g) => g.r),
+      games.map((g) => g.c),
+    );
+  const nonMirror = () => [
+    game('F01', 'F02', 0),
+    game('F02', 'F01', 1),
+    game('F01', 'F02', 'D'),
+    game('F02', 'F01', 0),
+  ];
+
+  it('only mirror matches → no competitive sample: scores, range and matchup are null', () => {
+    const m = metrics([game('F01', 'F01', 0), game('F01', 'F01', 1), game('F01', 'F01', 'D')]);
+    expect(m.formationMatchScore).toEqual({ F01: null });
+    expect(m.competitiveMatchCount).toEqual({ F01: 0 });
+    expect(m.formationScoreRange).toBeNull();
+    expect(m.maxMatchupScore).toBeNull();
+  });
+
+  it('only non-mirror matches: wins 1, draws 0.5, losses 0 per formation', () => {
+    const m = metrics(nonMirror());
+    // F01: win, win, draw, loss → 2.5 / 4; F02: 1.5 / 4
+    expect(m.formationMatchScore).toEqual({ F01: 0.625, F02: 0.375 });
+    expect(m.competitiveMatchCount).toEqual({ F01: 4, F02: 4 });
+    expect(m.formationScoreRange).toBeCloseTo(0.25, 12);
+    expect(m.maxMatchupScore).toBeCloseTo(0.625, 12);
+  });
+
+  it('mixed: adding mirror matches changes neither the scores nor the competitive counts', () => {
+    const m = metrics([
+      ...nonMirror(),
+      game('F01', 'F01', 0),
+      game('F01', 'F01', 0),
+      game('F02', 'F02', 'D'),
+    ]);
+    expect(m.formationMatchScore).toEqual({ F01: 0.625, F02: 0.375 });
+    expect(m.competitiveMatchCount).toEqual({ F01: 4, F02: 4 });
+    // behaviour-level figures (here: completed matches) still include the mirrors
+    expect(m.completed).toBe(7);
+  });
+
+  it('draws count 0.5 for both sides', () => {
+    const m = metrics([game('F01', 'F02', 'D'), game('F02', 'F01', 'D')]);
+    expect(m.formationMatchScore).toEqual({ F01: 0.5, F02: 0.5 });
+    expect(m.formationScoreRange).toBe(0);
+  });
+
+  it('failed matches never enter the competitive score', () => {
+    const m = metrics([...nonMirror(), game('F01', 'F02', 'FAIL'), game('F02', 'F01', 'FAIL')]);
+    expect(m.formationMatchScore).toEqual({ F01: 0.625, F02: 0.375 });
+    expect(m.competitiveMatchCount).toEqual({ F01: 4, F02: 4 });
+    expect(m.failed).toBe(2);
+  });
+
+  it('zero completed competitive matches → null (N/A), never 0 or NaN', () => {
+    const m = metrics([game('F01', 'F02', 'FAIL')]);
+    expect(m.formationMatchScore).toEqual({ F01: null, F02: null });
+    expect(m.formationScoreRange).toBeNull();
+    expect(m.maxMatchupScore).toBeNull();
+  });
+});
+
+describe(
+  '1D.3b.1 F03 formal ruleset comparisons require a declared diff contract',
+  { timeout: 300_000 },
+  () => {
+    const placeholderRun = (config: ReturnType<typeof screeningConfig>) => {
+      const { manifest } = manifestOf(config);
+      const results = manifest.cases.map((c) =>
+        hostFailureResult(
+          {
+            caseId: c.caseId,
+            matchId: c.matchId,
+            rulesetId: c.rulesetId,
+            rulesetHash: manifest.rulesets.find((r) => r.id === c.rulesetId)?.hash ?? '',
+          },
+          'WORKER_FAILURE',
+          'placeholder',
+        ),
+      );
+      return {
+        dir: '',
+        manifest,
+        manifestHash: manifest.manifestHash,
+        configHash: manifest.configHash,
+        config,
+        entries: [],
+        results,
+      } as unknown as LoadedRun;
+    };
+
+    it('a run whose config lacks the contract is refused (no silent formal conclusion)', () => {
+      const cfg = { ...screeningConfig() } as Record<string, unknown>;
+      delete cfg['rulesetComparisons'];
+      const run = placeholderRun(cfg as ReturnType<typeof screeningConfig>);
+      expect(() => analyse(run, ['A1'])).toThrow(
+        /ruleset comparison refused \(no valid diff contract\)/,
+      );
+    });
+
+    it('explicitly exploratory: labelled, kept out of the Holm family and never selected', () => {
+      const base = screeningConfig();
+      const cfg = {
+        ...base,
+        rulesetComparisons: base.rulesetComparisons.filter((c) => c.candidate !== 'exp-lk-army'),
+      };
+      const a = analyse(placeholderRun(cfg), ['A1', 'A2'], undefined, true);
+      const a1 = a.comparisons.find((c) => c.code === 'A1');
+      expect(a1?.contract).toBe('MISSING — EXPLORATORY ONLY');
+      expect(a1?.contractIssues[0]).toMatch(/no rulesetComparisons entry/);
+      expect(a.family).toEqual(['A2']);
+      expect(a.comparisons.find((c) => c.code === 'A2')?.contract).toBe('VERIFIED');
+      expect(selectScreening(a).rows.find((r) => r.code === 'A1')?.reasons).toContain(
+        'no verified ruleset diff contract',
+      );
+    });
+
+    it('a pilot config without comparisons still parses (backward compatible)', () => {
+      const pilot = readJson('experiments/configs/pilot-c-ruleset-compat.json');
+      expect(parseExperimentConfig(pilot).ok).toBe(true);
+    });
+  },
+);

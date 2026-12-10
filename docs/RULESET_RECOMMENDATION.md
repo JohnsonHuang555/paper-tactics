@@ -1,6 +1,7 @@
 # Ruleset Recommendation — Phase 1D.3b
 
 > 本文件是**建議**，不是決定。正式規則 `v1.2-baseline` 沒有任何修改；任何正式規則變更都需要使用者確認，並另開 ruleset 版本（例如 `v1.3`）與 DECISION_LOG 紀錄。
+> 1D.3b.1（Review 修正）後重新驗證：歷史結果有效，A3 仍通過全部選擇護欄（陣容極差改用非鏡像口徑後 +7.1 pp ≤ +10 pp）。正式規則**仍未修改**，孤王倒數**尚未被批准**。
 > 依據：[BALANCE_EXPERIMENT_REPORT.md](BALANCE_EXPERIMENT_REPORT.md)、[LONE_KING_EXPERIMENT.md](LONE_KING_EXPERIMENT.md)、[RULESET_SENSITIVITY_REPORT.md](RULESET_SENSITIVITY_REPORT.md)。
 
 ## 1. 建議使用者批准（符合事前 §6.5 的全部條件）

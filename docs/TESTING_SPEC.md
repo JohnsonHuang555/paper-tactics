@@ -398,3 +398,10 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/simulator/node/balance.test.ts`（6，新增）：設定 = 產生器、宣告差異缺漏即拒絕、seed 與 1D.3a / 正式實驗不重疊、screening 每個變體 96 組完整配對、對戰分層對應、零完成配對 p = N/A 且不選擇。
 - `tests/simulator/pairing.test.ts`（+3）：零完成配對 N/A、分層 bootstrap、Holm。
 - `tests/simulator/node/watchdog.test.ts`（+1，改寫 1）：終止未確認 → 停止派發 / 不替換 / 明確錯誤；真實 worker 的 INTERRUPTED checkpoint 與 resume。
+
+## 21. Phase 1D.3b.1 測試（已實作）
+- `tests/game/engine/lone-king-terminal.test.ts`（14，新增）：F01 終局 10 項（A2 / A3 倒數中被斬首、A1 / A3 初始孤王被斬首、孤王攻陷、孤王斬首、雙孤王、多效果卡牌中途斬首、FINISHED match 驗證、PlayerView）與 F04 上下限 4 項。
+- `tests/simulator/lone-king-terminal-sim.test.ts`（2，新增）：8 場 A3 實戰（seed 4199，逐狀態驗證）中孤王倒數被斬首；結果驗證；replay round trip 與 FINISHED 狀態驗證。修正前這些測試失敗（ENGINE_FAILURE）。
+- `tests/simulator/node/balance.test.ts`（+9）：F02 鏡像排除 6 項、F03 契約 3 項。
+- `tests/simulator/ruleset-diff.test.ts`（+2）：`rulesetContractIssues`。
+- 合計：Vitest 1,512 → 1,539（+27），沒有刪除或放寬任何測試（`lone-king.test.ts` 兩個斷言的訊息文字隨新檢查更新，檢查內容不變）。

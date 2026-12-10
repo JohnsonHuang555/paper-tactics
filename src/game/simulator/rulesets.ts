@@ -398,3 +398,27 @@ export function validateRulesetComparison(
   if (spec.changes.length === 0) issues.push(`${where}: a comparison must declare ≥ 1 change`);
   return issues;
 }
+
+/**
+ * Phase 1D.3b.1 F03: the declared contract a FORMAL ruleset-sensitivity
+ * comparison requires. The candidate must have exactly one comparison spec
+ * whose baseline is `baselineId`, and the actual difference between the two
+ * resolved rulesets must equal its declared changes (paths, before / after).
+ * Returns the problems (empty = the comparison may yield formal results).
+ * Configs without `rulesetComparisons` stay valid as configs (older pilots);
+ * they simply cannot produce a formal ruleset comparison.
+ */
+export function rulesetContractIssues(
+  comparisons: readonly RulesetComparisonSpec[] | undefined,
+  baseline: ResolvedRuleset,
+  candidate: ResolvedRuleset,
+): string[] {
+  const specs = (comparisons ?? []).filter((c) => c.candidate === candidate.id);
+  if (specs.length === 0)
+    return [`${candidate.id}: no rulesetComparisons entry declares its changes`];
+  if (specs.length > 1) return [`${candidate.id}: more than one rulesetComparisons entry`];
+  const spec = specs[0] as RulesetComparisonSpec;
+  if (spec.baseline !== baseline.id)
+    return [`${candidate.id}: declared against ${spec.baseline}, compared with ${baseline.id}`];
+  return validateRulesetComparison(spec, baseline.rules, candidate.rules);
+}

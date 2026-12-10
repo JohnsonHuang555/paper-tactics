@@ -24,12 +24,15 @@ import {
   policyMetrics,
   type PairedComparison,
 } from '../../src/game/simulator/statistics/engagement-summary';
+import { competitiveBySide } from '../../src/game/simulator/statistics/aggregate';
 import { mean, percentile, ratio } from '../../src/game/simulator/statistics/confidence-interval';
 import {
   pairRuns,
   RULESET_COMPARISON,
   type PairRun,
 } from '../../src/game/simulator/statistics/pairing';
+import { parseExperimentConfig } from '../../src/game/simulator/experiment-config';
+import { rulesetContractIssues } from '../../src/game/simulator/rulesets';
 import { ELIGIBLE, VARIANTS } from './balance-configs';
 import { loadRun, gates, type LoadedRun } from './calibration-report';
 import { readJson, writeJson } from './io';
@@ -61,7 +64,6 @@ export function rulesetMetrics(
   results: readonly MatchSimulationResult[],
   cases: readonly ManifestCase[],
 ) {
-  const byId = new Map(cases.map((c) => [c.caseId, c]));
   const done = results.filter((r) => r.status === 'COMPLETED' && r.result !== null);
   const pm = policyMetrics(results);
   const reasons: Record<string, number> = {};
@@ -81,34 +83,23 @@ export function rulesetMetrics(
           : 0),
     0,
   );
-  // formation match score: every game gives each side's formation 1 / 0.5 / 0
-  const fs: Record<string, { s: number; n: number }> = {};
-  const matchup: Record<string, { s: number; n: number }> = {};
-  for (const r of done) {
-    const c = byId.get(r.caseId);
-    if (c === undefined) continue;
-    for (const i of [0, 1] as const) {
-      const f = c.seats[i].formation;
-      const sc =
-        r.result?.kind === 'DRAW' ? 0.5 : r.result?.kind === 'WIN' && r.result.winner === i ? 1 : 0;
-      const e = (fs[f] ??= { s: 0, n: 0 });
-      e.s += sc;
-      e.n += 1;
-      const o = c.seats[1 - i]?.formation ?? '';
-      if (o !== f) {
-        const m = (matchup[`${f} vs ${o}`] ??= { s: 0, n: 0 });
-        m.s += sc;
-        m.n += 1;
-      }
-    }
-  }
-  const formationScore = Object.fromEntries(
-    Object.entries(fs)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([k, v]) => [k, v.s / v.n]),
+  // Phase 1D.3b.1 F02: formation / matchup scores use the aggregator's COMPETITIVE scope
+  // (completed non-mirror matches; draw = 0.5; failures excluded; no sample → null).
+  const formations = competitiveBySide(cases, results, (c, s) => c.seats[s].formation);
+  const formationScore: Record<string, number | null> = Object.fromEntries(
+    formations.map((f) => [f.id, f.matchScoreRate]),
   );
-  const fsv = Object.values(formationScore);
-  const matchupScores = Object.values(matchup).map((v) => v.s / v.n);
+  const competitiveMatchCount: Record<string, number> = Object.fromEntries(
+    formations.map((f) => [f.id, f.competitiveMatchCount]),
+  );
+  const fsv = formations.map((f) => f.matchScoreRate).filter((v): v is number => v !== null);
+  const matchupScores = competitiveBySide(
+    cases,
+    results,
+    (c, s) => `${c.seats[s].formation} vs ${c.seats[s === 0 ? 1 : 0].formation}`,
+  )
+    .map((m) => m.matchScoreRate)
+    .filter((v): v is number => v !== null);
   const turns = done.map((r) => r.playerTurns);
   const card = (id: string) => {
     const k = (f: string) =>
@@ -166,7 +157,9 @@ export function rulesetMetrics(
     firstPlayerMatchScore: ratio(firstScore, done.length),
     firstPlayerDecisiveWinRate: ratio(firstWins, decisive.length),
     earlyWinRate: ratio(decisive.filter((r) => r.playerTurns <= 4).length, done.length),
+    /** Competitive scope: completed NON-mirror matches (aggregator semantics). */
     formationMatchScore: formationScore,
+    competitiveMatchCount,
     formationScoreRange: fsv.length === 0 ? null : Math.max(...fsv) - Math.min(...fsv),
     maxMatchupScore: matchupScores.length === 0 ? null : Math.max(...matchupScores),
     turns: { mean: mean(turns), median: percentile(turns, 50), p95: percentile(turns, 95) },
@@ -224,10 +217,44 @@ export interface Comparison {
   readonly paired: PairedComparison;
   readonly conversion: ReturnType<typeof conversionSplit>;
   holmP: number | null;
+  /** F03: VERIFIED = the declared ruleset diff contract holds; otherwise exploratory only. */
+  readonly contract: 'VERIFIED' | 'MISSING — EXPLORATORY ONLY';
+  readonly contractIssues: readonly string[];
 }
 
-export function analyse(run: LoadedRun, family: readonly string[], baselineRun: LoadedRun = run) {
+/** Resolved rulesets and declared comparisons of a stored run (its config as stored). */
+function contractOf(run: LoadedRun) {
+  const p = parseExperimentConfig(run.config);
+  if (!p.ok) throw new Error(`stored config no longer parses: ${p.issues.join('; ')}`);
+  return { rulesets: p.experiment.rulesets, comparisons: p.experiment.config.rulesetComparisons };
+}
+
+export function analyse(
+  run: LoadedRun,
+  family: readonly string[],
+  baselineRun: LoadedRun = run,
+  /** F03: without a declared contract a comparison is refused unless explicitly exploratory. */
+  allowUncontracted = false,
+) {
   const rulesetIds = [...new Set(run.manifest.cases.map((c) => c.rulesetId))];
+  const candidateContract = contractOf(run);
+  const baselineRuleset = contractOf(baselineRun).rulesets.find((r) => r.id === BASELINE_ID);
+  if (baselineRuleset === undefined) throw new Error(`the baseline run has no ${BASELINE_ID}`);
+  const contractIssues: Record<string, string[]> = {};
+  for (const id of rulesetIds.filter((x) => x !== BASELINE_ID)) {
+    const cand = candidateContract.rulesets.find((r) => r.id === id);
+    const issues =
+      cand === undefined
+        ? [`${id}: not in the stored config`]
+        : rulesetContractIssues(candidateContract.comparisons, baselineRuleset, cand);
+    if (issues.length > 0) {
+      if (!allowUncontracted)
+        throw new Error(
+          `ruleset comparison refused (no valid diff contract): ${issues.join('; ')}`,
+        );
+      contractIssues[id] = issues;
+    }
+  }
   const metrics: Record<string, ReturnType<typeof rulesetMetrics>> = {};
   for (const id of rulesetIds) {
     const s = subRun(run, id);
@@ -244,9 +271,12 @@ export function analyse(run: LoadedRun, family: readonly string[], baselineRun: 
         paired: pairedComparison(pairing, 'STRATIFIED_BY_CELL', matchupOf),
         conversion: conversionSplit(pairing),
         holmP: null,
-      };
+        contract: contractIssues[id] === undefined ? 'VERIFIED' : 'MISSING — EXPLORATORY ONLY',
+        contractIssues: contractIssues[id] ?? [],
+      } satisfies Comparison;
     });
-  const fam = comparisons.filter((c) => family.includes(c.code));
+  // an uncontracted comparison never enters the Holm family (and so never passes a selection)
+  const fam = comparisons.filter((c) => family.includes(c.code) && c.contractIssues.length === 0);
   const adj = holmAdjust(fam.map((c) => c.paired.mcnemarP));
   fam.forEach((c, i) => {
     c.holmP = adj[i] ?? null;
@@ -264,6 +294,7 @@ export function selectScreening(a: ReturnType<typeof analyse>) {
       const m = a.metrics[c.code];
       const d = c.paired.drawRateDifference.mean;
       const reasons: string[] = [];
+      if (c.contract !== 'VERIFIED') reasons.push('no verified ruleset diff contract');
       if (d === null || d > -0.1) reasons.push('draw difference > −10 pp');
       if (c.holmP === null || c.holmP >= 0.05) reasons.push('Holm-adjusted McNemar p ≥ 0.05');
       if (c.paired.drawToDecisive <= c.paired.decisiveToDraw) reasons.push('wrong direction');
@@ -303,6 +334,7 @@ export function selectConfirmation(a: ReturnType<typeof analyse>) {
     const m = a.metrics[c.code];
     const d = c.paired.drawRateDifference;
     const reasons: string[] = [];
+    if (c.contract !== 'VERIFIED') reasons.push('no verified ruleset diff contract');
     if (d.mean === null || d.mean > -0.1) reasons.push('draw difference > −10 pp');
     if (c.holmP === null || c.holmP >= 0.05) reasons.push('Holm-adjusted McNemar p ≥ 0.05');
     if (d.high === null || d.high >= 0) reasons.push('stratified CI upper bound ≥ 0');
@@ -416,7 +448,12 @@ function main(): void {
   const run = loadRun(dir);
   const baseDir = get('--baseline-run');
   const family = (get('--family') ?? '').split(',').filter((x) => x.length > 0);
-  const a = analyse(run, family, baseDir === null ? run : loadRun(baseDir));
+  const a = analyse(
+    run,
+    family,
+    baseDir === null ? run : loadRun(baseDir),
+    args.includes('--exploratory-without-contract'),
+  );
   const select = get('--select');
   const selection =
     select === 'screening'
@@ -443,6 +480,8 @@ function main(): void {
       code: c.code,
       rulesetId: c.rulesetId,
       holmP: c.holmP,
+      contract: c.contract,
+      contractIssues: c.contractIssues,
       conversion: c.conversion,
       paired: c.paired,
     })),

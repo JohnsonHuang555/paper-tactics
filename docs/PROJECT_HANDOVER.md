@@ -1,12 +1,12 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 1D.3b（2026-12-10）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 1D.3b.1（2026-12-10）。
 
 ## 目前狀態
 - 規則 / 數值：Ruleset `v1.2-baseline`（[GAME_RULES.md](GAME_RULES.md)、[DECISION_LOG.md](DECISION_LOG.md) §3）。1D.3a 沒有修改。
 - 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` **1D.3a**。
-- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b，待 review）。
-- 最新階段：**Phase 1D.3b**——分支 `feat/phase-1d3b-balance-experiments`（PR 見 CHANGELOG / PR 描述）。正式規則**未修改**；建議見 [RULESET_RECOMMENDATION.md](RULESET_RECOMMENDATION.md)（首選：孤王倒數 5 回合，等待使用者決定）。
+- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b）、Review 修正（1D.3b.1：孤王終局驗證、陣容分數排除鏡像、ruleset 契約、截止回合上下限；待 review）。
+- 最新階段：**Phase 1D.3b**——分支 `feat/phase-1d3b-balance-experiments`（PR 見 CHANGELOG / PR 描述）。正式規則**未修改**；建議見 [RULESET_RECOMMENDATION.md](RULESET_RECOMMENDATION.md)（首選：孤王倒數 5 回合，**尚未批准**，等待使用者決定；1D.3b.1 重新驗證後仍通過護欄）。
 - 下一步：使用者決定正式規則 → （若批准）新 ruleset 版本與新的正式基準 → Phase 2。**不要**自行進入 Phase 2。
 
 ### 1D.3b 實驗狀態與 checkpoint

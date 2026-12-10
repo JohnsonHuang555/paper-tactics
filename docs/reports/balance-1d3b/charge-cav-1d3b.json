@@ -31,11 +31,18 @@
       "formationMatchScore": {
         "F01": 0.3125,
         "F02": 0.4375,
-        "F03": 0.578125,
+        "F03": 0.65625,
         "F07": 0.375,
         "F08": 0.5625
       },
-      "formationScoreRange": 0.265625,
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 16,
+        "F07": 8,
+        "F08": 8
+      },
+      "formationScoreRange": 0.34375,
       "maxMatchupScore": 0.6875,
       "turns": {
         "mean": 40.46875,
@@ -116,6 +123,13 @@
         "F07": 0.4375,
         "F08": 0.4375
       },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 16,
+        "F07": 8,
+        "F08": 8
+      },
       "formationScoreRange": 0.125,
       "maxMatchupScore": 0.5625,
       "turns": {
@@ -180,6 +194,8 @@
       "code": "D2",
       "rulesetId": "exp-charge-2ap",
       "holmP": null,
+      "contract": "VERIFIED",
+      "contractIssues": [],
       "conversion": {
         "byLoneKingRule": 0,
         "byKingOrBase": 8,

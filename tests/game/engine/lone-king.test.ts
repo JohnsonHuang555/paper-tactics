@@ -319,10 +319,10 @@ describe('1D.3b lone-king state validation', () => {
       /exempt but has non-king units/,
     );
     expect(issues({ loneKing: { exempt: [false, false], deadline: [null, 9] } })).toMatch(
-      /not a lone king|not a turn of seat 1/,
+      /still has non-king units|not a turn of seat 1/,
     );
     expect(issues({ loneKing: { exempt: [false, false], deadline: [7, null] } })).toMatch(
-      /not a lone king/,
+      /still has non-king units/,
     );
     expect(
       validateGameState(

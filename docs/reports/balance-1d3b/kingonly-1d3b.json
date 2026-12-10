@@ -32,6 +32,12 @@
         "F03": 1,
         "K0": 0.041666666666666664
       },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 8,
+        "K0": 24
+      },
       "formationScoreRange": 0.9583333333333334,
       "maxMatchupScore": 1,
       "turns": {
@@ -109,6 +115,12 @@
         "F02": 0.875,
         "F03": 1,
         "K0": 0.041666666666666664
+      },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 8,
+        "K0": 24
       },
       "formationScoreRange": 0.9583333333333334,
       "maxMatchupScore": 1,
@@ -188,6 +200,12 @@
         "F03": 1,
         "K0": 0.041666666666666664
       },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 8,
+        "K0": 24
+      },
       "formationScoreRange": 0.9583333333333334,
       "maxMatchupScore": 1,
       "turns": {
@@ -266,6 +284,12 @@
         "F03": 1,
         "K0": 0.041666666666666664
       },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F02": 8,
+        "F03": 8,
+        "K0": 24
+      },
       "formationScoreRange": 0.9583333333333334,
       "maxMatchupScore": 1,
       "turns": {
@@ -330,6 +354,8 @@
       "code": "A1",
       "rulesetId": "exp-lk-army",
       "holmP": null,
+      "contract": "VERIFIED",
+      "contractIssues": [],
       "conversion": {
         "byLoneKingRule": 0,
         "byKingOrBase": 0,
@@ -452,6 +478,8 @@
       "code": "A2",
       "rulesetId": "exp-lk-3",
       "holmP": null,
+      "contract": "VERIFIED",
+      "contractIssues": [],
       "conversion": {
         "byLoneKingRule": 0,
         "byKingOrBase": 0,
@@ -574,6 +602,8 @@
       "code": "A3",
       "rulesetId": "exp-lk-5",
       "holmP": null,
+      "contract": "VERIFIED",
+      "contractIssues": [],
       "conversion": {
         "byLoneKingRule": 0,
         "byKingOrBase": 0,

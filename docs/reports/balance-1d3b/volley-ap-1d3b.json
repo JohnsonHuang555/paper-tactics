@@ -30,9 +30,16 @@
       "formationMatchScore": {
         "F01": 0.4375,
         "F03": 0.125,
-        "F04": 0.59375,
+        "F04": 0.6875,
         "F05": 0.1875,
         "F06": 0.875
+      },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F03": 8,
+        "F04": 16,
+        "F05": 8,
+        "F06": 8
       },
       "formationScoreRange": 0.75,
       "maxMatchupScore": 0.875,
@@ -110,9 +117,16 @@
       "formationMatchScore": {
         "F01": 0.5,
         "F03": 0.3125,
-        "F04": 0.578125,
+        "F04": 0.65625,
         "F05": 0.1875,
         "F06": 0.6875
+      },
+      "competitiveMatchCount": {
+        "F01": 8,
+        "F03": 8,
+        "F04": 16,
+        "F05": 8,
+        "F06": 8
       },
       "formationScoreRange": 0.5,
       "maxMatchupScore": 0.8125,
@@ -178,6 +192,8 @@
       "code": "D1",
       "rulesetId": "exp-volley-2ap",
       "holmP": null,
+      "contract": "VERIFIED",
+      "contractIssues": [],
       "conversion": {
         "byLoneKingRule": 0,
         "byKingOrBase": 3,

@@ -129,9 +129,20 @@ export function validateGameState(state: GameState, rules: Ruleset): string[] {
 /**
  * Phase 1D.3b experimental lone-king state: present iff the ruleset has the
  * rule (during BATTLE / FINISHED); well-formed; a countdown only for a
- * non-exempt lone king, never in ARMY_ELIMINATED mode, never before its
- * first possible value; a non-exempt lone king of a running COUNTDOWN game
- * must be counting down.
+ * non-exempt seat without an army, never in ARMY_ELIMINATED mode; a
+ * non-exempt lone king of a running COUNTDOWN game must be counting down.
+ *
+ * Phase 1D.3b.1 F01: exempt / deadline are HISTORY that a finished game keeps
+ * (e.g. a lone king that was then killed: KING_KILLED). Their consistency is
+ * therefore checked against "the seat has no non-king unit" — true before and
+ * after its king dies, since an army never grows back — not against
+ * isLoneKing (which needs a living king).
+ *
+ * F04 bounds (from settleLoneKing: deadline = nextOwnTurn(trigger turn) +
+ * 2·(ownTurns − 1), trigger turn ≤ current turn t): a deadline lies on a turn
+ * of its seat, is never before t (the game ends at the deadline's TURN_END at
+ * the latest), and is at most nextOwnTurn(t) + 2·(ownTurns − 1), i.e. at most
+ * ownTurns own turns remain.
  */
 function validateLoneKing(state: GameState, rules: Ruleset): string[] {
   const rule = loneKingRule(rules);
@@ -149,18 +160,28 @@ function validateLoneKing(state: GameState, rules: Ruleset): string[] {
     if (d !== null && !(Number.isSafeInteger(d) && (d as number) >= 2))
       issues.push(`loneKing.deadline[${seat}] must be null or an integer ≥ 2`);
     const lone = isLoneKing(state.units, seat);
-    if (exempt === true && !lone) issues.push(`seat ${seat} is exempt but has non-king units`);
+    const noArmy = !state.units.some((u) => u.owner === seat && u.type !== 'KING');
+    if (exempt === true && !noArmy) issues.push(`seat ${seat} is exempt but has non-king units`);
     if (d !== null) {
       if (rule.mode !== 'COUNTDOWN') issues.push('a lone-king deadline requires COUNTDOWN mode');
       if (exempt === true) issues.push(`exempt seat ${seat} cannot count down`);
-      if (!lone) issues.push(`seat ${seat} counts down but is not a lone king`);
+      if (!noArmy) issues.push(`seat ${seat} counts down but still has non-king units`);
+      if (typeof d === 'number' && rule.mode === 'COUNTDOWN') {
+        const t = state.turn.turnNumber;
+        const nextOwn = state.turn.activeSeat === seat ? t + 2 : t + 1;
+        const latest = nextOwn + 2 * (rule.ownTurns - 1);
+        if (d > latest)
+          issues.push(
+            `loneKing.deadline[${seat}] ${d} leaves more than ${rule.ownTurns} own turns (latest ${latest})`,
+          );
+      }
       if (
         typeof d === 'number' &&
         (d % 2 === 1) !== (seat === state.firstSeat) // own turns: firstSeat on odd turns
       )
         issues.push(`loneKing.deadline[${seat}] is not a turn of seat ${seat}`);
-      if (typeof d === 'number' && state.result === null && d < state.turn.turnNumber)
-        issues.push(`loneKing.deadline[${seat}] already passed in an unfinished game`);
+      if (typeof d === 'number' && d < state.turn.turnNumber)
+        issues.push(`loneKing.deadline[${seat}] already passed`);
     } else if (rule.mode === 'COUNTDOWN' && exempt === false && lone && state.result === null) {
       issues.push(`non-exempt lone king of seat ${seat} must be counting down`);
     }

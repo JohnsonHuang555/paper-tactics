@@ -102,3 +102,7 @@
 - **分層 bootstrap**（`STRATIFIED_BY_CELL`）：在每個分層（陣型對戰；EXPLICIT 設計的席位 × 先手區塊會對應回其對戰）內重抽並保持分層大小；報告 `bootstrap` 欄位記錄方法。
 - **Holm**：每個實驗事先宣告主要比較的 family（`balance-report.ts --family`）；family 外的檢定一律標記為探索性（`exploratory`）。
 - **平衡報告**（`balance-report.ts`）：每個 ruleset 的完成 / 失敗、和局率與兩種和局、勝利原因、先手 match score 與先手分勝負勝率、過早勝利（≤ 4 個玩家回合）、各陣容 match score 與極差、最大對戰分數、回合（平均 / 中位數 / P95）、首次傷害回合、每 AP 傷害（總和比率）、有傷害回合比、重複率、AP 使用率、萬箭 / 鐵騎的專屬機會 / 專屬 / 轉換 / 傷害 / 擊殺 / 立即勝利、孤王統計（發生比例、首次孤王回合、孤王後存活回合、孤王方勝 / 和 / 負 / 自動判負、和局中有孤王的比例）、閘門；以及每個變體 vs baseline 的配對效果（Δ和局與分層 CI、McNemar、Holm p、和局 → 分勝負的「孤王規則 / 斬首或攻陷」拆分、Δ回合、Δ首次傷害、Δ總和每 AP 傷害）。
+
+## 12. Phase 1D.3b.1 口徑修正
+- **陣容 / 對戰分數（F02）**：`balance-report` 的 `formationMatchScore`、`formationScoreRange`、`maxMatchupScore` 改用 aggregator 的**競爭口徑**（`competitiveBySide`）：只計已完成的**非鏡像**對局，和局 0.5，失敗不計，零樣本為 null；並記錄每種陣容的 `competitiveMatchCount`。之前誤把鏡像對局（各得 0.5）納入，會把極差壓小。行為統計（AP、卡牌、孤王等）仍包含鏡像。
+- **Ruleset 比較契約（F03）**：`balance-report` 對每個候選 ruleset 要求一筆 `rulesetComparisons` 宣告（baseline id 一致、差異白名單與 before / after 重新驗證，`rulesetContractIssues`）；缺少時預設拒絕。只有明確指定 `--exploratory-without-contract` 才產出結果，且標記 `MISSING — EXPLORATORY ONLY`、排除於 Holm family 與選擇規則之外。設定層級仍是選用欄位（舊 pilot 設定照常解析）。

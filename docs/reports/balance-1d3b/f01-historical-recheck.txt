@@ -1,0 +1,10 @@
+historical confirmation matches: lone king killed under a lone-king ruleset = 24
+610 exp-lk-3 KING_KILLED digest identical
+738 exp-lk-3 KING_KILLED digest identical
+898 exp-lk-5 KING_KILLED digest identical
+962 exp-lk-5 KING_KILLED digest identical
+983 exp-lk-5 KING_KILLED digest identical
+1046 exp-lk-5 KING_KILLED digest identical
+1081 exp-lk-5 KING_KILLED digest identical
+1109 exp-lk-5 KING_KILLED digest identical
+re-run 8, identical 8

@@ -5,6 +5,7 @@ import { parseExperimentConfig } from '../../src/game/simulator/experiment-confi
 import {
   resolveRuleset,
   rulesetContentHash,
+  rulesetContractIssues,
   rulesetDiff,
   validateRulesetComparison,
 } from '../../src/game/simulator/rulesets';
@@ -138,5 +139,39 @@ describe('1D.3b ruleset diff', () => {
     expect(rulesetContentHash(V1_2_BASELINE)).toBe(hash);
     expect(Object.isFrozen(kingHp3)).toBe(true);
     expect(V1_2_BASELINE.units.KING.hp).toBe(4);
+  });
+});
+
+describe('1D.3b.1 F03 rulesetContractIssues', () => {
+  const resolved = (id: string, patches: unknown[]) => {
+    const r = resolveRuleset({ id, patches } as never);
+    if (!r.ok) throw new Error(r.issues.join('; '));
+    return r.ruleset;
+  };
+  const base = resolved('v1.2-baseline', []);
+  const cand = resolved('exp-king-hp-3', [{ kind: 'KING_HP', value: 3 }]);
+  const spec = (over: Record<string, unknown> = {}) => ({
+    baseline: 'v1.2-baseline',
+    candidate: 'exp-king-hp-3',
+    changes: [{ path: 'units.KING.hp', before: 4, after: 3 }],
+    ...over,
+  });
+  it('valid contract → no issue', () => {
+    expect(rulesetContractIssues([spec()], base, cand)).toEqual([]);
+  });
+  it('missing, duplicated, wrong-baseline or wrong-value contracts are reported', () => {
+    expect(rulesetContractIssues(undefined, base, cand)[0]).toMatch(/no rulesetComparisons entry/);
+    expect(rulesetContractIssues([], base, cand)[0]).toMatch(/no rulesetComparisons entry/);
+    expect(rulesetContractIssues([spec(), spec()], base, cand)[0]).toMatch(/more than one/);
+    expect(rulesetContractIssues([spec({ baseline: 'exp-other' })], base, cand)[0]).toMatch(
+      /declared against exp-other/,
+    );
+    expect(
+      rulesetContractIssues(
+        [spec({ changes: [{ path: 'units.KING.hp', before: 4, after: 2 }] })],
+        base,
+        cand,
+      )[0],
+    ).toMatch(/declared 4 → 2/);
   });
 });
