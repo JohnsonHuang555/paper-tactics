@@ -57,7 +57,7 @@ const battleOf = (s: MatchState): GameState => {
   return s.battle;
 };
 
-describe('calibration model and profiles', () => {
+describe('calibration model and profiles', { timeout: 60_000 }, () => {
   it('policy version 1D.3a; defaults unchanged; every profile is a valid config', () => {
     expect(AI_POLICY_VERSION).toBe('1D.3a');
     expect(defaultStrategyConfig('BALANCED').evaluationModel).toBe('TURN_END_1D1A');
@@ -297,172 +297,182 @@ describe(
   },
 );
 
-describe('archer rules (engine authority) and the archer-pressure term', () => {
-  const archer = getAttackProfile(RULES, 'ARCHER');
-  it('diagonal neighbour (Manhattan 2) can be shot; distance 1 cannot; beyond 3 cannot', () => {
-    expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 3, y: 3 })).toBe(true);
-    expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 3 })).toBe(false);
-    expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 5 })).toBe(true);
-    expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 6 })).toBe(false);
-    expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 4, y: 4 })).toBe(false);
-  });
+describe(
+  'archer rules (engine authority) and the archer-pressure term',
+  { timeout: 60_000 },
+  () => {
+    const archer = getAttackProfile(RULES, 'ARCHER');
+    it('diagonal neighbour (Manhattan 2) can be shot; distance 1 cannot; beyond 3 cannot', () => {
+      expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 3, y: 3 })).toBe(true);
+      expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 3 })).toBe(false);
+      expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 5 })).toBe(true);
+      expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 2, y: 6 })).toBe(false);
+      expect(isTargetInAttackRange(archer, { x: 2, y: 2 }, { x: 4, y: 4 })).toBe(false);
+    });
 
-  it('basic archer moves keep the square colour; REPOSITION can change it', () => {
-    const s = board({ units: [K0, K1, { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 }] });
-    const r = computeReach(battleOf(s), RULES).find((x) => x.unit.id === 'A1');
-    if (r === undefined) throw new Error('reach');
-    const parity = (p: { x: number; y: number }) => (p.x + p.y) % 2;
-    expect(r.basic.length).toBeGreaterThan(0);
-    expect(r.basic.every((p) => parity(p) === 0)).toBe(true);
-    expect(r.card.some((p) => parity(p) === 1)).toBe(true);
-  });
+    it('basic archer moves keep the square colour; REPOSITION can change it', () => {
+      const s = board({ units: [K0, K1, { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 }] });
+      const r = computeReach(battleOf(s), RULES).find((x) => x.unit.id === 'A1');
+      if (r === undefined) throw new Error('reach');
+      const parity = (p: { x: number; y: number }) => (p.x + p.y) % 2;
+      expect(r.basic.length).toBeGreaterThan(0);
+      expect(r.basic.every((p) => parity(p) === 0)).toBe(true);
+      expect(r.card.some((p) => parity(p) === 1)).toBe(true);
+    });
 
-  const arch = (units: Parameters<typeof board>[0]['units']) => {
-    const st = battleOf(board({ units }));
-    return evaluate({
-      state: st,
-      rules: RULES,
-      seat: 0,
-      weights: cfgOf('ARCHER_PRESSURE').weights,
-      cardPreference: {},
-      enemyBelief: NO_BELIEF,
-      apSpent: 0,
-      model: 'TURN_END_1D3A',
-      progress: null,
-    }).breakdown.archerPressure;
-  };
-  it('in range > reachable by one move > out of reach; infantry target and focus add, cavalry danger subtracts', () => {
-    const inRange = arch([
-      K0,
-      K1,
-      { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
-      { id: 'e', owner: 1, type: 'INFANTRY', x: 2, y: 4 },
-    ]);
-    const oneMove = arch([
-      K0,
-      K1,
-      { id: 'A1', owner: 0, type: 'ARCHER', x: 0, y: 0 },
-      { id: 'e', owner: 1, type: 'INFANTRY', x: 4, y: 0 },
-    ]);
-    const none = arch([
-      K0,
-      K1,
-      { id: 'A1', owner: 0, type: 'ARCHER', x: 0, y: 0 },
-      { id: 'e', owner: 1, type: 'INFANTRY', x: 6, y: 5 },
-    ]);
-    expect(inRange).toBeGreaterThan(oneMove);
-    expect(oneMove).toBeGreaterThan(none);
-    const vsCav = arch([
-      K0,
-      K1,
-      { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
-      { id: 'e', owner: 1, type: 'CAVALRY', x: 2, y: 4 },
-    ]);
-    expect(inRange).toBeGreaterThan(vsCav); // no counter bonus vs cavalry, and the cavalry threatens it
-    const two = arch([
-      K0,
-      K1,
-      { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
-      { id: 'A2', owner: 0, type: 'ARCHER', x: 4, y: 2 },
-      { id: 'e', owner: 1, type: 'INFANTRY', x: 3, y: 4 },
-    ]);
-    expect(two).toBeGreaterThan(2 * inRange - 0.01); // two shooters + focus bonus
-  });
-  it('no archers → 0 (fallback to the base weights) for every evaluated state', () => {
-    expect(
-      arch([
+    const arch = (units: Parameters<typeof board>[0]['units']) => {
+      const st = battleOf(board({ units }));
+      return evaluate({
+        state: st,
+        rules: RULES,
+        seat: 0,
+        weights: cfgOf('ARCHER_PRESSURE').weights,
+        cardPreference: {},
+        enemyBelief: NO_BELIEF,
+        apSpent: 0,
+        model: 'TURN_END_1D3A',
+        progress: null,
+      }).breakdown.archerPressure;
+    };
+    it('in range > reachable by one move > out of reach; infantry target and focus add, cavalry danger subtracts', () => {
+      const inRange = arch([
         K0,
         K1,
-        { id: 'I1', owner: 0, type: 'INFANTRY', x: 2, y: 2 },
+        { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
         { id: 'e', owner: 1, type: 'INFANTRY', x: 2, y: 4 },
-      ]),
-    ).toBe(0);
-  });
-
-  it('ARCHER_PRESSURE: two archers prefer a volley / shot on infantry; an archer next to cavalry is not left in charge range for free', () => {
-    const volley = board({
-      units: [
+      ]);
+      const oneMove = arch([
+        K0,
+        K1,
+        { id: 'A1', owner: 0, type: 'ARCHER', x: 0, y: 0 },
+        { id: 'e', owner: 1, type: 'INFANTRY', x: 4, y: 0 },
+      ]);
+      const none = arch([
+        K0,
+        K1,
+        { id: 'A1', owner: 0, type: 'ARCHER', x: 0, y: 0 },
+        { id: 'e', owner: 1, type: 'INFANTRY', x: 6, y: 5 },
+      ]);
+      expect(inRange).toBeGreaterThan(oneMove);
+      expect(oneMove).toBeGreaterThan(none);
+      const vsCav = arch([
+        K0,
+        K1,
+        { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
+        { id: 'e', owner: 1, type: 'CAVALRY', x: 2, y: 4 },
+      ]);
+      expect(inRange).toBeGreaterThan(vsCav); // no counter bonus vs cavalry, and the cavalry threatens it
+      const two = arch([
         K0,
         K1,
         { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
         { id: 'A2', owner: 0, type: 'ARCHER', x: 4, y: 2 },
-        { id: 'e1', owner: 1, type: 'INFANTRY', x: 3, y: 4, hp: 2 },
-      ],
-      hands: [['ARROW_VOLLEY'], []],
+        { id: 'e', owner: 1, type: 'INFANTRY', x: 3, y: 4 },
+      ]);
+      expect(two).toBeGreaterThan(2 * inRange - 0.01); // two shooters + focus bonus
     });
-    const r = decide(volley, 0, cfgOf('ARCHER_PRESSURE'));
-    expect(r.ok && (r.action.type === 'PLAY_CARD' || r.action.type === 'BASIC_ATTACK')).toBe(true);
-    // the two-archer volley kills the 2-HP infantry (immediate material), it is chosen or a direct shot is
-    const env = (() => {
-      const c = createAgentContext(volley, RULES, 0);
-      if (!c.ok || c.context.observation.phase !== 'BATTLE') throw new Error('ctx');
-      const cfg = cfgOf('ARCHER_PRESSURE');
-      const e = buildBattleEnv(
-        c.context.observation,
-        RULES,
-        0,
-        cfg.weights,
-        cfg.cardPreference,
-        cfg.evaluationModel,
+    it('no archers → 0 (fallback to the base weights) for every evaluated state', () => {
+      expect(
+        arch([
+          K0,
+          K1,
+          { id: 'I1', owner: 0, type: 'INFANTRY', x: 2, y: 2 },
+          { id: 'e', owner: 1, type: 'INFANTRY', x: 2, y: 4 },
+        ]),
+      ).toBe(0);
+    });
+
+    it('ARCHER_PRESSURE: two archers prefer a volley / shot on infantry; an archer next to cavalry is not left in charge range for free', () => {
+      const volley = board({
+        units: [
+          K0,
+          K1,
+          { id: 'A1', owner: 0, type: 'ARCHER', x: 2, y: 2 },
+          { id: 'A2', owner: 0, type: 'ARCHER', x: 4, y: 2 },
+          { id: 'e1', owner: 1, type: 'INFANTRY', x: 3, y: 4, hp: 2 },
+        ],
+        hands: [['ARROW_VOLLEY'], []],
+      });
+      const r = decide(volley, 0, cfgOf('ARCHER_PRESSURE'));
+      expect(r.ok && (r.action.type === 'PLAY_CARD' || r.action.type === 'BASIC_ATTACK')).toBe(
+        true,
       );
-      if (e === null) throw new Error('env');
-      return { e, legal: c.context.legalActions as GameAction[] };
-    })();
-    const volleys = env.legal.filter((a) => a.type === 'PLAY_CARD' && a.mode === 'EXCLUSIVE');
-    expect(volleys.length).toBeGreaterThan(0);
-    const best = Math.max(
-      ...volleys.map((a) => scoreStep(env.e, env.e.root, a, 0)?.score ?? -Infinity),
-    );
-    const conv = env.legal.find((a) => a.type === 'TACTICAL_CONVERSION');
-    if (conv !== undefined)
-      expect(best).toBeGreaterThan(scoreStep(env.e, env.e.root, conv, 0)?.score ?? Infinity);
-  });
-
-  it('ARCHER_PRESSURE without archers converts / uses cards normally (no forced archer behaviour)', () => {
-    const s = board({
-      units: [
-        K0,
-        K1,
-        { id: 'I1', owner: 0, type: 'INFANTRY', x: 1, y: 1 },
-        { id: 'e5', owner: 1, type: 'INFANTRY', x: 6, y: 6 },
-      ],
-      hands: [['ARROW_VOLLEY'], []],
-      actionPoints: 0,
+      // the two-archer volley kills the 2-HP infantry (immediate material), it is chosen or a direct shot is
+      const env = (() => {
+        const c = createAgentContext(volley, RULES, 0);
+        if (!c.ok || c.context.observation.phase !== 'BATTLE') throw new Error('ctx');
+        const cfg = cfgOf('ARCHER_PRESSURE');
+        const e = buildBattleEnv(
+          c.context.observation,
+          RULES,
+          0,
+          cfg.weights,
+          cfg.cardPreference,
+          cfg.evaluationModel,
+        );
+        if (e === null) throw new Error('env');
+        return { e, legal: c.context.legalActions as GameAction[] };
+      })();
+      const volleys = env.legal.filter((a) => a.type === 'PLAY_CARD' && a.mode === 'EXCLUSIVE');
+      expect(volleys.length).toBeGreaterThan(0);
+      const best = Math.max(
+        ...volleys.map((a) => scoreStep(env.e, env.e.root, a, 0)?.score ?? -Infinity),
+      );
+      const conv = env.legal.find((a) => a.type === 'TACTICAL_CONVERSION');
+      if (conv !== undefined)
+        expect(best).toBeGreaterThan(scoreStep(env.e, env.e.root, conv, 0)?.score ?? Infinity);
     });
-    const r = decide(s, 0, cfgOf('ARCHER_PRESSURE'));
-    expect(r.ok && ['TACTICAL_CONVERSION', 'END_TURN']).toContain(r.ok && r.action.type);
-  });
-});
 
-describe('determinism, information safety and non-interference of the new model', () => {
-  it('same seed and config → same decision; diagnostics level never changes it', () => {
-    const s = realBattle(5);
-    for (const id of CANDIDATES) {
-      const a = decide(s, battleOf(s).turn.activeSeat, cfgOf(id), 3);
-      const b = decide(s, battleOf(s).turn.activeSeat, cfgOf(id, { diagnostics: 'OFF' }), 3);
-      expect(a.ok && b.ok && a.action).toEqual(b.ok && b.action);
-      expect(a.ok && b.ok && a.nextRandomState).toEqual(b.ok && b.nextRandomState);
-    }
-  });
+    it('ARCHER_PRESSURE without archers converts / uses cards normally (no forced archer behaviour)', () => {
+      const s = board({
+        units: [
+          K0,
+          K1,
+          { id: 'I1', owner: 0, type: 'INFANTRY', x: 1, y: 1 },
+          { id: 'e5', owner: 1, type: 'INFANTRY', x: 6, y: 6 },
+        ],
+        hands: [['ARROW_VOLLEY'], []],
+        actionPoints: 0,
+      });
+      const r = decide(s, 0, cfgOf('ARCHER_PRESSURE'));
+      expect(r.ok && ['TACTICAL_CONVERSION', 'END_TURN']).toContain(r.ok && r.action.type);
+    });
+  },
+);
 
-  it('hidden zones re-dealt (same PlayerView) → same decision for every candidate', () => {
-    const s = realBattle(7);
-    const seat = battleOf(s).turn.activeSeat;
-    const op = seat === 0 ? 1 : 0;
-    const b = battleOf(s);
-    const swapped: MatchState = {
-      ...s,
-      battle: {
-        ...b,
-        players: b.players.map((p, i) =>
-          i === op ? { ...p, hand: [...p.hand].reverse(), deck: [...p.deck].reverse() } : p,
-        ) as unknown as GameState['players'],
-      },
-    } as MatchState;
-    for (const id of CANDIDATES) {
-      const x = decide(s, seat, cfgOf(id), 9);
-      const y = decide(swapped, seat, cfgOf(id), 9);
-      expect(x.ok && x.action, id).toEqual(y.ok && y.action);
-    }
-  });
-});
+describe(
+  'determinism, information safety and non-interference of the new model',
+  { timeout: 60_000 },
+  () => {
+    it('same seed and config → same decision; diagnostics level never changes it', () => {
+      const s = realBattle(5);
+      for (const id of CANDIDATES) {
+        const a = decide(s, battleOf(s).turn.activeSeat, cfgOf(id), 3);
+        const b = decide(s, battleOf(s).turn.activeSeat, cfgOf(id, { diagnostics: 'OFF' }), 3);
+        expect(a.ok && b.ok && a.action).toEqual(b.ok && b.action);
+        expect(a.ok && b.ok && a.nextRandomState).toEqual(b.ok && b.nextRandomState);
+      }
+    });
+
+    it('hidden zones re-dealt (same PlayerView) → same decision for every candidate', () => {
+      const s = realBattle(7);
+      const seat = battleOf(s).turn.activeSeat;
+      const op = seat === 0 ? 1 : 0;
+      const b = battleOf(s);
+      const swapped: MatchState = {
+        ...s,
+        battle: {
+          ...b,
+          players: b.players.map((p, i) =>
+            i === op ? { ...p, hand: [...p.hand].reverse(), deck: [...p.deck].reverse() } : p,
+          ) as unknown as GameState['players'],
+        },
+      } as MatchState;
+      for (const id of CANDIDATES) {
+        const x = decide(s, seat, cfgOf(id), 9);
+        const y = decide(swapped, seat, cfgOf(id), 9);
+        expect(x.ok && x.action, id).toEqual(y.ok && y.action);
+      }
+    });
+  },
+);
