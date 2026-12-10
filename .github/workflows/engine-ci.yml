@@ -57,9 +57,9 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Config validation (every shipped config; the negative one must be rejected)
+      - name: Config validation (every shipped config incl. 1D.3a calibration; the negative one must be rejected)
         run: |
-          for f in experiments/configs/*.json; do
+          for f in experiments/configs/*.json experiments/configs/calibration/*.json; do
             case "$f" in
               *rejected*) if npm run -s sim:validate -- --config "$f"; then echo "::error::$f should be rejected"; exit 1; fi ;;
               *) npm run -s sim:validate -- --config "$f" > /dev/null ;;

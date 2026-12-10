@@ -75,7 +75,7 @@ PR #5（Experiment A）沒有這些欄位，報表中顯示為 `UNCLASSIFIED`。
 - **FORTIFY（堅守陣地）**：通用效果（任何己方棋子 +1 護盾）601 次遠多於專屬（步兵 +2）80 次；DEFENSIVE 偏好最高。護盾沒有形成和局訊號 E。
 - 規則與卡牌數值**沒有**修改；以上只記錄 AI 行為。
 
-## 6. Archer Pressure（只分析，不實作）
+## 6. Archer Pressure（1D.1a 只分析；1D.3a 已以實驗 profile 實作，見 ARCHER_PRESSURE_PROFILE.md）
 
 BALANCE_SIMULATION_SPEC §3 列出的 Archer Pressure AI（弓兵保持距離 2~3、躲避十字相鄰）在 1D.1 / 1D.1a 都**沒有實作**（T-1D1-9、T-1D1a-12）。
 
@@ -86,3 +86,8 @@ BALANCE_SIMULATION_SPEC §3 列出的 Archer Pressure AI（弓兵保持距離 2~
 ## 7. 隱私
 - 主機分析與 agent 診斷分離：`MatchAnalytics` 只由 Host 呼叫，輸出不進入 `AgentContext`。agent 端診斷（END_TURN 原因、分差、`turnEndDraw`、工作量）只由 agent 自己的計算得出，受「相同 context + 不同隱藏資訊 → 位元組相同」測試保護。
 - 診斷模式 OFF / SUMMARY / DETAILED 不改變行動或 AI 亂數（單元測試 + 整場行動序列測試）。
+
+## 8. Engagement 診斷（Phase 1D.3a）
+- 主機端、唯讀：`src/game/experiment/engagement-analytics.ts`，`execution.engagementDiagnostics: true` 時在結果加上 `engagement` 區塊（schema 1，每席 31 個計數，見 EXPERIMENT_REPORT_SPEC §9）。關閉時結果與 digest 和以前逐位元組相同；開啟時除該區塊外相同（228 / 228 歷史場次、單元測試）。
+- 只用 Host 的完整狀態計算，**不**進入 AgentContext，也不呼叫 agent。啟發式欄位（創造攻擊的移動、暴露主帥的移動、朝敵營移動、反覆移動）沿用 AI 評估的 `computeReach` / `threatOn` / `captureReach`，標示為啟發式。
+- 單場深入分析：`scripts/simulator/case-study.ts` 以 DETAILED 診斷重跑指定 case（先確認 digest 與存檔相同），輸出 END_TURN 原因、反覆移動 vs END_TURN 的分數差、volley 決策、最後一段無進展期間的合法攻擊。1D.3a 的發現見 AI_CALIBRATION_REPORT §2。

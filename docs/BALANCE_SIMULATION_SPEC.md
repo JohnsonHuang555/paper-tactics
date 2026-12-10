@@ -193,3 +193,8 @@ F01~F08（`GDD.md` §6.1）。無序配對含鏡像 = 36 組 × 200 場（每個
 - 一個實驗目錄同時只有一個寫入者（lock）；restart 只刪除已證明屬於本實驗的目錄。
 - 1D.2a 不改變 manifest：S1 的 7,200 場 manifest hash 仍為 `d4c508c0…`，仍**未執行**。
 
+## Phase 1D.3a 補充：AI 校準結果與正式實驗前置
+- 正式實驗的 AI 仍為 BASELINE_1D1B（BALANCED）；`AI_POLICY_VERSION` 1D.3a。S1 manifest hash 改為 `52111dbe…`（只因 policy 版本；cases、seeds、平衡不變），**仍未執行**。
+- Worker watchdog 已實作（前置條件完成）。
+- 校準分析（AI_CALIBRATION_REPORT）的含意：baseline AI 和局率約 56 %，條件式勝率會由少數分出勝負的對局決定。1D.3b 建議先做主帥 HP、殘局、無進展門檻的敏感度實驗，並以 BASELINE 與 CANDIDATE_A 兩個 policy 交叉確認結論方向（§7 多策略要求）。
+- 校準使用的 seeds（3131–3134）不得再用於任何正式或驗證實驗。

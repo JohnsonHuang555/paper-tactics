@@ -220,6 +220,23 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D2b-9 | `writeAll` 完整寫入契約（0 進展即失敗，不無限重試）；LineAppender 寫入失敗後拒絕再寫；writeAtomic 失敗刪除暫存檔 | 部分尾端可由 resume 移除，不會黏到下一筆 | — |
 | T-1D2b-10 | Watchdog 延後到 1D.3a，列為正式 7,200 場前置條件；屬 host 基礎設施，逾時 = WORKER_FAILURE，不宣稱可決定性重現 | 本階段以小幅修正為原則 | 1D.3a |
 
+## 5.9 Phase 1D.3a 技術決策（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1D3a-1 | Watchdog 預設初始化 30 s、每場 120 s；屬執行設定，不進 configHash | 實測最長單場約 8 s，保留 15 倍以上餘裕；不影響實驗身分 | 硬體改變時 |
+| T-1D3a-2 | 初始化逾時 = 替換 worker（計入替換上限），不是直接 abort pool（偏離 1D.2b 設計） | 單一 worker 卡住不應讓長時間執行失敗；連續失敗仍會 abort | — |
+| T-1D3a-3 | 逾時的 worker 先 terminate 完成才建立替代者；退役後的訊息一律忽略 | 晚到的結果不得計入；避免兩個 worker 同時處理同一 case | — |
+| T-1D3a-4 | Engagement 診斷是選用、唯讀的結果區塊；關閉時結果逐位元組不變 | 不改變歷史結果與正式 manifest；可在新實驗中開啟 | — |
+| T-1D3a-5 | 新評估項放在新模型 `TURN_END_1D3A`，權重 0 時與 1D1A 相同；正式預設不使用 | 正式 AI 行為不變；候選可在同一程式碼下 CRN 配對比較 | — |
+| T-1D3a-6 | `AI_POLICY_VERSION` 1D.1b → 1D.3a，即使預設行為逐場相同 | StrategyConfig 形狀改變；版本必須反映程式碼與設定空間，S1 manifest hash 因此改變（`52111dbe…`） | — |
+| T-1D3a-7 | 選擇規則在 tuning 前寫定（PLAN §5）；驗證對象在驗證設定產生前凍結（PLAN §10）；驗證結果不回頭改變選擇 | 任務規格的 seed 隔離要求；避免以驗證資料調參 | — |
+| T-1D3a-8 | 正式預設 AI 保留 BASELINE_1D1B | tuning 中沒有候選通過「和局率 ≤ −5 pp」 | 新獨立驗證後 |
+| T-1D3a-9 | 不修改 `apEfficiency`（雖然 case study 顯示它獎勵無意義移動） | 修改會改變正式預設 AI；列為 1D.3b 問題 | 1D.3b |
+| T-1D3a-10 | 不修改搜尋 | 證據顯示和局不是一層搜尋可解（AI_SEARCH_SPEC Phase 1D.3a 補充） | 1D.3b 之後 |
+| T-1D3a-11 | 配對比較用 exact McNemar + 決定性 paired bootstrap（seed 20261210） | 樣本是配對的；結果可重現 | — |
+| T-1D3a-12 | 校準 seeds 3131–3134 不得再用於驗證或正式實驗 | 已看過結果 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

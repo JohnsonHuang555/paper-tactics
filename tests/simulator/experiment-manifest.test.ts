@@ -18,8 +18,16 @@ const FORMAL = JSON.parse(
     'utf8',
   ),
 ) as unknown;
-/** Pinned: a change means the formal manifest changed (versions, seeds or design) and must be reviewed. */
+/**
+ * Pinned: a change means the formal manifest changed (versions, seeds or design) and must be reviewed.
+ * Phase 1D.3a: AI_POLICY_VERSION 1D.1b → 1D.3a is part of the manifest identity, so the hash moved
+ * from the 1D.1b value `d4c508c0f734e9488e241052bcb78be05c7801d614d79aeb56c10613320e0713`
+ * (kept in docs/reports/simulator/formal-s1-formation-7200/). Seeds, cells, cases and the
+ * seat / first-seat balance are unchanged (docs/reports/simulator/formal-s1-formation-7200-1d3a/).
+ */
 export const FORMAL_MANIFEST_HASH =
+  '52111dbe4c9358f5bcf6b67ea7a9fbade38ed0533e2ef64d6b3469630c8b2cfd';
+export const FORMAL_MANIFEST_HASH_1D1B =
   'd4c508c0f734e9488e241052bcb78be05c7801d614d79aeb56c10613320e0713';
 
 const rehash = (m: ExperimentManifest): ExperimentManifest => {

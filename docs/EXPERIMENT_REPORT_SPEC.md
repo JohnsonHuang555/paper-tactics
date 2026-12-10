@@ -71,3 +71,9 @@
 - Pilot 與 smoke 結果一律標示 *Engineering Pilot — Not Formal Balance Evidence*。
 - 固定陣容的 AI 對戰只產生**條件式**勝率（給定雙方陣容與 AI），不能推論真人陣容選擇。
 - 和局率、先手勝率沒有在本階段被要求達到任何目標。
+
+## 9. Engagement 區塊（Phase 1D.3a，選用）
+- 只在 `execution.engagementDiagnostics: true` 時出現：`engagement = { schemaVersion: 1, seats: [SeatEngagement, SeatEngagement] }`。
+- 每席 31 個非負整數：ownTurns、decisions、decisionsWithLegalAttack、turnsWithLegalAttack、turnsWithLegalAttackNoAttack、attacks、hpDamage、shieldOnlyHits、damageTurns、apSpent、moves、moveAp、movesCreatingAttack、movesTowardEnemyBase、movesExposingKing、moveReversals、kingThreatTurns、ownBaseThreatTurns、enemyBaseThreatTurns、baseCaptureOpportunities、firstLegalAttackTurn、firstAttackTurn、firstDamageTurn（後三者可為 null）、archerAttacks、archerHpDamage、repositionExclusive、repositionGeneric、volleyExclusive、volleyGeneric、archersAtStart、archersAtEnd。
+- 驗證的關係：turnsWithLegalAttackNoAttack ≤ turnsWithLegalAttack ≤ ownTurns；decisionsWithLegalAttack ≤ decisions；damageTurns ≤ ownTurns；moveAp ≤ apSpent；archerHpDamage ≤ hpDamage；archerAttacks ≤ attacks；完成的對局 archersAtEnd ≤ archersAtStart。
+- 校準指標（`policyMetrics`）的分母：和局率 = 和局 / 完成；每 AP 傷害 = Σ hpDamage / Σ apSpent；有傷害回合比 = Σ damageTurns / Σ ownTurns；缺少 engagement 的完成對局不進入這些比例（另計 `withoutEngagement`）。配對比較：exact McNemar（和局 ↔ 分勝負）與決定性 paired bootstrap（mulberry32 seed 20261210、4,000 次、95 % percentile）；不以 Wilson 區間比較配對差。

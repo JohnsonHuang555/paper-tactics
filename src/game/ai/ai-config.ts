@@ -55,7 +55,7 @@ export const CARD_IDS = Object.freeze(Object.keys(CARD_REGISTRY) as CardId[]);
  *     no urgency / engagement), kept ONLY for the paired Experiment B.
  *   TURN_END_1D3A — Phase 1D.3a calibration model: TURN_END_1D1A plus four
  *     weight-gated terms (offenseEmphasis, focusFire, stagnationEngagement,
- *     archerPressure; AI_EVALUATION_SPEC.md §12). With those four weights at
+ *     archerPressure; AI_EVALUATION_SPEC.md §14). With those four weights at
  *     0 it evaluates exactly like TURN_END_1D1A (tested).
  */
 export const EVALUATION_MODELS = ['TURN_END_1D1A', 'LEGACY_1D1', 'TURN_END_1D3A'] as const;

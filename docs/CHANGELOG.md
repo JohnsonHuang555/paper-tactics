@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Phase 1D.3a — AI Calibration & Combat Engagement（2026-12-10）
+Ruleset `v1.2-baseline`、`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2 不變；沒有遊戲數值或規則變更。`AI_POLICY_VERSION` 1D.1b → **1D.3a**（預設策略行為逐場不變）；S1 manifest hash `d4c508c0…` → `52111dbe…`（cases / seeds 不變，仍未執行）。
+- Worker watchdog（初始化 / 每場逾時 → WORKER_FAILURE、terminate 後替換、timer 清除）。
+- 驗證器：陣容成本與位置重建、BUDGET_VIOLATION 證據、`engagement` 選用區塊驗證；違規原因列出條件。
+- Engagement 診斷（`execution.engagementDiagnostics`），case-study / calibration-configs / calibration-report 工具，配對統計（McNemar、paired bootstrap）。
+- AI：評估模型 `TURN_END_1D3A`（4 個權重鍵，預設 0）；校準 profiles（BASELINE_1D1B、CANDIDATE_A/B/C、ARCHER_PRESSURE）。
+- 校準：tuning 192、獨立驗證 288、交叉驗證 48、弓兵 56 場；正式預設 AI 保留 BASELINE_1D1B（AI_CALIBRATION_REPORT）。
+- 新文件：AI_CALIBRATION_PLAN、AI_CALIBRATION_REPORT、ARCHER_PRESSURE_PROFILE、PROJECT_HANDOVER。
+- 測試 +53（Vitest 1,380 → 1,433）；S1 pinned hash 更新。
+
 ## Phase 1D.2b — Persistence & Concurrency Boundary Fix（2026-12-10，同一 PR #6）
 Ruleset、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION` 都不變；沒有規則、數值、AI 或戰鬥結算變更；manifest 不變（S1 hash `d4c508c0…`）。
 - F08：run lock 改為 fail-closed（從不自動刪除既有 lock；`parseLock` 嚴格 schema；`probePid` 區分 ESRCH / EPERM / 未知；`diagnoseLock` 診斷與人工恢復訊息；lock 寫入 / fsync 失敗安全處理）。resume 子集合選擇改在 lock 與所有權驗證之後讀取；已知結果檔 / 目錄為 symlink 或型別不符時拒絕。

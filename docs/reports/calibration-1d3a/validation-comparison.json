@@ -1,0 +1,144 @@
+{
+  "base": "BASELINE",
+  "metrics": {
+    "BASELINE": {
+      "attempted": 144,
+      "completed": 144,
+      "failed": 0,
+      "draws": 81,
+      "drawRate": 0.5625,
+      "noProgressDrawRate": 0.4166666666666667,
+      "turnLimitDrawRate": 0.14583333333333334,
+      "kingKills": 62,
+      "baseCaptures": 1,
+      "baseCaptureRate": 0.006944444444444444,
+      "firstHpDamageTurnMean": 4.298611111111111,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 40.166666666666664,
+      "medianTurns": 42,
+      "hpDamagePerAp": 0.42101926977687626,
+      "hpDamagePerTurn": 0.5741701244813278,
+      "damageTurnRatio": 0.27818118948824344,
+      "legalAttackUnusedTurnRatio": 0.024769992922859165,
+      "repetitionRate": 0.1927731673582296,
+      "repetitiveBoardDrawRate": 0.5069444444444444,
+      "apUtilization": 0.6904761904761905,
+      "exclusiveUtilization": 0.07626754511601261,
+      "arrowVolley": {
+        "drawn": 1444,
+        "exclusiveOpportunities": 1281,
+        "exclusivePlays": 19,
+        "genericPlays": 0,
+        "converted": 912,
+        "hpDamage": 52,
+        "kills": 15,
+        "immediateWins": 2
+      },
+      "attackCreatingMoveRatio": 0.09659714599341383,
+      "moveReversalRatio": 0.31201975850713504,
+      "kingThreatTurnRatio": 0.20608575380359612,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.0038419319429198683
+      }
+    },
+    "A": {
+      "attempted": 144,
+      "completed": 144,
+      "failed": 0,
+      "draws": 58,
+      "drawRate": 0.4027777777777778,
+      "noProgressDrawRate": 0.3541666666666667,
+      "turnLimitDrawRate": 0.04861111111111111,
+      "kingKills": 83,
+      "baseCaptures": 3,
+      "baseCaptureRate": 0.020833333333333332,
+      "firstHpDamageTurnMean": 2.9444444444444446,
+      "matchesWithoutDamage": 0,
+      "averageTurns": 33.47222222222222,
+      "medianTurns": 33,
+      "hpDamagePerAp": 0.5189148455162019,
+      "hpDamagePerTurn": 0.7143153526970955,
+      "damageTurnRatio": 0.3487551867219917,
+      "legalAttackUnusedTurnRatio": 0.02599090318388564,
+      "repetitionRate": 0.19066390041493775,
+      "repetitiveBoardDrawRate": 0.3819444444444444,
+      "apUtilization": 0.698715248525695,
+      "exclusiveUtilization": 0.08396312598621376,
+      "arrowVolley": {
+        "drawn": 1257,
+        "exclusiveOpportunities": 1206,
+        "exclusivePlays": 27,
+        "genericPlays": 0,
+        "converted": 771,
+        "hpDamage": 85,
+        "kills": 22,
+        "immediateWins": 1
+      },
+      "attackCreatingMoveRatio": 0.1633605600933489,
+      "moveReversalRatio": 0.25787631271878647,
+      "kingThreatTurnRatio": 0.21950207468879668,
+      "budgetExhaustions": 0,
+      "budgetViolations": 0,
+      "withoutEngagement": 0,
+      "gates": {
+        "invalidActions": 0,
+        "budgetViolations": 0,
+        "surrenders": 0,
+        "formationMismatch": 0,
+        "otherFailures": 0,
+        "movesExposingKingRatio": 0.004667444574095682
+      }
+    }
+  },
+  "paired": {
+    "A": {
+      "pairs": 144,
+      "transitions": {
+        "DRAW → DRAW": 36,
+        "KING_KILLED → KING_KILLED": 41,
+        "DRAW → KING_KILLED": 42,
+        "KING_KILLED → DRAW": 21,
+        "DRAW → BASE_CAPTURED": 3,
+        "BASE_CAPTURED → DRAW": 1
+      },
+      "sameWinner": 33,
+      "winnerChanged": 8,
+      "drawToDecisive": 45,
+      "decisiveToDraw": 22,
+      "mcnemarP": 0.006741447363103127,
+      "drawRateDifference": {
+        "mean": -0.1597222222222222,
+        "low": -0.2708333333333333,
+        "high": -0.04861111111111111
+      },
+      "turnsDifference": {
+        "mean": -6.694444444444445,
+        "low": -9.82638888888889,
+        "high": -3.5277777777777777
+      },
+      "firstDamageTurnDifference": {
+        "mean": -1.3541666666666667,
+        "low": -1.5972222222222223,
+        "high": -1.1180555555555556
+      },
+      "hpDamagePerApDifference": {
+        "mean": 0.08830315580106073,
+        "low": 0.06319273639732878,
+        "high": 0.11478350222752952
+      },
+      "repetitionDifference": {
+        "mean": -0.01571013578577945,
+        "low": -0.049681975358884356,
+        "high": 0.017826604450237794
+      }
+    }
+  }
+}

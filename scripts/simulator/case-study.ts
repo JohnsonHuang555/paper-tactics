@@ -220,9 +220,7 @@ function main(): void {
   const o = get('out');
   if (o !== undefined) writeJson(o, studies);
   for (const s of studies) {
-    const { decisions: _d, ...head } = s;
-    void _d;
-    process.stdout.write(`${JSON.stringify(head)}\n`);
+    process.stdout.write(`${JSON.stringify({ ...s, decisions: undefined })}\n`);
   }
 }
 

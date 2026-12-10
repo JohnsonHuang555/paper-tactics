@@ -372,3 +372,13 @@ Vitest 1318 → 1362（+44：result-validation 7、reliability 37）。Python un
 | 修改 | `reliability.test.ts` | 36 | 移除舊的「自動刪除過期 lock」測試（行為已改為 fail-closed，改由上列測試涵蓋）；訊息更新 |
 
 Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliability −1）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）。
+
+## 18. Phase 1D.3a 測試（已實作）
+- `tests/simulator/node/watchdog.test.ts`（10）：真正卡死的 worker（初始化 / case）、逾時與結果 / exit 競爭、替換上限、abort、stop、timer 全部清除、子行程 CLI。
+- `tests/game/ai/calibration.test.ts`（18）：profile 定義與預設權重、`TURN_END_1D3A` 權重 0 ≡ 1D1A（真實盤面）、所有候選的 8 個安全情境、弓兵規則與 REPOSITION 一致、archerPressure 順序、無弓兵 = 0、ARCHER_PRESSURE 的 volley vs 轉換、決定性、隱藏資訊交換。
+- `tests/simulator/result-validation.test.ts`（+2，共 11）：陣容成本 / 位置重建、BUDGET_VIOLATION 證據。
+- `tests/simulator/engagement.test.ts`（15）：engagement 開 / 關只差該區塊（digest 相同）、31 鍵與一致性、驗證器拒絕錯誤區塊（重算 digest 後仍拒絕）、exact McNemar 參考值、bootstrap 決定性、指標分母、配對比較（自己 vs 自己、失敗排除）。
+- `tests/simulator/node/calibration.test.ts`（8）：已提交的校準設定 = 產生器輸出、profile 逐字複製、只有 baseline 與凍結選擇有驗證設定、四階段 seed 不重疊、policy 變體逐 case 配對、席位 × 先手平衡、engagement 開啟時 1 / 2 workers 結果相同。
+- `tests/simulator/experiment-manifest.test.ts`：S1 pinned hash 更新為 `52111dbe…`（1D.1b 值保留為 `FORMAL_MANIFEST_HASH_1D1B`）。
+- 手動 benchmark：`tests/bench/calibration-eval.perf.ts`（不在 CI）。
+- 合計：Vitest 1,380 → 1,433（+53），沒有刪除或放寬任何測試。

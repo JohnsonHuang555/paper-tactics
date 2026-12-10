@@ -128,7 +128,7 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - 每席只有卡牌打出次數；完整卡牌統計是兩席合計。
 - `candidates()` 的卡牌參數仍是預先建立的陣列（AI_SEARCH_SPEC §4.2 的幾何查詢）；pilot profiling 沒有顯示它是瓶頸（見 SIMULATOR_BENCHMARK_REPORT），延後。
 - 統計只有 Wilson CI；CRN 配對差、bootstrap、多重比較校正留給 Phase 1D.3。
-- 沒有逐場的牆鐘 watchdog：safety limits 限制對局長度，但 worker 內若出現無限迴圈（不消耗任何決策）會讓該 case 卡住，只能以 SIGINT / 結束行程處理。延後到 Phase 1D.3a，是正式 7,200 場的**前置條件**（設計見 §8.11）。
+- ~~沒有逐場的牆鐘 watchdog~~ → Phase 1D.3a 已實作（§8.11）。
 
 ## 8. Phase 1D.2a — 可靠性與資料完整性
 
@@ -222,9 +222,16 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - 1D.2b 新增已驗證：fail-closed lock（過期 / 活著 / EPERM / 其他 host / 其他實驗 / 7 類不合法 lock）、lock 寫入與 fsync 失敗、多行程競爭（見 §8.6）、已知結果檔被換成 symlink、選擇於 lock 後讀取、short write / 0 位元組 / 寫一半例外 / fsync 失敗 / atomic write。
 - 尚未驗證：真正的斷電 / 檔案系統崩潰（只模擬截斷；檔案系統回填 0 的區塊會被判為損壞並拒絕，需要人工處理）、真正的 ENOSPC 與唯讀檔案系統（以注入模擬）、Windows junction 與大小寫不敏感檔案系統（CI 只有 Linux；邏輯以標記比對涵蓋）、網路檔案系統上的 lock、pid 重用、整個行程被 OOM kill（stale lock + resume 路徑有測試，但沒有真實 OOM）、worker 無限迴圈（沒有逐場 watchdog）。
 
-### 8.11 Worker watchdog（1D.2b F11：延後到 Phase 1D.3a，正式 7,200 場前必須完成）
-設計（尚未實作）：
-- 設定：`execution.watchdog = { initTimeoutMs, caseTimeoutMs }`（屬於執行設定，不進入 configHash / 輸入 key / digest）；預設依 benchmark 的單場 P95 乘上安全係數。
-- 監控：worker 建立後到 `ready` 的初始化計時、每次派發 case 到收到結果的計時；收到結果、worker 結束或 pool abort 時取消計時器；pool 結束時不留任何 timer。
-- 逾時：終止該 worker，該 case 記為 `WORKER_FAILURE`（原因 `WATCHDOG_TIMEOUT`，附重現檔），替換 worker 並計入替換上限；初始化逾時視為 pool 失敗（abort）。逾時從不記為和局或任何正常結果。
-- 界線：watchdog 是 **host 基礎設施**，不是 AI 的決定性搜尋預算。對局結果仍是決定性的；逾時失敗取決於硬體與負載，**不宣稱**能在所有硬體上決定性重現（重現檔仍可重跑該 case，結果可能是正常完成）。
+### 8.11 Worker watchdog（Phase 1D.3a 已實作）
+- 設定：`execution.watchdog = { initTimeoutMs, caseTimeoutMs }`，預設 `{30000, 120000}`（`DEFAULT_WATCHDOG`）。屬執行設定，不進入 configHash / 輸入 key / digest。1D.3a 實測最長單場 8.04 s，P95 ≤ 6.2 s（2 workers）。
+- 計時：`spawn` 時開始初始化計時、`ready` 時清除；`dispatch` 時開始 case 計時、收到結果時清除；worker 結束、abort 時清除所有 timer；pool 結束時沒有未清除的 timer（測試）。
+- 逾時：該 slot 立即退役（之後的 message / exit 一律忽略，晚到的結果不會被計入）→ case 記為 `WORKER_FAILURE`，原因以 `WORKER_CASE_TIMEOUT:` / `WORKER_INIT_TIMEOUT:` 開頭 → `terminate()` 完成後才建立替代 worker（計入 `maxReplacements`，超過則 abort）。abort 會等待所有進行中的 terminate。逾時從不記為和局或任何正常結果。
+- 與原設計（1D.2b）的差異：初始化逾時改為「替換 worker」而不是直接 abort pool——單一 worker 卡在初始化不應讓整個長時間執行失敗；連續失敗仍由替換上限 abort（DECISION_LOG T-1D3a-2）。
+- 界線：watchdog 是 host 基礎設施，不是 AI 的決定性搜尋預算；逾時取決於硬體與負載，**不宣稱**可決定性重現（重現檔重跑該 case 可能正常完成）。
+- 測試（`tests/simulator/node/watchdog.test.ts`，10 個）：真正卡死的 worker thread（busy loop，只有 terminate 能停止）的初始化與 case 逾時、與結果 / exit 的競爭、替換上限、abort、stop、timer 清除、子行程 CLI。
+
+### 8.12 Engagement 診斷與校準工具（Phase 1D.3a）
+- `execution.engagementDiagnostics`：runner 在 `onDecision` / `onTransition` 呼叫 `EngagementAnalytics`（唯讀），結果多一個選用的 `engagement` 區塊；關閉時結果與以前逐位元組相同。新增 `RunnerHooks.observeDecision`（唯讀，在 analytics 之前呼叫），供 case study 使用。
+- 結果驗證：`engagement` 是唯一的選用鍵（`OPTIONAL_RESULT_KEYS`），驗證 schema、31 個鍵、計數型別與實作推得的關係。
+- 驗證器補強（1D.2b 後續）：傳入 `rules` 時以 `expectedFormation` 重建預期陣容並檢查成本、`rules.army.budget`、位置；`BUDGET_VIOLATION` 必須有超額證據（maxWork 超過預算，或原因含 `LEGAL_EXCEEDS_GENERATED`）。`rulesById` 傳遞到所有驗證入口（checkpoint 載入、worker 結果、報表）。原因字串改為列出違反的條件（`budgetViolations`）。
+- 工具（`scripts/simulator/`）：`calibration-configs.ts`（由 `CALIBRATION_PROFILES` 產生所有校準設定；測試確認已提交的 JSON = 產生結果）、`calibration-report.ts`（配對比較：McNemar、bootstrap、gates）、`case-study.ts`（DETAILED 重跑單場）。統計：`src/game/simulator/statistics/engagement-summary.ts`。

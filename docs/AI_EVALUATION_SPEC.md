@@ -135,3 +135,18 @@ DEFENSIVE engagement 由 0.3 降為 0.1：差異化測試中 DEFENSIVE 在 0.3 �
 
 ## 13. 測試（Phase 1D.1）
 主帥價值 ≠ 0；HP / 護盾方向；相剋來自正式 Ruleset；可達格 = 正式合法移動（ZoC、直線、弓兵奇偶）；ZoC 停止與不可轉彎；本陣固定且空置風險；三種威脅分類；席位交換鏡射一致；終局支配與夾值；卡牌效用依存活兵種；信念機率範圍；真實對局的有限分數。
+
+## 14. `TURN_END_1D3A`（Phase 1D.3a，實驗性）🧪
+以 `TURN_END_1D1A` 為基礎，加上四個項；**權重為 0 時分數與 1D1A 完全相同**（真實盤面測試）。正式預設模型仍為 `TURN_END_1D1A`。
+
+| 權重鍵 | 計算 | 用途 |
+|---|---|---|
+| `offenseEmphasis` | w × 0.5 × 己方進攻分（attackPressure 的己方部分） | 提高主動攻擊的相對價值 |
+| `focusFire` | 每個敵方單位：n = 己方非主帥單位中「現在或一次基本移動後可攻擊它」的數量；加 min(2, max(0, n − 1))，目標是主帥時 ×2 | 協同施壓而非分散 |
+| `stagnationEngagement` | engagement 項 × (1 + w × stage / 3)，stage = min(3, ⌊無進展計數 / 5⌋)；`rootAdvantage < −2` 時不放大 | 停滯時提高接近敵人的價值；落後時不逼迫送死 |
+| `archerPressure` | 見 [ARCHER_PRESSURE_PROFILE.md §2](ARCHER_PRESSURE_PROFILE.md) | 弓兵射程帶、威脅與集火 |
+
+Breakdown 新增 `offenseEmphasis`、`focusFire`、`archerPressure` 欄位（診斷用）。這些項都只讀公開盤面與己方資訊（隱私測試涵蓋）。權重值是工程校準候選，**未**經平衡驗證；結果見 [AI_CALIBRATION_REPORT.md](AI_CALIBRATION_REPORT.md)。
+
+### 14.1 已知觀察（1D.3a case study，事實）
+- baseline 的反覆移動分數只比 END_TURN 高 0.150（= apEfficiency 0.15 × 1 AP）：`apEfficiency` 會獎勵沒有位置價值的移動。1D.3a **沒有**修改它（避免改變預設 AI）；列為 1D.3b 候選問題。

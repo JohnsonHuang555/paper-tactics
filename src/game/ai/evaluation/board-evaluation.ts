@@ -321,7 +321,7 @@ export function evaluate(input: EvaluationInput): Evaluation {
       progress = urgency * (2 * realised + 0.5 * myOffense + kingPotential);
     }
     if (model === 'TURN_END_1D3A') {
-      // AI_EVALUATION_SPEC.md §12. All four terms are gated by their weights (0 = off).
+      // AI_EVALUATION_SPEC.md §14. All four terms are gated by their weights (0 = off).
       offenseEmphasis = 0.5 * myOffense;
       if (w.focusFire > 0) focusFire = focusFireOf(rules, reaches, seat, theirs);
       if (w.archerPressure > 0)

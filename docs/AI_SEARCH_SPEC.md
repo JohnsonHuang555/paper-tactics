@@ -131,3 +131,7 @@
 - 立即勝利偵測仍獨立於啟發式預算（不為模擬效能取消）。
 - `candidates()` 預先建立卡牌參數陣列（§4.2 的幾何查詢）：Phase 1D.2 的 pilot profiling 結果見 `SIMULATOR_BENCHMARK_REPORT.md`；未改為 lazy generator（沒有顯示為主要瓶頸的證據前不改動，合法順序與提前勝利語意都不變）。
 - `search-budget.test.ts` 的根合法集合測試改為：重建 AgentContext 後比較完整的 action key 集合，並逐卡與未設預算的公開查詢 `enumerateLegalCardPlays` 比對。
+
+## Phase 1D.3a 補充
+- **搜尋沒有任何修改**（深度、預算、排序、剪枝都不變）。理由（證據）：tuning 中三個方向不同的評估候選和局率相同；停滯期間合法攻擊 = 0；TACTICAL（有搜尋）也大量和局。這指向「需要多回合規劃」或殘局機制，在現有預算內加深一層搜尋不太可能解決，且會改變 7,200 場的時間估計。
+- 新評估項的成本：同一批 240 個實戰盤面，單次決策平均 baseline 18.44 ms、CANDIDATE_A 18.36 ms、ARCHER_PRESSURE 16.97 ms（`tests/bench/calibration-eval.perf.ts`）；預算用盡次數不因新模型增加（tuning / validation 0 違規）。

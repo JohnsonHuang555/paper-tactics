@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "xval-1d3a",
+  "description": "Phase 1D.3a strategy cross-validation — CANDIDATE_A (SEL) vs six AIs, F01 vs F01, 8 cases each (seat × first seat balanced, 2 replicates). TACTICAL keeps its default search budget.",
+  "masterSeed": 3133,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    }
+  ],
+  "formations": [
+    "F01"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "SEL",
+      "strategyId": "BALANCED",
+      "overrides": {
+        "evaluationModel": "TURN_END_1D3A",
+        "weights": {
+          "engagement": 1.5,
+          "offenseEmphasis": 1,
+          "enemyBasePressure": 1
+        }
+      }
+    },
+    {
+      "id": "BASE",
+      "strategyId": "BALANCED"
+    },
+    {
+      "id": "AGG",
+      "strategyId": "AGGRESSIVE"
+    },
+    {
+      "id": "DEF",
+      "strategyId": "DEFENSIVE"
+    },
+    {
+      "id": "CAV",
+      "strategyId": "CAVALRY_RUSH"
+    },
+    {
+      "id": "TAC",
+      "strategyId": "TACTICAL"
+    },
+    {
+      "id": "RND",
+      "strategyId": "RANDOM"
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "sel-v-base-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "BASE"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-base-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "BASE"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-base-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "BASE"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-base-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "BASE"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-agg-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "AGG"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-agg-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "AGG"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-agg-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "AGG"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-agg-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "AGG"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-def-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "DEF"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-def-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "DEF"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-def-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "DEF"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-def-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "DEF"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-cav-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-cav-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-cav-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-cav-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-tac-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "TAC"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-tac-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "TAC"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-tac-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "TAC"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-tac-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "TAC"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-rnd-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "RND"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-rnd-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "RND"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-rnd-a1f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "RND"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "sel-v-rnd-a1f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "RND"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "SEL"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3a cross-validation — CANDIDATE_A"
+  }
+}

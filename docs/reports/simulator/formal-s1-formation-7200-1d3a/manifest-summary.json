@@ -1,0 +1,45 @@
+{
+  "experimentId": "formal-s1-formation-7200",
+  "manifestHash": "52111dbe4c9358f5bcf6b67ea7a9fbade38ed0533e2ef64d6b3469630c8b2cfd",
+  "configHash": "cdbe0d87a7086558df2cb82d0cb9f324fb0e2bd838f7786222416a7df3f9ecdb",
+  "versions": {
+    "engine": "phase-1c",
+    "engineRandom": 2,
+    "aiPolicy": "1D.3a",
+    "rulesets": [
+      {
+        "id": "v1.2-baseline",
+        "hash": "99f6272568eee7162af068612ca9e3bd937c1a849693abaa714a44f907e21e6f"
+      }
+    ]
+  },
+  "summary": {
+    "totalCases": 7200,
+    "uniqueInputKeys": 7200,
+    "duplicateCases": 0,
+    "mirrorCases": 1600,
+    "cells": 36,
+    "seedCollisionsResolved": 0,
+    "firstSeatRejections": 7222,
+    "firstSeat": {
+      "seat0": 3600,
+      "seat1": 3600
+    },
+    "sideA": {
+      "seat0": 2800,
+      "seat1": 2800,
+      "first": 2800,
+      "second": 2800,
+      "joint": {
+        "A-seat0-first": 1400,
+        "A-seat0-second": 1400,
+        "A-seat1-first": 1400,
+        "A-seat1-second": 1400
+      }
+    },
+    "unbalancedCells": []
+  },
+  "validationIssues": [],
+  "firstCase": "formal-s1-formation-7200:v1.2-baseline:F01+BALANCED~F01+BALANCED:r0000:M-F0",
+  "lastCase": "formal-s1-formation-7200:v1.2-baseline:F08+BALANCED~F08+BALANCED:r0199:M-F1"
+}
