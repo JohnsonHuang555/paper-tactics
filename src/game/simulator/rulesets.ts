@@ -285,10 +285,16 @@ export interface RulesetChange {
 export function rulesetDiff(a: Ruleset, b: Ruleset): RulesetChange[] {
   const out: RulesetChange[] = [];
   const walk = (x: unknown, y: unknown, path: string) => {
-    if (isRecord(x) && isRecord(y)) {
-      for (const k of [...new Set([...Object.keys(x), ...Object.keys(y)])].sort()) {
+    // Descend into objects; an object present on one side only is compared leaf by leaf
+    // (so an added experimental block is reported as its leaf paths).
+    const objOrAbsent = (v: unknown) => isRecord(v) || v === undefined;
+    if (objOrAbsent(x) && objOrAbsent(y) && (isRecord(x) || isRecord(y))) {
+      const kx = isRecord(x) ? Object.keys(x) : [];
+      const ky = isRecord(y) ? Object.keys(y) : [];
+      const get = (v: unknown, k: string) => (isRecord(v) ? v[k] : undefined);
+      for (const k of [...new Set([...kx, ...ky])].sort()) {
         if (path === '' && k === 'version') continue;
-        walk(x[k], y[k], path === '' ? k : `${path}.${k}`);
+        walk(get(x, k), get(y, k), path === '' ? k : `${path}.${k}`);
       }
       return;
     }
