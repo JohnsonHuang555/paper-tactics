@@ -139,7 +139,8 @@
 - **Phase 2 完成內容（等待 Design Review）**：Desktop / Mobile 設計、設計系統、畫面流程、元件狀態、可操作互動原型（打包正式引擎；流程 A–F、39 個情境）、81 張 PNG、規格與操作說明、Phase 3 交接（UI_PROTOTYPE_SPEC、DESIGN_SYSTEM、PHASE3_FRONTEND_HANDOFF）。新手教學不在本階段範圍。
 
 ## Phase 3 — Playable Local Prototype
-- **前置**：Phase 2 設計確認。
+- **拆分**：Phase 3A（Local Game Runtime & v1.4 Playtest Ruleset，本 PR，完成，等待 Code Review）→ Phase 3B（正式戰鬥 UI、動畫、E2E）。細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md)。
+- **前置**：Phase 2 設計確認（Gameplay UX V2.1 已通過 Design Review）。
 - **交付**：Next.js 本機雙人（同一裝置）對戰，串接正式 Engine；Zustand 只存 UI 狀態與 Engine 回傳的 state。
 - **驗收**：Playwright E2E 完成一場完整對局（斬首、攻陷、和局各一）。
 

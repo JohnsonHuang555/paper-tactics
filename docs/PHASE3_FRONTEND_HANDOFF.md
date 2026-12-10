@@ -59,7 +59,7 @@
 
 | # | 項目 | 原型參考 | Phase 3 做法 |
 |---|---|---|---|
-| H1 | **騎兵基礎移動 1~2 格（`v1.4-playtest`）只存在原型** | `design/prototype/src/rulesets.ts`、`checks/cavalry-v14.ts` | 若最後 Review 採用：在 `src/game/config/` **新增** Ruleset（v1.3 不可修改），把 `checks/cavalry-v14.ts` 的 14 項轉成 `tests/game/regression/` 正式測試（含 AI、PlayerView、Replay 版本相容），並決定是否需要小型固定種子模擬。未同步前，產品預設仍是 v1.3。 |
+| H1 | ✅ **Phase 3A 已完成**：騎兵基礎移動 1~2 格（`v1.4-playtest`）已進正式 Engine（`src/game/config/v1.4-playtest.ts`，v1.3 未修改；回歸測試 `tests/game/regression/ruleset-v1.4-playtest.test.ts`）。以下為原始描述：只存在原型 | `design/prototype/src/rulesets.ts`、`checks/cavalry-v14.ts` | 若最後 Review 採用：在 `src/game/config/` **新增** Ruleset（v1.3 不可修改），把 `checks/cavalry-v14.ts` 的 14 項轉成 `tests/game/regression/` 正式測試（含 AI、PlayerView、Replay 版本相容），並決定是否需要小型固定種子模擬。未同步前，產品預設仍是 v1.3。 |
 | H2 | 回合時間設定（不限時／30／45 預設／60／90；佈陣 60） | `main.ts` `phaseSeconds` / `resetTimer` | 權威端的 session 設定，不寫進 Ruleset；不限時 = 權威端從不送 `TIMEOUT`（不會 AFK 判負）；孤王倒數與回合上限照常。 |
 | H3 | 棋盤優先出牌：兩種模式取合法動作聯集、最後合法目標即送出、效果不同才顯示小選單、多棋子卡「完成出牌」 | `cards.ts` `allCardCandidates` / `declaration().completes`；`main.ts` `advanceCard` / `finishCard` | 見 §3 狀態機；「效果相同」以 AP 與權威端預覽比對（UX_REFINEMENT_V2 §3.1）。 |
 | H4 | 提示只有一行（選擇攻擊者 / 指定攻擊目標 / 選擇移動位置 …） | `main.ts` `cardPrompt` | Desktop 在出牌匣，Mobile 在狀態列；不在其他地方重複。 |
@@ -113,7 +113,7 @@ END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS
 |---|---|---|
 | P0 | 權威端與渲染層分離（Web Worker 承載引擎與 AI） | 原型在主執行緒；正式版不可讓渲染層持有 MatchState |
 | P1 | 安全事件紀錄（投影事件累積與保存），供結算統計與 Replay | 結算的擊殺數 / 總傷害 / 關鍵回合目前標「待實作」 |
-| P0 | H1：騎兵 v1.4-playtest 同步正式引擎（新增 Ruleset、保留 v1.3、正式測試） | 只在最後 Review 採用後；未同步不可宣稱已平衡 |
+| ✅ | H1：騎兵 v1.4-playtest 同步正式引擎（Phase 3A 完成） | 仍未經平衡驗證，不可宣稱已平衡 |
 | P1 | 計時：權威端計時器 + 超時系統命令（含 V2.1 回合時間選項與不限時）；本機雙人遮蔽期間計時政策 | 原型遮蔽期間暫停（D8，待決定） |
 | P1 | Design Review 決定 D1–D8（UI_PROTOTYPE_SPEC §5） | 特別是 D1 視角 |
 | P2 | 佈陣 Undo | 引擎沒有對應動作；可用 UI 操作歷史重送，或提出引擎需求 |

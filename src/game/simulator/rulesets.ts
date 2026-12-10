@@ -8,7 +8,7 @@
 import { CARD_REGISTRY } from '../cards/card-registry';
 import { deepFreeze, type CardId, type Ruleset } from '../config/ruleset';
 import { V1_2_BASELINE } from '../config/v1.2-baseline';
-import { getFormalRuleset } from '../config';
+import { getFormalRuleset, getShippedRuleset } from '../config';
 import { hashJson } from './hash';
 
 export const BASELINE_RULESET_ID = V1_2_BASELINE.version;
@@ -215,14 +215,16 @@ export const rulesetContentHash = (rules: Ruleset): string => hashJson({ ...rule
 export function resolveRuleset(
   ref: RulesetReference,
 ): { ok: true; ruleset: ResolvedRuleset } | { ok: false; issues: string[] } {
-  // Formal rulesets (v1.2-baseline, v1.3, …) resolve to their shipped objects, unpatched.
-  // Experimental `exp-` rulesets are still derived from v1.2-baseline (their history).
-  const formal = getFormalRuleset(ref.id);
+  // Shipped rulesets (formal v1.2-baseline / v1.3, playtest v1.4-playtest) resolve to their
+  // objects, unpatched. Experimental `exp-` rulesets are still derived from v1.2-baseline.
+  const formal = getShippedRuleset(ref.id);
   if (formal !== null) {
     if (ref.patches.length > 0) {
       return {
         ok: false,
-        issues: [`${ref.id}: the formal ruleset cannot be patched; use an exp- id`],
+        issues: [
+          `${ref.id}: the ${getFormalRuleset(ref.id) !== null ? 'formal' : 'playtest'} ruleset cannot be patched; use an exp- id`,
+        ],
       };
     }
     return {

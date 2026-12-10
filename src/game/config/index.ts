@@ -1,6 +1,7 @@
 import type { Ruleset } from './ruleset';
 import { V1_2_BASELINE } from './v1.2-baseline';
 import { V1_3 } from './v1.3';
+import { V1_4_PLAYTEST } from './v1.4-playtest';
 
 export type {
   AttackProfile,
@@ -12,6 +13,7 @@ export type {
 } from './ruleset';
 export { V1_2_BASELINE } from './v1.2-baseline';
 export { V1_3 } from './v1.3';
+export { V1_4_PLAYTEST } from './v1.4-playtest';
 
 /**
  * Formal rulesets shipped with the engine, by version id. v1.2-baseline stays for
@@ -28,3 +30,20 @@ export const getFormalRuleset = (version: string): Ruleset | null =>
 
 /** The ruleset of NEW matches (Phase 1E: v1.3). Stored matches / replays name their own. */
 export const DEFAULT_RULESET: Ruleset = V1_3;
+
+/**
+ * Phase 3A: HUMAN-PLAYTEST rulesets, by version id. Shipped with the engine so every
+ * module (engine, AgentContext, AI search, replay, simulator, PlayerView) runs the same
+ * object, but NOT formal: not balance-validated, never `DEFAULT_RULESET`.
+ */
+export const PLAYTEST_RULESETS: Readonly<Record<string, Ruleset>> = Object.freeze({
+  [V1_4_PLAYTEST.version]: V1_4_PLAYTEST,
+});
+
+/** Playtest ruleset by its exact version id, or null. */
+export const getPlaytestRuleset = (version: string): Ruleset | null =>
+  Object.hasOwn(PLAYTEST_RULESETS, version) ? (PLAYTEST_RULESETS[version] ?? null) : null;
+
+/** Any ruleset shipped with the engine (formal or playtest) by exact id, or null. */
+export const getShippedRuleset = (version: string): Ruleset | null =>
+  getFormalRuleset(version) ?? getPlaytestRuleset(version);

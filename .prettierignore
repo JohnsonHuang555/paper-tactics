@@ -14,3 +14,5 @@ design/prototype/dist
 design/prototype/assets
 design/screenshots/png
 design/screenshots/video
+.next
+next-env.d.ts

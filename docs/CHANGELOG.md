@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（2026-12-11，`feat/phase-3a-local-game-runtime`）
+Gameplay UX V2.1 已通過 Design Review。沒有修改 v1.3 / v1.2-baseline / 實驗規則、其他兵種數值、卡牌效果、孤王規則、AI 權重；沒有執行大型模擬。
+- **Ruleset `v1.4-playtest`**（使用者批准的真人測試規則，**未平衡驗證**）：v1.3 + 騎兵 Basic Move 直線 1~2 格。新增 `PLAYTEST_RULESETS`、`getPlaytestRuleset`、`getShippedRuleset`；`FORMAL_RULESETS` 與 `DEFAULT_RULESET`（v1.3）不變；Simulator 可解析 `v1.4-playtest`（不可 patch）。設計原型改為 re-export Engine 物件。
+- **前端專案**：Next.js 16.5.1（App Router、Turbopack）、React 19.3.1、Tailwind CSS 4.3.5、Zustand 5.1.0；`npm run dev / build / start`；`tsconfig.web.json`（Engine 的 tsconfig 維持無 DOM）；既有依賴版本 0 變動。
+- **Local Match Runtime**：`LocalMatchController`（唯一持有 MatchState）、`MatchRuntime` 介面（ACCEPTED / REJECTED / STALE / WRONG_SEAT / TIMEOUT）、Match Settings（不限時 / 30 / 45 預設 / 60 / 90、佈陣 60）、deadline 制 `TimerController`、PlayerView / 合法操作 / 事件投影、AI Host（Web Worker，`BASELINE_1D1B`）、三個 Zustand store（Match View / Interaction / Presentation 契約）。
+- **`/dev/runtime`** Runtime Debug Page（只在 `next dev`，或 `PAPER_TACTICS_DEV_PAGES=1`）；`scripts/web/runtime-smoke.py` 瀏覽器檢查。
+- CI：engine job 加入 `npm run build`；覆蓋率納入 runtime / store 並另設門檻。
+- 測試：1,560 → 1,638（+78）；新增模擬 8 場 + 2 場固定種子 AI 對局。
+- 文件：新增 LOCAL_MATCH_RUNTIME、FRONTEND_ARCHITECTURE、PHASE3_IMPLEMENTATION_PLAN、DESIGN_INDEX；更新 UI_DESIGN_BRIEF、PROJECT_HANDOVER、GAME_RULES、DECISION_LOG §5.17、TESTING_SPEC §24、DEVELOPMENT_PLAN、PHASE3_FRONTEND_HANDOFF（H1 完成）。
+
 ## Phase 2 — Gameplay UX V2.1 Final Refinement（2026-12-10，同一 PR #10）
 只處理 Design Review F01–F05；美術、兵種數值、卡牌 AP / 效果、AI、正式引擎、v1.3 皆未修改；沒有執行模擬。細節：`docs/UX_REFINEMENT_V2.md` §8。
 - F01：所有新版設計稿統一回合時間 不限時／30／45（預設）／60／90；設計系統頁加入 ∞ 計時器。

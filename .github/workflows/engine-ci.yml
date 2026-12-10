@@ -31,6 +31,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run test:coverage
+      - name: Next.js production build (Phase 3A web app)
+        run: npm run build
 
   ai-smoke:
     name: AI smoke matrix (84 + 12 fixed-seed matches, not balance evidence)

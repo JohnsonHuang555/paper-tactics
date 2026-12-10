@@ -4,3 +4,7 @@ coverage
 scripts/analysis/output
 **/__pycache__
 reports
+.next
+design/screenshots/png
+design/screenshots/video
+design/screenshots/v2.1
