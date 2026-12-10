@@ -19,12 +19,33 @@
  *   4. reject the run promise exactly once with the first error.
  * The promise settles once; results already accepted by `onResult` stay with
  * the caller.
+ *
+ * Watchdog (Phase 1D.3a): a worker not ready within `initTimeoutMs`, or a case
+ * without a result within `caseTimeoutMs`, is retired at once (its later
+ * messages / exit are ignored, so a late result is never counted), the case
+ * becomes WORKER_FAILURE (`WORKER_CASE_TIMEOUT` / `WORKER_INIT_TIMEOUT` in the
+ * reason), the worker is terminated, and only then is a replacement created
+ * (within `maxReplacements`). Timers are cleared on result, ready, exit and
+ * abort; a run never ends with a pending timer. Whether a case times out
+ * depends on the machine: timeouts are not deterministically reproducible.
+ *
+ * Shutdown watchdog (Phase 1D.3a.1 F04): a worker with nothing left to do is
+ * sent 'stop' and must exit within `shutdownTimeoutMs`; otherwise (or if the
+ * 'stop' message cannot be posted) it is terminated. Its cases are already
+ * delivered, so nothing is re-run, re-recorded or changed; the forced
+ * shutdown is reported in `PoolStats.forcedShutdowns`. A `terminate()` that
+ * rejects is never treated as a released worker: it is reported in
+ * `PoolStats.unconfirmedTerminations` (and in the abort error).
  */
 import { Worker } from 'node:worker_threads';
 import { availableParallelism, freemem } from 'node:os';
 import type { ExperimentManifest } from '../../src/game/simulator/experiment-manifest';
 import { hostFailureResult, type MatchRunOutput } from '../../src/game/simulator/match-runner';
-import { MAX_WORKERS } from '../../src/game/simulator/experiment-config';
+import {
+  DEFAULT_WATCHDOG,
+  MAX_WORKERS,
+  type WatchdogConfig,
+} from '../../src/game/simulator/experiment-config';
 import type { HostToWorker, WorkerInit } from './worker-protocol';
 
 /** Worker threads need the TS loader; add it when the parent was not started with it (e.g. under Vitest). */
@@ -78,11 +99,20 @@ export interface PoolStats {
   readonly workers: number;
   readonly replacements: number;
   readonly busyMsByWorker: readonly number[];
+  /** Finished workers that did not exit after 'stop' and were terminated (F04). */
+  readonly forcedShutdowns: readonly { readonly workerId: number; readonly reason: string }[];
+  /** Workers whose `terminate()` rejected: they may still be alive (never reported as released). */
+  readonly unconfirmedTerminations: readonly {
+    readonly workerId: number;
+    readonly error: string;
+  }[];
 }
 
 export interface PoolOptions {
   readonly maxReplacements?: number;
   readonly createWorker?: WorkerFactory;
+  /** Overrides `init.execution.watchdog` (tests). */
+  readonly watchdog?: WatchdogConfig;
 }
 
 type SlotState = 'INIT' | 'IDLE' | 'BUSY' | 'DONE' | 'DEAD';
@@ -91,7 +121,19 @@ interface Slot {
   readonly w: WorkerLike;
   state: SlotState;
   current: number | null;
+  initTimer: ReturnType<typeof setTimeout> | null;
+  caseTimer: ReturnType<typeof setTimeout> | null;
+  shutdownTimer: ReturnType<typeof setTimeout> | null;
 }
+
+const clearTimers = (s: Slot): void => {
+  if (s.initTimer !== null) clearTimeout(s.initTimer);
+  if (s.caseTimer !== null) clearTimeout(s.caseTimer);
+  if (s.shutdownTimer !== null) clearTimeout(s.shutdownTimer);
+  s.initTimer = null;
+  s.caseTimer = null;
+  s.shutdownTimer = null;
+};
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -100,6 +142,7 @@ export class WorkerPool {
   private stopping = false;
   private readonly maxReplacements: number;
   private readonly createWorker: WorkerFactory;
+  private readonly watchdog: WatchdogConfig;
 
   constructor(
     private readonly size: number,
@@ -111,6 +154,10 @@ export class WorkerPool {
     }
     this.maxReplacements = opts.maxReplacements ?? Math.max(3, 2 * size);
     this.createWorker = opts.createWorker ?? threadWorkerFactory;
+    // `execution` may be partial in fault-injection tests
+    const fromInit = (this.init.execution as Partial<typeof this.init.execution> | undefined)
+      ?.watchdog;
+    this.watchdog = opts.watchdog ?? fromInit ?? DEFAULT_WATCHDOG;
   }
 
   /** Ask the pool to finish the in-flight cases and dispatch nothing more. */
@@ -129,25 +176,56 @@ export class WorkerPool {
     return new Promise<PoolStats>((resolve, reject) => {
       let settled = false;
       let aborting = false;
+      /** Workers stopped by the watchdog whose termination is still in progress. */
+      const terminating = new Set<Promise<unknown>>();
+      const forcedShutdowns: { workerId: number; reason: string }[] = [];
+      const unconfirmedTerminations: { workerId: number; error: string }[] = [];
+      /** terminate() that never rejects; a rejection is RECORDED (the worker may still be alive). */
+      const terminateTracked = (w: WorkerLike, workerId: number): Promise<void> =>
+        w.terminate().then(
+          () => undefined,
+          (e: unknown) => {
+            unconfirmedTerminations.push({
+              workerId,
+              error: e instanceof Error ? e.message : String(e),
+            });
+          },
+        );
       const stats = (): PoolStats => ({
         workers: this.size,
         replacements,
         busyMsByWorker: busy,
+        forcedShutdowns,
+        unconfirmedTerminations,
       });
       const abort = (error: Error) => {
         if (aborting || settled) return;
         aborting = true;
         const live = [...slots];
-        for (const s of live) s.state = 'DEAD';
+        for (const s of live) {
+          s.state = 'DEAD';
+          clearTimers(s);
+        }
         slots.clear();
-        void Promise.allSettled(live.map((s) => s.w.terminate())).then(() => {
+        void Promise.allSettled([
+          ...live.map((s) => terminateTracked(s.w, s.id)),
+          ...terminating,
+        ]).then(() => {
           if (settled) return;
           settled = true;
-          reject(error);
+          const unconfirmed = unconfirmedTerminations.map((u) => u.workerId);
+          reject(
+            unconfirmed.length === 0
+              ? error
+              : new Error(
+                  `${error.message}; termination NOT confirmed for worker(s) ${unconfirmed.join(', ')}`,
+                  { cause: error },
+                ),
+          );
         });
       };
       const finishIfDone = () => {
-        if (aborting || settled || slots.size > 0) return;
+        if (aborting || settled || slots.size > 0 || terminating.size > 0) return;
         settled = true;
         resolve(stats());
       };
@@ -166,6 +244,47 @@ export class WorkerPool {
           );
           return false;
         }
+      };
+
+      /** WORKER_FAILURE for a case whose worker was lost; false if the pool aborted. */
+      const failCase = (cur: number, workerId: number, why: string): boolean => {
+        const c = manifest.cases[cur];
+        if (c === undefined) return true;
+        const rs = manifest.rulesets.find((r) => r.id === c.rulesetId);
+        return deliver({
+          index: cur,
+          workerId,
+          busyMs: 0,
+          output: {
+            result: hostFailureResult(
+              {
+                caseId: c.caseId,
+                matchId: c.matchId,
+                rulesetId: c.rulesetId,
+                rulesetHash: rs?.hash ?? '',
+              },
+              'WORKER_FAILURE',
+              why,
+            ),
+            replay: null,
+            replayError: null,
+            timing: null,
+          },
+        });
+      };
+      /** After losing a worker: replace it (within the limit) or finish. */
+      const replaceOrFinish = (why: string) => {
+        if (aborting || settled) return;
+        if (queue.length === 0 || this.stopping) {
+          finishIfDone();
+          return;
+        }
+        if (replacements >= this.maxReplacements) {
+          abort(new Error(`too many worker failures (${replacements + 1}); last: ${why}`));
+          return;
+        }
+        replacements += 1;
+        spawn();
       };
 
       const spawn = () => {
@@ -187,22 +306,94 @@ export class WorkerPool {
           );
           return;
         }
-        const slot: Slot = { id, w, state: 'INIT', current: null };
+        const slot: Slot = {
+          id,
+          w,
+          state: 'INIT',
+          current: null,
+          initTimer: null,
+          caseTimer: null,
+          shutdownTimer: null,
+        };
         slots.add(slot);
+        /**
+         * Watchdog: the slot is retired at once (later messages / exit are ignored, so a
+         * late result can never be counted), the case — if any — becomes WORKER_FAILURE,
+         * and the replacement is created only AFTER the hung worker was terminated.
+         */
+        const timedOut = (why: string) => {
+          if (slot.state === 'DEAD' || aborting || settled) return;
+          clearTimers(slot);
+          const cur = slot.current;
+          slot.state = 'DEAD';
+          slot.current = null;
+          slots.delete(slot);
+          const t = terminateTracked(w, id);
+          terminating.add(t);
+          if (cur !== null) failCase(cur, id, `${why} (worker ${id} terminated by the watchdog)`);
+          void t.then(() => {
+            terminating.delete(t);
+            if (aborting || settled) return;
+            replaceOrFinish(why);
+          });
+        };
+        slot.initTimer = setTimeout(() => {
+          timedOut(
+            `WORKER_INIT_TIMEOUT: worker ${id} not ready after ${this.watchdog.initTimeoutMs} ms`,
+          );
+        }, this.watchdog.initTimeoutMs);
         const violation = (msg: string) => {
           abort(new Error(`worker ${id} protocol violation: ${msg}`));
+        };
+        /**
+         * Shutdown watchdog (F04): a DONE worker that has not exited is terminated. Every
+         * case it ran was already delivered: nothing is failed, re-queued or re-recorded.
+         */
+        const forceShutdown = (why: string) => {
+          if (slot.state !== 'DONE' || aborting || settled) return;
+          clearTimers(slot);
+          slot.state = 'DEAD';
+          slots.delete(slot);
+          forcedShutdowns.push({ workerId: id, reason: why });
+          const t = terminateTracked(w, id);
+          terminating.add(t);
+          void t.then(() => {
+            terminating.delete(t);
+            finishIfDone();
+          });
         };
         const dispatch = () => {
           if (aborting) return;
           const next = this.stopping ? undefined : queue.shift();
           if (next === undefined) {
             slot.state = 'DONE';
-            w.postMessage({ type: 'stop' });
+            slot.shutdownTimer = setTimeout(() => {
+              forceShutdown(
+                `WORKER_SHUTDOWN_TIMEOUT: worker ${id} did not exit ${this.watchdog.shutdownTimeoutMs} ms after 'stop'`,
+              );
+            }, this.watchdog.shutdownTimeoutMs);
+            try {
+              w.postMessage({ type: 'stop' });
+            } catch (e) {
+              forceShutdown(
+                `WORKER_STOP_POST_FAILED: ${e instanceof Error ? e.message : String(e)}`,
+              );
+            }
             return;
           }
           slot.state = 'BUSY';
           slot.current = next;
-          w.postMessage({ type: 'run', index: next });
+          slot.caseTimer = setTimeout(() => {
+            timedOut(
+              `WORKER_CASE_TIMEOUT: case ${next} exceeded ${this.watchdog.caseTimeoutMs} ms`,
+            );
+          }, this.watchdog.caseTimeoutMs);
+          try {
+            w.postMessage({ type: 'run', index: next });
+          } catch (e) {
+            // The case never started: WORKER_FAILURE (re-runnable with retry-failed), worker replaced.
+            timedOut(`WORKER_POST_FAILED: ${e instanceof Error ? e.message : String(e)}`);
+          }
         };
         w.on('message', (m: unknown) => {
           if (aborting || settled || slot.state === 'DEAD') return; // never dispatch after the end
@@ -213,6 +404,7 @@ export class WorkerPool {
           if (m['type'] === 'ready') {
             if (slot.state !== 'INIT') violation('unexpected ready');
             else {
+              clearTimers(slot);
               slot.state = 'IDLE';
               dispatch();
             }
@@ -255,6 +447,7 @@ export class WorkerPool {
           }
           const busyMs = typeof m['busyMs'] === 'number' && m['busyMs'] >= 0 ? m['busyMs'] : 0;
           busy[id] = (busy[id] ?? 0) + busyMs;
+          clearTimers(slot);
           slot.current = null;
           slot.state = 'IDLE';
           if (
@@ -264,6 +457,7 @@ export class WorkerPool {
         });
         const died = (why: string) => {
           if (slot.state === 'DEAD') return; // 'error' is followed by 'exit': handle once
+          clearTimers(slot);
           const wasDone = slot.state === 'DONE';
           const cur = slot.current;
           slot.state = 'DEAD';
@@ -274,43 +468,12 @@ export class WorkerPool {
             finishIfDone();
             return;
           }
-          if (cur !== null) {
-            const c = manifest.cases[cur];
-            if (c !== undefined) {
-              const rs = manifest.rulesets.find((r) => r.id === c.rulesetId);
-              const ok = deliver({
-                index: cur,
-                workerId: id,
-                busyMs: 0,
-                output: {
-                  result: hostFailureResult(
-                    {
-                      caseId: c.caseId,
-                      matchId: c.matchId,
-                      rulesetId: c.rulesetId,
-                      rulesetHash: rs?.hash ?? '',
-                    },
-                    'WORKER_FAILURE',
-                    `worker ${id} died while running the case: ${why}`,
-                  ),
-                  replay: null,
-                  replayError: null,
-                  timing: null,
-                },
-              });
-              if (!ok) return;
-            }
-          }
-          if (queue.length === 0 || this.stopping) {
-            finishIfDone();
+          if (
+            cur !== null &&
+            !failCase(cur, id, `worker ${id} died while running the case: ${why}`)
+          )
             return;
-          }
-          if (replacements >= this.maxReplacements) {
-            abort(new Error(`too many worker failures (${replacements + 1}); last: ${why}`));
-            return;
-          }
-          replacements += 1;
-          spawn();
+          replaceOrFinish(why);
         };
         w.on('error', (e: Error) => {
           died(e.message);

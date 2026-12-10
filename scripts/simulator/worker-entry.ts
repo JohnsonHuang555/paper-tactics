@@ -20,6 +20,7 @@ const send = (m: WorkerToHost) => {
 port.on('message', (m: HostToWorker) => {
   if (m.type === 'init') {
     init = m;
+    if (m.testHooks?.hangOnInitWorker === m.workerId) hang();
     if (m.testHooks?.initErrorOnWorker === m.workerId) {
       send({ type: 'init-error', workerId: m.workerId, message: 'test hook: init failure' });
       return;
@@ -45,6 +46,7 @@ port.on('message', (m: HostToWorker) => {
     return;
   }
   if (m.type === 'stop') {
+    if (init !== null && init.testHooks?.hangOnStopWorker === init.workerId) hang();
     port.close();
     return;
   }
@@ -52,6 +54,7 @@ port.on('message', (m: HostToWorker) => {
   if (init.testHooks?.crashOnIndex === m.index)
     throw new Error(`test hook: crash on case ${m.index}`);
   if (init.testHooks?.exitOnIndex === m.index) process.exit(3);
+  if (init.testHooks?.hangOnIndex === m.index) hang();
   const t = performance.now();
   const output = runManifestCase(ctx, m.index, { clock: () => performance.now() });
   const hooks = init.testHooks;
@@ -65,3 +68,10 @@ port.on('message', (m: HostToWorker) => {
   send(msg);
   if (hooks?.duplicateResultOnIndex === m.index) send(msg);
 });
+
+/** TEST-ONLY: a CPU-bound hang that never yields (only `terminate()` can stop it). */
+function hang(): never {
+  for (;;) {
+    /* spin */
+  }
+}

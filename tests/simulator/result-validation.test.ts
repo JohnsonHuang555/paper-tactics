@@ -595,6 +595,130 @@ describe('F09 complete nested validation (Phase 1D.2b)', { timeout: 120_000 }, (
     );
   });
 });
+describe(
+  'Phase 1D.3a validator follow-up: formation cost / placement, budget evidence',
+  { timeout: 120_000 },
+  () => {
+    const rules = draw.exp.rulesets[0]?.rules;
+    if (rules === undefined) throw new Error('rules');
+    const c0 = draw.manifest.cases[0];
+    const r0 = drawResults[0];
+    if (c0 === undefined || r0 === undefined) throw new Error('fixture');
+    const chk = (v: unknown, withRules = true) =>
+      validateSimulationResult(v, {
+        case: c0,
+        manifest: draw.manifest,
+        ...(withRules ? { rules } : {}),
+      });
+
+    it('real results pass with the ruleset; formation mutations are rejected (digest recomputed)', () => {
+      expect(chk(clone(r0)).ok).toBe(true);
+      type Mut = (r: Record<string, any>) => void;
+      const table: [string, Mut, RegExp, boolean?][] = [
+        [
+          'actual cost ≠ expected',
+          (r) => (r['formation'][0].actual.cost += 1),
+          /actual cost differs from the expected cost/,
+        ],
+        [
+          'actual placement ≠ expected',
+          (r) =>
+            (r['formation'][1].actual.placement = [
+              ...r['formation'][1].actual.placement,
+            ].reverse()),
+          /actual placement differs/,
+        ],
+        [
+          'expected null on COMPLETED',
+          (r) => (r['formation'][0].expected = null),
+          /COMPLETED without the expected formation/,
+        ],
+        [
+          'consistent but wrong cost for the ruleset',
+          (r) => {
+            r['formation'][0].expected.cost += 1;
+            r['formation'][0].actual.cost += 1;
+          },
+          /expected cost \d+ ≠ \d+ under the ruleset/,
+        ],
+        [
+          'consistent but not the manifest placement',
+          (r) => {
+            const e = r['formation'][1].expected.placement as string[];
+            const moved = e.map((x) =>
+              x.replace(
+                /@(\d+),(\d+)/,
+                (_m, a: string, b: string) => `@${a},${Number(b) === 0 ? 1 : 0}`,
+              ),
+            );
+            r['formation'][1].expected.placement = moved;
+            r['formation'][1].actual.placement = moved;
+          },
+          /expected placement differs from the manifest formation's placement/,
+        ],
+      ];
+      for (const [name, mutate, err] of table) {
+        const r = clone(r0) as unknown as Record<string, any>;
+        mutate(r);
+        const v = chk(redigest(r));
+        expect(v.ok, name).toBe(false);
+        expect(issues(v), name).toMatch(err);
+      }
+      // without the ruleset only internal consistency is checkable: the consistent mutant passes there
+      const r = clone(r0) as unknown as Record<string, any>;
+      r['formation'][0].expected.cost += 1;
+      r['formation'][0].actual.cost += 1;
+      expect(chk(redigest(r), false).ok).toBe(true);
+      expect(chk(redigest(r), true).ok).toBe(false);
+    });
+
+    it('BUDGET_VIOLATION must carry evidence: a maxWork value above the budget, or the self-inconsistency marker', () => {
+      const cfg = matchConfigForCase(drawCtx, c0, false);
+      let n = 0;
+      const real = runHeadlessMatch(cfg, rules, {
+        transformDecision: (_s, d) => {
+          n += 1;
+          if (n !== 12 || !d.ok || d.diagnostics?.work === undefined) return d;
+          return {
+            ...d,
+            diagnostics: {
+              ...d.diagnostics,
+              work: { ...d.diagnostics.work, generatedCandidateCount: 1e9 },
+            },
+          };
+        },
+      }).result;
+      expect(real.failure?.reason).toMatch(/above its search budget: generated 1000000000 > \d+/);
+      expect(chk(clone(real)).ok).toBe(true);
+      // the over-budget evidence removed (digest recomputed) → rejected
+      const noEvidence = clone(real) as unknown as Record<string, any>;
+      for (const b of noEvidence['budget']) b.maxWork.generated = 0;
+      expect(issues(chk(redigest(noEvidence)))).toMatch(
+        /BUDGET_VIOLATION without any work above the seat's budget/,
+      );
+      // a self-inconsistent work report is real evidence too (named in the reason)
+      let m = 0;
+      const legal = runHeadlessMatch(cfg, rules, {
+        transformDecision: (_s, d) => {
+          m += 1;
+          if (m !== 12 || !d.ok || d.diagnostics?.work === undefined) return d;
+          const w = d.diagnostics.work;
+          return {
+            ...d,
+            diagnostics: {
+              ...d.diagnostics,
+              work: { ...w, legalCandidateCount: w.generatedCandidateCount + 1 },
+            },
+          };
+        },
+      }).result;
+      expect(legal.status).toBe('BUDGET_VIOLATION');
+      expect(legal.failure?.reason).toMatch(/legal candidates exceed generated candidates/);
+      expect(chk(clone(legal)).ok).toBe(true);
+    });
+  },
+);
+
 /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/restrict-plus-operands, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 
 describe('F05 statistics sample scopes', { timeout: 120_000 }, () => {

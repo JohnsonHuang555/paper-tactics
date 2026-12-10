@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "val-1d3a",
+  "description": "Phase 1D.3a INDEPENDENT VALIDATION — policy CANDIDATE_A. 8 formations, 36 matchups × 4, seeds never used in tuning; CRN-paired with the other validation variant.",
+  "masterSeed": 3132,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "P",
+      "strategyId": "BALANCED",
+      "overrides": {
+        "evaluationModel": "TURN_END_1D3A",
+        "weights": {
+          "engagement": 1.5,
+          "offenseEmphasis": 1,
+          "enemyBasePressure": 1
+        }
+      }
+    }
+  ],
+  "matrix": {
+    "kind": "FORMATION",
+    "strategyProfile": "P"
+  },
+  "replication": {
+    "matchesPerCell": 4
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3a validation — CANDIDATE_A (Not Formal Balance Evidence)"
+  }
+}

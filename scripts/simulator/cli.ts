@@ -25,7 +25,7 @@ import {
   type ReplayPolicy,
 } from '../../src/game/simulator/experiment-config';
 import { loadPartialResults, readCheckpoint } from './checkpoint';
-import { loadExperiment, runBatch, type RunMode } from './batch-runner';
+import { loadExperiment, rulesetMap, runBatch, type RunMode } from './batch-runner';
 import { runBenchmark } from './benchmark';
 import { artifactFileName, readJson, writeJson } from './io';
 import { experimentPaths, inspectExperimentDir, RunLock } from './output-dir';
@@ -218,7 +218,8 @@ async function main(): Promise<number> {
     case 'report': {
       const dir = need(flags, 'results');
       const rc = readJson(join(dir, 'resolved-config.json')) as { raw: unknown };
-      const { manifest: current } = loadExperiment({ config: rc.raw });
+      const { manifest: current, parsed: currentParsed } = loadExperiment({ config: rc.raw });
+      const rulesById = rulesetMap(currentParsed);
       const stored = readJson(join(dir, 'manifest.json')) as { manifestHash?: unknown };
       if (current.manifestHash !== stored.manifestHash)
         throw new Error('stored manifest differs from the regenerated one (versions changed?)');
@@ -230,14 +231,21 @@ async function main(): Promise<number> {
       try {
         const cp = readCheckpoint(paths.dir);
         // validated loader (identity, structure, statistics, recomputed digests); read-only
-        const { results, recovery } = loadPartialResults(paths.dir, current);
+        const { results, recovery } = loadPartialResults(paths.dir, current, { rulesById });
         if (recovery.droppedTailBytes > 0)
           log(
             `[sim] ignoring an interrupted write at the end of the results (run resume to repair)`,
           );
         const title =
           (rc.raw as { reporting?: { title?: string } }).reporting?.title ?? current.experimentId;
-        const w = writeReport(paths.dir, current, results, title, flags.get('pilot') === 'true');
+        const w = writeReport(
+          paths.dir,
+          current,
+          results,
+          title,
+          flags.get('pilot') === 'true',
+          rulesById,
+        );
         const n = current.cases.length;
         log(
           `report rebuilt: ${results.size} of ${n} case(s)${results.size < n ? ' (SUBSET)' : ''}; checkpoint ${cp?.state ?? 'absent'}; results digest ${w.resultsDigest}`,

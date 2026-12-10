@@ -71,3 +71,26 @@
 - Pilot 與 smoke 結果一律標示 *Engineering Pilot — Not Formal Balance Evidence*。
 - 固定陣容的 AI 對戰只產生**條件式**勝率（給定雙方陣容與 AI），不能推論真人陣容選擇。
 - 和局率、先手勝率沒有在本階段被要求達到任何目標。
+
+## 9. Engagement 區塊（Phase 1D.3a，選用）
+- 只在 `execution.engagementDiagnostics: true` 時出現：`engagement = { schemaVersion: 1, seats: [SeatEngagement, SeatEngagement] }`。
+- 每席 31 個非負整數：ownTurns、decisions、decisionsWithLegalAttack、turnsWithLegalAttack、turnsWithLegalAttackNoAttack、attacks、hpDamage、shieldOnlyHits、damageTurns、apSpent、moves、moveAp、movesCreatingAttack、movesTowardEnemyBase、movesExposingKing、moveReversals、kingThreatTurns、ownBaseThreatTurns、enemyBaseThreatTurns、baseCaptureOpportunities、firstLegalAttackTurn、firstAttackTurn、firstDamageTurn（後三者可為 null）、archerAttacks、archerHpDamage、repositionExclusive、repositionGeneric、volleyExclusive、volleyGeneric、archersAtStart、archersAtEnd。
+- 驗證的關係：turnsWithLegalAttackNoAttack ≤ turnsWithLegalAttack ≤ ownTurns；decisionsWithLegalAttack ≤ decisions；damageTurns ≤ ownTurns；moveAp ≤ apSpent；archerHpDamage ≤ hpDamage；archerAttacks ≤ attacks；完成的對局 archersAtEnd ≤ archersAtStart。
+- 校準指標（`policyMetrics`）的分母：和局率 = 和局 / 完成；每 AP 傷害 = Σ hpDamage / Σ apSpent（**總和比率**）；有傷害回合比 = Σ damageTurns / Σ ownTurns；缺少 engagement 的完成對局不進入這些比例（另計 `withoutEngagement`）。配對比較：exact McNemar（和局 ↔ 分勝負）與決定性 paired bootstrap（mulberry32 seed 20261210、4,000 次、95 % percentile）；不以 Wilson 區間比較配對差。
+- 基本動作範圍（1D.3a.1 F05）：`decisionsWithLegalAttack`、`turnsWithLegalAttack*`、`moves`、`moveReversals`、`movesCreatingAttack` 只計 BASIC_ATTACK / BASIC_MOVE；報告名稱為 basic attack opportunities、basic attack unused turn ratio、basic move reversal ratio、basic moves creating attack。`attacks` 含卡牌攻擊。欄位意義不變。
+
+## 10. 配對比較契約（Phase 1D.3a.1）
+實作：`src/game/simulator/statistics/pairing.ts`（`pairRuns`）與 `engagement-summary.ts`（`pairedComparison`）。
+
+**配對身分（F01）**——不只用 case id。兩邊對應 case 的以下控制變數必須相同：experimentId、masterSeed、引擎 / 亂數 / AI policy 版本、allowSurrender、match seed、兩席 agent seed、預期先手、A 方席位、mirror、cell、replicate、平衡區塊、兩席的 side / formation / strategyProfile 標籤、兩席部署政策、ruleset（id 與 hash）、StrategyConfig；結果本身的 case id、match id、版本與 ruleset hash 必須與 manifest 一致。契約指定「允許不同」的實驗變數：
+- `POLICY_COMPARISON`：只允許 StrategyConfig 不同（部署政策除外；diagnostics 不影響對局，不比較）。
+- `RULESET_COMPARISON`（1D.3b 用）：只允許 ruleset 不同；配對 key 為把 case id 中的 ruleset 段換成 `*`，平衡區塊 id 同樣去掉 ruleset 前綴後比較。
+完整 manifest hash **不**要求相同。報告記錄兩邊 manifest hash 與 config hash、契約、`pairingIdentity`（有效配對的 key 與 seed / 席位 / 陣型的 SHA-256）、實際不同的變數（`comparedVariables`）與每一項檢查結果。
+
+**完整性（F02）**——報告 `expectedPairs`、`matchedPairs`、`completedPairs`、`failedPairs`、`unmatchedBaseline`、`unmatchedCandidate`、`duplicateBaselineKeys`、`duplicateCandidateKeys`、`missingBaselineResults`、`missingCandidateResults`、`identityMismatches`、`runIssues`。
+- STRICT（預設；正式比較）：任何一項不為空即拒絕（`PairingError`，附完整報告）。
+- PARTIAL（需明確指定，`--partial`）：不合法或缺失的配對被排除並列出；結果**一律**標記 `PARTIAL / EXPLORATORY — NOT FORMAL BALANCE EVIDENCE`（即使沒有排除任何配對）。run 層級不一致（版本、experimentId、master seed）時 PARTIAL 也不產生任何配對。
+- 失敗對局不是配對錯誤：保留在 `transitions`（FAILED）並計入 `failedPairs`，不進入任何差異或 McNemar。
+
+**統計輸出**——每項差異附有效配對數 n：`drawRateDifference`、`turnsDifference`、`firstDamageTurnDifference`（雙方都有傷害的配對）、`meanMatchHpDamagePerApDifference`（**每場比率的平均差**）、`aggregateHpDamagePerAp`（**總和比率** Σ傷害/ΣAP 的配對差，整對重抽）、`repetitionDifference`。McNemar 提供 `mcnemarP`（可能下溢為 0）與永遠有限的 `mcnemarLog10P`。寫出前 `assertFiniteReport` 確認沒有 NaN / Infinity；零樣本一律為 null。
+- Bootstrap 輸入：iterations 為 1..1,000,000 整數、seed 為 uint32、差異皆為有限數；違反即拋出 RangeError。case-level 重抽，**不**處理分層設計與多重比較（1D.3b）。

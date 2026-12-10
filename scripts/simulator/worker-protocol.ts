@@ -26,6 +26,12 @@ export interface WorkerTestHooks {
   readonly wrongIndexOnIndex?: number;
   /** Send the result of this case twice (protocol violation). */
   readonly duplicateResultOnIndex?: number;
+  /** This worker id never becomes ready (busy loop during init) → watchdog. */
+  readonly hangOnInitWorker?: number;
+  /** Busy-loop forever on this case (a hung match) → watchdog. */
+  readonly hangOnIndex?: number;
+  /** This worker id busy-loops instead of exiting on 'stop' → shutdown watchdog (1D.3a.1 F04). */
+  readonly hangOnStopWorker?: number;
 }
 
 export interface WorkerRun {

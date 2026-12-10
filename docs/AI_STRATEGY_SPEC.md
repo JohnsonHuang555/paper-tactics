@@ -140,3 +140,9 @@ REVEAL 由 Host 送 `REVEAL_COMPLETE`；系統 Command（超時等）永遠由 H
 - BALANCE_SIMULATION_SPEC 列出的 Archer Pressure AI 不在本階段範圍（DECISION_LOG T-1D1-9）。
 - Smoke 對局中萬箭齊發多半被拿去戰術轉換（全部 96 場只有 8 次專屬效果）：這是目前權重的行為觀察，不是平衡結論。1D.1a 的逐卡診斷見 `AI_DRAW_DIAGNOSTICS.md` §5。
 - **Archer Pressure**（1D.1a 只分析、不實作）：見 `AI_DRAW_DIAGNOSTICS.md` §6。
+
+## 11. Phase 1D.3a — 校準 profile 與 policy 版本
+- `AI_POLICY_VERSION` = `1D.3a`。六種正式策略的權重、行為與 1D.1b **逐場相同**（新權重鍵在 `DEFAULT_WEIGHTS` 中全部為 0；Pilot C 72 / 72 場重跑一致）。版本號改變只因為 StrategyConfig 的形狀（新評估模型 `TURN_END_1D3A`、四個新權重鍵）進入 manifest identity。
+- `src/game/ai/calibration-profiles.ts`：`BASELINE_1D1B`（= BALANCED）、`CANDIDATE_A` / `B` / `C`、`ARCHER_PRESSURE`。全部是 BALANCED + `TURN_END_1D3A` + 權重 / 卡牌偏好覆寫，**沒有新的 strategyId**，也不在 UI 或正式預設中使用。
+- 正式預設仍為 BASELINE_1D1B；選擇過程與結果：[AI_CALIBRATION_REPORT.md](AI_CALIBRATION_REPORT.md)。弓兵 profile：[ARCHER_PRESSURE_PROFILE.md](ARCHER_PRESSURE_PROFILE.md)（取代 §10 的「Archer Pressure 不在範圍」）。
+- 安全性（`tests/game/ai/calibration.test.ts`）：所有候選在 8 個安全情境（立即勝利、不送主帥、不放空本陣、落後不求和等）與 BALANCED 同樣正確；決定性；隱藏資訊交換不改變行動。

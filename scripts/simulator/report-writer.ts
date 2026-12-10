@@ -5,6 +5,7 @@ import type {
   ExperimentManifest,
   ManifestCase,
 } from '../../src/game/simulator/experiment-manifest';
+import type { Ruleset } from '../../src/game/config/ruleset';
 import { hashJson } from '../../src/game/simulator/hash';
 import type { MatchSimulationResult } from '../../src/game/simulator/match-runner';
 import { assertValidResults } from '../../src/game/simulator/result-validation';
@@ -42,9 +43,10 @@ export function writeReport(
   results: ReadonlyMap<number, MatchSimulationResult>,
   title: string,
   pilot: boolean,
+  rulesById?: ReadonlyMap<string, Ruleset>,
 ): WrittenReport {
   // Aggregate input boundary (Phase 1D.2a F02): a corrupt result never reaches the statistics.
-  assertValidResults(results, manifest);
+  assertValidResults(results, manifest, rulesById);
   const sorted = [...results.entries()].sort(([a], [b]) => a - b);
   const tmp = join(dir, 'match-results.jsonl.tmp');
   rmSync(tmp, { force: true }); // never append to a stale temp file

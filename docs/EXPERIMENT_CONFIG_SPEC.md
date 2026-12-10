@@ -86,3 +86,11 @@
 - 設定格式（`schemaVersion` 1）與 manifest 內容在 1D.2a **沒有**改變：正式 7,200 場 manifest hash 仍為 `d4c508c0f734e9488e241052bcb78be05c7801d614d79aeb56c10613320e0713`。
 - 1D.2a 改變的是輸出目錄的規則（所有權標記、lock、artifact 檔名、checkpoint schema v2）與報表 schema（aggregate v2），見 SIMULATOR_IMPLEMENTATION §8 與 EXPERIMENT_REPORT_SPEC §2.1。1D.2 之前產生、沒有所有權標記的輸出目錄不能被 `--restart` 刪除，也不能被 resume；請手動確認後刪除，或使用新的 `--out`。
 - 1D.2b：設定格式與 manifest 仍不變（S1 hash 仍為 `d4c508c0…`）。並行規則改為 fail-closed：同一個 `experimentId` 同時只能有一個執行；不同 `experimentId` 可以共用同一個 `--out` 並行。執行中斷（行程被殺）後留下的 lock 必須在確認沒有 simulator 執行後手動刪除，錯誤訊息會列出路徑與診斷。watchdog 設定（`execution.watchdog`）預定於 Phase 1D.3a 加入。
+
+### 8.1 Phase 1D.3a
+- 新增執行設定（皆不進入 configHash / manifest / digest）：
+  - `execution.watchdog`：`{ initTimeoutMs: 50..3,600,000, caseTimeoutMs: 50..86,400,000, shutdownTimeoutMs: 50..600,000 }`，預設 `{30000, 120000, 10000}`（`shutdownTimeoutMs` 於 1D.3a.1 加入）；未知鍵或範圍外拒絕。
+  - `execution.engagementDiagnostics`：boolean，預設 false；開啟時結果帶 `engagement` 區塊。
+- StrategyConfig 新增評估模型 `TURN_END_1D3A` 與權重鍵 `offenseEmphasis`、`focusFire`、`stagnationEngagement`、`archerPressure`（AI_EVALUATION_SPEC §14）。
+- `AI_POLICY_VERSION` 1D.3a 進入 manifest identity：S1 hash `d4c508c0…` → `52111dbe4c9358f5bcf6b67ea7a9fbade38ed0533e2ef64d6b3469630c8b2cfd`；設定檔與 configHash（`cdbe0d87…`）不變。
+- 校準設定：`experiments/configs/calibration/`（由 `scripts/simulator/calibration-configs.ts` 產生，勿手改）。policy 變體之間以相同 experimentId、masterSeed、matrix 與 profile id "P" 配對（CRN）；各階段 seed：tuning 3131、validation 3132、cross 3133、archer 3134（測試確認無重疊）。

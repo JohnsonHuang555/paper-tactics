@@ -372,3 +372,20 @@ Vitest 1318 → 1362（+44：result-validation 7、reliability 37）。Python un
 | 修改 | `reliability.test.ts` | 36 | 移除舊的「自動刪除過期 lock」測試（行為已改為 fail-closed，改由上列測試涵蓋）；訊息更新 |
 
 Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliability −1）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）。
+
+## 18. Phase 1D.3a 測試（已實作）
+- `tests/simulator/node/watchdog.test.ts`（10）：真正卡死的 worker（初始化 / case）、逾時與結果 / exit 競爭、替換上限、abort、stop、timer 全部清除、子行程 CLI。
+- `tests/game/ai/calibration.test.ts`（18）：profile 定義與預設權重、`TURN_END_1D3A` 權重 0 ≡ 1D1A（真實盤面）、所有候選的 8 個安全情境、弓兵規則與 REPOSITION 一致、archerPressure 順序、無弓兵 = 0、ARCHER_PRESSURE 的 volley vs 轉換、決定性、隱藏資訊交換。
+- `tests/simulator/result-validation.test.ts`（+2，共 11）：陣容成本 / 位置重建、BUDGET_VIOLATION 證據。
+- `tests/simulator/engagement.test.ts`（15）：engagement 開 / 關只差該區塊（digest 相同）、31 鍵與一致性、驗證器拒絕錯誤區塊（重算 digest 後仍拒絕）、exact McNemar 參考值、bootstrap 決定性、指標分母、配對比較（自己 vs 自己、失敗排除）。
+- `tests/simulator/node/calibration.test.ts`（8）：已提交的校準設定 = 產生器輸出、profile 逐字複製、只有 baseline 與凍結選擇有驗證設定、四階段 seed 不重疊、policy 變體逐 case 配對、席位 × 先手平衡、engagement 開啟時 1 / 2 workers 結果相同。
+- `tests/simulator/experiment-manifest.test.ts`：S1 pinned hash 更新為 `52111dbe…`（1D.1b 值保留為 `FORMAL_MANIFEST_HASH_1D1B`）。
+- 手動 benchmark：`tests/bench/calibration-eval.perf.ts`（不在 CI）。
+- 合計：Vitest 1,380 → 1,433（+53），沒有刪除或放寬任何測試。
+
+## 19. Phase 1D.3a.1 測試（已實作）
+- `tests/simulator/pairing.test.ts`（25，新增）：配對身分（相同 seed 完整配對；不同 match seed、兩席 agent seed、席位、先手、陣型各自被 STRICT 拒絕、PARTIAL 排除並標記；部署政策不得不同；policy 契約拒絕不同 ruleset、ruleset 契約接受但拒絕同時改 policy；run 層級版本 / seed / experimentId 不同；結果與 manifest 不一致；未知結果）、完整性（重複 key 兩側、缺結果兩側、單側設計、失敗配對、PARTIAL 永不標記為正式、每項估計的 n 與兩種比率）、McNemar（14 組 Python 大整數精確參考值含 7,200 規模、邊界、下溢政策、非法輸入）、bootstrap 輸入契約、總和比率 bootstrap、`assertFiniteReport`。
+- `tests/simulator/node/calibration.test.ts`（+3）：正式驗證設計 144 組、tuning 三個候選各 48 組完整配對，pairing identity 與重建報告相同；tuning 與 validation 設計不可互相配對。
+- `tests/simulator/node/watchdog.test.ts`（+5）：正常 shutdown、shutdown 卡死被終止（結果不重跑、不失敗、不重複）、`stop` / `run` 的 postMessage 拋出、`terminate()` 被拒絕的回報（含 abort）、真實 worker thread 卡在 stop 時結果 digest 與參考相同。
+- `tests/simulator/engagement.test.ts`：配對統計測試改用已驗證配對 API（檢查內容保留並增加 n / 失敗配對 / STRICT 拒絕）。
+- 合計：Vitest 1,433 → 1,466（+33），沒有刪除或放寬任何測試。

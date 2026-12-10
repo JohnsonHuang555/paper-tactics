@@ -19,8 +19,15 @@ import { FORMATION_PRESET_IDS, presetIssues, type FormationPresetId } from '../d
  * 1D.1b: hard per-candidate search budgets (F08) and no phantom card value
  * for conversions that end in a certain draw (F09); may change TACTICAL
  * decisions on high-branch boards. Ruleset / engine RNG unchanged.
+ * 1D.3a: adds the versioned evaluation model TURN_END_1D3A (four new weights,
+ * all 0 by default) and the ARCHER_PRESSURE / calibration profiles. Every
+ * default StrategyConfig plays exactly as in 1D.1b (tested: TURN_END_1D1A is
+ * unchanged and its configs ignore the new weights); the version changes
+ * because the policy code and the StrategyConfig content (new zero-valued
+ * weight keys) changed, so manifests / checkpoints of 1D.1b are never mixed
+ * with 1D.3a ones.
  */
-export const AI_POLICY_VERSION = '1D.1b';
+export const AI_POLICY_VERSION = '1D.3a';
 
 export const STRATEGY_IDS = [
   'RANDOM',
@@ -46,8 +53,12 @@ export const CARD_IDS = Object.freeze(Object.keys(CARD_REGISTRY) as CardId[]);
  *     engagement apply.
  *   LEGACY_1D1 — the PR #5 semantics (penalty per AP SPENT, no draw preview,
  *     no urgency / engagement), kept ONLY for the paired Experiment B.
+ *   TURN_END_1D3A — Phase 1D.3a calibration model: TURN_END_1D1A plus four
+ *     weight-gated terms (offenseEmphasis, focusFire, stagnationEngagement,
+ *     archerPressure; AI_EVALUATION_SPEC.md §14). With those four weights at
+ *     0 it evaluates exactly like TURN_END_1D1A (tested).
  */
-export const EVALUATION_MODELS = ['TURN_END_1D1A', 'LEGACY_1D1'] as const;
+export const EVALUATION_MODELS = ['TURN_END_1D1A', 'LEGACY_1D1', 'TURN_END_1D3A'] as const;
 export type EvaluationModel = (typeof EVALUATION_MODELS)[number];
 
 /** Weights of the evaluation features (AI_EVALUATION_SPEC.md §2). All finite, 0 … 100. */
@@ -73,6 +84,14 @@ export interface EvaluationWeights {
   readonly progressUrgency: number;
   /** How strongly a certain DRAW is discounted by our material advantage. TURN_END only. */
   readonly drawAversion: number;
+  /** TURN_END_1D3A: extra weight on OUR one-turn offensive potential (narrows the 0.5 vs 1 attack/defence asymmetry). */
+  readonly offenseEmphasis: number;
+  /** TURN_END_1D3A: enemy units that ≥ 2 of our units can attack next turn (coordinated pressure; king ×2). */
+  readonly focusFire: number;
+  /** TURN_END_1D3A: bounded extra multiplier on `engagement` as the no-progress counter grows (off when behind). */
+  readonly stagnationEngagement: number;
+  /** TURN_END_1D3A: archer shooting positions, focus and cavalry risk (0 without archers). */
+  readonly archerPressure: number;
 }
 
 export const WEIGHT_KEYS: readonly (keyof EvaluationWeights)[] = [
@@ -90,6 +109,10 @@ export const WEIGHT_KEYS: readonly (keyof EvaluationWeights)[] = [
   'engagement',
   'progressUrgency',
   'drawAversion',
+  'offenseEmphasis',
+  'focusFire',
+  'stagnationEngagement',
+  'archerPressure',
 ];
 
 /** Per-card multipliers on card utility. Missing = 1. Keys must be formal card ids. */
@@ -135,7 +158,19 @@ export interface StrategyConfig {
 
 type WeightTable = Readonly<Record<StrategyId, EvaluationWeights>>;
 
-const NEW_TERMS_OFF = { engagement: 0, progressUrgency: 0, drawAversion: 0 } as const;
+/** The 1D.3a terms: 0 in every default table (they only act through explicit overrides). */
+const CALIBRATION_TERMS_OFF = {
+  offenseEmphasis: 0,
+  focusFire: 0,
+  stagnationEngagement: 0,
+  archerPressure: 0,
+} as const;
+const NEW_TERMS_OFF = {
+  engagement: 0,
+  progressUrgency: 0,
+  drawAversion: 0,
+  ...CALIBRATION_TERMS_OFF,
+} as const;
 
 const LEGACY_BALANCED: EvaluationWeights = {
   material: 1,
@@ -254,6 +289,9 @@ const TURN_END_WEIGHTS: WeightTable = {
 export const DEFAULT_WEIGHTS: Readonly<Record<EvaluationModel, WeightTable>> = deepFreeze({
   TURN_END_1D1A: TURN_END_WEIGHTS,
   LEGACY_1D1: LEGACY_WEIGHTS,
+  // Same defaults as TURN_END_1D1A (its four new terms are 0): the model only differs
+  // through explicit calibration overrides (AI_CALIBRATION_PLAN.md).
+  TURN_END_1D3A: TURN_END_WEIGHTS,
 });
 
 export const DEFAULT_CARD_PREFERENCE: Readonly<Record<StrategyId, CardPreference>> = deepFreeze({
