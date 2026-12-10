@@ -427,7 +427,7 @@ describe('F08 real child-process races (Experiment D)', { timeout: 240_000 }, ()
       s,
       `import { experimentPaths, RunLock } from ${JSON.stringify(join(repo, 'scripts/simulator/output-dir.ts'))};
 const [startAt, outRoot] = process.argv.slice(2);
-while (Date.now() < Number(startAt)) { /* barrier */ }
+await new Promise((r) => setTimeout(r, Math.max(0, Number(startAt) - Date.now()))); // barrier (no busy-wait)
 try {
   const l = RunLock.acquire(experimentPaths(outRoot, 'test-quick'));
   console.log('ACQUIRED');
@@ -472,7 +472,7 @@ try {
       `import { runBatch } from ${JSON.stringify(join(repo, 'scripts/simulator/batch-runner.ts'))};
 import { quickConfig } from ${JSON.stringify(join(repo, 'tests/simulator/helpers.ts'))};
 const [startAt, outRoot, mode] = process.argv.slice(2);
-while (Date.now() < Number(startAt)) { /* barrier */ }
+await new Promise((r) => setTimeout(r, Math.max(0, Number(startAt) - Date.now()))); // barrier (no busy-wait)
 try {
   const r = await runBatch({ config: quickConfig(), outRoot, mode, workers: 1 });
   console.log('DONE ' + r.resultsDigest);
