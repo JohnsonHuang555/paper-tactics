@@ -109,6 +109,12 @@ export interface Ruleset {
   readonly cards: Readonly<Record<CardId, CardDefinition>>;
   /** Phase 1D.3b: experimental extensions; never set in v1.2-baseline. */
   readonly experimental?: ExperimentalRules;
+  /**
+   * Phase 1E: FORMAL lone-king endgame (v1.3: COUNTDOWN, 5 own turns). Same semantics as
+   * `experimental.loneKing` (engine/lone-king.ts reads either; a ruleset sets at most one).
+   * Absent in v1.2-baseline.
+   */
+  readonly loneKing?: LoneKingRule;
 }
 
 /** Recursively freeze plain data so a ruleset cannot be mutated by accident. */

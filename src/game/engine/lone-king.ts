@@ -1,6 +1,8 @@
 /**
- * Phase 1D.3b EXPERIMENTAL lone-king endgame (BALANCE_EXPERIMENT_PLAN.md §3.1).
- * Active only when the ruleset has `experimental.loneKing`; under
+ * Lone-king endgame: validated as A3 in Phase 1D.3b (LONE_KING_EXPERIMENT.md), FORMAL
+ * since v1.3 (Phase 1E, GAME_RULES §7.6).
+ * Active when the ruleset has the FORMAL `loneKing` (v1.3) or the experimental
+ * `experimental.loneKing` (exp-lk-*); under
  * v1.2-baseline every function here is a no-op and no state field is added.
  *
  * - A seat is a LONE KING when its king lives and it has no non-king unit.
@@ -19,8 +21,13 @@ import type { LoneKingRule, Ruleset } from '../config/ruleset';
 import type { GameResult, GameState, LoneKingState } from '../domain/game-state';
 import { otherSeat, type Seat, type Unit } from '../domain/unit';
 
+/**
+ * The lone-king rule of a ruleset: the FORMAL field (v1.3+) or the Phase 1D.3b
+ * experimental one (exp-lk-*). One implementation serves both; a ruleset that
+ * sets both is malformed (rulesetIssues) and the formal field wins here.
+ */
 export const loneKingRule = (rules: Ruleset): LoneKingRule | null =>
-  rules.experimental?.loneKing ?? null;
+  rules.loneKing ?? rules.experimental?.loneKing ?? null;
 
 const hasArmy = (units: readonly Unit[], seat: Seat) =>
   units.some((u) => u.owner === seat && u.type !== 'KING');

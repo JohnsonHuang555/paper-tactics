@@ -21,13 +21,13 @@ export type WinReason =
   | 'BASE_CAPTURED'
   | 'SURRENDER'
   | 'AFK'
-  /** Phase 1D.3b experimental lone-king rules (never produced under v1.2-baseline). */
+  /** Lone-king rules: experimental exp-lk-* (Phase 1D.3b); LONE_KING_TIMEOUT is formal since v1.3. Never produced under v1.2-baseline. */
   | 'ARMY_ELIMINATED'
   | 'LONE_KING_TIMEOUT';
 
 /**
  * Phase 1D.3b experimental lone-king state (present iff the ruleset has
- * `experimental.loneKing`). Public information.
+ * `experimental.loneKing`, or the formal `loneKing` of v1.3+). Public information.
  *   exempt   — the seat had no non-king unit when the battle started (initial
  *              King-only army): the rule never triggers for it.
  *   deadline — COUNTDOWN only: global turn number at whose TURN_END the seat

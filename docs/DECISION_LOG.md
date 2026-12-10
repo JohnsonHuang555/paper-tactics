@@ -267,6 +267,37 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1D3b-10 | 正式 7,200 場與其他實驗交錯執行，以 SIGINT checkpoint 暫停 / resume | 2 vCPU 資源；結果決定性，不影響數值 | — |
 | T-1D3b-11 | 建議（非決定）採用孤王倒數 5 回合；正式規則不改 | 正式規則變更需使用者確認 | 使用者決定 |
 
+## 5.12 Phase 1E：Ruleset v1.3（2026-12-10）
+
+**產品決策（使用者批准）**：採用 A3——孤王後再保留 5 個己方完整回合；建立正式 `v1.3`；保留 `v1.2-baseline` 與所有歷史實驗；其他正式數值不變；以可遊玩版本優先，暫停大型模擬；F06 / F07 交給真人遊玩。沒有批准任何其他規則變更。
+
+- **為什麼批准 A3**：獨立確認中和局 52.8 → 29.2 %（Holm p ≈ 7e-21），CANDIDATE_A 交叉支持；先手、過早勝利、陣容極差都在事前護欄內（1D.3b.1 非鏡像口徑 +7.1 pp）；與 A1 / A2 效果相近，但保留最多逆轉與斬首，且「最後 5 回合」最容易說明。
+- **證據限制**：全部來自 v1.2-baseline 下的 AI 對 AI 模擬；只處理孤王殘局，剩約 29 % 雙方仍有軍隊的僵局；首次交戰時間不變。**v1.3 沒有正式 7,200 場平衡驗證**。
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1E-1 | 正式欄位 `Ruleset.loneKing`；`exp-lk-5` 保留 `experimental.loneKing` | 歷史 ruleset hash、manifest、digest 不變；引擎以 `loneKingRule()` 共用同一實作（不重寫） | — |
+| T-1E-2 | `v1.3` = `{...v1.2-baseline, version: 'v1.3', loneKing: COUNTDOWN 5}`；與 v1.2 的差異只有 `loneKing.*` | 「正式化契約」：`effectiveGameRules()` 去掉 version 並正規化 lone-king 位置後，v1.3 與 exp-lk-5 完全相等（測試） | — |
+| T-1E-3 | 同時設定兩個欄位的 ruleset 視為格式錯誤（`rulesetIssues`） | 避免兩份規則互相覆蓋 | — |
+| T-1E-4 | `DEFAULT_RULESET = v1.3`；`resolveRuleset` 接受正式 id（`v1.2-baseline`、`v1.3`），正式 id 不可加 patch；`exp-*` 仍由 v1.2-baseline 衍生 | 新對局預設 v1.3；歷史實驗設定不受影響（明確寫出 ruleset id） | — |
+| T-1E-5 | Replay 遇到 ruleset 版本不符即拒絕；不同版本 manifest hash 不同 → checkpoint 不可混用 | 歷史 replay 不會被無聲套用 v1.3 | — |
+| T-1E-6 | 模擬結果記錄 `versions.rulesetId` 與 `rulesetHash` | 結果可追溯到確切規則 | — |
+| T-1E-7 | `ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`、預設 AI `BASELINE_1D1B` 不變 | 倒數語意與 AI 已在 1D.3b 實作與測試 | — |
+| T-1E-8 | 初始 King-only 豁免保留 | 使用者決策；AI 邊界實驗不敗率 8.3 % | **真人遊玩（風險）** |
+| T-1E-9 | 主帥 HP 3 不採用 | 未經獨立確認 | 下一輪實驗 |
+| T-1E-10 | F06 / F07 陣容失衡（93.4 % / 1.8 %）暫不處理 | 使用者決策：先做可遊玩版本 | 真人遊玩後 |
+| T-1E-11 | v1.3 正式基準（7,200 場）延後 | 使用者決策；v1.3 與 A3 行為等價已由測試證明 | 需要平衡數據時 |
+
+## 5.13 Phase 1E.1：UI 設計交接修正（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-1E1-1 | 新增共用純函式 `getLoneKingCountdowns(view, rules)`（view 層，只讀公開欄位）作為倒數顯示唯一來源 | 避免 Desktop / Mobile 各自實作公式；不改 Engine 判負語意 | — |
+| T-1E1-2 | 「在己方回合成為孤王」記為正式合法操作不可達，不修改 Engine | 攻擊只能由行動方打敵方棋子（`FRIENDLY_TARGET`），沒有其他移除來源 | 若新增自傷 / 反擊類規則 |
+| T-1E1-3 | `rulesetIssues()` 不加入 Engine 驗證；未來沙盒自訂 ruleset 時必須呼叫 | registry 與 resolver 已保證不產生衝突（正式 id 不接受 patch；實驗 ruleset 由 v1.2 衍生） | 沙盒開放自訂 ruleset 時 |
+| T-1E1-4 | UI_DESIGN_BRIEF 移除「Go 後端」，改為與後端技術無關的 Server-authoritative Online Multiplayer，並引用既有 Q15 | 沒有任何 Go 後端的使用者決策（「Go 後端」來自舊 repo paper-warfare 的設計，GDD_REVIEW）；既有決策為 Q15（TypeScript Engine + Next.js + Supabase） | — |
+| T-1E1-5 | 佈陣 Undo 標記為待開發；結算畫面不在 PlayerView 的歷史資料標記為未來由安全投影事件取得 | 不捏造資料、不擅自擴充 Engine | Phase 3 |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

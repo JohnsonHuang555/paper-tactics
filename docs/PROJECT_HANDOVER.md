@@ -1,13 +1,19 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 1D.3b.1（2026-12-10）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 1E.1（2026-12-10）。
 
 ## 目前狀態
-- 規則 / 數值：Ruleset `v1.2-baseline`（[GAME_RULES.md](GAME_RULES.md)、[DECISION_LOG.md](DECISION_LOG.md) §3）。1D.3a 沒有修改。
-- 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` **1D.3a**。
-- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b）、Review 修正（1D.3b.1：孤王終局驗證、陣容分數排除鏡像、ruleset 契約、截止回合上下限；待 review）。
-- 最新階段：**Phase 1D.3b**——分支 `feat/phase-1d3b-balance-experiments`（PR 見 CHANGELOG / PR 描述）。正式規則**未修改**；建議見 [RULESET_RECOMMENDATION.md](RULESET_RECOMMENDATION.md)（首選：孤王倒數 5 回合，**尚未批准**，等待使用者決定；1D.3b.1 重新驗證後仍通過護欄）。
-- 下一步：使用者決定正式規則 → （若批准）新 ruleset 版本與新的正式基準 → Phase 2。**不要**自行進入 Phase 2。
+- 規則 / 數值：**正式 Ruleset `v1.3`**（Phase 1E）= `v1.2-baseline` + 孤王倒數 5 個己方回合（[GAME_RULES.md §7.6](GAME_RULES.md)、[DECISION_LOG.md §5.12](DECISION_LOG.md)）。新對局預設 `DEFAULT_RULESET = V1_3`。`v1.2-baseline` 保留為歷史版本（所有 1D 實驗、7,200 場基準、測試 fixture 預設），可照常驗證與 replay；replay 拒絕跨版本。
+- **v1.3 沒有做正式 7,200 場平衡驗證**；v1.3 與 A3（`exp-lk-5`）行為等價由測試證明（`tests/game/regression/ruleset-v1.3.test.ts`、`tests/simulator/ruleset-v1.3-sim.test.ts`）。
+- 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` 1D.3a、預設 AI `BASELINE_1D1B`（皆未變）。
+- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b、1D.3b.1）、正式化 v1.3 與 UI 設計需求（1E，待 review）。
+- 最新階段：**Phase 1E / 1E.1**——分支 `feat/phase-1e-ruleset-v1.3`（PR #9）。1E.1 只修正 UI 交接規格，並新增倒數顯示用的共用純函式 `getLoneKingCountdowns`（view 層，不改 Engine）。
+- 下一步：PR #9 review 通過後進入 **Phase 2 Claude Design**，輸入為 [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)。
+- UI 交接要點（細節見 UI_DESIGN_BRIEF）：
+  - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。
+  - 孤王倒數一律用 `getLoneKingCountdowns`；「在己方回合成為孤王」在正式規則中不可達。
+  - 線上為 Server-authoritative（既有決策 Q15：TypeScript Engine + Next.js + Supabase）；**沒有 Go 後端**（那是舊 repo paper-warfare 的設計）。
+  - 待開發：佈陣 Undo、結算畫面的歷史細節（需安全事件紀錄）、佈陣 / 亮陣投降（O-1C-2）、hot-seat 測試用回合時間（需決策）。**不要**自行進入 Phase 2。
 
 ### 1D.3b 實驗狀態與 checkpoint
 | 實驗 | 狀態 | 結果目錄（gitignored） |
@@ -31,6 +37,7 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 | 平衡實驗（1D.3b） | [BALANCE_EXPERIMENT_PLAN.md](BALANCE_EXPERIMENT_PLAN.md)、[BALANCE_EXPERIMENT_REPORT.md](BALANCE_EXPERIMENT_REPORT.md)、[LONE_KING_EXPERIMENT.md](LONE_KING_EXPERIMENT.md)、[RULESET_SENSITIVITY_REPORT.md](RULESET_SENSITIVITY_REPORT.md)、[RULESET_RECOMMENDATION.md](RULESET_RECOMMENDATION.md) |
 | AI 校準（1D.3a） | [AI_CALIBRATION_PLAN.md](AI_CALIBRATION_PLAN.md)、[AI_CALIBRATION_REPORT.md](AI_CALIBRATION_REPORT.md)、[ARCHER_PRESSURE_PROFILE.md](ARCHER_PRESSURE_PROFILE.md) |
 | 模擬器 / 實驗 | [SIMULATOR_IMPLEMENTATION.md](SIMULATOR_IMPLEMENTATION.md)、[EXPERIMENT_CONFIG_SPEC.md](EXPERIMENT_CONFIG_SPEC.md)、[EXPERIMENT_REPORT_SPEC.md](EXPERIMENT_REPORT_SPEC.md)、[BALANCE_SIMULATION_SPEC.md](BALANCE_SIMULATION_SPEC.md) |
+| UI 設計需求（Phase 2 輸入） | [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md) |
 | 測試 | [TESTING_SPEC.md](TESTING_SPEC.md) |
 | 決策與變更 | [DECISION_LOG.md](DECISION_LOG.md)、[CHANGELOG.md](CHANGELOG.md) |
 
@@ -49,6 +56,6 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 ## 剩餘問題（細節見 AI_CALIBRATION_REPORT §10、§12）
 - P0：無。P1：無（1D.3a.1 的 F01–F03 已修正）。
 - P2：卡牌攻擊機會沒有獨立指標；watchdog 逾時無法決定性重現；分層 bootstrap 只依陣型對戰分層（1D.3b 已加入分層與 Holm）。
-- 規則：即使採用孤王倒數，和局仍約 29 %（雙方仍有軍隊的僵局）；主帥 HP 3 未經獨立確認；**陣容失衡**：F06 弓騎混合分勝負勝率 93.4 %、F07 步騎混合 1.8 %（正式 7,200 場）。
+- 規則（v1.3 後仍未解決）：和局仍約 29 %（雙方仍有軍隊的僵局）；主帥 HP 3 未經獨立確認（不採用）；**陣容失衡**：F06 弓騎混合分勝負勝率 93.4 %、F07 步騎混合 1.8 %（正式 7,200 場，v1.2-baseline）——交給真人遊玩；初始 King-only 豁免需真人驗證；v1.3 正式基準延後。
 - baseline AI 和局率約 56 %；主要假說為一步視野與殘局攻擊力不足（需 1D.3b 驗證）。
 - CANDIDATE_A 降低和局但未通過事先規則；需新的獨立驗證才可採用。

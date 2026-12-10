@@ -269,6 +269,11 @@ describe('1D.3b.1 F02 formation score: competitive scope excludes mirrors', () =
     expect(m.failed).toBe(2);
   });
 
+  it('a duplicated result is refused (one game never counts twice)', () => {
+    const g = game('F01', 'F02', 0);
+    expect(() => metrics([g, g])).toThrow(/duplicate result for case/);
+  });
+
   it('zero completed competitive matches → null (N/A), never 0 or NaN', () => {
     const m = metrics([game('F01', 'F02', 'FAIL')]);
     expect(m.formationMatchScore).toEqual({ F01: null, F02: null });

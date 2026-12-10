@@ -86,6 +86,11 @@
 - **結果**：孤王倒數（A1–A3）通過獨立確認與跨 profile；建議使用者考慮批准 A3（倒數 5 回合）。其他變體不建議或證據不足。正式規則未修改。
 - **未包含**：正式規則變更（等待使用者決定）、Phase 2。
 
+### Phase 1E — Ruleset v1.3 Finalization（本階段，完成，等待 review）
+- **完成範圍**：使用者批准 A3 → 新正式 ruleset `v1.3`（= `v1.2-baseline` + 孤王倒數 5 個己方回合，正式欄位 `Ruleset.loneKing`）；新對局預設 v1.3；`v1.2-baseline` 與所有實驗 ruleset 保留、hash 不變；replay 拒絕跨版本；模擬結果記錄 ruleset id 與內容 hash；v1.3 ≡ `exp-lk-5` 等價測試；20 場小型相容性模擬；`docs/UI_DESIGN_BRIEF.md`。
+- **Phase 1E.1（同一 PR #9）**：UI 設計交接修正——孤王倒數顯示契約與共用純函式 `getLoneKingCountdowns`、戰術轉換順序、卡牌模式選擇、資訊邊界、線上架構改為 Server-authoritative（引用 Q15）、沙盒自訂 ruleset 驗證需求。沒有修改 Engine 判負語意，沒有新增模擬。
+- **未包含**：v1.3 正式 7,200 場平衡驗證（延後）、F06 / F07 陣容失衡處理（交給真人遊玩）、主帥 HP 3、任何其他規則變更、UI 實作、Phase 2。
+
 ### Phase 1D.3b（原建議，保留對照）
 - 主帥 HP、只剩主帥的殘局、無進展 / 回合上限門檻、步兵 ZoC、ARROW_VOLLEY AP 效率的敏感度實驗（experimental rulesets，CRN 配對，使用 `RULESET_COMPARISON` 契約）；以 BASELINE 與 CANDIDATE_A 交叉確認。採用 CANDIDATE_A 需新的獨立 seed 驗證。
 - 統計前置：分層 bootstrap（cell × 席位 × 先手）與多重比較校正。
@@ -127,8 +132,8 @@
   - 模擬報告附樣本數、seed、CI、AI 限制，並標示為條件式勝率。
 - **Blocking Conditions**：出現新的 P0 規格矛盾 → 回到 DECISION_LOG 記錄並停下等待決策。
 
-## Phase 2 — Prototype Design
-- **前置**：Phase 1 Engine API 穩定（`getLegalActions`、`projectPlayerState` 介面不再變動）。
+## Phase 2 — Prototype Design（下一階段：Claude Design）
+- **前置**：Phase 1 Engine API 穩定（`getLegalActions`、`projectPlayerState` 介面不再變動）；Phase 1E PR review 通過。設計輸入：[UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)（Ruleset v1.3，含孤王倒數 UI）。
 - **交付**：Claude Design 製作首頁、模式選擇、教學、秘密佈陣、等待、亮陣、戰鬥棋盤、卡牌操作、回合提示、結算；Desktop / Mobile。
 - **驗收**：每個畫面對應 Engine 的狀態與錯誤碼；佈陣介面涵蓋 GDD §8.3 全部 15 項需求。
 

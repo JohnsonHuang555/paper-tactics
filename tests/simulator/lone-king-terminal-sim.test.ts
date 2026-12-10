@@ -60,7 +60,8 @@ describe('1D.3b.1 F01 terminal lone-king states in the simulator', { timeout: 30
     const killedLone = outs.filter((o) => {
       const r = o.result.result;
       if (r?.kind !== 'WIN' || r.reason !== 'KING_KILLED') return false;
-      return o.result.endgame?.seats[1 - r.winner]?.loneAtTurn !== null;
+      const at = o.result.endgame?.seats[1 - r.winner]?.loneAtTurn;
+      return at !== null && at !== undefined;
     });
     expect(killedLone.length).toBeGreaterThanOrEqual(1);
     outs.forEach((o, i) => {
