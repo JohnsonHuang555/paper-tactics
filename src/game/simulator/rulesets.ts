@@ -267,3 +267,76 @@ export function resolveRuleset(
     ruleset: { id: ref.id, hash: rulesetContentHash(rules), patches: clone(ref.patches), rules },
   };
 }
+
+/** One leaf difference between two rulesets (JSON path, e.g. `units.KING.hp`). */
+export interface RulesetChange {
+  readonly path: string;
+  /** `undefined` = the path does not exist on that side. */
+  readonly before: unknown;
+  readonly after: unknown;
+}
+
+/**
+ * Every leaf difference between two rulesets, excluding the `version` label
+ * (Phase 1D.3b ruleset diff validation). Objects are compared key by key;
+ * arrays and scalars are compared as whole values (canonical JSON). Sorted
+ * by path.
+ */
+export function rulesetDiff(a: Ruleset, b: Ruleset): RulesetChange[] {
+  const out: RulesetChange[] = [];
+  const walk = (x: unknown, y: unknown, path: string) => {
+    if (isRecord(x) && isRecord(y)) {
+      for (const k of [...new Set([...Object.keys(x), ...Object.keys(y)])].sort()) {
+        if (path === '' && k === 'version') continue;
+        walk(x[k], y[k], path === '' ? k : `${path}.${k}`);
+      }
+      return;
+    }
+    if (JSON.stringify(x) !== JSON.stringify(y)) out.push({ path, before: x, after: y });
+  };
+  walk(clone(a), clone(b), '');
+  return out.sort((p, q) => (p.path < q.path ? -1 : p.path > q.path ? 1 : 0));
+}
+
+/** A declared ruleset comparison: the ONLY changes allowed between the two rulesets. */
+export interface RulesetComparisonSpec {
+  readonly baseline: string;
+  readonly candidate: string;
+  /** Allowed changed paths with their expected before / after values (whitelist). */
+  readonly changes: readonly RulesetChange[];
+}
+
+const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+
+/**
+ * Verify that `candidate` differs from `baseline` EXACTLY by the declared
+ * changes: every actual difference must be declared (path whitelisted, before
+ * and after as expected) and every declared change must actually occur.
+ * Returns the problems (empty = valid).
+ */
+export function validateRulesetComparison(
+  spec: RulesetComparisonSpec,
+  baseline: Ruleset,
+  candidate: Ruleset,
+): string[] {
+  const issues: string[] = [];
+  const actual = rulesetDiff(baseline, candidate);
+  const declared = new Map(spec.changes.map((c) => [c.path, c]));
+  const where = `${spec.baseline} → ${spec.candidate}`;
+  for (const c of actual) {
+    const d = declared.get(c.path);
+    if (d === undefined)
+      issues.push(
+        `${where}: undeclared ruleset difference at ${c.path} (${JSON.stringify(c.before)} → ${JSON.stringify(c.after)})`,
+      );
+    else if (!same(d.before, c.before) || !same(d.after, c.after))
+      issues.push(
+        `${where}: ${c.path} is ${JSON.stringify(c.before)} → ${JSON.stringify(c.after)}, declared ${JSON.stringify(d.before)} → ${JSON.stringify(d.after)}`,
+      );
+  }
+  const actualPaths = new Set(actual.map((c) => c.path));
+  for (const d of spec.changes)
+    if (!actualPaths.has(d.path)) issues.push(`${where}: declared change ${d.path} does not occur`);
+  if (spec.changes.length === 0) issues.push(`${where}: a comparison must declare ≥ 1 change`);
+  return issues;
+}

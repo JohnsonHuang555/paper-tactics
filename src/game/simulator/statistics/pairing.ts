@@ -87,6 +87,8 @@ export interface PairRun {
 
 export interface Pair {
   readonly key: string;
+  /** Design stratum of the pair (the baseline case's cell key) for stratified resampling. */
+  readonly stratum: string;
   readonly baseline: MatchSimulationResult;
   readonly candidate: MatchSimulationResult;
 }
@@ -364,7 +366,7 @@ export function pairRuns(
       identityMismatches.push(`${key}: ${resultIssues.join(', ')}`);
       continue;
     }
-    pairs.push({ key, baseline: xb, candidate: xc });
+    pairs.push({ key, stratum: cb.cellKey, baseline: xb, candidate: xc });
     identityRows.push([
       key,
       cb.matchSeed,

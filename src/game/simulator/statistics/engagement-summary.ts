@@ -289,6 +289,69 @@ export function pairedBootstrap(
   };
 }
 
+/**
+ * STRATIFIED paired bootstrap (Phase 1D.3b): resamples WITHIN each stratum
+ * (the design cell — formation matchup — whose seat × first-seat blocks are
+ * balanced by construction), keeping every stratum's size, so the resampled
+ * designs keep the experiment's cell composition. The point estimate is the
+ * plain mean (= the size-weighted mean of the stratum means).
+ */
+export function stratifiedPairedBootstrap(
+  items: readonly { readonly stratum: string; readonly d: number }[],
+  iterations = BOOTSTRAP_ITERATIONS,
+  seed = BOOTSTRAP_SEED,
+): PairedEstimate & { readonly strata: number } {
+  checkBootstrapArgs(iterations, seed);
+  if (!items.every((x) => Number.isFinite(x.d)))
+    throw new RangeError('bootstrap differences must be finite numbers');
+  if (items.length === 0) return { n: 0, strata: 0, mean: null, low: null, high: null };
+  const groups = new Map<string, number[]>();
+  for (const x of items) {
+    const g = groups.get(x.stratum);
+    if (g === undefined) groups.set(x.stratum, [x.d]);
+    else g.push(x.d);
+  }
+  const strata = [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, g]) => g);
+  const next = rng(seed);
+  const means: number[] = [];
+  for (let i = 0; i < iterations; i += 1) {
+    let s = 0;
+    for (const g of strata)
+      for (let j = 0; j < g.length; j += 1) s += g[Math.floor(next() * g.length)] ?? 0;
+    means.push(s / items.length);
+  }
+  return {
+    n: items.length,
+    strata: strata.length,
+    mean: sumOf(items, (x) => x.d) / items.length,
+    ...percentileInterval(means, iterations),
+  };
+}
+
+/**
+ * Holm step-down adjustment of a FAMILY of p-values (Phase 1D.3b, the primary
+ * comparisons of an experiment). Missing p-values (null: no valid pair) stay
+ * null and are not counted in the family size. Adjusted values are monotone
+ * and capped at 1.
+ */
+export function holmAdjust(ps: readonly (number | null)[]): (number | null)[] {
+  for (const p of ps)
+    if (p !== null && (!Number.isFinite(p) || p < 0 || p > 1))
+      throw new RangeError('p-values must be in [0, 1]');
+  const present = ps
+    .map((p, i) => ({ p, i }))
+    .filter((x): x is { p: number; i: number } => x.p !== null)
+    .sort((a, b) => a.p - b.p || a.i - b.i);
+  const m = present.length;
+  const out: (number | null)[] = ps.map(() => null);
+  let running = 0;
+  present.forEach((x, k) => {
+    running = Math.max(running, Math.min(1, (m - k) * x.p));
+    out[x.i] = running;
+  });
+  return out;
+}
+
 /** One pair's numerator / denominator under both conditions (aggregate ratio bootstrap). */
 export interface RatioPair {
   readonly baseNum: number;
@@ -370,9 +433,12 @@ export interface PairedComparison {
   /** draw → decisive / decisive → draw (McNemar's discordant cells, completed pairs). */
   readonly drawToDecisive: number;
   readonly decisiveToDraw: number;
-  readonly mcnemarP: number;
-  /** Always finite; use it when mcnemarP underflows to 0. */
-  readonly mcnemarLog10P: number;
+  /** null (N/A) when there is no completed pair. May underflow to 0 (see mcnemarExact). */
+  readonly mcnemarP: number | null;
+  /** Finite whenever mcnemarP is not null; use it when mcnemarP underflows to 0. */
+  readonly mcnemarLog10P: number | null;
+  /** Resampling scheme of every interval below. */
+  readonly bootstrap: 'CASE' | 'STRATIFIED_BY_CELL';
   /** Per pair: candidate draw (0/1) − baseline draw. n = completed pairs. */
   readonly drawRateDifference: PairedEstimate;
   readonly turnsDifference: PairedEstimate;
@@ -394,7 +460,12 @@ export interface PairedComparison {
  * counted and shown in `transitions` but excluded from every difference and
  * from McNemar. Each estimate reports its own valid-pair count n.
  */
-export function pairedComparison(pairing: PairingResult): PairedComparison {
+export function pairedComparison(
+  pairing: PairingResult,
+  bootstrap: 'CASE' | 'STRATIFIED_BY_CELL' = 'CASE',
+): PairedComparison {
+  const strata: { draw: string[]; turns: string[]; first: string[]; dpa: string[]; rep: string[] } =
+    { draw: [], turns: [], first: [], dpa: [], rep: [] };
   const transitions: Record<string, number> = {};
   let sameWinner = 0;
   let winnerChanged = 0;
@@ -419,7 +490,7 @@ export function pairedComparison(pairing: PairingResult): PairedComparison {
     const starts = (r.report?.seats[0].turns ?? 0) + (r.report?.seats[1].turns ?? 0);
     return starts > 0 ? (starts - (r.report?.repetition.distinctBoards ?? 0)) / starts : 0;
   };
-  for (const { baseline: x, candidate: a } of pairing.pairs) {
+  for (const { baseline: x, candidate: a, stratum } of pairing.pairs) {
     const t = `${outcomeOf(x)} → ${outcomeOf(a)}`;
     transitions[t] = (transitions[t] ?? 0) + 1;
     if (outcomeOf(x) === 'FAILED' || outcomeOf(a) === 'FAILED') continue;
@@ -435,19 +506,31 @@ export function pairedComparison(pairing: PairingResult): PairedComparison {
       else winnerChanged += 1;
     }
     dDraw.push((aDraw ? 1 : 0) - (xDraw ? 1 : 0));
+    strata.draw.push(stratum);
     dTurns.push(a.playerTurns - x.playerTurns);
+    strata.turns.push(stratum);
     const fx = x.report?.totals.firstHpDamageTurn ?? null;
     const fa = a.report?.totals.firstHpDamageTurn ?? null;
-    if (fx !== null && fa !== null) dFirst.push(fa - fx);
+    if (fx !== null && fa !== null) {
+      dFirst.push(fa - fx);
+      strata.first.push(stratum);
+    }
     const px = dpa(x);
     const pa = dpa(a);
     if (px !== null && pa !== null && px.ap > 0 && pa.ap > 0) {
       dDpa.push(pa.dmg / pa.ap - px.dmg / px.ap);
+      strata.dpa.push(stratum);
       ratioPairs.push({ baseNum: px.dmg, baseDen: px.ap, candNum: pa.dmg, candDen: pa.ap });
     }
     dRep.push(rep(a) - rep(x));
+    strata.rep.push(stratum);
   }
   const matchedPairs = pairing.pairs.length;
+  const est = (d: readonly number[], st: readonly string[]): PairedEstimate => {
+    if (bootstrap === 'CASE') return pairedBootstrap(d);
+    const e = stratifiedPairedBootstrap(d.map((x, i) => ({ stratum: st[i] ?? '', d: x })));
+    return { n: e.n, mean: e.mean, low: e.low, high: e.high };
+  };
   return {
     pairing: pairing.report,
     evidence: pairing.report.label,
@@ -459,14 +542,15 @@ export function pairedComparison(pairing: PairingResult): PairedComparison {
     winnerChanged,
     drawToDecisive,
     decisiveToDraw,
-    mcnemarP: mcnemarExact(drawToDecisive, decisiveToDraw),
-    mcnemarLog10P: mcnemarExactLog10(drawToDecisive, decisiveToDraw),
-    drawRateDifference: pairedBootstrap(dDraw),
-    turnsDifference: pairedBootstrap(dTurns),
-    firstDamageTurnDifference: pairedBootstrap(dFirst),
-    meanMatchHpDamagePerApDifference: pairedBootstrap(dDpa),
+    mcnemarP: completedPairs === 0 ? null : mcnemarExact(drawToDecisive, decisiveToDraw),
+    mcnemarLog10P: completedPairs === 0 ? null : mcnemarExactLog10(drawToDecisive, decisiveToDraw),
+    bootstrap,
+    drawRateDifference: est(dDraw, strata.draw),
+    turnsDifference: est(dTurns, strata.turns),
+    firstDamageTurnDifference: est(dFirst, strata.first),
+    meanMatchHpDamagePerApDifference: est(dDpa, strata.dpa),
     aggregateHpDamagePerAp: pairedRatioBootstrap(ratioPairs),
-    repetitionDifference: pairedBootstrap(dRep),
+    repetitionDifference: est(dRep, strata.rep),
   };
 }
 

@@ -33,11 +33,36 @@
  * sent 'stop' and must exit within `shutdownTimeoutMs`; otherwise (or if the
  * 'stop' message cannot be posted) it is terminated. Its cases are already
  * delivered, so nothing is re-run, re-recorded or changed; the forced
- * shutdown is reported in `PoolStats.forcedShutdowns`. A `terminate()` that
- * rejects is never treated as a released worker: it is reported in
- * `PoolStats.unconfirmedTerminations` (and in the abort error).
+ * shutdown is reported in `PoolStats.forcedShutdowns`.
+ *
+ * Unconfirmed termination (Phase 1D.3b Task 1): a `terminate()` that rejects
+ * is never treated as a released worker. The pool then HALTS: it dispatches
+ * no further case and creates no replacement (the stray worker may still be
+ * consuming CPU / memory), lets the cases already running elsewhere finish
+ * and deliver, and finally REJECTS with `WorkerTerminationUnconfirmedError`
+ * naming the workers — so the batch runner writes an INTERRUPTED checkpoint
+ * of every persisted result and the run is resumable once the process is
+ * verified clean. The same error (with the cause) ends an abort.
  */
 import { Worker } from 'node:worker_threads';
+
+/** A worker whose `terminate()` rejected may still be alive: the pool halted (see the module note). */
+export class WorkerTerminationUnconfirmedError extends Error {
+  constructor(
+    readonly workers: readonly { readonly workerId: number; readonly error: string }[],
+    cause?: Error,
+  ) {
+    super(
+      `${cause === undefined ? '' : `${cause.message}; `}worker termination NOT confirmed for worker(s) ${workers
+        .map((w) => w.workerId)
+        .join(
+          ', ',
+        )}: dispatch halted, no replacement created; completed results are kept (resume after verifying that no stray worker is running)`,
+      cause === undefined ? undefined : { cause },
+    );
+    this.name = 'WorkerTerminationUnconfirmedError';
+  }
+}
 import { availableParallelism, freemem } from 'node:os';
 import type { ExperimentManifest } from '../../src/game/simulator/experiment-manifest';
 import { hostFailureResult, type MatchRunOutput } from '../../src/game/simulator/match-runner';
@@ -180,11 +205,14 @@ export class WorkerPool {
       const terminating = new Set<Promise<unknown>>();
       const forcedShutdowns: { workerId: number; reason: string }[] = [];
       const unconfirmedTerminations: { workerId: number; error: string }[] = [];
-      /** terminate() that never rejects; a rejection is RECORDED (the worker may still be alive). */
+      /** Set once a termination is unconfirmed: no dispatch, no replacement, reject at the end. */
+      let halted = false;
+      /** terminate() that never rejects; a rejection is RECORDED and halts the pool. */
       const terminateTracked = (w: WorkerLike, workerId: number): Promise<void> =>
         w.terminate().then(
           () => undefined,
           (e: unknown) => {
+            halted = true;
             unconfirmedTerminations.push({
               workerId,
               error: e instanceof Error ? e.message : String(e),
@@ -213,21 +241,18 @@ export class WorkerPool {
         ]).then(() => {
           if (settled) return;
           settled = true;
-          const unconfirmed = unconfirmedTerminations.map((u) => u.workerId);
           reject(
-            unconfirmed.length === 0
+            unconfirmedTerminations.length === 0
               ? error
-              : new Error(
-                  `${error.message}; termination NOT confirmed for worker(s) ${unconfirmed.join(', ')}`,
-                  { cause: error },
-                ),
+              : new WorkerTerminationUnconfirmedError(unconfirmedTerminations, error),
           );
         });
       };
       const finishIfDone = () => {
         if (aborting || settled || slots.size > 0 || terminating.size > 0) return;
         settled = true;
-        resolve(stats());
+        if (halted) reject(new WorkerTerminationUnconfirmedError(unconfirmedTerminations));
+        else resolve(stats());
       };
       /** Hand a result to the caller; a throwing handler aborts the pool. */
       const deliver = (r: PoolResult): boolean => {
@@ -275,7 +300,7 @@ export class WorkerPool {
       /** After losing a worker: replace it (within the limit) or finish. */
       const replaceOrFinish = (why: string) => {
         if (aborting || settled) return;
-        if (queue.length === 0 || this.stopping) {
+        if (queue.length === 0 || this.stopping || halted) {
           finishIfDone();
           return;
         }
@@ -364,7 +389,7 @@ export class WorkerPool {
         };
         const dispatch = () => {
           if (aborting) return;
-          const next = this.stopping ? undefined : queue.shift();
+          const next = this.stopping || halted ? undefined : queue.shift();
           if (next === undefined) {
             slot.state = 'DONE';
             slot.shutdownTimer = setTimeout(() => {

@@ -13,7 +13,13 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runBatch, type RunOptions } from '../../../scripts/simulator/batch-runner';
 import { reproduceCaseFile } from '../../../scripts/simulator/reproduce';
-import { WorkerPool, type WorkerLike } from '../../../scripts/simulator/worker-pool';
+import {
+  threadWorkerFactory,
+  WorkerPool,
+  WorkerTerminationUnconfirmedError,
+  type WorkerLike,
+} from '../../../scripts/simulator/worker-pool';
+import { readCheckpoint } from '../../../scripts/simulator/checkpoint';
 import type { HostToWorker } from '../../../scripts/simulator/worker-protocol';
 import {
   DEFAULT_WATCHDOG,
@@ -369,7 +375,7 @@ describe('watchdog: worker pool (fault injection)', { timeout: 60_000 }, () => {
     expect(runFail.replacements).toBe(1);
   });
 
-  it('a rejected terminate() is reported, never treated as released; the pool still settles', async () => {
+  it('a rejected terminate() halts the pool: no dispatch, no replacement, explicit error (Phase 1D.3b)', async () => {
     class BadTerminate extends FakeWorker {
       override terminate(): Promise<number> {
         this.terminated = true;
@@ -379,13 +385,64 @@ describe('watchdog: worker pool (fault injection)', { timeout: 60_000 }, () => {
     const ignoresStop: Behaviour = (w, m) => {
       if (m.type !== 'stop') ok(w, m);
     };
-    const s = await pool(1, () => ignoresStop, [], {
+    // shutdown stage: every case was delivered, the run still ends with the explicit error
+    const seen: number[] = [];
+    const err = await pool(1, () => ignoresStop, [], {
       shutdownMs: 40,
       make: (id, b) => new BadTerminate(id, b),
-    }).run(idx, () => undefined);
-    expect(s.forcedShutdowns).toHaveLength(1);
-    expect(s.unconfirmedTerminations).toEqual([{ workerId: 0, error: 'EBUSY: cannot terminate' }]);
-    // during an abort the error names the unconfirmed workers
+    })
+      .run(idx, (r) => seen.push(r.index))
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(seen).toHaveLength(24);
+    expect(err).toBeInstanceOf(WorkerTerminationUnconfirmedError);
+    expect((err as WorkerTerminationUnconfirmedError).workers).toEqual([
+      { workerId: 0, error: 'EBUSY: cannot terminate' },
+    ]);
+    expect((err as Error).message).toMatch(/dispatch halted, no replacement created/);
+
+    // case timeout with an unconfirmed termination: the hung case fails once, nothing more
+    // is dispatched, no replacement starts, the other worker finishes its case, then reject
+    const made: FakeWorker[] = [];
+    const created: number[] = [];
+    const statuses = new Map<number, string>();
+    const hangs: Behaviour = (w, m) => {
+      if (m.type === 'run' && m.index === 2) return; // never answers
+      if (m.type === 'run' && w.id === 1) {
+        setTimeout(() => {
+          w.reply(result(w, m.index));
+        }, 30); // slower worker: still running when the watchdog fires
+        return;
+      }
+      ok(w, m);
+    };
+    const e2 = await pool(
+      2,
+      () => hangs,
+      made,
+      {
+        caseMs: 60,
+        make: (id, b) => new BadTerminate(id, b),
+      },
+      created,
+    )
+      .run(idx, (r) => {
+        expect(statuses.has(r.index)).toBe(false);
+        statuses.set(r.index, r.output.result.status);
+      })
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(e2).toBeInstanceOf(WorkerTerminationUnconfirmedError);
+    expect(created).toHaveLength(2); // no replacement worker
+    expect(statuses.get(2)).toBe('WORKER_FAILURE');
+    expect(statuses.size).toBeLessThan(24); // dispatch stopped: the rest stays pending
+    expect([...statuses.values()].filter((x) => x === 'WORKER_FAILURE')).toHaveLength(1);
+
+    // during an abort the error names the unconfirmed workers and keeps the cause
     await expect(
       pool(2, () => ok, [], { make: (id, b) => new BadTerminate(id, b) }).run(idx, () => {
         throw new Error('disk full');
@@ -439,6 +496,43 @@ describe('watchdog: real hung worker threads', { timeout: 240_000 }, () => {
     expect(r.results.size).toBe(24);
     expect([...r.results.values()].every((x) => x.status === 'COMPLETED')).toBe(true);
     expect(r.performance['workerReplacements']).toBe(1);
+  });
+
+  it('unconfirmed termination of a real worker: INTERRUPTED checkpoint keeps the results; resume completes to the reference digest', async () => {
+    const config = wd(2000);
+    const ref = await run({ outRoot: out(), workers: 1 });
+    const dir = out();
+    // the real worker IS terminated, but terminate() reports a failure (unconfirmed)
+    const factory = (id: number): WorkerLike => {
+      const w = threadWorkerFactory(id);
+      const realTerminate = w.terminate.bind(w);
+      return Object.assign(w, {
+        terminate: () =>
+          realTerminate().then(() => Promise.reject(new Error('EPERM: not confirmed'))),
+      });
+    };
+    const err = await runBatch({
+      config,
+      mode: 'FRESH',
+      outRoot: dir,
+      workers: 1,
+      testHooks: { hangOnIndex: 5 },
+      createWorker: factory,
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(WorkerTerminationUnconfirmedError);
+    const cpDir = join(dir, 'test-quick');
+    const cp = readCheckpoint(cpDir);
+    expect(cp?.state).toBe('INTERRUPTED');
+    // cases 0–4 completed and case 5 failed are persisted; nothing after it was dispatched
+    expect(cp?.completedCaseIds).toHaveLength(6); // persisted: 0–4 completed + 5 failed
+    expect(cp?.failedCaseIds).toHaveLength(1);
+    const resumed = await runBatch({ config, mode: 'RESUME', outRoot: dir, workers: 1 });
+    expect(resumed.results.get(5)?.status).toBe('WORKER_FAILURE');
+    const retried = await runBatch({ config, mode: 'RETRY_FAILED', outRoot: dir, workers: 1 });
+    expect(retried.resultsDigest).toBe(ref.resultsDigest);
   });
 
   it('a real worker thread that hangs on stop is terminated by the shutdown watchdog; results equal the reference', async () => {
