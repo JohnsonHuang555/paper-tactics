@@ -1,5 +1,6 @@
 import type { Ruleset } from '../../config/ruleset';
 import type { GameResult, GameState } from '../../domain/game-state';
+import { loneKingTimeoutAtTurnEnd } from '../../engine/lone-king';
 import { previewPlayerTurnEnd } from '../../turn/turn-manager';
 import type { Position } from '../../domain/position';
 import { isSamePosition } from '../../board/coordinates';
@@ -137,6 +138,24 @@ export function evaluate(input: EvaluationInput): Evaluation {
       ownBaseThreat: 'NONE',
       turnEndDraw: null,
     };
+  }
+  // Phase 1D.3b (experimental lone-king COUNTDOWN; never under v1.2-baseline): ending this
+  // turn at the active seat's deadline is a CERTAIN formal loss (public data).
+  if (
+    (input.model ?? 'TURN_END_1D1A') !== 'LEGACY_1D1' &&
+    state.turn.activeSeat === seat &&
+    state.phase === 'BATTLE'
+  ) {
+    const timeout = loneKingTimeoutAtTurnEnd(state);
+    if (timeout !== null && timeout.kind === 'WIN') {
+      const terminal = timeout.winner === seat ? TERMINAL_WIN : TERMINAL_LOSS;
+      return {
+        breakdown: { ...ZERO, terminal, total: terminal },
+        ownKingThreat: 'NONE',
+        ownBaseThreat: 'NONE',
+        turnEndDraw: null,
+      };
+    }
   }
   const reaches = computeReach(state, rules);
   const mine = state.units.filter((u) => u.owner === seat);

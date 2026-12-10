@@ -7,10 +7,18 @@ import type { PlayerState } from '../domain/card';
 import type { GamePhase, GameState, TurnPhase } from '../domain/game-state';
 import { positionKey } from '../domain/position';
 import { SEATS, UNIT_TYPES, otherSeat, type Seat } from '../domain/unit';
+import { isLoneKing, loneKingRule } from './lone-king';
 
 const GAME_PHASES: readonly GamePhase[] = ['DEPLOYMENT', 'REVEAL', 'BATTLE', 'FINISHED'];
 const TURN_PHASES: readonly TurnPhase[] = ['TURN_START', 'ACTION', 'DISCARD', 'TURN_END'];
-const WIN_REASONS: readonly string[] = ['KING_KILLED', 'BASE_CAPTURED', 'SURRENDER', 'AFK'];
+const WIN_REASONS: readonly string[] = [
+  'KING_KILLED',
+  'BASE_CAPTURED',
+  'SURRENDER',
+  'AFK',
+  'ARMY_ELIMINATED',
+  'LONE_KING_TIMEOUT',
+];
 const DRAW_REASONS: readonly string[] = ['DRAW_NO_PROGRESS', 'DRAW_TURN_LIMIT'];
 
 const isNonNegSafeInt = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
@@ -113,7 +121,50 @@ export function validateGameState(state: GameState, rules: Ruleset): string[] {
     }
   }
 
+  issues.push(...validateLoneKing(state, rules));
   issues.push(...validateResult(state, rules));
+  return issues;
+}
+
+/**
+ * Phase 1D.3b experimental lone-king state: present iff the ruleset has the
+ * rule (during BATTLE / FINISHED); well-formed; a countdown only for a
+ * non-exempt lone king, never in ARMY_ELIMINATED mode, never before its
+ * first possible value; a non-exempt lone king of a running COUNTDOWN game
+ * must be counting down.
+ */
+function validateLoneKing(state: GameState, rules: Ruleset): string[] {
+  const rule = loneKingRule(rules);
+  const lk = state.loneKing;
+  const battle = state.phase === 'BATTLE' || state.phase === 'FINISHED';
+  if (rule === null || !battle) {
+    return lk === undefined ? [] : ['loneKing state exists without a lone-king rule'];
+  }
+  if (lk === undefined) return ['loneKing state missing under a lone-king rule'];
+  const issues: string[] = [];
+  for (const seat of SEATS) {
+    const exempt: unknown = lk.exempt[seat];
+    const d: unknown = lk.deadline[seat];
+    if (typeof exempt !== 'boolean') issues.push(`loneKing.exempt[${seat}] must be boolean`);
+    if (d !== null && !(Number.isSafeInteger(d) && (d as number) >= 2))
+      issues.push(`loneKing.deadline[${seat}] must be null or an integer ≥ 2`);
+    const lone = isLoneKing(state.units, seat);
+    if (exempt === true && !lone) issues.push(`seat ${seat} is exempt but has non-king units`);
+    if (d !== null) {
+      if (rule.mode !== 'COUNTDOWN') issues.push('a lone-king deadline requires COUNTDOWN mode');
+      if (exempt === true) issues.push(`exempt seat ${seat} cannot count down`);
+      if (!lone) issues.push(`seat ${seat} counts down but is not a lone king`);
+      if (
+        typeof d === 'number' &&
+        (d % 2 === 1) !== (seat === state.firstSeat) // own turns: firstSeat on odd turns
+      )
+        issues.push(`loneKing.deadline[${seat}] is not a turn of seat ${seat}`);
+      if (typeof d === 'number' && state.result === null && d < state.turn.turnNumber)
+        issues.push(`loneKing.deadline[${seat}] already passed in an unfinished game`);
+    } else if (rule.mode === 'COUNTDOWN' && exempt === false && lone && state.result === null) {
+      issues.push(`non-exempt lone king of seat ${seat} must be counting down`);
+    }
+  }
   return issues;
 }
 
@@ -342,6 +393,33 @@ function validateResult(state: GameState, rules: Ruleset): string[] {
         // Either seat may surrender at any time in BATTLE (incl. the opponent's turn / DISCARD).
         requireBothKings('SURRENDER');
         requireNoBase('SURRENDER');
+        break;
+      case 'ARMY_ELIMINATED': {
+        // Phase 1D.3b: decided after an atomic step of the active seat (the winner).
+        const lk = state.loneKing;
+        if (loneKingRule(rules)?.mode !== 'ARMY_ELIMINATED')
+          issues.push('ARMY_ELIMINATED requires the ARMY_ELIMINATED lone-king rule');
+        if (!isLoneKing(state.units, loser))
+          issues.push('ARMY_ELIMINATED loser must be a lone king');
+        if (isLoneKing(state.units, winner) && lk?.exempt[winner] === false)
+          issues.push('ARMY_ELIMINATED cannot hold when both seats are lone kings');
+        if (lk?.exempt[loser] !== false) issues.push('ARMY_ELIMINATED loser cannot be exempt');
+        requireBothKings('ARMY_ELIMINATED');
+        requireNoBase('ARMY_ELIMINATED');
+        requireActionPhase('ARMY_ELIMINATED');
+        if (t.activeSeat !== winner) issues.push('ARMY_ELIMINATED winner must be the active seat');
+        break;
+      }
+      case 'LONE_KING_TIMEOUT':
+        if (loneKingRule(rules)?.mode !== 'COUNTDOWN')
+          issues.push('LONE_KING_TIMEOUT requires the COUNTDOWN lone-king rule');
+        if (state.loneKing?.deadline[loser] !== t.turnNumber)
+          issues.push('LONE_KING_TIMEOUT requires the loser deadline = this turn');
+        if (t.activeSeat !== loser) issues.push('LONE_KING_TIMEOUT loser must be the active seat');
+        requireBothKings('LONE_KING_TIMEOUT');
+        requireNoBase('LONE_KING_TIMEOUT');
+        requireActionPhase('LONE_KING_TIMEOUT');
+        if (t.actionPoints !== 0) issues.push('LONE_KING_TIMEOUT requires actionPoints = 0');
         break;
       case 'AFK':
         requireBothKings('AFK');

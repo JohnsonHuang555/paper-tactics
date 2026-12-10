@@ -9,6 +9,7 @@ import type { GameState } from '../domain/game-state';
 import type { Position } from '../domain/position';
 import type { Seat, Unit } from '../domain/unit';
 import { planMovement } from '../movement/legal-moves';
+import { settleLoneKing } from './lone-king';
 import { resolveVictory } from './victory-resolver';
 
 /**
@@ -33,11 +34,16 @@ const fail = (code: GameError['code'], message: string): AtomicResult => ({
 });
 const addId = (list: readonly string[], id: string): string[] => [...list, id].sort();
 
-/** Victory check after an atomic step (GAME_FINISHED is appended by the action driver, last). */
-export function settleVictory(state: GameState, actingSeat: Seat): GameState {
+/**
+ * Victory check after an atomic step (GAME_FINISHED is appended by the action driver, last).
+ * KING_KILLED / BASE_CAPTURED first; then the experimental lone-king rule (no-op under
+ * v1.2-baseline): ARMY_ELIMINATED or the start of a countdown.
+ */
+export function settleVictory(state: GameState, actingSeat: Seat, rules: Ruleset): GameState {
   if (state.result !== null) return state;
   const result = resolveVictory(state, actingSeat);
-  return result === null ? state : { ...state, phase: 'FINISHED', result };
+  if (result !== null) return { ...state, phase: 'FINISHED', result };
+  return settleLoneKing(state, rules, actingSeat);
 }
 
 function ownUnit(state: GameState, seat: Seat, unitId: string): Unit | GameError {
@@ -80,7 +86,7 @@ export function atomicMove(
       stoppedByZoneOfControl: planned.stoppedByZoneOfControl,
     },
   ];
-  return { ok: true, state: settleVictory(next, seat), events };
+  return { ok: true, state: settleVictory(next, seat, rules), events };
 }
 
 export function atomicAttack(
@@ -140,7 +146,7 @@ export function atomicAttack(
   } else {
     units = state.units.map((u) => (u.id === target.id ? updated : u));
   }
-  return { ok: true, state: settleVictory({ ...state, units, turn }, seat), events };
+  return { ok: true, state: settleVictory({ ...state, units, turn }, seat, rules), events };
 }
 
 export function atomicShield(

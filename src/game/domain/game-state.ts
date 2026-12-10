@@ -16,7 +16,28 @@ export type TurnPhase = 'TURN_START' | 'ACTION' | 'DISCARD' | 'TURN_END';
  * `otherSeat(winner)`: SURRENDER = the loser surrendered, AFK = the loser
  * reached the consecutive AFK-timeout limit.
  */
-export type WinReason = 'KING_KILLED' | 'BASE_CAPTURED' | 'SURRENDER' | 'AFK';
+export type WinReason =
+  | 'KING_KILLED'
+  | 'BASE_CAPTURED'
+  | 'SURRENDER'
+  | 'AFK'
+  /** Phase 1D.3b experimental lone-king rules (never produced under v1.2-baseline). */
+  | 'ARMY_ELIMINATED'
+  | 'LONE_KING_TIMEOUT';
+
+/**
+ * Phase 1D.3b experimental lone-king state (present iff the ruleset has
+ * `experimental.loneKing`). Public information.
+ *   exempt   — the seat had no non-king unit when the battle started (initial
+ *              King-only army): the rule never triggers for it.
+ *   deadline — COUNTDOWN only: global turn number at whose TURN_END the seat
+ *              loses (LONE_KING_TIMEOUT) if the game is still running; null =
+ *              not counting down.
+ */
+export interface LoneKingState {
+  readonly exempt: readonly [boolean, boolean];
+  readonly deadline: readonly [number | null, number | null];
+}
 export type DrawReason = 'DRAW_NO_PROGRESS' | 'DRAW_TURN_LIMIT';
 
 export type GameResult =
@@ -62,6 +83,8 @@ export interface GameState {
   /** Consecutive completed player turns without real HP loss (hpOnly). */
   readonly noProgressTurnCount: number;
   readonly result: GameResult | null;
+  /** Phase 1D.3b: only under an experimental lone-king ruleset. */
+  readonly loneKing?: LoneKingState;
 }
 
 /** Turn identity used by TIMEOUT commands: a stale identity never affects a newer turn. */

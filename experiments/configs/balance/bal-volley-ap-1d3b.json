@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "bal-volley-ap-1d3b",
+  "description": "Phase 1D.3b card AP cross-check (§4): baseline vs exp-volley-2ap, both seats ARCHER_PRESSURE, 4 matchups × 8.",
+  "masterSeed": 4106,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    },
+    {
+      "id": "exp-volley-2ap",
+      "patches": [
+        {
+          "kind": "CARD_AP",
+          "card": "ARROW_VOLLEY",
+          "value": 2
+        }
+      ]
+    }
+  ],
+  "rulesetComparisons": [
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-volley-2ap",
+      "changes": [
+        {
+          "path": "cards.ARROW_VOLLEY.actionPoints",
+          "before": 1,
+          "after": 2
+        }
+      ]
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "AP",
+      "strategyId": "BALANCED",
+      "overrides": {
+        "evaluationModel": "TURN_END_1D3A",
+        "weights": {
+          "archerPressure": 1,
+          "offenseEmphasis": 0.5
+        },
+        "cardPreference": {
+          "ARROW_VOLLEY": 1.6,
+          "REPOSITION": 1.4
+        }
+      }
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "f04-f04-f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 4
+      },
+      {
+        "id": "f04-f04-f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 4
+      },
+      {
+        "id": "f04-f01-a0f",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f01-a0s",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f01-a1f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f01-a1s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f06-f03-a0f",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f06-f03-a0s",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f06-f03-a1f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f06-f03-a1s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f05-a0f",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F05",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f05-a0s",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F05",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f05-a1f",
+        "seat0": {
+          "formation": "F05",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f04-f05-a1s",
+        "seat0": {
+          "formation": "F05",
+          "strategyProfile": "AP"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "AP"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true,
+    "endgameDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3b volley AP cross-check (exploratory)"
+  }
+}

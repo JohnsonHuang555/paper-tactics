@@ -338,7 +338,12 @@ function parseResult(v: unknown): GameResult | null | undefined {
     const r = v['reason'];
     if (
       (w === 0 || w === 1) &&
-      (r === 'KING_KILLED' || r === 'BASE_CAPTURED' || r === 'SURRENDER' || r === 'AFK')
+      (r === 'KING_KILLED' ||
+        r === 'BASE_CAPTURED' ||
+        r === 'SURRENDER' ||
+        r === 'AFK' ||
+        r === 'ARMY_ELIMINATED' ||
+        r === 'LONE_KING_TIMEOUT')
     ) {
       return { kind: 'WIN', winner: w, reason: r };
     }

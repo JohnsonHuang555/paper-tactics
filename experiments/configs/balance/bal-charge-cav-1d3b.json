@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "bal-charge-cav-1d3b",
+  "description": "Phase 1D.3b card AP cross-check (§4): baseline vs exp-charge-2ap, both seats CAVALRY_RUSH, 4 matchups × 8.",
+  "masterSeed": 4107,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    },
+    {
+      "id": "exp-charge-2ap",
+      "patches": [
+        {
+          "kind": "CARD_AP",
+          "card": "CAVALRY_CHARGE",
+          "value": 2
+        }
+      ]
+    }
+  ],
+  "rulesetComparisons": [
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-charge-2ap",
+      "changes": [
+        {
+          "path": "cards.CAVALRY_CHARGE.actionPoints",
+          "before": 1,
+          "after": 2
+        }
+      ]
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "CAV",
+      "strategyId": "CAVALRY_RUSH"
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "f03-f03-f0",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 4
+      },
+      {
+        "id": "f03-f03-f1",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 4
+      },
+      {
+        "id": "f03-f01-a0f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f01-a0s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f01-a1f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f01-a1s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f08-f02-a0f",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f08-f02-a0s",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f08-f02-a1f",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f08-f02-a1s",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f07-a0f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f07-a0s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f07-a1f",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f07-a1s",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "CAV"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CAV"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true,
+    "endgameDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3b charge AP cross-check (exploratory)"
+  }
+}

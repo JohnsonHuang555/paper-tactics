@@ -24,7 +24,15 @@ export type RulesetPatch =
   | { readonly kind: 'CARD_COUNTS'; readonly counts: Readonly<Partial<Record<CardId, number>>> }
   | { readonly kind: 'NO_PROGRESS_LIMIT'; readonly value: number }
   | { readonly kind: 'TOTAL_TURN_LIMIT'; readonly value: number }
-  | { readonly kind: 'TACTICAL_CONVERSION'; readonly enabled: boolean; readonly perTurn: number };
+  | { readonly kind: 'TACTICAL_CONVERSION'; readonly enabled: boolean; readonly perTurn: number }
+  /** Phase 1D.3b experimental lone-king endgame (BALANCE_EXPERIMENT_PLAN.md §3.1). */
+  | { readonly kind: 'LONE_KING'; readonly mode: 'ARMY_ELIMINATED' }
+  | { readonly kind: 'LONE_KING'; readonly mode: 'COUNTDOWN'; readonly ownTurns: number }
+  /**
+   * Phase 1D.3b cavalry zone of control: GALLOP_EXEMPT = the GALLOP profile ignores ZoC
+   * (C1); OFF = no cavalry profile is stopped by ZoC (C2, diagnostic).
+   */
+  | { readonly kind: 'ZONE_OF_CONTROL'; readonly mode: 'GALLOP_EXEMPT' | 'OFF' };
 
 export const RULESET_PATCH_KINDS = [
   'KING_HP',
@@ -36,6 +44,8 @@ export const RULESET_PATCH_KINDS = [
   'NO_PROGRESS_LIMIT',
   'TOTAL_TURN_LIMIT',
   'TACTICAL_CONVERSION',
+  'LONE_KING',
+  'ZONE_OF_CONTROL',
 ] as const;
 
 /** A ruleset reference as written in an experiment config. */
@@ -161,6 +171,25 @@ export function parseRulesetPatch(
       else if (perTurn !== null) out = { kind, enabled, perTurn };
       break;
     }
+    case 'LONE_KING': {
+      const mode = input['mode'];
+      if (mode === 'ARMY_ELIMINATED') {
+        keys(['kind', 'mode']);
+        out = { kind, mode };
+      } else if (mode === 'COUNTDOWN') {
+        keys(['kind', 'mode', 'ownTurns']);
+        const ownTurns = int('ownTurns', 1, 30);
+        if (ownTurns !== null) out = { kind, mode, ownTurns };
+      } else issues.push(`${where}.mode: must be ARMY_ELIMINATED or COUNTDOWN`);
+      break;
+    }
+    case 'ZONE_OF_CONTROL': {
+      keys(['kind', 'mode']);
+      const mode = input['mode'];
+      if (mode === 'GALLOP_EXEMPT' || mode === 'OFF') out = { kind, mode };
+      else issues.push(`${where}.mode: must be GALLOP_EXEMPT or OFF`);
+      break;
+    }
     default:
       issues.push(`${where}.kind: unknown patch kind ${String(kind)}`);
   }
@@ -257,6 +286,29 @@ export function resolveRuleset(
         (r.tacticalConversion as { enabled: boolean; perTurn: number }).enabled = p.enabled;
         (r.tacticalConversion as { enabled: boolean; perTurn: number }).perTurn = p.perTurn;
         break;
+      case 'LONE_KING':
+        r.experimental = {
+          ...r.experimental,
+          loneKing:
+            p.mode === 'ARMY_ELIMINATED'
+              ? { mode: 'ARMY_ELIMINATED' }
+              : { mode: 'COUNTDOWN', ownTurns: p.ownTurns },
+        };
+        break;
+      case 'ZONE_OF_CONTROL': {
+        const mv = (
+          r.units as unknown as Record<
+            string,
+            { movement: Record<string, { zoneOfControlApplies: boolean } | undefined> }
+          >
+        )['CAVALRY']?.movement;
+        const profiles = p.mode === 'GALLOP_EXEMPT' ? ['gallop'] : ['basic', 'normal', 'gallop'];
+        for (const k of profiles) {
+          const prof = mv?.[k];
+          if (prof !== undefined) prof.zoneOfControlApplies = false;
+        }
+        break;
+      }
     }
   }
   if (issues.length > 0) return { ok: false, issues };

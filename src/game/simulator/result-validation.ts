@@ -21,9 +21,11 @@
  * used per game action. A recomputed digest detects inconsistent content; it
  * is NOT a cryptographic signature and cannot prove where a result came from.
  */
+import { SEAT_ENDGAME_KEYS } from '../experiment/endgame-analytics';
 import { CARD_REGISTRY } from '../cards/card-registry';
 import type { ExperimentManifest, ManifestCase } from './experiment-manifest';
 import type { Ruleset } from '../config/ruleset';
+import type { StrategyConfig } from '../ai/ai-config';
 import { expectedFormation } from '../experiment/formation-verification';
 import { NULLABLE_ENGAGEMENT_KEYS, SEAT_ENGAGEMENT_KEYS } from '../experiment/engagement-analytics';
 import { REFERENCE_FORMATIONS } from './formations';
@@ -60,7 +62,14 @@ export type ResultValidation =
   | { readonly ok: true; readonly result: MatchSimulationResult }
   | { readonly ok: false; readonly issues: readonly string[] };
 
-const WIN_REASONS = new Set(['KING_KILLED', 'BASE_CAPTURED', 'SURRENDER', 'AFK']);
+const WIN_REASONS = new Set([
+  'KING_KILLED',
+  'BASE_CAPTURED',
+  'SURRENDER',
+  'AFK',
+  'ARMY_ELIMINATED', // Phase 1D.3b experimental lone-king rules
+  'LONE_KING_TIMEOUT',
+]);
 const DRAW_REASONS = new Set(['DRAW_NO_PROGRESS', 'DRAW_TURN_LIMIT']);
 const BUDGET_REASONS = new Set([
   'NONE',
@@ -97,7 +106,7 @@ const RESULT_KEYS = [
   'digest',
 ];
 /** Fields a result MAY carry (Phase 1D.3a: engagement diagnostics, when requested). */
-const OPTIONAL_RESULT_KEYS = ['engagement'];
+const OPTIONAL_RESULT_KEYS = ['engagement', 'endgame'];
 const HEX64 = /^[0-9a-f]{64}$/;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -181,7 +190,14 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
   if (!Array.isArray(d) || d.length !== 2 || !d.every(isCount)) bad('decisions: malformed');
   if (!isCount(r['deploymentDecisions'])) bad('deploymentDecisions: malformed');
   if (!isCount(r['systemCommands'])) bad('systemCommands: malformed');
-  validateFormation(r['formation'], completed, exp.case, exp.rules, bad);
+  validateFormation(
+    r['formation'],
+    completed,
+    exp.case,
+    exp.rules,
+    bad,
+    exp.manifest.strategyConfigs,
+  );
   const dd = r['detailedDecisions'];
   if (dd !== null && !Array.isArray(dd)) bad('detailedDecisions: malformed');
 
@@ -203,6 +219,7 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
 
   // ---------- engagement diagnostics (optional)
   if ('engagement' in r) validateEngagement(r['engagement'], completed, bad);
+  if ('endgame' in r) validateEndgame(r['endgame'], r, bad);
 
   // ---------- digest (recomputed from the content, never trusted)
   const digest = r['digest'];
@@ -212,6 +229,46 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
   if (computeResultDigest(result_) !== digest)
     return { ok: false, issues: [`${at}: digest does not match the recomputed content digest`] };
   return { ok: true, result: result_ };
+}
+
+/** Phase 1D.3b endgame block: schema, keys, and relations derivable from the runner. */
+function validateEndgame(v: unknown, r: Record<string, unknown>, bad: (m: string) => void): void {
+  if (!isRecord(v) || !exactKeys(v, ['schemaVersion', 'seats']) || v['schemaVersion'] !== 1) {
+    bad('endgame: malformed');
+    return;
+  }
+  const seats = v['seats'];
+  if (!Array.isArray(seats) || seats.length !== 2) {
+    bad('endgame.seats: two seat records required');
+    return;
+  }
+  const turns = typeof r['playerTurns'] === 'number' ? r['playerTurns'] : 0;
+  const result = r['result'];
+  seats.forEach((s: unknown, i) => {
+    if (!isRecord(s) || !exactKeys(s, SEAT_ENDGAME_KEYS)) {
+      bad(`endgame.seats[${i}]: missing or unknown fields`);
+      return;
+    }
+    const army = s['armyAtStart'];
+    const at = s['loneAtTurn'];
+    const lt = s['loneTurns'];
+    if (!isCount(army)) bad(`endgame.seats[${i}].armyAtStart: malformed`);
+    if (at !== null && !(isCount(at) && at >= 1 && at <= turns))
+      bad(`endgame.seats[${i}].loneAtTurn: must be null or a turn of the match`);
+    if ((at === null) !== (lt === null))
+      bad(`endgame.seats[${i}]: loneTurns must be null exactly when loneAtTurn is`);
+    if (typeof at === 'number' && lt !== turns - at)
+      bad(`endgame.seats[${i}].loneTurns: must equal playerTurns − loneAtTurn`);
+    if (army === 0 && at !== null) bad(`endgame.seats[${i}]: a King-only army cannot become lone`);
+    // the experimental lone-king wins name a seat that became a lone king
+    if (
+      isRecord(result) &&
+      (result['reason'] === 'ARMY_ELIMINATED' || result['reason'] === 'LONE_KING_TIMEOUT') &&
+      result['winner'] !== i &&
+      at === null
+    )
+      bad(`endgame.seats[${i}]: lost by ${result['reason']} without becoming a lone king`);
+  });
 }
 
 function validateEngagement(v: unknown, completed: boolean, bad: (m: string) => void): void {
@@ -284,6 +341,7 @@ function validateFormation(
   c: ManifestCase,
   rules: Ruleset | undefined,
   bad: (m: string) => void,
+  strategyConfigs?: Readonly<Record<string, StrategyConfig>>,
 ): void {
   if (fm === null) {
     if (completed) bad('COMPLETED without formation verification records');
@@ -310,9 +368,19 @@ function validateFormation(
     if (!completed) return;
     if (x['verified'] !== true || (Array.isArray(issues) && issues.length > 0))
       bad(`${w}: COMPLETED with an unverified formation`);
-    const ref = REFERENCE_FORMATIONS.find((f) => f.id === c.seats[i as 0 | 1].formation);
+    // Phase 1D.3b: the expected composition is the seat's FIXED_COMPOSITION deployment in the
+    // manifest (custom formations such as King-only K0), else the reference formation.
+    const seat = c.seats[i as 0 | 1];
+    const dep = strategyConfigs?.[seat.configKey]?.deployment;
+    const ref =
+      dep?.mode === 'FIXED_COMPOSITION'
+        ? {
+            id: seat.formation,
+            composition: dep.composition,
+          }
+        : REFERENCE_FORMATIONS.find((f) => f.id === seat.formation);
     if (ref === undefined) {
-      bad(`${w}: the manifest names no reference formation for this seat`);
+      bad(`${w}: the manifest names no formation composition for this seat`);
       return;
     }
     if (validSummary(actual)) {

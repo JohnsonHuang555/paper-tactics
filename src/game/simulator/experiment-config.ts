@@ -128,6 +128,8 @@ export interface ExperimentConfig {
      * identically with it on or off (only the result gains `engagement`).
      */
     readonly engagementDiagnostics: boolean;
+    /** Collect host-side endgame (lone-king) diagnostics (Phase 1D.3b); read-only like engagement. */
+    readonly endgameDiagnostics: boolean;
   };
   readonly reporting: { readonly title: string; readonly representativePerReason: number };
 }
@@ -446,6 +448,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
     safetyLimits: DEFAULT_SAFETY_LIMITS,
     watchdog: DEFAULT_WATCHDOG,
     engagementDiagnostics: false,
+    endgameDiagnostics: false,
   };
   if (!isRecord(exIn)) issues.push('config.execution: must be an object');
   else {
@@ -463,6 +466,7 @@ export function parseExperimentConfig(input: unknown): ParseResult {
         'safetyLimits',
         'watchdog',
         'engagementDiagnostics',
+        'endgameDiagnostics',
       ],
     );
     let workers: number | 'auto' = 'auto';
@@ -578,6 +582,11 @@ export function parseExperimentConfig(input: unknown): ParseResult {
       engagementDiagnostics: bool(
         exIn['engagementDiagnostics'],
         'config.execution.engagementDiagnostics',
+        false,
+      ),
+      endgameDiagnostics: bool(
+        exIn['endgameDiagnostics'],
+        'config.execution.endgameDiagnostics',
         false,
       ),
     };

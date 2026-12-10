@@ -27,6 +27,7 @@ import { getMatchStateVersion, type MatchState } from '../domain/match';
 import { verifyFormation, type FormationCheck } from '../experiment/formation-verification';
 import { MatchAnalytics, type MatchReport } from '../experiment/match-analytics';
 import { EngagementAnalytics, type EngagementReport } from '../experiment/engagement-analytics';
+import { EndgameAnalytics, type EndgameReport } from '../experiment/endgame-analytics';
 import { applyMatchAction, applyMatchSystemCommand, createMatch } from '../match/match-engine';
 import { validateMatchState } from '../match/match-validation';
 import { ENGINE_RANDOM_VERSION } from '../random/prng';
@@ -89,6 +90,11 @@ export interface SimulationMatchConfig {
    * no `engagement` field (results and digests identical to earlier phases).
    */
   readonly engagementDiagnostics?: boolean;
+  /**
+   * Collect host-side endgame (lone-king) diagnostics (Phase 1D.3b) into `result.endgame`.
+   * Read-only; when absent / false the result has no `endgame` field.
+   */
+  readonly endgameDiagnostics?: boolean;
 }
 
 export interface FailureInfo {
@@ -148,6 +154,8 @@ export interface MatchSimulationResult {
   readonly detailedDecisions: readonly DetailedDecisionRecord[] | null;
   /** Host-side engagement diagnostics; present only when requested. */
   readonly engagement?: EngagementReport;
+  /** Host-side endgame diagnostics (Phase 1D.3b); present only when requested. */
+  readonly endgame?: EndgameReport;
   /** SHA-256 of every field above (timing, replay and this digest excluded). */
   readonly digest: string;
 }
@@ -281,6 +289,7 @@ export function runHeadlessMatch(
     includesRandom: cfg.seats.some((s) => s.strategyConfig.strategyId === 'RANDOM'),
   });
   const engagement = cfg.engagementDiagnostics === true ? new EngagementAnalytics(rules) : null;
+  const endgame = cfg.endgameDiagnostics === true ? new EndgameAnalytics() : null;
   const rec = cfg.recordReplay
     ? createReplayAccumulator(
         rules,
@@ -509,6 +518,7 @@ export function runHeadlessMatch(
         time('analyticsMs', () => {
           analytics.onTransition(cur, r.state, r.events, d.action);
           engagement?.onTransition(cur, r.state, r.events, d.action);
+          endgame?.onTransition(cur, r.state);
         });
         time('replayMs', () => rec?.append('ACTION', d.action, getMatchStateVersion(r.state)));
         st = r.state;
@@ -559,6 +569,7 @@ export function runHeadlessMatch(
     },
     detailedDecisions: detailed,
     ...(engagement === null ? {} : { engagement: engagement.report(final) }),
+    ...(endgame === null ? {} : { endgame: endgame.report(final) }),
   };
   const result: MatchSimulationResult = { ...body, digest: computeResultDigest(body) };
 

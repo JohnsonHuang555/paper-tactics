@@ -463,6 +463,11 @@ export interface PairedComparison {
 export function pairedComparison(
   pairing: PairingResult,
   bootstrap: 'CASE' | 'STRATIFIED_BY_CELL' = 'CASE',
+  /**
+   * Maps a pair's design cell to its stratum (default: the cell itself). EXPLICIT designs
+   * whose cells are seat × first-seat blocks of one matchup map the blocks to the matchup.
+   */
+  stratumOf: (cell: string) => string = (cell) => cell,
 ): PairedComparison {
   const strata: { draw: string[]; turns: string[]; first: string[]; dpa: string[]; rep: string[] } =
     { draw: [], turns: [], first: [], dpa: [], rep: [] };
@@ -490,7 +495,8 @@ export function pairedComparison(
     const starts = (r.report?.seats[0].turns ?? 0) + (r.report?.seats[1].turns ?? 0);
     return starts > 0 ? (starts - (r.report?.repetition.distinctBoards ?? 0)) / starts : 0;
   };
-  for (const { baseline: x, candidate: a, stratum } of pairing.pairs) {
+  for (const { baseline: x, candidate: a, stratum: cell } of pairing.pairs) {
+    const stratum = stratumOf(cell);
     const t = `${outcomeOf(x)} → ${outcomeOf(a)}`;
     transitions[t] = (transitions[t] ?? 0) + 1;
     if (outcomeOf(x) === 'FAILED' || outcomeOf(a) === 'FAILED') continue;
