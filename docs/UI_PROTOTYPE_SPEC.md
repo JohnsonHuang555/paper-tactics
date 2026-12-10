@@ -5,6 +5,8 @@
 > 原型：`design/prototype/dist/paper-tactics-prototype.html`（單一檔案，離線可開）。原始碼：`design/prototype/src/`。PNG：`python3 design/screenshots/capture.py` 產生 81 張（Desktop 57、Mobile 24）。
 > **原型不是產品程式碼**：沒有 React、沒有後端、沒有 Supabase。它直接打包正式引擎（Ruleset v1.3），所有合法操作、預覽與結果都由引擎判定。
 
+> **V2 更新**：出牌流程、回合時間與騎兵真人測試規則見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md)。下方 08「卡牌模式選擇」與 09「多步驟清單 + 提交」為 V1 設計，V2 已改為棋盤優先流程（模式選單只在效果不同時出現）。
+
 ## 1. 原型如何保證「符合正式規則」
 
 | 需要 | 來源（全部是既有引擎 API） |

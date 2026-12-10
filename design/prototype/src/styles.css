@@ -4258,3 +4258,234 @@ a {
 .anim-simple .reveal .rv > .piece {
   animation: none;
 }
+
+/* ============================================================ V2 — Gameplay UX Refinement */
+/* setup options (ruleset / turn time) */
+.opt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.opt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.opt b {
+  font: 700 14px var(--serif);
+}
+.opt small {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.opt.opt-sm {
+  min-width: 64px;
+  align-items: center;
+  text-align: center;
+}
+.opt.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.opt.on small {
+  color: var(--paper-3);
+}
+.playtest-note {
+  border-left: 4px solid var(--gold);
+  padding: 6px 10px;
+  background: var(--paper-2);
+  border-radius: 6px;
+}
+.timer.unlimited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.timer.unlimited b {
+  font: 700 20px/1 var(--serif);
+  color: var(--ink);
+}
+
+/* hand: hover enlarge (desktop only), lift selected, drag */
+.hand .card {
+  touch-action: pan-x;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hand:not(.locked) .card:not(.disabled):hover {
+    transform: translateY(-22px) scale(1.18);
+    z-index: 6;
+    box-shadow: var(--sh-3, var(--sh-2));
+  }
+  .hand:not(.locked) .card.selected:hover {
+    transform: translateY(-22px) scale(1.18);
+  }
+}
+@media (min-width: 761px) {
+  .card.selected {
+    transform: translateY(-16px);
+  }
+  .hand-list li:has(.card.selected) .card-info,
+  .hand-list li:has(.card.selected) .card-conv {
+    transform: translateY(-16px);
+  }
+}
+.card-conv {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--card-bg);
+  color: var(--gold);
+  font: 700 13px var(--serif);
+  cursor: pointer;
+}
+.card-conv b {
+  font: 700 10.5px var(--sans, inherit);
+}
+.card-conv.off {
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+  opacity: 0.55;
+  cursor: default;
+}
+.hand-list li:has(.card.selected) .card-conv {
+  transform: translateY(-10px);
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-50%, -120%) rotate(-4deg);
+  padding: 6px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--card-bg);
+  box-shadow: var(--sh-2);
+  font: 700 15px var(--serif);
+}
+body.dragging-card,
+body.dragging-card * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.cell.drop-hover {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* board: damage preview + attack direction line */
+.m-dmg {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  z-index: 5;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--enemy);
+  color: #fff;
+  font: 700 12px/1 var(--serif);
+  pointer-events: none;
+}
+.m-dmg.kill {
+  background: var(--ink);
+}
+.m-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: calc(var(--len) * 100%);
+  height: 3px;
+  transform-origin: 0 50%;
+  transform: rotate(var(--ang));
+  background: repeating-linear-gradient(90deg, var(--enemy) 0 8px, transparent 8px 13px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.cell.is-attack:hover .m-aim,
+.cell.is-attack:focus-visible .m-aim,
+.cell.is-pending .m-aim,
+.cell.drop-hover .m-aim {
+  opacity: 0.9;
+}
+@media (hover: none) {
+  .cell.is-attack .m-aim {
+    opacity: 0.45;
+  }
+}
+
+/* compact card tray + in-place mode chooser */
+.decl.tray .decl-q .muted {
+  font-size: 12px;
+  margin-left: 4px;
+}
+.decl.tray.popover {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    var(--sh-2);
+}
+.mode-res {
+  display: block;
+  font-style: normal;
+  color: var(--own);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* card-play animation: small card flies hand → board edge → discard pile (no full-screen card) */
+.fx-play {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 6px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: var(--sh-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.fx-play.card-atk {
+  border-left-color: var(--enemy);
+}
+.fx-play.card-mov {
+  border-left-color: var(--own);
+}
+.fx-play.card-tac {
+  border-left-color: var(--gold);
+}
+.fx-play b {
+  font: 700 17px var(--serif);
+  letter-spacing: 0.05em;
+}
+.fx-play small {
+  font-size: 11px;
+  color: var(--ink-2);
+}

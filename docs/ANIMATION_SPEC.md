@@ -5,6 +5,8 @@
 > 匯出：`python3 design/screenshots/record.py` → `showcase-all.mp4`（全部示範依序 1×）、`mobile-battle.mp4`（Mobile 實戰：萬箭齊發 → 騎兵擊殺 → 結束回合 → AI 回合）、29 個 `anim-*.gif`。
 > 相關：[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)。規則以 GAME_RULES / CARD_CATALOG 為準；**引擎沒有任何修改**。
 
+> **V2 更新**：`CARD_PLAYED` 不再在棋盤中央顯示卡名橫幅，改為小卡從手牌（對手：手牌 HUD）飛到棋盤邊緣，效果播完後飛入該方棄牌堆（`fx-play`，420ms；簡化模式省略）。見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md) §5。
+
 ## 1. 架構：事件驅動
 
 ```

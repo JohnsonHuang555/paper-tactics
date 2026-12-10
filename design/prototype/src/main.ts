@@ -8,7 +8,6 @@
  */
 import {
   getLoneKingCountdowns,
-  V1_3,
   type BattleView,
   type CardId,
   type CardInstance,
@@ -19,15 +18,27 @@ import {
   type PlayerEvent,
   type PlayerView,
   type Position,
+  type PlayCardAction,
   type RevealView,
+  type Ruleset,
   type Seat,
   type UnitType,
   type ViewUnit,
 } from '../../../src/game';
 import { LocalHost, type Preview } from './authority';
+import {
+  DEFAULT_PROTO_RULESET,
+  DEFAULT_TURN_TIME,
+  PROTO_RULESETS,
+  TURN_TIME_OPTIONS,
+  V1_4_PLAYTEST,
+  type ProtoRulesetId,
+  type TurnTime,
+} from './rulesets';
 import { Stage, playLockStamp, type AnimMode, type Extra, type PUnit } from './anim';
 import { DEMOS, type Demo } from './showcase';
 import {
+  allCardCandidates,
   cardCandidates,
   declaration,
   parseKey,
@@ -47,12 +58,13 @@ import {
   UNIT_ATTACK,
   UNIT_COUNTER,
   UNIT_GLYPH,
-  UNIT_MOVE,
+  unitMoveText,
   UNIT_NAME,
   UNIT_ROLE,
 } from './text';
 
-const RULES = V1_3;
+/** Active ruleset of the current match (prototype default: v1.4-playtest; v1.3 kept). */
+let RULES: Ruleset = V1_4_PLAYTEST;
 const W = RULES.board.width;
 const H = RULES.board.height;
 const AI_SEAT: Seat = 1;
@@ -87,29 +99,43 @@ interface Session {
   convertSteps: number;
   revealStarted: boolean;
   /** Presentation snapshot taken right before an engine mutation (animation input). */
-  animFrom: null | { units: PUnit[]; lk: LoneKingCountdown[]; seq: number };
+  /** Turn time of THIS match (null = 不限時). Fixed at match start; deployment stays 60 s. */
+  turnSeconds: number | null;
+  /** Differing complete effects for the same picks → small in-place chooser (V2 §5). */
+  modePick: PlayCardAction[] | null;
+  /** First empty click during an unfinished multi-step declaration only arms the cancel. */
+  cancelArmed: boolean;
+  animFrom: null | {
+    units: PUnit[];
+    lk: LoneKingCountdown[];
+    seq: number;
+    castFrom: DOMRect | null;
+  };
   /** Running animation (input locked) — abort = skip to the formal PlayerView. */
   anim: AbortController | null;
 }
 
 const settings = {
   speed: 1 as 0 | 1 | 2,
-  confirmAttack: true,
+  confirmAttack: false,
   reduceMotion: false,
   highContrast: false,
   largeText: false,
   sound: false,
   timerPaused: false,
+  /** Match settings chosen BEFORE a match (V2 §2); fixed for the whole match. */
+  ruleset: DEFAULT_PROTO_RULESET as ProtoRulesetId,
+  turnTime: DEFAULT_TURN_TIME as TurnTime,
 };
 try {
-  const s = localStorage.getItem('pt-proto-settings');
+  const s = localStorage.getItem('pt-proto-settings-v2');
   if (s !== null) Object.assign(settings, JSON.parse(s));
 } catch {
   /* storage unavailable: keep defaults */
 }
 const saveSettings = () => {
   try {
-    localStorage.setItem('pt-proto-settings', JSON.stringify(settings));
+    localStorage.setItem('pt-proto-settings-v2', JSON.stringify(settings));
   } catch {
     /* ignore */
   }
@@ -240,12 +266,24 @@ function pieceHTML(
 const apHTML = (ap: number, max: number, label = true) =>
   `<span class="ap" role="img" aria-label="AP ${ap} / ${max}">${label ? '<span class="ap-label">AP</span>' : ''}${Array.from({ length: Math.max(max, ap) }, (_, i) => `<i class="${i < ap ? 'on' : 'off'}"></i>`).join('')}<b class="ap-num">${ap}</b></span>`;
 
+/** Effective limit in seconds for the current phase (null = 不限時). */
+function phaseSeconds(): number | null {
+  if (S === null) return null;
+  return S.host.kind === 'DEPLOYMENT' ? RULES.deployment.durationSeconds : S.turnSeconds;
+}
+/** The review-only pause applies to scenarios only, never to a real match (V2 §2). */
+const reviewPaused = () => settings.timerPaused && S !== null && S.scenario !== null;
+
 function timerHTML(kind: 'turn' | 'deploy') {
+  if (kind === 'turn' && S !== null && S.turnSeconds === null) {
+    return `<span class="timer unlimited" role="timer" title="不限時：不會回合超時，也不會因超時判負"><b aria-hidden="true">∞</b><span>不限時</span></span>`;
+  }
   const left = S === null ? 0 : Math.max(0, Math.ceil(S.timer.left / 1000));
-  const total = kind === 'turn' ? RULES.turn.turnSeconds : RULES.deployment.durationSeconds;
+  const total = kind === 'turn' ? (S?.turnSeconds ?? 45) : RULES.deployment.durationSeconds;
   const warn = left <= 10;
-  return `<span class="${cls('timer', warn && !settings.timerPaused && 'warn', settings.timerPaused && 'paused')}" data-timer role="timer" aria-live="off" title="${settings.timerPaused ? '原型：計時已暫停（審查用）' : '剩餘時間'}">
-    ${icon(settings.timerPaused ? 'pause' : 'clock', 16)}<b data-timer-text>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b>
+  const paused = reviewPaused();
+  return `<span class="${cls('timer', warn && !paused && 'warn', paused && 'paused')}" data-timer role="timer" aria-live="off" title="${paused ? '原型：計時已暫停（只限審查情境）' : `剩餘時間（本局每回合 ${total} 秒）`}">
+    ${icon(paused ? 'pause' : 'clock', 16)}<b data-timer-text>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b>
     <span class="timer-bar"><i data-timer-bar style="width:${(100 * left) / total}%"></i></span>
   </span>`;
 }
@@ -388,7 +426,13 @@ mq.addEventListener('change', () => render());
 
 // ============================================================== session lifecycle
 
-function newSession(host: LocalHost, mode: Mode, scenario: Scenario | null): Session {
+function newSession(
+  host: LocalHost,
+  mode: Mode,
+  scenario: Scenario | null,
+  turnSeconds: number | null = 45,
+): Session {
+  RULES = host.rules;
   previewCache.clear();
   seenUnits.clear();
   return {
@@ -413,12 +457,21 @@ function newSession(host: LocalHost, mode: Mode, scenario: Scenario | null): Ses
     revealStarted: false,
     animFrom: null,
     anim: null,
+    turnSeconds,
+    modePick: null,
+    cancelArmed: false,
   };
 }
 
 function startMatch(mode: 'ai' | 'hotseat') {
   const seed = (Date.now() & 0x7fffffff) >>> 0;
-  S = newSession(LocalHost.newMatch(seed, RULES), mode, null);
+  S = newSession(
+    LocalHost.newMatch(seed, PROTO_RULESETS[settings.ruleset]),
+    mode,
+    null,
+    settings.turnTime,
+  );
+  settings.timerPaused = false; // review-only pause never applies to a real match
   if (mode === 'ai') window.setTimeout(aiDeploy, 2600);
   go('/play');
 }
@@ -429,7 +482,7 @@ function startScenario(id: string) {
     go('/review');
     return;
   }
-  S = newSession(sc.build(), sc.mode, sc);
+  S = newSession(sc.build(), sc.mode, sc, sc.turnSeconds === undefined ? 45 : sc.turnSeconds);
   if (sc.mode === 'view') settings.timerPaused = true;
   const u = sc.ui;
   const v = S.host.view(0);
@@ -449,7 +502,7 @@ function startScenario(id: string) {
           S.sel = {
             kind: 'card',
             id,
-            use: u.mode ?? (CARDS[u.card].second === null ? 'EXCLUSIVE' : null),
+            use: u.mode ?? (ctx() !== null ? defaultUse(ctx() as Ctx, id, u.card) : 'EXCLUSIVE'),
             picks: [...(u.picks ?? [])],
           };
         }
@@ -474,8 +527,9 @@ function startScenario(id: string) {
 function resetTimer() {
   if (S === null) return;
   const k = S.host.kind;
-  const ms =
-    (k === 'DEPLOYMENT' ? RULES.deployment.durationSeconds : RULES.turn.turnSeconds) * 1000;
+  void k;
+  const sec = phaseSeconds();
+  const ms = sec === null ? Number.POSITIVE_INFINITY : sec * 1000;
   S.timer = { endsAt: performance.now() + ms, left: ms, key: timerKey() };
 }
 function timerKey(): string {
@@ -489,7 +543,8 @@ window.setInterval(() => {
   if (S === null) return;
   const k = timerKey();
   if (k !== S.timer.key) resetTimer();
-  if (settings.timerPaused || S.mask !== null) {
+  if (phaseSeconds() === null) return; // 不限時: no countdown, no timeout, no AFK
+  if (reviewPaused() || S.mask !== null) {
     S.timer.endsAt = performance.now() + S.timer.left;
   } else {
     S.timer.left = Math.max(0, S.timer.endsAt - performance.now());
@@ -499,13 +554,12 @@ window.setInterval(() => {
     const t = el.querySelector('[data-timer-text]');
     if (t !== null)
       t.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    const total =
-      S.host.kind === 'DEPLOYMENT' ? RULES.deployment.durationSeconds : RULES.turn.turnSeconds;
+    const total = phaseSeconds() ?? 1;
     const bar = el.querySelector<HTMLElement>('[data-timer-bar]');
     if (bar !== null) bar.style.width = `${(100 * left) / total}%`;
-    el.classList.toggle('warn', left <= 10 && !settings.timerPaused);
+    el.classList.toggle('warn', left <= 10 && !reviewPaused());
   }
-  if (!settings.timerPaused && S.mask === null && S.timer.left <= 0) onTimeout();
+  if (!reviewPaused() && S.mask === null && S.timer.left <= 0) onTimeout();
 }, 250);
 
 function onTimeout() {
@@ -565,6 +619,7 @@ function markAnim() {
     units: presOf(v.units),
     lk: getLoneKingCountdowns(v, RULES),
     seq: S.host.log(S.viewer).at(-1)?.seq ?? 0,
+    castFrom: null,
   };
 }
 
@@ -620,6 +675,7 @@ async function playPending(): Promise<void> {
     mode: animMode,
     signal: ctrl.signal,
     sideName: (seat) => sideName(seat, s.viewer, s.mode),
+    castFrom: from.castFrom,
   });
   try {
     await stage.play(events, lkExtras(from.lk, v, events));
@@ -635,6 +691,10 @@ async function playPending(): Promise<void> {
 function act(a: MatchAction): boolean {
   if (S === null) return false;
   if (S.host.kind === 'BATTLE') markAnim();
+  if (S.animFrom !== null && (a.type === 'PLAY_CARD' || a.type === 'TACTICAL_CONVERSION')) {
+    const el = root.querySelector<HTMLElement>(`.hand [data-card="${a.cardInstanceId}"]`);
+    S.animFrom.castFrom = el?.getBoundingClientRect() ?? null;
+  }
   const r = S.host.apply(a);
   previewCache.clear();
   if (!r.ok) {
@@ -802,7 +862,7 @@ function homeScreen(): string {
           <span class="menu-item locked" aria-disabled="true">${icon('trophy', 20)}<span><b>積分排位</b><small>尚未開放</small></span>${icon('lock', 16)}</span>
         </div>
       </nav>
-      <footer class="home-foot"><span>Ruleset v1.3</span><span aria-hidden="true">・</span><span>Phase 2 互動原型</span><a href="#/review" class="link-subtle">原型導覽（設計審查）</a></footer>
+      <footer class="home-foot"><span>正式 Ruleset v1.3・原型預設 v1.4-playtest（真人測試）</span><span aria-hidden="true">・</span><span>Phase 2 互動原型</span><a href="#/review" class="link-subtle">原型導覽（設計審查）</a></footer>
     </div>
   </main>`;
 }
@@ -817,7 +877,7 @@ function setupScreen(mode: 'ai' | 'hotseat'): string {
         <button type="button" role="radio" aria-checked="${mode === 'hotseat'}" class="${cls('seg-item', mode === 'hotseat' && 'on')}" data-act="nav" data-to="/setup/hotseat">${icon('users')}<span>本機雙人</span></button>
       </div>
       <dl class="setup-rows">
-        <div><dt>規則版本</dt><dd><span class="badge badge-ink">v1.3</span> 正式規則（含孤王倒數）</dd></div>
+        <div><dt>規則版本</dt><dd><div class="opt-row" role="radiogroup" aria-label="規則版本">${(Object.keys(PROTO_RULESETS) as ProtoRulesetId[]).map((id) => `<button type="button" role="radio" aria-checked="${settings.ruleset === id}" class="${cls('opt', settings.ruleset === id && 'on')}" data-act="pref-ruleset" data-v="${id}"><b>${id}</b><small>${id === 'v1.4-playtest' ? '真人測試：騎兵基礎移動 1~2 格' : '正式規則（騎兵基礎 1 格）'}</small></button>`).join('')}</div>${settings.ruleset === 'v1.4-playtest' ? '<small class="muted block">v1.4-playtest 只在原型中，尚未經過平衡驗證，需同步至正式引擎後才能用於產品。</small>' : ''}</dd></div>
         ${
           mode === 'ai'
             ? `<div><dt>對手</dt><dd>標準 AI <span class="mono muted">BASELINE_1D1B</span></dd></div>
@@ -826,7 +886,7 @@ function setupScreen(mode: 'ai' | 'hotseat'): string {
             : `<div><dt>玩家</dt><dd>玩家 1（Seat 0）・玩家 2（Seat 1）</dd></div>
              <div><dt>換手</dt><dd>佈陣與每次換手都會全螢幕遮蔽</dd></div>`
         }
-        <div><dt>回合時間</dt><dd>30 秒・佈陣 60 秒${mode === 'hotseat' ? '<small class="muted block">延長測試時間：待確認設定（未開放）</small>' : ''}</dd></div>
+        <div><dt>回合時間</dt><dd><div class="opt-row" role="radiogroup" aria-label="回合時間">${TURN_TIME_OPTIONS.map((t) => `<button type="button" role="radio" aria-checked="${settings.turnTime === t}" class="${cls('opt', 'opt-sm', settings.turnTime === t && 'on')}" data-act="pref-time" data-v="${t ?? 'none'}"><b>${t === null ? '∞ 不限時' : `${t} 秒`}</b>${t === DEFAULT_TURN_TIME ? '<small>預設</small>' : ''}</button>`).join('')}</div><small class="muted block">開始後不可更改。行動與棄牌共用同一回合時間；佈陣固定 60 秒。${settings.turnTime === null ? '不限時：不會回合超時，也不會因超時判負；回合、AP、孤王倒數、和局規則照常。' : ''}</small></dd></div>
         <div><dt>軍備</dt><dd>預算 20・最多 7 枚（含主帥）</dd></div>
       </dl>
       ${btn('開始對局', 'start', { kind: 'primary', size: 'lg', data: { mode }, ic: 'play' })}
@@ -1152,7 +1212,7 @@ function sideStrip(c: Ctx, seat: Seat, compact: boolean): string {
 function matchInfo(c: Ctx): string {
   if (S === null) return '';
   return `<dl class="kv">
-    <div><dt>規則</dt><dd>v1.3</dd></div>
+    <div><dt>規則</dt><dd>${RULES.version}${RULES.version === 'v1.4-playtest' ? '（真人測試）' : ''}</dd></div>
     <div><dt>模式</dt><dd>${S.mode === 'hotseat' ? '本機雙人' : '玩家 vs AI'}</dd></div>
     <div><dt>先手</dt><dd>${sideName(c.v.firstSeat, S.viewer, S.mode)}</dd></div>
     <div><dt>本陣</dt><dd>己方 ${cellName(c.v.bases[S.viewer])}・敵方 ${cellName(c.v.bases[S.viewer === 0 ? 1 : 0])}</dd></div>
@@ -1221,7 +1281,23 @@ function boardHTML(c: Ctx): string {
     pick?: number;
     next?: boolean;
     capture?: boolean;
+    /** Engine-preview damage tag on an attack target (−2 / 擊殺 / 盾). */
+    dmg?: string;
+    /** Attack direction line: screen offset (in cells) from the target back to the attacker. */
+    aim?: { dx: number; dy: number };
   };
+  const dmgTag = (p: Preview | null, targetId: string): string | undefined => {
+    const dd = p?.deltas.find((x) => x.unitId === targetId);
+    if (dd === undefined) return undefined;
+    if (dd.killed) return '擊殺';
+    if (dd.hpAfter < dd.hpBefore) return `−${dd.hpBefore - dd.hpAfter}`;
+    if (dd.shieldAfter < dd.shieldBefore) return '盾擋';
+    return undefined;
+  };
+  const aimFrom = (from: Position, to: Position) => ({
+    dx: from.x - to.x,
+    dy: viewer === 0 ? to.y - from.y : from.y - to.y,
+  });
   const marks = new Map<string, Mark>();
   const mark = (k: string, m: Mark) => marks.set(k, { ...(marks.get(k) ?? {}), ...m });
   let selectedId: string | null = null;
@@ -1244,7 +1320,12 @@ function boardHTML(c: Ctx): string {
         const t = c.units.get(a.targetId);
         if (t === undefined) continue;
         const p = preview(a);
-        mark(posKey(t.position), { attack: true, win: isWinFor(p, viewer) });
+        mark(posKey(t.position), {
+          attack: true,
+          win: isWinFor(p, viewer),
+          dmg: dmgTag(p, t.id),
+          aim: aimFrom(u.position, t.position),
+        });
       }
       zocFor = u.type === 'CAVALRY';
     }
@@ -1252,7 +1333,7 @@ function boardHTML(c: Ctx): string {
   if (S.sel.kind === 'card' && S.sel.use !== null && S.sel.use !== 'CONVERT' && c.actionPhase) {
     const card = v.own?.hand.find((x) => x.id === (S?.sel.kind === 'card' ? S.sel.id : ''));
     if (card !== undefined) {
-      const cands = cardCandidates(c.legal, card.id, S.sel.use);
+      const cands = candsOf(c, card.id, S.sel.use);
       const d = declaration(cands, S.sel.picks);
       const picks = S.sel.picks;
       const tk = cands.length > 0 ? tokens(cands[0] as never) : [];
@@ -1270,13 +1351,28 @@ function boardHTML(c: Ctx): string {
               : '';
         if (k === '') continue;
         const full = declaration(cands, [...picks, n.v]).complete;
-        const win = full !== null && isWinFor(preview(full), viewer);
+        const fp = full !== null ? preview(full) : null;
+        const win = full !== null && isWinFor(fp, viewer);
+        const last = picks.at(-1);
+        const origin =
+          last === undefined
+            ? null
+            : c.units.has(last)
+              ? (c.units.get(last) as ViewUnit).position
+              : parseKey(last);
+        const tu = n.k === 'target' ? c.units.get(n.v) : undefined;
         mark(
           k,
           n.k === 'cell'
             ? { move: true, win, capture: win && isEnemyBase(c, parseKey(n.v)) }
             : n.k === 'target'
-              ? { attack: true, win }
+              ? {
+                  attack: true,
+                  win,
+                  dmg: fp !== null ? dmgTag(fp, n.v) : undefined,
+                  aim:
+                    origin !== null && tu !== undefined ? aimFrom(origin, tu.position) : undefined,
+                }
               : { next: true },
         );
       }
@@ -1321,7 +1417,7 @@ function boardHTML(c: Ctx): string {
           : '空格',
         base >= 0 ? (base === viewer ? '己方本陣' : '敵方本陣') : '',
         m.move ? '可移動' : '',
-        m.attack ? '可攻擊' : '',
+        m.attack ? `可攻擊${m.dmg !== undefined ? `（預覽 ${m.dmg}）` : ''}` : '',
         m.win ? '立即勝利' : '',
         z ? '阻擊格（騎兵進入即停）' : '',
       ]
@@ -1333,6 +1429,8 @@ function boardHTML(c: Ctx): string {
         ${m.move ? '<span class="m-move" aria-hidden="true"></span>' : ''}
         ${m.attack ? '<span class="m-attack" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
         ${m.next ? '<span class="m-next" aria-hidden="true"></span>' : ''}
+        ${m.aim !== undefined && (m.aim.dx !== 0 || m.aim.dy !== 0) ? `<span class="m-aim" aria-hidden="true" style="--len:${Math.hypot(m.aim.dx, m.aim.dy).toFixed(3)};--ang:${((Math.atan2(m.aim.dy, m.aim.dx) * 180) / Math.PI).toFixed(1)}deg"></span>` : ''}
+        ${m.dmg !== undefined ? `<span class="${cls('m-dmg', m.dmg === '擊殺' && 'kill')}" aria-hidden="true">${m.dmg}</span>` : ''}
         ${m.win ? `<span class="m-win" aria-hidden="true">${icon('star', 11)}${m.capture ? '陷' : '勝'}</span>` : ''}
         ${m.pick !== undefined ? `<span class="m-pick" aria-hidden="true">${m.pick}</span>` : ''}
       </button>`);
@@ -1406,6 +1504,63 @@ function cardUsable(c: Ctx, id: string) {
   );
 }
 
+/** Candidate legal actions for the current card selection (ANY = union of both modes). */
+function candsOf(c: Ctx, id: string, use: CardUse): PlayCardAction[] {
+  if (use === 'ANY') return allCardCandidates(c.legal, id);
+  if (use === 'CONVERT') return [];
+  return cardCandidates(c.legal, id, use);
+}
+const isConversionCard = (def: CardId) => CARDS[def].second?.label === '戰術轉換';
+const canConvert = (c: Ctx, id: string) =>
+  c.legal.some((a) => a.type === 'TACTICAL_CONVERSION' && a.cardInstanceId === id);
+const apOf = (a: PlayCardAction, def: CardId) =>
+  a.mode === 'GENERIC' ? (CARDS[def].second?.ap ?? CARDS[def].ap) : CARDS[def].ap;
+const modeLabel = (mode: string, def: CardId) =>
+  mode === 'GENERIC' ? (CARDS[def].second?.label ?? '通用') : '專屬效果';
+
+/**
+ * Several legal actions match the same picks (EXCLUSIVE and GENERIC). Same AP and identical
+ * engine preview → it is the same effect: submit EXCLUSIVE. Otherwise the player must choose
+ * (small in-place chooser) — never auto-pick an effect the player did not specify (V2 §5).
+ */
+function finishCard(list: readonly PlayCardAction[], def: CardId) {
+  if (S === null || list.length === 0) return;
+  const sig = (a: PlayCardAction) => `${apOf(a, def)}|${JSON.stringify(preview(a))}`;
+  const first = list[0] as PlayCardAction;
+  const same = list.every((a) => sig(a) === sig(first));
+  if (list.length === 1 || same) {
+    const pick = list.find((a) => a.mode === 'EXCLUSIVE') ?? first;
+    submitCard(pick);
+    return;
+  }
+  S.modePick = [...list];
+  render();
+}
+function submitCard(a: PlayCardAction) {
+  if (S === null || S.anim !== null) return; // input locked → no duplicate submit
+  if (act(a)) {
+    S.sel = { kind: 'none' };
+    S.modePick = null;
+    S.cancelArmed = false;
+    afterAction();
+  }
+}
+/** After every pick: auto-submit when the declaration is complete and nothing more can be added. */
+function advanceCard() {
+  if (S === null || S.sel.kind !== 'card') return;
+  const c = ctx();
+  if (c === null) return;
+  const sel = S.sel;
+  const card = c.v.own?.hand.find((x) => x.id === sel.id);
+  if (card === undefined || sel.use === null || sel.use === 'CONVERT') return;
+  const d = declaration(candsOf(c, sel.id, sel.use), sel.picks);
+  if (d.next.length === 0 && d.completes.length > 0) {
+    finishCard(d.completes, card.definitionId);
+    return;
+  }
+  render();
+}
+
 function handHTML(c: Ctx): string {
   if (S === null) return '';
   const hand = c.v.own?.hand ?? [];
@@ -1429,7 +1584,7 @@ function handHTML(c: Ctx): string {
         fresh: S!.fresh === card.id,
         discard: discard && selected,
         mark: discard && auto.has(card.id) ? '超時將棄' : undefined,
-      })}<button type="button" class="card-info" data-act="card-info" data-card="${card.id}" aria-label="${CARDS[card.definitionId].name} 詳細效果">${icon('info', 14)}</button></li>`;
+      })}${!discard && c.myTurn && isConversionCard(card.definitionId) ? `<button type="button" class="${cls('card-conv', !canConvert(c, card.id) && 'off')}" data-act="quick-convert" data-card="${card.id}" ${canConvert(c, card.id) ? '' : 'disabled'} title="${canConvert(c, card.id) ? '戰術轉換：0 AP，抽 1 張替換此卡（AP 為 0 也可用）' : c.v.turn.tacticalConversionUsed ? '本回合已使用戰術轉換' : '目前不可戰術轉換'}" aria-label="${CARDS[card.definitionId].name} 戰術轉換 0 AP">⇄<b>0 AP</b></button>` : ''}<button type="button" class="card-info" data-act="card-info" data-card="${card.id}" aria-label="${CARDS[card.definitionId].name} 詳細效果">${icon('info', 14)}</button></li>`;
     })
     .join('');
   return `<section class="hand ${c.myTurn ? '' : 'locked'}" aria-label="手牌 ${hand.length} 張">
@@ -1502,37 +1657,89 @@ function declarationPanel(c: Ctx): string {
       <div class="decl-actions">${btn('返回', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' })}${btn('確認轉換（0 AP）', 'convert', { kind: 'primary', disabled: !ok, ic: 'swap' })}</div>
     </section>`;
   }
-  const cands = cardCandidates(c.legal, card.id, sel.use);
-  const d = declaration(cands, sel.picks);
-  const labels = stepLabels(card.definitionId, sel.use);
-  const maxLen = Math.max(d.maxLen, sel.picks.length);
-  const name = (v: string) => {
-    const u = c.units.get(v);
-    if (u !== undefined)
-      return `${shortSide(u.owner, S!.viewer)}${UNIT_GLYPH[u.type]}（${cellName(u.position)}）`;
-    return cellName(parseKey(v));
-  };
-  const steps = labels.slice(0, Math.max(maxLen, 1)).map((l, i) => {
-    const state = i < sel.picks.length ? 'done' : i === sel.picks.length ? 'now' : 'todo';
-    const val = sel.picks[i];
-    return `<li class="${state}"><span class="step-n">${state === 'done' ? icon('check', 12) : i + 1}</span><span>${l}${val !== undefined ? `<b>${esc(name(val))}</b>` : ''}</span></li>`;
-  });
-  const optionalNext = d.complete !== null && d.next.length > 0;
+  return cardTray(c, card);
+}
+
+/** Effective mode of the remaining candidates (null while both modes are still possible). */
+function trayMode(cands: readonly PlayCardAction[]): 'EXCLUSIVE' | 'GENERIC' | null {
+  const ms = new Set(cands.map((x) => x.mode));
+  return ms.size === 1 ? ([...ms][0] as 'EXCLUSIVE' | 'GENERIC') : null;
+}
+
+/**
+ * V2 出牌匣: compact, board-first. One prompt line (no step list), engine preview once complete,
+ * 上一步 / 取消, and 「完成出牌」 only when the declaration may stop early (multi-unit cards).
+ * A complete declaration with nothing more to add is submitted on the last board click.
+ */
+function cardTray(c: Ctx, card: CardInstance): string {
+  if (S === null) return '';
+  const sel = S.sel;
+  if (sel.kind !== 'card' || sel.use === null || sel.use === 'CONVERT') return '';
+  const def = card.definitionId;
+  const t = CARDS[def];
+  const all = candsOf(c, card.id, sel.use);
+  const d = declaration(all, sel.picks);
+  const mode = trayMode(d.candidates.length > 0 ? d.candidates : all);
+  const labels = stepLabels(def, mode ?? 'EXCLUSIVE');
+  const optional = d.complete !== null && d.next.length > 0;
+  const head = `<div class="decl-head"><span class="decl-card">${t.name}</span>${
+    mode === null && t.second !== null
+      ? `<span class="badge">專屬 ${t.ap} AP</span><span class="badge">${t.second.label} ${t.second.ap} AP</span>`
+      : `<span class="badge">${modeLabel(mode ?? 'EXCLUSIVE', def)}・${mode === 'GENERIC' ? (t.second?.ap ?? t.ap) : t.ap} AP</span>`
+  }${btn('', 'cancel', { kind: 'ghost', ic: 'close', title: '取消（Esc）' })}</div>`;
+  if (S.modePick !== null) {
+    const opts = S.modePick
+      .map((a, i) => {
+        const p = preview(a);
+        const eff = a.mode === 'GENERIC' ? (t.second?.text ?? '') : t.exclusiveShort;
+        return `<button type="button" class="mode-opt" data-act="mode-pick" data-i="${i}"><span class="mode-ap">${apOf(a, def)}<small>AP</small></span><span class="mode-text"><b>${modeLabel(a.mode, def)}</b><small>${eff}</small>${p !== null ? `<em class="mode-res">${previewShort(c, p)}</em>` : ''}</span></button>`;
+      })
+      .join('');
+    return `<section class="panel decl tray popover" aria-label="選擇效果">${head}
+      <p class="decl-q">${icon('info', 15)}這個選擇有兩種不同效果，請選一種：</p>
+      <div class="mode-opts">${opts}</div>
+      <div class="decl-actions">${btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' })}${btn('取消', 'cancel', { kind: 'ghost', size: 'sm' })}</div>
+    </section>`;
+  }
+  const nk = d.next[0]?.k;
+  const prompt =
+    d.next.length === 0
+      ? ''
+      : optional
+        ? `可再選${labels[sel.picks.length]?.replace('（可略過）', '') ?? '下一枚'}，或按「完成出牌」`
+        : mode === null && sel.picks.length === 0
+          ? '選擇要使用的己方棋子（選到的棋子決定效果）'
+          : `${labels[sel.picks.length] ?? '在棋盤上選擇'}`;
   const prev = d.complete !== null ? preview(d.complete) : null;
-  const ap = sel.use === 'GENERIC' ? (t.second?.ap ?? t.ap) : t.ap;
-  return `<section class="panel decl" aria-label="卡牌宣告">
-    <div class="decl-head"><span class="decl-card">${t.name}</span><span class="badge">${sel.use === 'EXCLUSIVE' ? '專屬' : (t.second?.label ?? '')}・${ap} AP</span>${btn('', 'cancel', { kind: 'ghost', ic: 'close', title: '取消' })}</div>
-    <p class="decl-eff">${sel.use === 'EXCLUSIVE' ? t.exclusive : (t.second?.text ?? '')}</p>
-    <ol class="steps">${steps.join('')}</ol>
-    ${d.next.length > 0 ? `<p class="decl-q">${icon(d.next[0]?.k === 'cell' ? 'move' : d.next[0]?.k === 'target' ? 'attack' : 'info', 15)}${optionalNext ? `可再選${labels[sel.picks.length]?.replace('（可略過）', '') ?? ''}，或直接提交` : `在棋盤上${labels[sel.picks.length] ?? '選擇'}（${d.next.length} 個選項）`}</p>` : ''}
+  return `<section class="panel decl tray" aria-label="出牌">${head}
+    ${prompt !== '' ? `<p class="decl-q">${icon(nk === 'cell' ? 'move' : nk === 'target' ? 'attack' : 'info', 15)}${prompt}<span class="muted">・棋盤上已標示</span></p>` : ''}
     ${prev !== null ? previewList(c, prev, true) : ''}
-    ${cands.length === 0 ? '<p class="issue">目前沒有合法宣告。</p>' : ''}
+    ${all.length === 0 ? '<p class="issue">目前沒有合法宣告。</p>' : ''}
     <div class="decl-actions">
-      ${btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' })}
+      ${sel.picks.length > 0 ? btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' }) : ''}
       ${btn('取消', 'cancel', { kind: 'ghost', size: 'sm' })}
-      ${btn(d.complete !== null ? `提交（${ap} AP）` : '提交', 'decl-submit', { kind: 'primary', disabled: d.complete === null, ic: 'check' })}
+      ${d.complete !== null ? btn('完成出牌', 'decl-finish', { kind: 'primary', size: 'sm', ic: 'check' }) : ''}
     </div>
   </section>`;
+}
+
+function previewShort(c: Ctx, p: Preview): string {
+  if (S === null) return '';
+  const parts: string[] = [];
+  for (const d of p.deltas) {
+    const u = c.units.get(d.unitId);
+    if (!u) continue;
+    if (d.shieldAfter > d.shieldBefore)
+      parts.push(`${UNIT_GLYPH[u.type]} 護盾 ${d.shieldBefore}→${d.shieldAfter}`);
+    else if (d.killed) parts.push(`${UNIT_GLYPH[u.type]} 擊殺`);
+    else if (d.hpAfter !== d.hpBefore)
+      parts.push(`${UNIT_GLYPH[u.type]} HP ${d.hpBefore}→${d.hpAfter}`);
+  }
+  for (const m of p.moved) {
+    const u = c.units.get(m.unitId);
+    if (u) parts.push(`${UNIT_GLYPH[u.type]} → ${cellName(m.to)}`);
+  }
+  return parts.join('・') || '無數值變化';
 }
 
 function previewList(c: Ctx, p: Preview, final: boolean): string {
@@ -1601,7 +1808,7 @@ function unitDetailPanel(c: Ctx): string {
     <div class="up-stats"><span>HP ${hpPips(u.hp, u.maxHp)} <b>${u.hp}/${u.maxHp}</b></span>${u.shield > 0 ? `<span>${shieldBadge(u.shield)} 護盾 ${u.shield}（到持有者下回合開始）</span>` : ''}</div>
     <div class="up-flags">${moved ? '<span class="badge">已移動</span>' : ''}${attacked ? '<span class="badge">已攻擊</span>' : ''}${own && !moved && !attacked && c.myTurn ? '<span class="badge badge-ok">可行動</span>' : ''}</div>
     <dl class="kv">
-      <div><dt>移動</dt><dd>${UNIT_MOVE[u.type]}</dd></div>
+      <div><dt>移動</dt><dd>${unitMoveText(u.type, RULES.units.CAVALRY.movement.basic.maxDistance)}</dd></div>
       <div><dt>攻擊</dt><dd>${UNIT_ATTACK[u.type]}</dd></div>
       <div><dt>相剋</dt><dd>${UNIT_COUNTER[u.type]}</dd></div>
     </dl>
@@ -1676,13 +1883,14 @@ function actionBar(c: Ctx): string {
     }
     if (sel.kind === 'card' && sel.use !== null && sel.use !== 'CONVERT') {
       const card = c.v.own?.hand.find((x) => x.id === sel.id);
-      const d = declaration(cardCandidates(c.legal, sel.id, sel.use), sel.picks);
-      const t = card ? CARDS[card.definitionId] : null;
-      const ap = sel.use === 'GENERIC' ? (t?.second?.ap ?? 1) : (t?.ap ?? 1);
-      return `<div class="action-bar ctx">${btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' })}${btn('取消', 'cancel', { kind: 'ghost', size: 'sm' })}${btn(`提交（${ap} AP）`, 'decl-submit', { kind: 'primary', size: 'lg', ic: 'check', disabled: d.complete === null })}</div>`;
+      void card;
+      const d = declaration(candsOf(c, sel.id, sel.use), sel.picks);
+      // normally a complete declaration auto-submits; the button covers optional continuations
+      const optional = d.complete !== null && S.modePick === null;
+      return `<div class="action-bar ctx">${sel.picks.length > 0 ? btn('上一步', 'decl-back', { kind: 'ghost', size: 'sm', ic: 'back' }) : ''}${btn('取消出牌', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}${optional ? btn('完成出牌', 'decl-finish', { kind: 'primary', size: 'lg', ic: 'check' }) : `<span class="end-wait">${S.modePick !== null ? '請選擇效果' : '點棋盤上標示的格子'}</span>`}</div>`;
     }
     if (sel.kind === 'card') {
-      return `<div class="action-bar ctx">${btn('取消選卡', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}<span class="end-wait">選擇上方用法</span></div>`;
+      return `<div class="action-bar ctx">${btn('取消選卡', 'cancel', { kind: 'ghost', size: 'sm', ic: 'close' })}</div>`;
     }
   }
   return `<div class="action-bar">
@@ -1878,6 +2086,11 @@ function rulesScreen(tab: 'rules' | 'settings'): string {
   const cross1 = (dx: number, dy: number) => Math.abs(dx) + Math.abs(dy) === 1;
   const eight1 = (dx: number, dy: number) => Math.max(Math.abs(dx), Math.abs(dy)) === 1;
   const diag1 = (dx: number, dy: number) => Math.abs(dx) === 1 && Math.abs(dy) === 1;
+  const cavMax = RULES.units.CAVALRY.movement.basic.maxDistance;
+  const cavBasic = (dx: number, dy: number) =>
+    (dx === 0 || dy === 0) &&
+    Math.abs(dx) + Math.abs(dy) >= 1 &&
+    Math.abs(dx) + Math.abs(dy) <= cavMax;
   const archer = (dx: number, dy: number) => {
     const m = Math.abs(dx) + Math.abs(dy);
     return m >= 2 && m <= 3;
@@ -1890,7 +2103,7 @@ function rulesScreen(tab: 'rules' | 'settings'): string {
       ${miniGrid(t, mv, at)}
       <div><h3 class="h-sub"><span class="glyph-sm own">${UNIT_GLYPH[t]}</span>${UNIT_NAME[t]}</h3>
       <p class="small">HP ${RULES.units[t].hp}・成本 ${RULES.units[t].cost}${t === 'KING' ? '（必帶 1）' : `・上限 ${RULES.units[t].maxCount ?? 4}`}</p>
-      <dl class="kv"><div><dt>移動</dt><dd>${UNIT_MOVE[t]}</dd></div><div><dt>攻擊</dt><dd>${UNIT_ATTACK[t]}</dd></div><div><dt>相剋</dt><dd>${UNIT_COUNTER[t]}</dd></div></dl>
+      <dl class="kv"><div><dt>移動</dt><dd>${unitMoveText(t, RULES.units.CAVALRY.movement.basic.maxDistance)}</dd></div><div><dt>攻擊</dt><dd>${UNIT_ATTACK[t]}</dd></div><div><dt>相剋</dt><dd>${UNIT_COUNTER[t]}</dd></div></dl>
       <p class="small muted">${UNIT_ROLE[t]}</p></div>
     </article>`;
   const toggle = (k: keyof typeof settings, label: string, desc: string) =>
@@ -1898,7 +2111,7 @@ function rulesScreen(tab: 'rules' | 'settings'): string {
   const rules = `
     <nav class="toc" aria-label="規則目錄">${['兵種', '相剋', '回合與 AP', '卡牌', '護盾', '戰術轉換', '本陣與勝負', '孤王倒數', '和局'].map((t, i) => `<a href="#/rules" data-act="scroll" data-id="r${i}">${t}</a>`).join('')}</nav>
     <section id="r0" class="rule-sec"><h2 class="h-sec">四種兵種</h2><p class="muted small">${icon('move', 13)} 圓圈 = 基本移動　${icon('attack', 13)} 角框 = 攻擊範圍。棋盤 7×7，每格最多 1 枚，不可穿越棋子。</p>
-      <div class="rule-units">${unitCard('KING', eight1, eight1)}${unitCard('INFANTRY', cross1, cross1)}${unitCard('ARCHER', diag1, archer)}${unitCard('CAVALRY', cross1, cross1)}</div>
+      <div class="rule-units">${unitCard('KING', eight1, eight1)}${unitCard('INFANTRY', cross1, cross1)}${unitCard('ARCHER', diag1, archer)}${unitCard('CAVALRY', cavBasic, cross1)}</div>${RULES.version === 'v1.4-playtest' ? '<p class="small playtest-note"><b>v1.4-playtest（真人測試）</b>：騎兵基礎移動改為直線 1~2 格（不可轉彎、不可穿越、ZoC 照常）。此規則尚未經正式平衡驗證，需同步至正式引擎。</p>' : ''}
       <p class="small">步兵的上下左右相鄰格是<b>阻擊格</b>：敵方騎兵每進入一格就檢查，進入阻擊格即停下（只影響騎兵）。</p></section>
     <section id="r1" class="rule-sec"><h2 class="h-sec">兵種相剋</h2><div class="counter-tri" role="img" aria-label="弓剋步、步剋馬、馬剋弓">
       <span class="ct-node">弓</span><span class="ct-arrow">剋 →</span><span class="ct-node">步</span><span class="ct-arrow">剋 →</span><span class="ct-node">馬</span><span class="ct-arrow">剋 →</span><span class="ct-node">弓</span></div>
@@ -1906,7 +2119,7 @@ function rulesScreen(tab: 'rules' | 'settings'): string {
     <section id="r2" class="rule-sec"><h2 class="h-sec">回合與 AP</h2><ul class="rules-list">
       <li>每回合 <b>2 AP</b>；整局先手的第 1 回合只有 <b>1 AP</b>。回合開始抽 2 張。</li>
       <li>基本移動、基本攻擊各 1 AP；每枚棋子每回合最多移動 1 次、攻擊 1 次（不論來源）。</li>
-      <li>AP 歸零<b>不會</b>自動結束回合（仍可 0 AP 戰術轉換）。回合時間 30 秒。</li>
+      <li>AP 歸零<b>不會</b>自動結束回合（仍可 0 AP 戰術轉換）。回合時間於開局前設定（不限時／30／45／60／90 秒，預設 45；行動與棄牌共用），對局中不可更改。佈陣 60 秒。</li>
       <li>回合數為<b>雙方合計</b>（全域回合），上限 60。</li></ul></section>
     <section id="r3" class="rule-sec"><h2 class="h-sec">十種卡牌</h2><p class="small muted">牌組 30 張，雙方相同、各自洗牌。初始手牌 4，回合結束時手牌上限 6（超過需棄牌）。</p>
       <div class="card-gallery">${CARD_ORDER.map((d) => `<div class="cg-item">${cardFace(d, { size: 'md' })}<small>×${CARDS[d].count}</small></div>`).join('')}</div></section>
@@ -1961,7 +2174,7 @@ function reviewScreen(): string {
   return `<main class="page review" aria-labelledby="rv-t">
     <header class="page-head">${btn('主畫面', 'nav', { kind: 'ghost', ic: 'back', data: { to: '/' } })}${brandMark('sm')}</header>
     <h1 id="rv-t" class="h-display">原型導覽</h1>
-    <p class="muted">Phase 2 設計審查用。所有棋盤情境由正式引擎的測試建構器建立並驗證；所有操作由正式引擎（v1.3）判定。</p>
+    <p class="muted">Phase 2 設計審查用。所有棋盤情境由正式引擎的測試建構器建立並驗證；所有操作由正式引擎判定（情境使用原型限定的 v1.4-playtest：騎兵基礎移動 1~2 格，其餘同 v1.3）。</p>
     <div class="rv-links">${btn('設計系統', 'nav', { data: { to: '/design-system' }, ic: 'cards' })}${btn('畫面流程', 'nav', { data: { to: '/flow' }, ic: 'swap' })}${btn('規則與設定', 'nav', { data: { to: '/rules' }, ic: 'book' })}${btn('動畫展示', 'nav', { data: { to: '/animations' }, ic: 'play', kind: 'primary' })}${btn('開發者沙盒（預留）', 'nav', { data: { to: '/dev' }, ic: 'gear', kind: 'ghost' })}</div>
     <section class="rule-sec"><h2 class="h-sec">互動流程 A–F</h2><ol class="flow-list">${flows.map(([k, t, to]) => `<li><span class="flow-k">${k}</span><span>${t}</span>${btn('開始', 'nav', { data: { to: to ?? '/' }, size: 'sm', kind: 'primary' })}</li>`).join('')}</ol></section>
     ${[...groups.entries()].map(([g, list]) => `<section class="rule-sec"><h2 class="h-sec">${g}</h2><ul class="sc-list">${list.map((s) => `<li><a href="#/s/${s.id}"><b>${s.title}</b><small>${s.desc}</small></a></li>`).join('')}</ul></section>`).join('')}
@@ -2356,8 +2569,30 @@ async function playAllDemos() {
 // ============================================================== events
 
 root.addEventListener('click', (ev) => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
   const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
-  if (el === null || el.hasAttribute('disabled')) return;
+  if (el === null) {
+    // V2 §3: clicking empty space outside board / hand / panels cancels a card or pending attack.
+    const t = ev.target as HTMLElement;
+    if (
+      S !== null &&
+      S.anim === null &&
+      (S.sel.kind === 'card' || S.pendingAttack !== null) &&
+      t.closest('.battle') !== null &&
+      t.closest('.board, .hand, .panel, .action-bar, .m-decl, .sheet, .dialog') === null
+    ) {
+      S.sel = { kind: 'none' };
+      S.pendingAttack = null;
+      S.modePick = null;
+      S.cancelArmed = false;
+      render();
+    }
+    return;
+  }
+  if (el.hasAttribute('disabled')) return;
   const a = el.dataset['act'] ?? '';
   const d = el.dataset;
   // Input is locked while an animation plays (no double submit); only skip / viewing actions pass.
@@ -2400,6 +2635,16 @@ root.addEventListener('click', (ev) => {
       render();
       return;
     case 'noop':
+      return;
+    case 'pref-ruleset':
+      settings.ruleset = (d['v'] as ProtoRulesetId) ?? DEFAULT_PROTO_RULESET;
+      saveSettings();
+      render();
+      return;
+    case 'pref-time':
+      settings.turnTime = d['v'] === 'none' ? null : (Number(d['v']) as TurnTime);
+      saveSettings();
+      render();
       return;
     case 'sc-speed':
       settings.speed = Number(d['n']) as 0 | 1 | 2;
@@ -2517,7 +2762,38 @@ root.addEventListener('click', (ev) => {
       if (s.sel.kind === 'card') s.sel = { ...s.sel, use: d['use'] as CardUse, picks: [] };
       render();
       return;
+    case 'mode-pick': {
+      const a = s.modePick?.[Number(d['i'])];
+      if (a !== undefined) submitCard(a);
+      return;
+    }
+    case 'quick-convert': {
+      const src = d['card'] ?? '';
+      const before = new Set(
+        (s.host.view(s.viewer) as BattleView).own?.hand.map((x) => x.id) ?? [],
+      );
+      if (act({ type: 'TACTICAL_CONVERSION', seat: s.viewer, cardInstanceId: src })) {
+        const after = (s.host.view(s.viewer) as BattleView).own?.hand ?? [];
+        const fresh = after.find((x) => !before.has(x.id));
+        s.fresh = fresh?.id ?? null;
+        s.sel = { kind: 'none' };
+        s.modePick = null;
+        toast(
+          `戰術轉換（0 AP）：抽到「${fresh ? CARDS[fresh.definitionId].name : '—'}」（只有你看得到）`,
+          'good',
+        );
+        afterAction();
+      }
+      return;
+    }
     case 'decl-back':
+      s.cancelArmed = false;
+      if (s.modePick !== null) {
+        s.modePick = null;
+        if (s.sel.kind === 'card') s.sel = { ...s.sel, picks: s.sel.picks.slice(0, -1) };
+        render();
+        return;
+      }
       if (s.sel.kind === 'card') {
         if (s.sel.picks.length > 0) s.sel = { ...s.sel, picks: s.sel.picks.slice(0, -1) };
         else {
@@ -2527,22 +2803,21 @@ root.addEventListener('click', (ev) => {
               ? card.own?.hand.find((x) => x.id === (s.sel.kind === 'card' ? s.sel.id : ''))
                   ?.definitionId
               : undefined;
-          if (def !== undefined && CARDS[def].second !== null && s.sel.use !== null)
-            s.sel = { ...s.sel, use: null };
-          else s.sel = { kind: 'none' };
+          void def;
+          s.sel = { kind: 'none' };
         }
       }
       render();
       return;
-    case 'decl-submit': {
+    case 'decl-submit':
+    case 'decl-finish': {
       const c = ctx();
-      if (c === null || s.sel.kind !== 'card' || s.sel.use === null || s.sel.use === 'CONVERT')
-        return;
-      const dcl = declaration(cardCandidates(c.legal, s.sel.id, s.sel.use), s.sel.picks);
-      if (dcl.complete !== null && act(dcl.complete)) {
-        s.sel = { kind: 'none' };
-        afterAction();
-      }
+      const sel = s.sel;
+      if (c === null || sel.kind !== 'card' || sel.use === null || sel.use === 'CONVERT') return;
+      const card = c.v.own?.hand.find((x) => x.id === sel.id);
+      const dcl = declaration(candsOf(c, sel.id, sel.use), sel.picks);
+      if (card !== undefined && dcl.completes.length > 0)
+        finishCard(dcl.completes, card.definitionId);
       return;
     }
     case 'convert': {
@@ -2574,6 +2849,8 @@ root.addEventListener('click', (ev) => {
       return;
     case 'cancel':
       s.sel = { kind: 'none' };
+      s.modePick = null;
+      s.cancelArmed = false;
       s.pendingAttack = null;
       render();
       return;
@@ -2666,6 +2943,8 @@ root.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement;
   if (ev.key === 'Escape' && S !== null) {
     S.sel = { kind: 'none' };
+    S.modePick = null;
+    S.cancelArmed = false;
     S.pendingAttack = null;
     S.sheet = null;
     S.confirmSurrender = false;
@@ -2689,6 +2968,84 @@ root.addEventListener('keydown', (ev) => {
   if (col >= 0 && col < W && row >= 0 && row < H) cells[row * W + col]?.focus();
 });
 
+// ============================================================== drag a card onto the board (V2 §3)
+// Optional on every device: click / tap stays the primary path. Drop = the same pick as a click.
+let suppressClick = false;
+let drag: null | {
+  id: string;
+  x0: number;
+  y0: number;
+  started: boolean;
+  ghost: HTMLElement | null;
+  over: HTMLElement | null;
+  pointer: number;
+} = null;
+const cellAt = (x: number, y: number) =>
+  (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>(
+    '.board .cell[data-act="cell"]',
+  ) ?? null;
+root.addEventListener('pointerdown', (ev) => {
+  const el = (ev.target as HTMLElement).closest<HTMLElement>('.hand [data-act="card"]');
+  if (el === null || S === null || S.anim !== null || ev.button !== 0) return;
+  if (el.classList.contains('disabled')) return;
+  drag = {
+    id: el.dataset['card'] ?? '',
+    x0: ev.clientX,
+    y0: ev.clientY,
+    started: false,
+    ghost: null,
+    over: null,
+    pointer: ev.pointerId,
+  };
+});
+window.addEventListener('pointermove', (ev) => {
+  if (drag === null || ev.pointerId !== drag.pointer || S === null) return;
+  const dx = ev.clientX - drag.x0;
+  const dy = ev.clientY - drag.y0;
+  if (!drag.started) {
+    // touch: only an upward drag starts card-drag (horizontal = scrolling the hand)
+    if (Math.hypot(dx, dy) < 10 || (ev.pointerType === 'touch' && -dy < Math.abs(dx))) return;
+    const src = root.querySelector<HTMLElement>(`.hand [data-card="${drag.id}"]`);
+    if (!(S.sel.kind === 'card' && S.sel.id === drag.id)) onCard(drag.id);
+    if (!(S.sel.kind === 'card' && S.sel.id === drag.id && S.sel.use !== 'CONVERT')) {
+      drag = null;
+      return;
+    }
+    drag.started = true;
+    const g = document.createElement('div');
+    g.className = 'drag-ghost';
+    g.innerHTML = src?.querySelector('.card-name')?.outerHTML ?? '';
+    document.body.appendChild(g);
+    drag.ghost = g;
+    document.body.classList.add('dragging-card');
+  }
+  if (drag.ghost !== null) {
+    drag.ghost.style.left = `${ev.clientX}px`;
+    drag.ghost.style.top = `${ev.clientY}px`;
+  }
+  const cell = cellAt(ev.clientX, ev.clientY);
+  if (cell !== drag.over) {
+    drag.over?.classList.remove('drop-hover');
+    cell?.classList.add('drop-hover');
+    drag.over = cell;
+  }
+});
+const endDrag = (ev: PointerEvent) => {
+  if (drag === null || ev.pointerId !== drag.pointer) return;
+  const d = drag;
+  drag = null;
+  if (!d.started) return;
+  suppressClick = true;
+  window.setTimeout(() => (suppressClick = false), 0);
+  d.ghost?.remove();
+  d.over?.classList.remove('drop-hover');
+  document.body.classList.remove('dragging-card');
+  const cell = ev.type === 'pointerup' ? cellAt(ev.clientX, ev.clientY) : null;
+  if (cell !== null) onCell(Number(cell.dataset['x']), Number(cell.dataset['y']));
+};
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
 function onCard(id: string) {
   if (S === null) return;
   const c = ctx();
@@ -2697,21 +3054,35 @@ function onCard(id: string) {
   if (card === undefined) return;
   S.pendingAttack = null;
   S.sheet = null;
+  S.modePick = null;
+  S.cancelArmed = false;
   if (S.sel.kind === 'card' && S.sel.id === id) {
     S.sel = { kind: 'none' };
     render();
     return;
   }
-  const t = CARDS[card.definitionId];
   if (!c.actionPhase || !cardUsable(c, id)) {
     S.detailCard = id;
     S.sheet = 'card';
     render();
     return;
   }
-  // Single-effect cards go straight to target selection (no meaningless mode step).
-  S.sel = { kind: 'card', id, use: t.second === null ? 'EXCLUSIVE' : null, picks: [] };
+  S.sel = { kind: 'card', id, use: defaultUse(c, id, card.definitionId), picks: [] };
   render();
+}
+
+/**
+ * V2 §5: every card goes straight to the board. Dual-mode move cards use ANY (both modes as one
+ * tree; the pieces/targets the player picks decide the mode). Volley / Charge target their
+ * exclusive effect directly — conversion is the separate 0 AP quick button. When only conversion
+ * is legal (e.g. AP 0) the card opens the conversion panel.
+ */
+function defaultUse(c: Ctx, id: string, def: CardId): CardUse {
+  const t = CARDS[def];
+  const ex = cardCandidates(c.legal, id, 'EXCLUSIVE').length > 0;
+  if (t.second === null) return 'EXCLUSIVE';
+  if (isConversionCard(def)) return ex ? 'EXCLUSIVE' : 'CONVERT';
+  return 'ANY';
 }
 
 function onCell(x: number, y: number) {
@@ -2723,17 +3094,29 @@ function onCell(x: number, y: number) {
   const sel = S.sel;
   // ---- card declaration
   if (sel.kind === 'card' && sel.use !== null && sel.use !== 'CONVERT' && c.actionPhase) {
-    const d = declaration(cardCandidates(c.legal, sel.id, sel.use), sel.picks);
+    if (S.modePick !== null) return; // chooser open: pick a mode or cancel
+    const d = declaration(candsOf(c, sel.id, sel.use), sel.picks);
     const hit = d.next.find((n: Tok) => (n.k === 'cell' ? n.v === k : n.v === u?.id));
     if (hit !== undefined) {
+      S.cancelArmed = false;
       S.sel = { ...sel, picks: [...sel.picks, hit.v] };
-      render();
+      advanceCard();
       return;
     }
     if (u !== undefined) {
-      toast('這一步不能選這枚棋子', 'info');
+      toast('這一步不能選這枚棋子（請點有標示的格子）', 'info');
       render();
+      return;
     }
+    // empty, non-target cell = cancel (an unfinished multi-step needs a second click)
+    if (sel.picks.length === 0 || S.cancelArmed) {
+      S.sel = { kind: 'none' };
+      S.cancelArmed = false;
+    } else {
+      S.cancelArmed = true;
+      toast('再點一次空白處（或按 Esc）取消出牌・尚未消耗 AP 與卡牌', 'info');
+    }
+    render();
     return;
   }
   // ---- basic actions

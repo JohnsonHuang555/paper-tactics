@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Phase 2 — Gameplay UX Refinement V2（2026-12-10，同一 PR #10）
+正式引擎、v1.3、AI、成本、卡牌效果、孤王規則皆未修改；沒有重跑實驗或校準。細節：`docs/UX_REFINEMENT_V2.md`。
+- 回合時間：開局前選 不限時／30／45（預設）／60／90；不限時顯示 ∞、不會超時；行動與棄牌共用；佈陣 60 秒。
+- 出牌流程：棋盤優先；兩種模式的卡不先選模式；完整宣告最後一下即送出；效果不同才顯示就地小選單；「完成出牌」；萬箭齊發 / 鐵騎衝鋒卡旁 ⇄ 0 AP；桌面拖曳 / hover 放大；預覽傷害標籤與攻擊方向線；Esc / 空白取消；基本攻擊不再確認（設定可開）。
+- 動畫：出的卡以小卡從手牌飛到棋盤邊、結束後飛入棄牌堆（取代中央卡名橫幅）。
+- 真人測試規則 `v1.4-playtest`（原型限定）：騎兵基礎移動 1~2 格；對局設定可切回 v1.3。`npm run design:check` 以真引擎檢查 §8 回歸項目（含 AI、PlayerView、Replay 版本相容）。
+- 新情境 `cav-2`、`cav-zoc1`、`timer-unlimited`、`card-flow`；新示範 `cav-2`、`cav-zoc1`、`cav-2-attack`；新截圖 `*-v2-*`；驗收腳本 `design/screenshots/v2_acceptance.py`。
+
 ## Phase 2 Addendum — Game Animation & Combat Feedback（2026-12-10，同一 PR #10）
 規則、數值、引擎、AI 都不變；沒有執行模擬。
 - 事件驅動動畫：`design/prototype/src/anim.ts`（`Stage`：投影事件 → 動畫佇列 → Presentation State），接入所有戰鬥操作與 AI 回合；輸入鎖定、略過、正常 / 快速 / 簡化、`prefers-reduced-motion`。

@@ -11,7 +11,7 @@ from playwright.async_api import async_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 PROTO = (HERE.parent / 'prototype' / 'dist' / 'paper-tactics-prototype.html').as_uri()
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
-GIFS = ['atk-king', 'atk-inf', 'atk-archer', 'atk-cav', 'c-assault', 'c-heavy', 'c-pincer', 'c-mobilize', 'c-march',
+GIFS = ['cav-2', 'cav-zoc1', 'cav-2-attack', 'atk-king', 'atk-inf', 'atk-archer', 'atk-cav', 'c-assault', 'c-heavy', 'c-pincer', 'c-mobilize', 'c-march',
         'c-gallop', 'c-reposition', 'c-volley', 'c-charge', 'c-fortify', 'shield-full', 'death', 'conversion', 'discard',
         'turn', 'lock', 'reveal', 'lk-trigger', 'lk-final', 'f-king', 'f-base', 'f-pincer-cut', 'f-lk', 'f-draw', 'r-win']
 
@@ -39,7 +39,7 @@ async def run(out: pathlib.Path):
         # 1. whole showcase, desktop, normal speed
         async def all_demos(pg):
             await pg.goto(PROTO + '#/animations')
-            await pg.evaluate("localStorage.setItem('pt-proto-settings', JSON.stringify({speed:1}))")
+            await pg.evaluate("localStorage.setItem('pt-proto-settings-v2', JSON.stringify({speed:1}))")
             await pg.reload(); await pg.wait_for_timeout(600)
             await pg.click('[data-act="demo-all"]')
             await pg.wait_for_function("!document.querySelector('.sc-tile.playing')", timeout=5000)
@@ -56,7 +56,7 @@ async def run(out: pathlib.Path):
         # 2. mobile battle: card + attack + end turn + AI turn (normal speed)
         async def mobile(pg):
             await pg.goto(PROTO + '#/s/midgame')
-            await pg.evaluate("localStorage.setItem('pt-proto-settings', JSON.stringify({speed:1, timerPaused:true}))")
+            await pg.evaluate("localStorage.setItem('pt-proto-settings-v2', JSON.stringify({speed:1, timerPaused:true}))")
             await pg.reload(); await pg.wait_for_timeout(800)
             async def idle():
                 await pg.wait_for_function("!document.querySelector('.anim-chip')", timeout=60000); await pg.wait_for_timeout(300)
@@ -82,7 +82,7 @@ async def run(out: pathlib.Path):
             box = {}
             async def one(pg, d=d, box=box):
                 await pg.goto(PROTO + '#/animations')
-                await pg.evaluate("localStorage.setItem('pt-proto-settings', JSON.stringify({speed:1}))")
+                await pg.evaluate("localStorage.setItem('pt-proto-settings-v2', JSON.stringify({speed:1}))")
                 await pg.reload(); await pg.wait_for_timeout(500)
                 tile = pg.locator(f'[data-demo="{d}"]')
                 await tile.scroll_into_view_if_needed(); await pg.wait_for_timeout(300)

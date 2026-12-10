@@ -56,7 +56,8 @@ export function tokens(a: PlayCardAction): Tok[] {
   return [{ k: 'unit', v: String(p['unitId']) }];
 }
 
-export type CardUse = 'EXCLUSIVE' | 'GENERIC' | 'CONVERT';
+/** ANY = both modes as one tree (V2 default for dual-mode cards); the picks decide the mode. */
+export type CardUse = 'ANY' | 'EXCLUSIVE' | 'GENERIC' | 'CONVERT';
 
 export interface Declaration {
   readonly candidates: readonly PlayCardAction[];
@@ -65,6 +66,8 @@ export interface Declaration {
   readonly next: readonly Tok[];
   /** The legal action exactly matching the picks (declaration may be submitted). */
   readonly complete: PlayCardAction | null;
+  /** Every legal action exactly matching the picks (EXCLUSIVE and GENERIC may both match). */
+  readonly completes: readonly PlayCardAction[];
   readonly maxLen: number;
 }
 
@@ -79,6 +82,17 @@ export function cardCandidates(
   );
 }
 
+/** Both modes of a card as ONE declaration tree (the board shows the union; V2 §5). */
+export function allCardCandidates(
+  legal: readonly MatchAction[],
+  cardInstanceId: string,
+): PlayCardAction[] {
+  return [
+    ...cardCandidates(legal, cardInstanceId, 'EXCLUSIVE'),
+    ...cardCandidates(legal, cardInstanceId, 'GENERIC'),
+  ];
+}
+
 export function declaration(
   cands: readonly PlayCardAction[],
   picks: readonly string[],
@@ -90,18 +104,22 @@ export function declaration(
   const seen = new Set<string>();
   const next: Tok[] = [];
   let complete: PlayCardAction | null = null;
+  const completes: PlayCardAction[] = [];
   let maxLen = 0;
   for (const c of matching) {
     const t = tokens(c);
     maxLen = Math.max(maxLen, t.length);
-    if (t.length === picks.length) complete = c;
+    if (t.length === picks.length) {
+      complete ??= c;
+      completes.push(c);
+    }
     const n = t[picks.length];
     if (n !== undefined && !seen.has(`${n.k}:${n.v}`)) {
       seen.add(`${n.k}:${n.v}`);
       next.push(n);
     }
   }
-  return { candidates: matching, picks, next, complete, maxLen };
+  return { candidates: matching, picks, next, complete, completes, maxLen };
 }
 
 /** Step prompts per card + mode (index = token index). */

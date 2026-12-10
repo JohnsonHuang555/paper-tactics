@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "build.ts"]
+  "include": ["src", "checks", "build.ts"]
 }

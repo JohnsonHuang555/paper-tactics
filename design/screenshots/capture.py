@@ -84,10 +84,23 @@ SHOTS = [
     ('review-index', '/review', D, []),
     ('dev-sandbox', '/dev', D, []),
     ('animation-showcase', '/animations', D, []),
-    ('anim-card-cast', '/s/volley-preview', D, ['eval:localStorage.setItem("pt-proto-settings", JSON.stringify({speed:1, timerPaused:true}))', 'click:[data-act="decl-submit"]', 'wait:380']),
-    ('anim-arrow-impact', '/s/volley-preview', D, ['click:[data-act="decl-submit"]', 'wait:700']),
+    ('anim-card-cast', '/s/volley-preview', D, ['eval:localStorage.setItem("pt-proto-settings", JSON.stringify({speed:1, timerPaused:true}))', 'click:[data-act="decl-finish"]', 'wait:380']),
+    ('anim-arrow-impact', '/s/volley-preview', D, ['click:[data-act="decl-finish"]', 'wait:700']),
     ('anim-showcase-lone-king', '/animations', D, ['eval:document.querySelector(\'[data-demo="lk-trigger"]\').scrollIntoView({block:"center"})', 'wait:200', 'click:[data-demo="lk-trigger"] [data-act="demo-play"]', 'wait:900']),
     ('anim-showcase-finale', '/animations', D, ['eval:document.querySelector(\'[data-demo="f-king"]\').scrollIntoView({block:"center"})', 'wait:200', 'click:[data-demo="f-king"] [data-act="demo-play"]', 'wait:900']),
+    # ---- V2 gameplay UX refinement
+    ('v2-setup-timer', '/setup/ai', D, ['click:[data-act="pref-time"][data-v="none"]', 'wait:100']),
+    ('v2-cavalry-2', '/s/cav-2', D, []),
+    ('v2-cavalry-zoc-first', '/s/cav-zoc1', D, []),
+    ('v2-card-pick', '/s/card-flow', D, ['click:.hand [data-act="card"]:has-text("破軍")', 'wait:150']),
+    ('v2-card-target', '/s/card-flow', D, ['click:.hand [data-act="card"]:has-text("破軍")', 'wait:100', 'click:.cell[data-x="6"][data-y="3"]', 'wait:100', 'hover:.cell[data-x="6"][data-y="4"]', 'wait:250']),
+    ('v2-basic-attack-preview', '/s/card-flow', D, ['click:.cell[data-x="6"][data-y="3"]', 'wait:100', 'hover:.cell[data-x="6"][data-y="4"]', 'wait:250']),
+    ('v2-mode-popover', '/s/card-flow', D, ['click:.hand [data-act="card"]:has-text("堅守陣地")', 'wait:100', 'click:.cell[data-x="2"][data-y="2"]', 'wait:150']),
+    ('v2-march-finish', '/s/card-flow', D, ['click:.hand [data-act="card"]:has-text("行軍")', 'wait:100', 'click:.cell[data-x="2"][data-y="2"]', 'wait:100', 'click:.cell.is-move >> nth=0', 'wait:150']),
+    ('v2-hover-card', '/s/card-flow', D, ['hover:.hand [data-act="card"]:has-text("萬箭齊發")', 'wait:250']),
+    ('v2-quick-convert-ap0', '/s/ap-zero', D, []),
+    ('v2-unlimited', '/s/timer-unlimited', D, []),
+    ('v2-card-fly', '/s/card-flow', D, ['eval:localStorage.setItem("pt-proto-settings-v2", JSON.stringify({speed:1}))', 'click:.hand [data-act="card"]:has-text("破軍")', 'click:.cell[data-x="6"][data-y="3"]', 'click:.cell[data-x="6"][data-y="4"]', 'wait:260']),
     # ---- mobile
     ('home', '/', M, []),
     ('setup-ai', '/setup/ai', M, []),
@@ -114,7 +127,12 @@ SHOTS = [
     ('rules', '/rules', M, []),
     ('design-system', '/design-system', M, []),
     ('animation-showcase', '/animations', M, []),
-    ('anim-card-cast', '/s/volley-preview', M, ['click:.action-bar [data-act="decl-submit"]', 'wait:380']),
+    ('v2-cavalry-2', '/s/cav-2', M, []),
+    ('v2-card-pick', '/s/card-flow', M, ['click:.hand [data-act="card"]:has-text("破軍")', 'wait:150']),
+    ('v2-card-target', '/s/card-flow', M, ['click:.hand [data-act="card"]:has-text("破軍")', 'wait:100', 'click:.cell[data-x="6"][data-y="3"]', 'wait:150']),
+    ('v2-mode-popover', '/s/card-flow', M, ['click:.hand [data-act="card"]:has-text("堅守陣地")', 'wait:100', 'click:.cell[data-x="2"][data-y="2"]', 'wait:150']),
+    ('v2-unlimited', '/s/timer-unlimited', M, []),
+    ('anim-card-cast', '/s/volley-preview', M, ['click:.action-bar [data-act="decl-finish"]', 'wait:380']),
 ]
 
 
@@ -138,6 +156,8 @@ async def run(only, out):
                 k, _, v = s.partition(':')
                 if k == 'click':
                     await pg.click(v)
+                elif k == 'hover':
+                    await pg.hover(v)
                 elif k == 'wait':
                     await pg.wait_for_timeout(int(v))
                 elif k == 'eval':

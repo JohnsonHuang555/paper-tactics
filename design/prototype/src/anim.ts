@@ -74,6 +74,8 @@ export interface StageOptions {
   signal: AbortSignal;
   /** Text for side names in banners. */
   sideName: (s: Seat) => string;
+  /** Screen rect of the hand slot the viewer's card was played from (captured before the engine call). */
+  castFrom?: DOMRect | null;
 }
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -100,6 +102,7 @@ export class Stage {
   private readonly els = new Map<string, HTMLElement>();
   private card: { id: CardId; mode: string } | null = null;
   private cast: HTMLElement | null = null;
+  private castSeat: Seat = 0;
   private finished = false;
 
   constructor(o: StageOptions) {
@@ -213,7 +216,7 @@ export class Stage {
   private async step(e: PlayerEvent): Promise<void> {
     switch (e.type) {
       case 'CARD_PLAYED':
-        return this.castCard(e.definitionId, e.mode);
+        return this.castCard(e.definitionId, e.mode, e.seat);
       case 'AP_SPENT':
         this.apPulse(e.amount);
         return;
@@ -267,39 +270,73 @@ export class Stage {
     }
   }
 
-  private async castCard(id: CardId, mode: string) {
+  /**
+   * V2 §6: the played card lifts out of its hand slot (own) or the opponent hand HUD, flies to the
+   * board edge as a small label (no full-screen card), stays while the effect resolves, then
+   * flies to that side's discard pile. Purely presentational: the engine already resolved it.
+   */
+  private async castCard(id: CardId, mode: string, seat: Seat) {
     this.endCast();
     this.card = { id, mode };
+    this.castSeat = seat;
     if (this.simple) return;
     const c = CARDS[id];
     const t = c.type === '攻擊' ? 'atk' : c.type === '移動' ? 'mov' : 'tac';
+    const ap = mode === 'GENERIC' && c.second ? c.second.ap : c.ap;
+    const src =
+      seat === this.o.viewer && this.o.castFrom ? this.o.castFrom : this.hud(`hand-${seat}`);
+    const br = this.o.board.getBoundingClientRect();
     const el = document.createElement('div');
-    el.className = `fx-cast card-${t}`;
-    el.innerHTML = `<span class="fx-cast-ap">${mode === 'GENERIC' && c.second ? c.second.ap : c.ap}</span><b>${c.name}</b><small>${mode === 'GENERIC' ? (c.second?.label ?? '通用') : '專屬效果'}</small>`;
-    this.layer.appendChild(el);
+    el.className = `fx-play card-${t} ${this.side(seat)}`;
+    el.innerHTML = `<span class="fx-cast-ap">${ap}</span><b>${c.name}</b><small>${mode === 'GENERIC' ? (c.second?.label ?? '通用') : '專屬'}</small>`;
+    const tx = br.left + br.width / 2;
+    const ty = seat === this.o.viewer ? br.bottom - 22 : br.top + 22;
+    el.style.left = `${tx}px`;
+    el.style.top = `${ty}px`;
+    this.global.appendChild(el);
     this.cast = el;
+    const sx = src ? src.left + src.width / 2 - tx : 0;
+    const sy = src ? src.top + src.height / 2 - ty : seat === this.o.viewer ? 80 : -80;
     this.anim(
       el,
       [
-        { transform: 'translate(-50%, 18px) scale(.92)', opacity: 0 },
-        { transform: 'translate(-50%, 0) scale(1)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px)) scale(1.05)`,
+          opacity: 0.4,
+        },
+        {
+          transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy - 24}px)) scale(1.15)`,
+          opacity: 1,
+          offset: 0.25,
+        },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
       ],
-      TIMING.card * 0.6,
+      TIMING.card,
     );
-    await this.wait(TIMING.card * 0.55);
+    await this.wait(TIMING.card * 0.8);
   }
   private endCast() {
     const c = this.cast;
     if (c === null) return;
     this.cast = null;
+    this.card = null;
+    const pile = this.hud(`pile-${this.castSeat}`);
+    const r = c.getBoundingClientRect();
+    const dx = pile ? pile.left + pile.width / 2 - (r.left + r.width / 2) : 0;
+    const dy = pile ? pile.top + pile.height / 2 - (r.top + r.height / 2) : -12;
     this.anim(
       c,
-      [{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, -10px)' }],
-      180,
-      'ease-out',
+      [
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.45)`,
+          opacity: 0,
+        },
+      ],
+      TIMING.discard,
+      'ease-in',
       true,
     );
-    this.card = null;
   }
 
   private apPulse(amount: number) {

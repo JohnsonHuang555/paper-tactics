@@ -4,13 +4,14 @@
  * (LocalHost.fromBattle); every follow-up action is applied by the real engine.
  * The human is always Seat 0 (bottom of the screen; Seat 0 deploys on y = 0–1).
  */
-import { V1_3, type CardId, type MatchAction, type Seat } from '../../../src/game';
+import { type CardId, type MatchAction, type Seat } from '../../../src/game';
 import {
   createBattleState,
   type BattleSpec,
   type UnitSpec,
 } from '../../../src/game/testing/fixtures';
 import { LocalHost } from './authority';
+import { V1_4_PLAYTEST } from './rulesets';
 
 export interface UiPreset {
   /** Select an own unit (by id). */
@@ -37,9 +38,12 @@ export interface Scenario {
   readonly mode: 'ai' | 'view' | 'hotseat';
   readonly build: () => LocalHost;
   readonly ui?: UiPreset;
+  /** Turn time for this board (default 45; null = 不限時). */
+  readonly turnSeconds?: number | null;
 }
 
-const rules = V1_3;
+/** Review boards use the prototype's playtest ruleset (cavalry basic 1~2). */
+const rules = V1_4_PLAYTEST;
 const B: readonly [{ x: number; y: number }, { x: number; y: number }] = [
   { x: 3, y: 0 },
   { x: 3, y: 6 },
@@ -192,6 +196,58 @@ export const SCENARIOS: readonly Scenario[] = [
     ui: { unit: 'C0', target: 'A1' },
   },
   {
+    id: 'cav-2',
+    group: 'V2：騎兵與回合時間',
+    title: '騎兵基礎移動 1~2 格（v1.4-playtest）',
+    desc: '選取騎兵：十字直線 1~2 格（不可轉彎、斜向、穿越）。斜線格為敵方步兵阻擊格。',
+    mode: 'view',
+    build: () =>
+      battle({
+        units: MOVES_UNITS,
+        activeSeat: 0,
+        turnNumber: 6,
+        hands: [['ASSAULT', 'GALLOP'], ['ASSAULT']],
+      }),
+    ui: { unit: 'C0' },
+  },
+  {
+    id: 'cav-zoc1',
+    group: 'V2：騎兵與回合時間',
+    title: '騎兵第一格就是阻擊格',
+    desc: '往上第一格 (B3) 在敵方步兵阻擊範圍內：只能停在第一格，不能走第二格。',
+    mode: 'view',
+    build: () =>
+      battle({
+        units: [
+          u('K0', 0, 'KING', 3, 0),
+          u('C0', 0, 'CAVALRY', 1, 1),
+          u('K1', 1, 'KING', 3, 6),
+          u('I1', 1, 'INFANTRY', 2, 2),
+        ],
+        activeSeat: 0,
+        turnNumber: 6,
+        hands: [['ASSAULT'], ['ASSAULT']],
+      }),
+    ui: { unit: 'C0' },
+  },
+  {
+    id: 'timer-unlimited',
+    group: 'V2：騎兵與回合時間',
+    title: '不限時對局（可操作）',
+    desc: '回合時間設為「不限時」：顯示 ∞，不會超時、不會 AFK 判負。對 AI，可正常遊玩。',
+    mode: 'ai',
+    build: () => midgame(),
+    turnSeconds: null,
+  },
+  {
+    id: 'card-flow',
+    group: 'V2：騎兵與回合時間',
+    title: '新出牌流程（可操作）',
+    desc: '點卡或拖曳卡到棋盤 → 棋盤標示可用棋子 → 點目標即出牌。固守點步兵會出現兩種效果選單。',
+    mode: 'ai',
+    build: () => midgame(),
+  },
+  {
     id: 'acted',
     group: '選取與基本操作',
     title: '已移動 / 已攻擊',
@@ -266,8 +322,8 @@ export const SCENARIOS: readonly Scenario[] = [
   {
     id: 'card-mode',
     group: '卡牌',
-    title: '模式選擇（萬箭齊發）',
-    desc: '專屬 1 AP 與戰術轉換 0 AP 並列。',
+    title: '萬箭齊發：直接選弓兵與目標',
+    desc: 'V2：專屬效果直接在棋盤上選；戰術轉換改為卡旁「⇄ 0 AP」快捷鈕（AP 0 也可用）。',
     mode: 'view',
     build: () => midgame(),
     ui: { card: 'ARROW_VOLLEY' },
@@ -276,7 +332,7 @@ export const SCENARIOS: readonly Scenario[] = [
     id: 'card-mode-blocked',
     group: '卡牌',
     title: '專屬不可用，戰術轉換仍可用',
-    desc: '沒有弓兵時萬箭齊發的專屬效果停用，戰術轉換照常可用。',
+    desc: '沒有弓兵時萬箭齊發的專屬效果停用：點卡直接開啟戰術轉換說明（或用卡旁 ⇄ 0 AP）。',
     mode: 'view',
     build: () =>
       battle({

@@ -3,13 +3,14 @@
  * Every battle demo builds a real engine state, applies real actions and plays the
  * resulting PROJECTED events through the same Stage as the game screen.
  */
-import { V1_3, type CardId, type MatchAction, type Seat } from '../../../src/game';
+import { type CardId, type MatchAction, type Seat } from '../../../src/game';
 import {
   createBattleState,
   type BattleSpec,
   type UnitSpec,
 } from '../../../src/game/testing/fixtures';
 import { LocalHost } from './authority';
+import { V1_4_PLAYTEST } from './rulesets';
 
 const B: readonly [{ x: number; y: number }, { x: number; y: number }] = [
   { x: 3, y: 0 },
@@ -36,9 +37,9 @@ const battle = (spec: Omit<BattleSpec, 'rules'>) =>
         ['ASSAULT', 'MARCH', 'GALLOP'],
       ],
       ...spec,
-      rules: V1_3,
+      rules: V1_4_PLAYTEST,
     }),
-    V1_3,
+    V1_4_PLAYTEST,
   );
 export const cardId = (h: LocalHost, def: CardId): string => {
   const v = h.view(0);
@@ -96,6 +97,43 @@ const base =
     battle({ units: BASE_UNITS, hands: [hand, ['ASSAULT', 'MARCH', 'GALLOP']], ...extra });
 
 export const DEMOS: readonly Demo[] = [
+  // ---- V2: cavalry basic move 1~2 (v1.4-playtest) + card-play flight
+  {
+    id: 'cav-2',
+    group: 'V2 真人測試規則',
+    title: '騎兵基礎移動 2 格（v1.4-playtest）',
+    timing: '150 + 60×2 = 270ms',
+    note: '基礎移動直線 1~2 格，仍 1 AP、不可轉彎、不可穿越。尚未經正式平衡驗證。',
+    kind: 'battle',
+    build: () =>
+      battle({ units: [K0, u('C0', 0, 'CAVALRY', 1, 1), K1, u('A1', 1, 'ARCHER', 5, 5)] }),
+    actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 1, y: 3 } }],
+  },
+  {
+    id: 'cav-zoc1',
+    group: 'V2 真人測試規則',
+    title: '騎兵第一格進入阻擊 → 只走 1 格',
+    timing: '移動 210ms + 「阻擊」標記',
+    note: '敵方步兵 (2,3) 的阻擊格包含 (1,3)：騎兵往上第一格就停下，無法走到第二格。',
+    kind: 'battle',
+    build: () =>
+      battle({ units: [K0, u('C0', 0, 'CAVALRY', 1, 2), K1, u('I1', 1, 'INFANTRY', 2, 3)] }),
+    actions: () => [{ type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 1, y: 3 } }],
+  },
+  {
+    id: 'cav-2-attack',
+    group: 'V2 真人測試規則',
+    title: '騎兵移動 2 格後攻擊（剋弓 +1）',
+    timing: '移動 270ms → 衝鋒 460ms',
+    note: '移動與攻擊是兩個 1 AP 行動；每回合仍各最多一次。',
+    kind: 'battle',
+    build: () =>
+      battle({ units: [K0, u('C0', 0, 'CAVALRY', 1, 1), K1, u('A1', 1, 'ARCHER', 1, 4)] }),
+    actions: () => [
+      { type: 'BASIC_MOVE', seat: 0, unitId: 'C0', destination: { x: 1, y: 3 } },
+      { type: 'BASIC_ATTACK', seat: 0, unitId: 'C0', targetId: 'A1' },
+    ],
+  },
   // ---- basics
   {
     id: 'select',

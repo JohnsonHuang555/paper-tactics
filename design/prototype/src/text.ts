@@ -22,8 +22,12 @@ export const UNIT_MOVE: Record<UnitType, string> = {
   KING: '八方向 1 格',
   INFANTRY: '十字 1 格',
   ARCHER: '斜向 1 格',
-  CAVALRY: '十字 1 格（卡牌：直線 1~3）',
+  CAVALRY: '十字直線 1 格（卡牌：直線 1~3）',
 };
+
+/** Movement text from the ACTIVE ruleset (v1.4-playtest: cavalry basic 1–2). */
+export const unitMoveText = (type: UnitType, basicMax: number): string =>
+  type === 'CAVALRY' ? `十字直線 1~${basicMax} 格（卡牌：直線 1~3；疾行 1~4）` : UNIT_MOVE[type];
 
 export const UNIT_ATTACK: Record<UnitType, string> = {
   KING: '八方向相鄰',
