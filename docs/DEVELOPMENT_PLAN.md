@@ -81,7 +81,12 @@
 - **完成範圍**：配對契約與身分驗證（F01）、配對完整性與 STRICT / PARTIAL 模式（F02）、對數空間 exact McNemar（F03）、bootstrap 輸入契約與總和比率、worker shutdown watchdog（F04）、基本動作指標語意（F05）。以既有原始結果重建 tuning / validation 比較，數值與 1D.3a 相同。
 - **未包含**：重新校準、profile / 數值修改、分層 bootstrap、多重比較校正、正式 7,200 場。
 
-### Phase 1D.3b — Rule Sensitivity（建議，尚未開始）
+### Phase 1D.3b — Ruleset Sensitivity & Formal Balance Experiments（本階段，完成，等待 review）
+- **完成範圍**：前置修正（worker 終止未確認即停止、ruleset 差異白名單、分層 bootstrap、Holm、N/A p 值）；事前實驗計畫；實驗性孤王終局（立即判負 / 倒數）完整整合、ZoC patch、endgame 診斷；screening 1,056 場、初始孤王邊界 96、卡牌 AP 交叉 128、獨立確認 1,152、跨 profile 384；正式 7,200 場基準（baseline）。
+- **結果**：孤王倒數（A1–A3）通過獨立確認與跨 profile；建議使用者考慮批准 A3（倒數 5 回合）。其他變體不建議或證據不足。正式規則未修改。
+- **未包含**：正式規則變更（等待使用者決定）、Phase 2。
+
+### Phase 1D.3b（原建議，保留對照）
 - 主帥 HP、只剩主帥的殘局、無進展 / 回合上限門檻、步兵 ZoC、ARROW_VOLLEY AP 效率的敏感度實驗（experimental rulesets，CRN 配對，使用 `RULESET_COMPARISON` 契約）；以 BASELINE 與 CANDIDATE_A 交叉確認。採用 CANDIDATE_A 需新的獨立 seed 驗證。
 - 統計前置：分層 bootstrap（cell × 席位 × 先手）與多重比較校正。
 
