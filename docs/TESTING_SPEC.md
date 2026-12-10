@@ -338,3 +338,37 @@ CI（`.github/workflows/analysis-ci.yml`）另外驗證：重新產生的報告�
 | Benchmark | `tests/bench/search-budget.perf.ts` | — | 7 個情境（高分支移動卡、多棋子攻擊卡、預設、極小、生成耗盡、dry-run 耗盡、立即勝利），只用決策 API，可在 1D.1a commit 上執行做前後比較 |
 
 既有測試未修改。Vitest 1138 → 1173。
+
+## 15. Phase 1D.2 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| A Experiment Config | `tests/simulator/experiment-config.test.ts` | 55 | 合法設定與明確預設；八種參考陣容組成與成本（由 Ruleset 計算）；configHash 忽略執行欄位、隨影響對局的欄位改變；不修改輸入；未知欄位（頂層 / 巢狀 / patch）、null、schema、id；陣容（未知、超預算、保留 id、缺鍵、在實驗 ruleset 下不合法、重複）；ruleset（未知 patch、patch baseline、id 格式、無 patch、牌庫張數改變、卡牌 AP、未知卡、**兩個 id 內容相同**、id 重複、NaN）；AI 設定（未知策略、卡牌偏好拼錯、NaN 權重、超過預算上限、非物件 search、覆寫 deployment、未允許的投降）；全域搜尋預算；worker 數量 6 種、master seed 7 種、replication 4 種非法值；replay policy；一次列出所有問題 |
+| B Manifest | `experiment-manifest.test.ts` | 13 | 相同設定 → 位元組相同、與執行設定無關；case / match id 唯一、Engine 推導先手 = 預期；seed 用途分離且不重複；**改名複製的 case 被判定為重複輸入**；偽造 inputKey / seed、未重算 hash 被拒；輸入 key 不含執行參數；32 位元 seed 碰撞（注入）被偵測並決定性解決；鏡像只產生一次、交替先手；每 4 場席位 × 先手完全平衡；ruleset 變體共用 seed（CRN）但輸入不同；策略矩陣 21 配對 / 84 場；**正式 7,200 場 dry run**（36 × 200、0 重複、先手 3,600/3,600、四組合各 1,400、hash 釘住） |
+| C/F/H Runner | `match-runner.test.ts` | 16 | 完整生命週期（佈陣 → 亮陣驗證 → 戰鬥 → 結束、AP 守恆、決定性）；正常和局；立即勝利（主帥 HP 1）；INVALID_ACTION、AGENT_FAILURE（陣容不可達、未允許投降）、SAFETY_CAP_EXCEEDED ×3、BUDGET_VIOLATION、陣容 / 先手 MISMATCH、host 失敗結果；replay 不改變結果且可重播、筆數上限只產生 replayError；DETAILED 診斷不改變對局並受記錄上限；隱私：AI 輸入只有 `{context, rules, randomState, config}` |
+| E Statistics | `statistics.test.ts` | 13 | Wilson 參考值、n = 0；ratio / mean / percentile 無 NaN；三種勝率定義與分母；全和局；無完成對局；失敗不進入勝負和；鏡像排除與不重複計數；訊號非互斥、AP 守恆；結果順序無關、重複結果拒絕；CSV 固定欄位與跳脫；Markdown 標示；SAMPLE_RATE 只依 case id；REPRESENTATIVE 依 manifest 順序 |
+| D/G Node | `tests/simulator/node/parallel-and-resume.test.ts` | 8 | 1 / 2 / 4 workers 逐 case 與 digest 相同、報表依 case 排序；worker 當機 / 結束 → 只有該 case WORKER_FAILURE、pool 替換；中斷 → resume 不重跑且結果等於完整執行；config / manifest / AI policy / random 版本不同拒絕 resume、fresh run 遇到 checkpoint 拒絕、無 checkpoint 拒絕 resume；retry-failed 只重跑失敗、restart 重新開始；截斷的最後一行被忽略；失敗重現檔；CLI validate 0/1、> 1,000 case 需子集合、dry run |
+| Patches / integrity | `tests/simulator/rulesets-and-validation.test.ts` | 28 | 每種 ruleset patch 只改變自己的欄位（在副本上，baseline 不變、凍結）；內容 hash 不含 id；重複 patch 拒絕；10 種非法 patch；依 ruleset 的陣容合法性；manifest 的 6 種標頭不符與 7 種 case 錯誤被拒；EXPLICIT 矩陣；batch 守衛 |
+| SHA-256 | `tests/simulator/node/hash.test.ts` | 12 | 與 Node `crypto` 比對：空字串、兩個區塊、padding 邊界、2 / 3 / 4 位元組 UTF-8、孤立 surrogate、長字串；`hashJson` 與鍵順序無關 |
+| I Search regression | `tests/game/ai/search-budget.test.ts`（修改） | — | 根合法集合測試改為重建 context 後比較完整 action key 集合，並逐卡與 `enumerateLegalCardPlays` 比對 |
+
+Vitest 1173 → 1318（+145）。Python unittest 39（不變）。CI 新增 `simulator` job（所有設定驗證、負面範例必須被拒、7,200 dry run、1 / 2 workers digest 相同、0 違規 / 0 失敗）。
+
+## 16. Phase 1D.2a 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F02 結果驗證 / F05 樣本範圍 | `tests/simulator/result-validation.test.ts` | 7 | 真實 runner 結果（和局、勝利、失敗，JSON 往返）通過；身分不符 5 類（case id、match id、ruleset hash、random 版本、AI policy 版本）與換 case；改 winner / 統計但保留舊 digest；COMPLETED + null、失敗 + WIN、COMPLETED + 預算違規、非法 / 不符先手；**突變表 40 條規則逐一觸發**（每個突變重新計算 digest，證明是規則本身拒絕）；`assertValidResults`（報表邊界）；競賽 / 行為 / 失敗分母（鏡像一場兩席觀察）、預算分開、CSV 欄位名稱、Not attempted、子集合標示 |
+| F01 / F03 / F04 / F06 / F07 / §12 | `tests/simulator/node/reliability.test.ts` | 37 | JSONL：完整、不完整尾端（位元組位移 ≠ 字串長度）、截斷的 UTF-8 字元、無換行的完整紀錄、中間壞行 / 有換行的壞行 / 空行 / 非 UTF-8 / 非紀錄、只有壞的第一行、掃描後檔案被改動、關閉後寫入；checkpoint schema（v1 / v2、14 類錯誤、磁碟上無效 checkpoint 檔案不變）；artifact 檔名（穩定、雜湊完整 id、前綴相同不碰撞、長度上限、路徑安全、模擬碰撞拒絕、retry 移除舊失敗檔）；**Experiment B**（resume → 中斷 → resume 越過兩次壞尾端，digest = 未中斷；再 resume 兩次不增加行）；保留舊 digest 的修改被拒且檔案不變；重複行（相同計一次、不同拒絕）；checkpoint 落後 / 超前 / 其他 manifest；resume / retry 沿用子集合選擇；報表拒絕損壞結果；**pool 注入**（假 worker：正常、建構子例外、多 worker 之一初始化失敗 + 失控 worker、`onResult` 例外、6 種協定違規不重複計入、exit 0 / ≠ 0 / error + exit 只替換一次、替換上限、execArgv、stop）；**Experiment C**（真實 worker：初始化失敗、錯誤 index、重複結果、JSONL 寫入失敗、artifact 寫入失敗、handler 例外、竄改結果 → 拒絕、INTERRUPTED checkpoint、lock 已釋放、resume 得到參考 digest）；**子行程**：三種 abort + 真實 SIGINT 後無殘留 Worker / MessagePort、行程自行結束、resume digest 相同；**F04**：11 種危險 id、restart 建立 / 重建、5 種非本實驗目錄 × 3 模式拒絕且快照不變、symbolic link 逃逸、root 本身是 link、fresh 拒絕無 checkpoint 的結果 / 接管空目錄、兩個執行同時寫入、stale lock 四種情況 |
+
+Vitest 1318 → 1362（+44：result-validation 7、reliability 37）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）；`result-validation.ts` 100 % statements / 99 % branches。
+
+## 17. Phase 1D.2b 測試（已實作）
+
+| 項目 | 檔案 | 案例數 | 內容 |
+|---|---|---:|---|
+| F09 巢狀驗證 | `tests/simulator/result-validation.test.ts`（+2） | 9 | 真實 runner 失敗結果（BUDGET_VIOLATION 含超額證據、INVALID_ACTION、AGENT_FAILURE 亮陣前、SAFETY_CAP、陣容 MISMATCH）全部可保存；BUDGET_VIOLATION 沒有 / 兩個違規被拒；**34 條突變表**（規格 20 類全部涵蓋：formation null / 缺欄位 / seat / 組成、未知卡牌、字串 / 負數 / 非安全整數 / 缺少卡牌計數、3 種不一致卡牌計數、未知 / 重複和局訊號、非法 drawCause、缺少 totals / seat / report 欄位、AP 比例、每席 AP 加總、5 種搜尋工作超額但 violations = 0、不允許的 SURRENDER、AFK、NONE 耗盡原因、checked > 決策、預算未知欄位、未知 end-turn 原因、未知卡牌、discard 放棄 > 放棄、repetition），每個突變重新計算 digest；允許投降時 SURRENDER 合法 |
+| F08 / §6 / F10 | `tests/simulator/node/lock-and-writes.test.ts`（新） | 17 | lock 取得 / 釋放（只釋放自己的）、**過期 lock 不刪除**（4 種模式拒絕、診斷含 ESRCH / STALE / 人工恢復、lock 與資料位元組不變、手動刪除後 resume digest 正確）、診斷（RUNNING、EPERM 不稱為死亡、UNKNOWN、其他 host、其他實驗、空檔、15 種不合法 lock）、EPERM 經 acquire、lock 寫入 0 位元組 / fsync 失敗、不同實驗可並行 + 同實驗 restart 被拒；symlink 取代 `replays/` 或結果檔被拒；選擇只在 lock 後讀取；writeAll（完整 / short write 3 與 1 位元組 / 0 位元組 / 不可能數字）、LineAppender（short write、寫一半例外後拒絕再寫、可恢復尾端、fsync 失敗）、writeAtomic（保留原檔、無暫存檔）、**Experiment C** 部分 append → resume → 中斷 → resume digest；**Experiment D 真正子行程**：6 行程遇同一過期 lock 全部拒絕、6 行程搶空 lock 3 輪各恰好 1 個、3 個同實驗執行 + 1 個 restart 恰好 1 個寫入者 |
+| 修改 | `reliability.test.ts` | 36 | 移除舊的「自動刪除過期 lock」測試（行為已改為 fail-closed，改由上列測試涵蓋）；訊息更新 |
+
+Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliability −1）。Python unittest 39（不變）。覆蓋率門檻不變（90 / 85 / 90 / 90）。

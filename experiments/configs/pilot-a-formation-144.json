@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-a-formation-144",
+  "description": "Phase 1D.2 Pilot A — Engineering Pilot, Not Formal Balance Evidence. 8 reference formations, 36 matchups incl. mirrors, 4 matches each (one per seat × first-player condition; mirrors alternate first player), BALANCED vs BALANCED, v1.2-baseline.",
+  "masterSeed": 1602,
+  "rulesets": [{ "id": "v1.2-baseline" }],
+  "formations": ["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08"],
+  "strategyProfiles": [{ "id": "BALANCED", "strategyId": "BALANCED" }],
+  "matrix": { "kind": "FORMATION", "strategyProfile": "BALANCED" },
+  "replication": { "matchesPerCell": 4 },
+  "execution": { "workers": "auto", "replayPolicy": { "mode": "REPRESENTATIVE" } },
+  "reporting": {
+    "title": "Pilot A — Formation Matrix (Engineering Pilot — Not Formal Balance Evidence)"
+  }
+}

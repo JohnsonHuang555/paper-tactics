@@ -1,0 +1,2108 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-c-ruleset-compat",
+  "manifestHash": "481472b6def6d4398ce3d008778812036e8583536b6b81be99e982e07cf21b31",
+  "configHash": "3dfd22a89766872ecec8d95960f4694a9053e839681db8e405a7547f1445ef2d",
+  "versions": {
+    "engine": "phase-1c",
+    "engineRandom": 2,
+    "aiPolicy": "1D.1b",
+    "rulesets": [
+      {
+        "id": "v1.2-baseline",
+        "hash": "99f6272568eee7162af068612ca9e3bd937c1a849693abaa714a44f907e21e6f"
+      },
+      {
+        "id": "exp-a-king-hp-3",
+        "hash": "25c1638512d96d706dba09fdf4e99b9cd7d9bb19fd70984ff6d5936508bd21e0"
+      },
+      {
+        "id": "exp-c-charge-ap-2",
+        "hash": "4b3ada63256a2d482ec526507b60405cc1f07061025c298857e106981ccedd8b"
+      }
+    ]
+  },
+  "subset": {
+    "manifestCases": 72,
+    "attemptedCases": 72,
+    "isSubset": false
+  },
+  "sampleUnit": "One case = one game with its own seeds. Within a ruleset cases are independent samples (Wilson CIs assume this). Ruleset variants of the same slot share seeds (CRN, pairId): they are PAIRED, so figures are never pooled across rulesets. Mirror cases are excluded from per-formation / per-strategy win rates and reported as seat / first-player statistics.",
+  "budget": {
+    "checkedDecisions": 10000,
+    "exhaustions": 0,
+    "violations": 0,
+    "exhaustionReasons": {},
+    "maxObservedWork": {
+      "generated": 0,
+      "dryRuns": 0,
+      "evaluated": 567,
+      "expanded": 0,
+      "depth": 1,
+      "immediateWinChecks": 859
+    },
+    "byStrategy": {
+      "BALANCED": {
+        "exhaustions": 0,
+        "violations": 0
+      }
+    }
+  },
+  "rulesets": [
+    {
+      "rulesetId": "exp-a-king-hp-3",
+      "rulesetHash": "25c1638512d96d706dba09fdf4e99b9cd7d9bb19fd70984ff6d5936508bd21e0",
+      "overall": {
+        "attempted": 24,
+        "completed": 24,
+        "failed": 0,
+        "completionRate": 1,
+        "statusCounts": {
+          "COMPLETED": 24
+        },
+        "decisiveMatches": 18,
+        "draws": 6,
+        "drawRate": 0.25,
+        "drawRateCI": {
+          "low": 0.11999366228595004,
+          "high": 0.44899444005154004
+        },
+        "resultReasons": {
+          "KING_KILLED": 16,
+          "BASE_CAPTURED": 2,
+          "DRAW_NO_PROGRESS": 4,
+          "DRAW_TURN_LIMIT": 2
+        },
+        "firstPlayer": {
+          "matches": 24,
+          "wins": 9,
+          "losses": 9,
+          "draws": 6,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.29031021505169974,
+            "high": 0.7096897849483003
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.11999366228595004,
+            "high": 0.44899444005154004
+          }
+        },
+        "seat0": {
+          "matches": 24,
+          "wins": 8,
+          "losses": 10,
+          "draws": 6,
+          "decisiveWinRate": 0.4444444444444444,
+          "decisiveWinRateCI": {
+            "low": 0.24559518127005633,
+            "high": 0.6628358435795723
+          },
+          "matchScoreRate": 0.4583333333333333,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.11999366228595004,
+            "high": 0.44899444005154004
+          }
+        },
+        "turns": {
+          "n": 24,
+          "mean": 31.666666666666668,
+          "median": 30,
+          "p95": 60,
+          "min": 13,
+          "max": 60
+        },
+        "ap": {
+          "granted": 1496,
+          "spent": 1163,
+          "forfeited": 324,
+          "unusedAtFinish": 9,
+          "utilization": 0.7774064171122995,
+          "conserved": true
+        },
+        "firstHpDamageTurn": {
+          "n": 24,
+          "mean": 4.291666666666667,
+          "median": 3,
+          "p95": 8,
+          "min": 2,
+          "max": 9,
+          "matchesWithoutDamage": 0
+        }
+      },
+      "formations": [
+        {
+          "id": "F01",
+          "matches": 8,
+          "wins": 3,
+          "losses": 3,
+          "draws": 2,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.1876163064826506,
+            "high": 0.8123836935173494
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.071479212752109,
+            "high": 0.5907245696898311
+          },
+          "kingKillWins": 2,
+          "baseCaptureWins": 1,
+          "averageTurns": 27.875,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.7379912663755459,
+          "cardsPlayed": {
+            "GALLOP": 11,
+            "HEAVY_STRIKE": 13,
+            "ASSAULT": 38,
+            "REPOSITION": 22,
+            "CAVALRY_CHARGE": 19,
+            "MOBILIZE": 6,
+            "FORTIFY": 44,
+            "PINCER": 2,
+            "ARROW_VOLLEY": 2,
+            "MARCH": 10
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F03",
+          "matches": 8,
+          "wins": 2,
+          "losses": 2,
+          "draws": 4,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.21521606221387757,
+            "high": 0.7847839377861224
+          },
+          "kingKillWins": 2,
+          "baseCaptureWins": 0,
+          "averageTurns": 37.125,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.7907692307692308,
+          "cardsPlayed": {
+            "GALLOP": 22,
+            "HEAVY_STRIKE": 14,
+            "FORTIFY": 70,
+            "PINCER": 3,
+            "REPOSITION": 33,
+            "MOBILIZE": 16,
+            "CAVALRY_CHARGE": 31,
+            "MARCH": 18,
+            "ASSAULT": 31
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F04",
+          "matches": 8,
+          "wins": 3,
+          "losses": 3,
+          "draws": 2,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.1876163064826506,
+            "high": 0.8123836935173494
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.071479212752109,
+            "high": 0.5907245696898311
+          },
+          "kingKillWins": 3,
+          "baseCaptureWins": 0,
+          "averageTurns": 26.75,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.8015463917525774,
+          "cardsPlayed": {
+            "HEAVY_STRIKE": 14,
+            "REPOSITION": 36,
+            "ASSAULT": 47,
+            "FORTIFY": 40,
+            "MARCH": 11,
+            "ARROW_VOLLEY": 3,
+            "PINCER": 4
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "strategies": [
+        {
+          "id": "BALANCED",
+          "matches": 0,
+          "wins": 0,
+          "losses": 0,
+          "draws": 0,
+          "decisiveWinRate": null,
+          "decisiveWinRateCI": null,
+          "matchScoreRate": null,
+          "drawRate": null,
+          "drawRateCI": null,
+          "kingKillWins": 0,
+          "baseCaptureWins": 0,
+          "averageTurns": null,
+          "mirrorMatchesExcluded": 24,
+          "apUtilization": 0.7774064171122995,
+          "cardsPlayed": {
+            "GALLOP": 33,
+            "HEAVY_STRIKE": 41,
+            "ASSAULT": 116,
+            "REPOSITION": 91,
+            "CAVALRY_CHARGE": 50,
+            "MOBILIZE": 22,
+            "FORTIFY": 154,
+            "PINCER": 9,
+            "ARROW_VOLLEY": 5,
+            "MARCH": 39
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "matchupMatrix": [
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F01+BALANCED~F01+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 1,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.04558726080970055,
+            "high": 0.6993581574175981
+          },
+          "firstPlayerDecisiveWinRate": 0.6666666666666666,
+          "seat0DecisiveWinRate": 1,
+          "averageTurns": 30.25
+        },
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F01+BALANCED~F03+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 1,
+            "losses": 1,
+            "draws": 2,
+            "decisiveWinRate": 0.5,
+            "decisiveWinRateCI": {
+              "low": 0.09453120573423074,
+              "high": 0.9054687942657693
+            },
+            "matchScoreRate": 0.5,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 1,
+          "seat0DecisiveWinRate": 0,
+          "averageTurns": 38.25
+        },
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F01+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 2,
+            "losses": 2,
+            "draws": 0,
+            "decisiveWinRate": 0.5,
+            "decisiveWinRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            },
+            "matchScoreRate": 0.5,
+            "drawRate": 0,
+            "drawRateCI": {
+              "low": 0,
+              "high": 0.4898908364545973
+            }
+          },
+          "draws": 0,
+          "drawRate": 0,
+          "drawRateCI": {
+            "low": 0,
+            "high": 0.4898908364545973
+          },
+          "firstPlayerDecisiveWinRate": 0.5,
+          "seat0DecisiveWinRate": 0.5,
+          "averageTurns": 17.5
+        },
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F03+BALANCED~F03+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 1,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.04558726080970055,
+            "high": 0.6993581574175981
+          },
+          "firstPlayerDecisiveWinRate": 0.3333333333333333,
+          "seat0DecisiveWinRate": 0.6666666666666666,
+          "averageTurns": 45.25
+        },
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F03+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 1,
+            "losses": 1,
+            "draws": 2,
+            "decisiveWinRate": 0.5,
+            "decisiveWinRateCI": {
+              "low": 0.09453120573423074,
+              "high": 0.9054687942657693
+            },
+            "matchScoreRate": 0.5,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 0.5,
+          "seat0DecisiveWinRate": 0,
+          "averageTurns": 36
+        },
+        {
+          "rulesetId": "exp-a-king-hp-3",
+          "cellKey": "F04+BALANCED~F04+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 0,
+          "drawRate": 0,
+          "drawRateCI": {
+            "low": 0,
+            "high": 0.4898908364545973
+          },
+          "firstPlayerDecisiveWinRate": 0.25,
+          "seat0DecisiveWinRate": 0.25,
+          "averageTurns": 22.75
+        }
+      ],
+      "cardUsage": {
+        "ARROW_VOLLEY": {
+          "drawn": 187,
+          "held": 495,
+          "opportunityDecisions": 228,
+          "exclusiveOpportunityDecisions": 228,
+          "played": 5,
+          "exclusive": 5,
+          "generic": 0,
+          "converted": 105,
+          "discarded": 62,
+          "unusedAtFinish": 15,
+          "hpDamage": 12,
+          "kills": 3,
+          "immediateWins": 0
+        },
+        "ASSAULT": {
+          "drawn": 333,
+          "held": 2154,
+          "opportunityDecisions": 790,
+          "exclusiveOpportunityDecisions": 790,
+          "played": 116,
+          "exclusive": 116,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 68,
+          "unusedAtFinish": 149,
+          "hpDamage": 246,
+          "kills": 48,
+          "immediateWins": 4
+        },
+        "CAVALRY_CHARGE": {
+          "drawn": 125,
+          "held": 329,
+          "opportunityDecisions": 324,
+          "exclusiveOpportunityDecisions": 324,
+          "played": 50,
+          "exclusive": 50,
+          "generic": 0,
+          "converted": 51,
+          "discarded": 8,
+          "unusedAtFinish": 16,
+          "hpDamage": 67,
+          "kills": 26,
+          "immediateWins": 2
+        },
+        "FORTIFY": {
+          "drawn": 199,
+          "held": 232,
+          "opportunityDecisions": 342,
+          "exclusiveOpportunityDecisions": 175,
+          "played": 154,
+          "exclusive": 13,
+          "generic": 141,
+          "converted": 0,
+          "discarded": 38,
+          "unusedAtFinish": 7,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "GALLOP": {
+          "drawn": 198,
+          "held": 425,
+          "opportunityDecisions": 770,
+          "exclusiveOpportunityDecisions": 497,
+          "played": 33,
+          "exclusive": 28,
+          "generic": 5,
+          "converted": 0,
+          "discarded": 153,
+          "unusedAtFinish": 12,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "HEAVY_STRIKE": {
+          "drawn": 131,
+          "held": 260,
+          "opportunityDecisions": 68,
+          "exclusiveOpportunityDecisions": 68,
+          "played": 41,
+          "exclusive": 41,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 81,
+          "unusedAtFinish": 9,
+          "hpDamage": 115,
+          "kills": 41,
+          "immediateWins": 4
+        },
+        "MARCH": {
+          "drawn": 189,
+          "held": 582,
+          "opportunityDecisions": 1056,
+          "exclusiveOpportunityDecisions": 829,
+          "played": 39,
+          "exclusive": 17,
+          "generic": 22,
+          "converted": 0,
+          "discarded": 122,
+          "unusedAtFinish": 28,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 1
+        },
+        "MOBILIZE": {
+          "drawn": 198,
+          "held": 396,
+          "opportunityDecisions": 735,
+          "exclusiveOpportunityDecisions": 735,
+          "played": 22,
+          "exclusive": 22,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 163,
+          "unusedAtFinish": 13,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "PINCER": {
+          "drawn": 106,
+          "held": 801,
+          "opportunityDecisions": 78,
+          "exclusiveOpportunityDecisions": 78,
+          "played": 9,
+          "exclusive": 9,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 37,
+          "unusedAtFinish": 60,
+          "hpDamage": 20,
+          "kills": 5,
+          "immediateWins": 0
+        },
+        "REPOSITION": {
+          "drawn": 202,
+          "held": 255,
+          "opportunityDecisions": 430,
+          "exclusiveOpportunityDecisions": 312,
+          "played": 91,
+          "exclusive": 54,
+          "generic": 37,
+          "converted": 0,
+          "discarded": 108,
+          "unusedAtFinish": 3,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        }
+      },
+      "drawDiagnostics": {
+        "draws": 6,
+        "completed": 24,
+        "drawRate": 0.25,
+        "drawReasons": {
+          "DRAW_NO_PROGRESS": 4,
+          "DRAW_TURN_LIMIT": 2
+        },
+        "note": "Signals are non-exclusive heuristics; their sum is NOT a draw count and a signal is not a proven cause.",
+        "signals": {
+          "AP_UNDERUTILIZATION": 4,
+          "REPETITIVE_BOARD": 6,
+          "DEFENSIVE_DEADLOCK": 6,
+          "LACK_OF_OFFENSIVE_MOBILITY": 1,
+          "POLICY_PASSIVITY": 3
+        },
+        "drawCauses": {
+          "MULTIPLE_FACTORS": 6
+        },
+        "apUtilizationInDraws": 0.6157718120805369,
+        "apUtilizationInDecisive": 0.8844444444444445,
+        "byFormationPair": [
+          {
+            "pair": "exp-a-king-hp-3: F01 vs F01",
+            "completed": 4,
+            "draws": 1,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          {
+            "pair": "exp-a-king-hp-3: F01 vs F03",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          {
+            "pair": "exp-a-king-hp-3: F01 vs F04",
+            "completed": 4,
+            "draws": 0,
+            "drawRate": 0,
+            "drawRateCI": {
+              "low": 0,
+              "high": 0.4898908364545973
+            }
+          },
+          {
+            "pair": "exp-a-king-hp-3: F03 vs F03",
+            "completed": 4,
+            "draws": 1,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          {
+            "pair": "exp-a-king-hp-3: F03 vs F04",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          {
+            "pair": "exp-a-king-hp-3: F04 vs F04",
+            "completed": 4,
+            "draws": 0,
+            "drawRate": 0,
+            "drawRateCI": {
+              "low": 0,
+              "high": 0.4898908364545973
+            }
+          }
+        ],
+        "byStrategyPair": [
+          {
+            "pair": "exp-a-king-hp-3: BALANCED vs BALANCED",
+            "completed": 24,
+            "draws": 6,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.11999366228595004,
+              "high": 0.44899444005154004
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rulesetId": "exp-c-charge-ap-2",
+      "rulesetHash": "4b3ada63256a2d482ec526507b60405cc1f07061025c298857e106981ccedd8b",
+      "overall": {
+        "attempted": 24,
+        "completed": 24,
+        "failed": 0,
+        "completionRate": 1,
+        "statusCounts": {
+          "COMPLETED": 24
+        },
+        "decisiveMatches": 12,
+        "draws": 12,
+        "drawRate": 0.5,
+        "drawRateCI": {
+          "low": 0.3142742581957335,
+          "high": 0.6857257418042665
+        },
+        "resultReasons": {
+          "KING_KILLED": 11,
+          "DRAW_NO_PROGRESS": 9,
+          "DRAW_TURN_LIMIT": 3,
+          "BASE_CAPTURED": 1
+        },
+        "firstPlayer": {
+          "matches": 24,
+          "wins": 6,
+          "losses": 6,
+          "draws": 12,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.2537815976337061,
+            "high": 0.7462184023662939
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.3142742581957335,
+            "high": 0.6857257418042665
+          }
+        },
+        "seat0": {
+          "matches": 24,
+          "wins": 7,
+          "losses": 5,
+          "draws": 12,
+          "decisiveWinRate": 0.5833333333333334,
+          "decisiveWinRateCI": {
+            "low": 0.31951131254954973,
+            "high": 0.8067396863412435
+          },
+          "matchScoreRate": 0.5416666666666666,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.3142742581957335,
+            "high": 0.6857257418042665
+          }
+        },
+        "turns": {
+          "n": 24,
+          "mean": 37.416666666666664,
+          "median": 37,
+          "p95": 60,
+          "min": 13,
+          "max": 60
+        },
+        "ap": {
+          "granted": 1772,
+          "spent": 1226,
+          "forfeited": 540,
+          "unusedAtFinish": 6,
+          "utilization": 0.6918735891647856,
+          "conserved": true
+        },
+        "firstHpDamageTurn": {
+          "n": 24,
+          "mean": 4.125,
+          "median": 3,
+          "p95": 8,
+          "min": 2,
+          "max": 8,
+          "matchesWithoutDamage": 0
+        }
+      },
+      "formations": [
+        {
+          "id": "F01",
+          "matches": 8,
+          "wins": 2,
+          "losses": 3,
+          "draws": 3,
+          "decisiveWinRate": 0.4,
+          "decisiveWinRateCI": {
+            "low": 0.11762077423264783,
+            "high": 0.769275718723987
+          },
+          "matchScoreRate": 0.4375,
+          "drawRate": 0.375,
+          "drawRateCI": {
+            "low": 0.13684428582359742,
+            "high": 0.6942576053973727
+          },
+          "kingKillWins": 1,
+          "baseCaptureWins": 1,
+          "averageTurns": 31.625,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.6737704918032786,
+          "cardsPlayed": {
+            "GALLOP": 14,
+            "HEAVY_STRIKE": 11,
+            "ASSAULT": 43,
+            "MOBILIZE": 12,
+            "MARCH": 11,
+            "FORTIFY": 69,
+            "CAVALRY_CHARGE": 11,
+            "REPOSITION": 17,
+            "PINCER": 1
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F03",
+          "matches": 8,
+          "wins": 3,
+          "losses": 3,
+          "draws": 2,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.1876163064826506,
+            "high": 0.8123836935173494
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.071479212752109,
+            "high": 0.5907245696898311
+          },
+          "kingKillWins": 3,
+          "baseCaptureWins": 0,
+          "averageTurns": 30.375,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.6916666666666667,
+          "cardsPlayed": {
+            "GALLOP": 18,
+            "HEAVY_STRIKE": 13,
+            "ASSAULT": 28,
+            "FORTIFY": 67,
+            "CAVALRY_CHARGE": 16,
+            "REPOSITION": 30,
+            "MOBILIZE": 17,
+            "MARCH": 19,
+            "PINCER": 5
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F04",
+          "matches": 8,
+          "wins": 3,
+          "losses": 2,
+          "draws": 3,
+          "decisiveWinRate": 0.6,
+          "decisiveWinRateCI": {
+            "low": 0.2307242812760128,
+            "high": 0.882379225767352
+          },
+          "matchScoreRate": 0.5625,
+          "drawRate": 0.375,
+          "drawRateCI": {
+            "low": 0.13684428582359742,
+            "high": 0.6942576053973727
+          },
+          "kingKillWins": 3,
+          "baseCaptureWins": 0,
+          "averageTurns": 31,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.7117437722419929,
+          "cardsPlayed": {
+            "HEAVY_STRIKE": 18,
+            "REPOSITION": 41,
+            "ASSAULT": 61,
+            "ARROW_VOLLEY": 3,
+            "FORTIFY": 64,
+            "MARCH": 10,
+            "PINCER": 1
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "strategies": [
+        {
+          "id": "BALANCED",
+          "matches": 0,
+          "wins": 0,
+          "losses": 0,
+          "draws": 0,
+          "decisiveWinRate": null,
+          "decisiveWinRateCI": null,
+          "matchScoreRate": null,
+          "drawRate": null,
+          "drawRateCI": null,
+          "kingKillWins": 0,
+          "baseCaptureWins": 0,
+          "averageTurns": null,
+          "mirrorMatchesExcluded": 24,
+          "apUtilization": 0.6918735891647856,
+          "cardsPlayed": {
+            "GALLOP": 32,
+            "HEAVY_STRIKE": 42,
+            "ASSAULT": 132,
+            "MOBILIZE": 29,
+            "MARCH": 40,
+            "FORTIFY": 200,
+            "CAVALRY_CHARGE": 27,
+            "REPOSITION": 88,
+            "PINCER": 7,
+            "ARROW_VOLLEY": 3
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "matchupMatrix": [
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F01+BALANCED~F01+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 3,
+          "drawRate": 0.75,
+          "drawRateCI": {
+            "low": 0.30064184258240184,
+            "high": 0.9544127391902995
+          },
+          "firstPlayerDecisiveWinRate": 1,
+          "seat0DecisiveWinRate": 1,
+          "averageTurns": 45.75
+        },
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F01+BALANCED~F03+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 1,
+            "losses": 2,
+            "draws": 1,
+            "decisiveWinRate": 0.3333333333333333,
+            "decisiveWinRateCI": {
+              "low": 0.06149194472039621,
+              "high": 0.7923403991979522
+            },
+            "matchScoreRate": 0.375,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          "draws": 1,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.04558726080970055,
+            "high": 0.6993581574175981
+          },
+          "firstPlayerDecisiveWinRate": 1,
+          "seat0DecisiveWinRate": 0.3333333333333333,
+          "averageTurns": 31
+        },
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F01+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 1,
+            "losses": 1,
+            "draws": 2,
+            "decisiveWinRate": 0.5,
+            "decisiveWinRateCI": {
+              "low": 0.09453120573423074,
+              "high": 0.9054687942657693
+            },
+            "matchScoreRate": 0.5,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 0,
+          "seat0DecisiveWinRate": 0.5,
+          "averageTurns": 32.25
+        },
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F03+BALANCED~F03+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 3,
+          "drawRate": 0.75,
+          "drawRateCI": {
+            "low": 0.30064184258240184,
+            "high": 0.9544127391902995
+          },
+          "firstPlayerDecisiveWinRate": 0,
+          "seat0DecisiveWinRate": 1,
+          "averageTurns": 45.75
+        },
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F03+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 1,
+            "losses": 2,
+            "draws": 1,
+            "decisiveWinRate": 0.3333333333333333,
+            "decisiveWinRateCI": {
+              "low": 0.06149194472039621,
+              "high": 0.7923403991979522
+            },
+            "matchScoreRate": 0.375,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          "draws": 1,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.04558726080970055,
+            "high": 0.6993581574175981
+          },
+          "firstPlayerDecisiveWinRate": 0.3333333333333333,
+          "seat0DecisiveWinRate": 0.3333333333333333,
+          "averageTurns": 29.75
+        },
+        {
+          "rulesetId": "exp-c-charge-ap-2",
+          "cellKey": "F04+BALANCED~F04+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 0.5,
+          "seat0DecisiveWinRate": 1,
+          "averageTurns": 40
+        }
+      ],
+      "cardUsage": {
+        "ARROW_VOLLEY": {
+          "drawn": 224,
+          "held": 715,
+          "opportunityDecisions": 276,
+          "exclusiveOpportunityDecisions": 276,
+          "played": 3,
+          "exclusive": 3,
+          "generic": 0,
+          "converted": 111,
+          "discarded": 85,
+          "unusedAtFinish": 25,
+          "hpDamage": 7,
+          "kills": 4,
+          "immediateWins": 1
+        },
+        "ASSAULT": {
+          "drawn": 367,
+          "held": 2791,
+          "opportunityDecisions": 774,
+          "exclusiveOpportunityDecisions": 774,
+          "played": 132,
+          "exclusive": 132,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 67,
+          "unusedAtFinish": 168,
+          "hpDamage": 280,
+          "kills": 54,
+          "immediateWins": 5
+        },
+        "CAVALRY_CHARGE": {
+          "drawn": 157,
+          "held": 167,
+          "opportunityDecisions": 69,
+          "exclusiveOpportunityDecisions": 69,
+          "played": 27,
+          "exclusive": 27,
+          "generic": 0,
+          "converted": 93,
+          "discarded": 33,
+          "unusedAtFinish": 4,
+          "hpDamage": 36,
+          "kills": 13,
+          "immediateWins": 0
+        },
+        "FORTIFY": {
+          "drawn": 245,
+          "held": 263,
+          "opportunityDecisions": 374,
+          "exclusiveOpportunityDecisions": 204,
+          "played": 200,
+          "exclusive": 16,
+          "generic": 184,
+          "converted": 0,
+          "discarded": 39,
+          "unusedAtFinish": 6,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "GALLOP": {
+          "drawn": 238,
+          "held": 503,
+          "opportunityDecisions": 892,
+          "exclusiveOpportunityDecisions": 600,
+          "played": 32,
+          "exclusive": 30,
+          "generic": 2,
+          "converted": 0,
+          "discarded": 192,
+          "unusedAtFinish": 14,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "HEAVY_STRIKE": {
+          "drawn": 155,
+          "held": 305,
+          "opportunityDecisions": 65,
+          "exclusiveOpportunityDecisions": 65,
+          "played": 42,
+          "exclusive": 42,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 106,
+          "unusedAtFinish": 7,
+          "hpDamage": 112,
+          "kills": 35,
+          "immediateWins": 1
+        },
+        "MARCH": {
+          "drawn": 214,
+          "held": 651,
+          "opportunityDecisions": 1187,
+          "exclusiveOpportunityDecisions": 1005,
+          "played": 40,
+          "exclusive": 13,
+          "generic": 27,
+          "converted": 0,
+          "discarded": 158,
+          "unusedAtFinish": 16,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "MOBILIZE": {
+          "drawn": 239,
+          "held": 416,
+          "opportunityDecisions": 735,
+          "exclusiveOpportunityDecisions": 735,
+          "played": 29,
+          "exclusive": 29,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 202,
+          "unusedAtFinish": 8,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "PINCER": {
+          "drawn": 116,
+          "held": 929,
+          "opportunityDecisions": 40,
+          "exclusiveOpportunityDecisions": 40,
+          "played": 7,
+          "exclusive": 7,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 58,
+          "unusedAtFinish": 51,
+          "hpDamage": 14,
+          "kills": 2,
+          "immediateWins": 0
+        },
+        "REPOSITION": {
+          "drawn": 237,
+          "held": 301,
+          "opportunityDecisions": 475,
+          "exclusiveOpportunityDecisions": 361,
+          "played": 88,
+          "exclusive": 64,
+          "generic": 24,
+          "converted": 0,
+          "discarded": 146,
+          "unusedAtFinish": 3,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        }
+      },
+      "drawDiagnostics": {
+        "draws": 12,
+        "completed": 24,
+        "drawRate": 0.5,
+        "drawReasons": {
+          "DRAW_NO_PROGRESS": 9,
+          "DRAW_TURN_LIMIT": 3
+        },
+        "note": "Signals are non-exclusive heuristics; their sum is NOT a draw count and a signal is not a proven cause.",
+        "signals": {
+          "AP_UNDERUTILIZATION": 4,
+          "REPETITIVE_BOARD": 11,
+          "DEFENSIVE_DEADLOCK": 12,
+          "LACK_OF_OFFENSIVE_MOBILITY": 6,
+          "POLICY_PASSIVITY": 6
+        },
+        "drawCauses": {
+          "MULTIPLE_FACTORS": 11,
+          "DEFENSIVE_DEADLOCK": 1
+        },
+        "apUtilizationInDraws": 0.6100352112676056,
+        "apUtilizationInDecisive": 0.8380503144654088,
+        "byFormationPair": [
+          {
+            "pair": "exp-c-charge-ap-2: F01 vs F01",
+            "completed": 4,
+            "draws": 3,
+            "drawRate": 0.75,
+            "drawRateCI": {
+              "low": 0.30064184258240184,
+              "high": 0.9544127391902995
+            }
+          },
+          {
+            "pair": "exp-c-charge-ap-2: F01 vs F03",
+            "completed": 4,
+            "draws": 1,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          {
+            "pair": "exp-c-charge-ap-2: F01 vs F04",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          {
+            "pair": "exp-c-charge-ap-2: F03 vs F03",
+            "completed": 4,
+            "draws": 3,
+            "drawRate": 0.75,
+            "drawRateCI": {
+              "low": 0.30064184258240184,
+              "high": 0.9544127391902995
+            }
+          },
+          {
+            "pair": "exp-c-charge-ap-2: F03 vs F04",
+            "completed": 4,
+            "draws": 1,
+            "drawRate": 0.25,
+            "drawRateCI": {
+              "low": 0.04558726080970055,
+              "high": 0.6993581574175981
+            }
+          },
+          {
+            "pair": "exp-c-charge-ap-2: F04 vs F04",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          }
+        ],
+        "byStrategyPair": [
+          {
+            "pair": "exp-c-charge-ap-2: BALANCED vs BALANCED",
+            "completed": 24,
+            "draws": 12,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.3142742581957335,
+              "high": 0.6857257418042665
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rulesetId": "v1.2-baseline",
+      "rulesetHash": "99f6272568eee7162af068612ca9e3bd937c1a849693abaa714a44f907e21e6f",
+      "overall": {
+        "attempted": 24,
+        "completed": 24,
+        "failed": 0,
+        "completionRate": 1,
+        "statusCounts": {
+          "COMPLETED": 24
+        },
+        "decisiveMatches": 10,
+        "draws": 14,
+        "drawRate": 0.5833333333333334,
+        "drawRateCI": {
+          "low": 0.3883466586522876,
+          "high": 0.7553239739018824
+        },
+        "resultReasons": {
+          "DRAW_NO_PROGRESS": 6,
+          "KING_KILLED": 10,
+          "DRAW_TURN_LIMIT": 8
+        },
+        "firstPlayer": {
+          "matches": 24,
+          "wins": 5,
+          "losses": 5,
+          "draws": 14,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.236593090512564,
+            "high": 0.7634069094874361
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.5833333333333334,
+          "drawRateCI": {
+            "low": 0.3883466586522876,
+            "high": 0.7553239739018824
+          }
+        },
+        "seat0": {
+          "matches": 24,
+          "wins": 5,
+          "losses": 5,
+          "draws": 14,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.236593090512564,
+            "high": 0.7634069094874361
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.5833333333333334,
+          "drawRateCI": {
+            "low": 0.3883466586522876,
+            "high": 0.7553239739018824
+          }
+        },
+        "turns": {
+          "n": 24,
+          "mean": 42.416666666666664,
+          "median": 42,
+          "p95": 60,
+          "min": 13,
+          "max": 60
+        },
+        "ap": {
+          "granted": 2012,
+          "spent": 1325,
+          "forfeited": 682,
+          "unusedAtFinish": 5,
+          "utilization": 0.6585487077534792,
+          "conserved": true
+        },
+        "firstHpDamageTurn": {
+          "n": 24,
+          "mean": 4.125,
+          "median": 3,
+          "p95": 8,
+          "min": 2,
+          "max": 8,
+          "matchesWithoutDamage": 0
+        }
+      },
+      "formations": [
+        {
+          "id": "F01",
+          "matches": 8,
+          "wins": 3,
+          "losses": 1,
+          "draws": 4,
+          "decisiveWinRate": 0.75,
+          "decisiveWinRateCI": {
+            "low": 0.30064184258240184,
+            "high": 0.9544127391902995
+          },
+          "matchScoreRate": 0.625,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.21521606221387757,
+            "high": 0.7847839377861224
+          },
+          "kingKillWins": 3,
+          "baseCaptureWins": 0,
+          "averageTurns": 36.625,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.6643835616438356,
+          "cardsPlayed": {
+            "GALLOP": 12,
+            "HEAVY_STRIKE": 11,
+            "ASSAULT": 51,
+            "REPOSITION": 17,
+            "CAVALRY_CHARGE": 19,
+            "FORTIFY": 59,
+            "PINCER": 3,
+            "MOBILIZE": 7,
+            "MARCH": 7,
+            "ARROW_VOLLEY": 1
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F03",
+          "matches": 8,
+          "wins": 0,
+          "losses": 2,
+          "draws": 6,
+          "decisiveWinRate": 0,
+          "decisiveWinRateCI": {
+            "low": 0,
+            "high": 0.6576197724933469
+          },
+          "matchScoreRate": 0.375,
+          "drawRate": 0.75,
+          "drawRateCI": {
+            "low": 0.40927543031016883,
+            "high": 0.9285207872478909
+          },
+          "kingKillWins": 0,
+          "baseCaptureWins": 0,
+          "averageTurns": 45.875,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.6384248210023866,
+          "cardsPlayed": {
+            "GALLOP": 14,
+            "HEAVY_STRIKE": 15,
+            "ASSAULT": 32,
+            "FORTIFY": 102,
+            "CAVALRY_CHARGE": 34,
+            "REPOSITION": 37,
+            "MARCH": 21,
+            "MOBILIZE": 19,
+            "PINCER": 1
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        },
+        {
+          "id": "F04",
+          "matches": 8,
+          "wins": 3,
+          "losses": 3,
+          "draws": 2,
+          "decisiveWinRate": 0.5,
+          "decisiveWinRateCI": {
+            "low": 0.1876163064826506,
+            "high": 0.8123836935173494
+          },
+          "matchScoreRate": 0.5,
+          "drawRate": 0.25,
+          "drawRateCI": {
+            "low": 0.071479212752109,
+            "high": 0.5907245696898311
+          },
+          "kingKillWins": 3,
+          "baseCaptureWins": 0,
+          "averageTurns": 32,
+          "mirrorMatchesExcluded": 4,
+          "apUtilization": 0.6813559322033899,
+          "cardsPlayed": {
+            "HEAVY_STRIKE": 16,
+            "REPOSITION": 36,
+            "ASSAULT": 61,
+            "ARROW_VOLLEY": 4,
+            "FORTIFY": 70,
+            "MARCH": 10,
+            "PINCER": 3,
+            "GALLOP": 1,
+            "MOBILIZE": 1
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "strategies": [
+        {
+          "id": "BALANCED",
+          "matches": 0,
+          "wins": 0,
+          "losses": 0,
+          "draws": 0,
+          "decisiveWinRate": null,
+          "decisiveWinRateCI": null,
+          "matchScoreRate": null,
+          "drawRate": null,
+          "drawRateCI": null,
+          "kingKillWins": 0,
+          "baseCaptureWins": 0,
+          "averageTurns": null,
+          "mirrorMatchesExcluded": 24,
+          "apUtilization": 0.6585487077534792,
+          "cardsPlayed": {
+            "GALLOP": 27,
+            "HEAVY_STRIKE": 42,
+            "ASSAULT": 144,
+            "REPOSITION": 90,
+            "CAVALRY_CHARGE": 53,
+            "FORTIFY": 231,
+            "PINCER": 7,
+            "MOBILIZE": 27,
+            "MARCH": 38,
+            "ARROW_VOLLEY": 5
+          },
+          "budgetExhaustions": 0,
+          "budgetViolations": 0,
+          "maxGeneratedCandidates": 0
+        }
+      ],
+      "matchupMatrix": [
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F01+BALANCED~F01+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 1,
+          "seat0DecisiveWinRate": 0.5,
+          "averageTurns": 37.25
+        },
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F01+BALANCED~F03+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 0,
+            "losses": 0,
+            "draws": 4,
+            "decisiveWinRate": null,
+            "decisiveWinRateCI": null,
+            "matchScoreRate": 0.5,
+            "drawRate": 1,
+            "drawRateCI": {
+              "low": 0.5101091635454027,
+              "high": 1
+            }
+          },
+          "draws": 4,
+          "drawRate": 1,
+          "drawRateCI": {
+            "low": 0.5101091635454027,
+            "high": 1
+          },
+          "firstPlayerDecisiveWinRate": null,
+          "seat0DecisiveWinRate": null,
+          "averageTurns": 50.5
+        },
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F01+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F01",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 3,
+            "losses": 1,
+            "draws": 0,
+            "decisiveWinRate": 0.75,
+            "decisiveWinRateCI": {
+              "low": 0.30064184258240184,
+              "high": 0.9544127391902995
+            },
+            "matchScoreRate": 0.75,
+            "drawRate": 0,
+            "drawRateCI": {
+              "low": 0,
+              "high": 0.4898908364545973
+            }
+          },
+          "draws": 0,
+          "drawRate": 0,
+          "drawRateCI": {
+            "low": 0,
+            "high": 0.4898908364545973
+          },
+          "firstPlayerDecisiveWinRate": 0.25,
+          "seat0DecisiveWinRate": 0.25,
+          "averageTurns": 22.75
+        },
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F03+BALANCED~F03+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 4,
+          "drawRate": 1,
+          "drawRateCI": {
+            "low": 0.5101091635454027,
+            "high": 1
+          },
+          "firstPlayerDecisiveWinRate": null,
+          "seat0DecisiveWinRate": null,
+          "averageTurns": 60
+        },
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F03+BALANCED~F04+BALANCED",
+          "mirror": false,
+          "a": {
+            "formation": "F03",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": {
+            "matches": 4,
+            "wins": 0,
+            "losses": 2,
+            "draws": 2,
+            "decisiveWinRate": 0,
+            "decisiveWinRateCI": {
+              "low": 0,
+              "high": 0.6576197724933469
+            },
+            "matchScoreRate": 0.25,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 0.5,
+          "seat0DecisiveWinRate": 0.5,
+          "averageTurns": 41.25
+        },
+        {
+          "rulesetId": "v1.2-baseline",
+          "cellKey": "F04+BALANCED~F04+BALANCED",
+          "mirror": true,
+          "a": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "b": {
+            "formation": "F04",
+            "strategyProfile": "BALANCED"
+          },
+          "attempted": 4,
+          "completed": 4,
+          "failed": 0,
+          "aVsB": null,
+          "draws": 2,
+          "drawRate": 0.5,
+          "drawRateCI": {
+            "low": 0.15003898915214947,
+            "high": 0.8499610108478506
+          },
+          "firstPlayerDecisiveWinRate": 0.5,
+          "seat0DecisiveWinRate": 1,
+          "averageTurns": 42.75
+        }
+      ],
+      "cardUsage": {
+        "ARROW_VOLLEY": {
+          "drawn": 256,
+          "held": 668,
+          "opportunityDecisions": 261,
+          "exclusiveOpportunityDecisions": 261,
+          "played": 5,
+          "exclusive": 5,
+          "generic": 0,
+          "converted": 143,
+          "discarded": 88,
+          "unusedAtFinish": 20,
+          "hpDamage": 13,
+          "kills": 6,
+          "immediateWins": 0
+        },
+        "ASSAULT": {
+          "drawn": 394,
+          "held": 3093,
+          "opportunityDecisions": 790,
+          "exclusiveOpportunityDecisions": 790,
+          "played": 144,
+          "exclusive": 144,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 92,
+          "unusedAtFinish": 158,
+          "hpDamage": 305,
+          "kills": 62,
+          "immediateWins": 5
+        },
+        "CAVALRY_CHARGE": {
+          "drawn": 159,
+          "held": 499,
+          "opportunityDecisions": 467,
+          "exclusiveOpportunityDecisions": 467,
+          "played": 53,
+          "exclusive": 53,
+          "generic": 0,
+          "converted": 85,
+          "discarded": 11,
+          "unusedAtFinish": 10,
+          "hpDamage": 72,
+          "kills": 24,
+          "immediateWins": 0
+        },
+        "FORTIFY": {
+          "drawn": 271,
+          "held": 288,
+          "opportunityDecisions": 411,
+          "exclusiveOpportunityDecisions": 196,
+          "played": 231,
+          "exclusive": 17,
+          "generic": 214,
+          "converted": 0,
+          "discarded": 35,
+          "unusedAtFinish": 5,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "GALLOP": {
+          "drawn": 274,
+          "held": 524,
+          "opportunityDecisions": 929,
+          "exclusiveOpportunityDecisions": 552,
+          "played": 27,
+          "exclusive": 23,
+          "generic": 4,
+          "converted": 0,
+          "discarded": 238,
+          "unusedAtFinish": 9,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "HEAVY_STRIKE": {
+          "drawn": 174,
+          "held": 361,
+          "opportunityDecisions": 67,
+          "exclusiveOpportunityDecisions": 67,
+          "played": 42,
+          "exclusive": 42,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 118,
+          "unusedAtFinish": 14,
+          "hpDamage": 113,
+          "kills": 36,
+          "immediateWins": 1
+        },
+        "MARCH": {
+          "drawn": 247,
+          "held": 682,
+          "opportunityDecisions": 1244,
+          "exclusiveOpportunityDecisions": 992,
+          "played": 38,
+          "exclusive": 16,
+          "generic": 22,
+          "converted": 0,
+          "discarded": 184,
+          "unusedAtFinish": 25,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "MOBILIZE": {
+          "drawn": 272,
+          "held": 493,
+          "opportunityDecisions": 908,
+          "exclusiveOpportunityDecisions": 908,
+          "played": 27,
+          "exclusive": 27,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 236,
+          "unusedAtFinish": 9,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        },
+        "PINCER": {
+          "drawn": 137,
+          "held": 1042,
+          "opportunityDecisions": 53,
+          "exclusiveOpportunityDecisions": 53,
+          "played": 7,
+          "exclusive": 7,
+          "generic": 0,
+          "converted": 0,
+          "discarded": 82,
+          "unusedAtFinish": 48,
+          "hpDamage": 15,
+          "kills": 4,
+          "immediateWins": 0
+        },
+        "REPOSITION": {
+          "drawn": 272,
+          "held": 348,
+          "opportunityDecisions": 581,
+          "exclusiveOpportunityDecisions": 368,
+          "played": 90,
+          "exclusive": 54,
+          "generic": 36,
+          "converted": 0,
+          "discarded": 179,
+          "unusedAtFinish": 3,
+          "hpDamage": 0,
+          "kills": 0,
+          "immediateWins": 0
+        }
+      },
+      "drawDiagnostics": {
+        "draws": 14,
+        "completed": 24,
+        "drawRate": 0.5833333333333334,
+        "drawReasons": {
+          "DRAW_NO_PROGRESS": 6,
+          "DRAW_TURN_LIMIT": 8
+        },
+        "note": "Signals are non-exclusive heuristics; their sum is NOT a draw count and a signal is not a proven cause.",
+        "signals": {
+          "AP_UNDERUTILIZATION": 8,
+          "REPETITIVE_BOARD": 13,
+          "DEFENSIVE_DEADLOCK": 14,
+          "POLICY_PASSIVITY": 9,
+          "LACK_OF_OFFENSIVE_MOBILITY": 7
+        },
+        "drawCauses": {
+          "MULTIPLE_FACTORS": 14
+        },
+        "apUtilizationInDraws": 0.6074270557029178,
+        "apUtilizationInDecisive": 0.8115079365079365,
+        "byFormationPair": [
+          {
+            "pair": "v1.2-baseline: F01 vs F01",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          {
+            "pair": "v1.2-baseline: F01 vs F03",
+            "completed": 4,
+            "draws": 4,
+            "drawRate": 1,
+            "drawRateCI": {
+              "low": 0.5101091635454027,
+              "high": 1
+            }
+          },
+          {
+            "pair": "v1.2-baseline: F01 vs F04",
+            "completed": 4,
+            "draws": 0,
+            "drawRate": 0,
+            "drawRateCI": {
+              "low": 0,
+              "high": 0.4898908364545973
+            }
+          },
+          {
+            "pair": "v1.2-baseline: F03 vs F03",
+            "completed": 4,
+            "draws": 4,
+            "drawRate": 1,
+            "drawRateCI": {
+              "low": 0.5101091635454027,
+              "high": 1
+            }
+          },
+          {
+            "pair": "v1.2-baseline: F03 vs F04",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          },
+          {
+            "pair": "v1.2-baseline: F04 vs F04",
+            "completed": 4,
+            "draws": 2,
+            "drawRate": 0.5,
+            "drawRateCI": {
+              "low": 0.15003898915214947,
+              "high": 0.8499610108478506
+            }
+          }
+        ],
+        "byStrategyPair": [
+          {
+            "pair": "v1.2-baseline: BALANCED vs BALANCED",
+            "completed": 24,
+            "draws": 14,
+            "drawRate": 0.5833333333333334,
+            "drawRateCI": {
+              "low": 0.3883466586522876,
+              "high": 0.7553239739018824
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "failures": [],
+  "resultsDigest": "47458e960a6d568f5b219a4eef3dea841ea7892d643cdd528aaf84379bdee3a1"
+}

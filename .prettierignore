@@ -1,7 +1,9 @@
 node_modules
 coverage
 docs
-scripts
+scripts/analysis
+scripts/reports
+reports
 fixtures
 *.md
 package-lock.json

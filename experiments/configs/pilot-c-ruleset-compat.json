@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-c-ruleset-compat",
+  "description": "Phase 1D.2 Pilot C — Engineering Pilot, Not Formal Balance Evidence. Ruleset compatibility: the formal baseline and two legal experimental rulesets (BALANCE_SIMULATION_SPEC Experiment A: King HP 3; Experiment C: CAVALRY_CHARGE AP 2), CRN-paired seeds, F01 / F03 / F04, BALANCED. Checks config, formation legality, strategy adaptation and report grouping only.",
+  "masterSeed": 1604,
+  "rulesets": [
+    { "id": "v1.2-baseline" },
+    { "id": "exp-a-king-hp-3", "patches": [{ "kind": "KING_HP", "value": 3 }] },
+    {
+      "id": "exp-c-charge-ap-2",
+      "patches": [{ "kind": "CARD_AP", "card": "CAVALRY_CHARGE", "value": 2 }]
+    }
+  ],
+  "formations": ["F01", "F03", "F04"],
+  "strategyProfiles": [{ "id": "BALANCED", "strategyId": "BALANCED" }],
+  "matrix": { "kind": "FORMATION", "strategyProfile": "BALANCED" },
+  "replication": { "matchesPerCell": 4 },
+  "execution": { "workers": "auto", "replayPolicy": { "mode": "REPRESENTATIVE" } },
+  "reporting": {
+    "title": "Pilot C — Experimental Ruleset Compatibility (Engineering Pilot — Not Formal Balance Evidence)"
+  }
+}

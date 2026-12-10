@@ -170,3 +170,9 @@ Replay Record 是內部權威資料（含 seed 與所有秘密編輯），不得
 ## 11. 尚未完成 / 不宣稱
 - 沒有 AI 搜尋、沒有平衡驗證、沒有線上防作弊、沒有密碼學安全的隨機性。
 - 戰鬥卡牌查詢仍是 per-candidate 乾跑（§6）；AI 搜尋以 search-equivalence key 減少重複分支（Phase 1D.1），查詢本身的成本未變。
+
+## Phase 1D.2 — 正式 Host 迴圈
+- `src/game/simulator/match-runner.ts` 的 `runHeadlessMatch` 取代 test-only smoke runner 成為正式 Host 迴圈（smoke runner 保留給 `smoke:ai` 回歸）：`createAgentContext → chooseAgentAction → applyMatchAction`，REVEAL 由 Host 驗證陣容後送 `REVEAL_COMPLETE`。
+- AI 只收到 `{context, rules, randomState, config}`（spy 測試）；每席 agent seed 由實驗 seed 管理器獨立導出（`AGENT_SEAT_0` / `AGENT_SEAT_1`），不是 match seed。
+- 搜尋預算監控需要工作量資料，所以 simulator 讓 AI 一律計算 SUMMARY 診斷（診斷不影響決策，已測試）。
+- 主機端 `MatchAnalytics` 與失敗分類都在 Host 端，從不回饋給 AI。Worker 數量不影響任何決策（1 / 2 / 4 workers 結果 digest 相同）。

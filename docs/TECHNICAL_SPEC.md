@@ -426,3 +426,9 @@ Phase 1C 完成的是純 Domain Engine 與資訊投影，**不是**線上防作�
 - 卡牌合法宣告列舉可接受 dry-run 預算（`legalCardPlaysBudgeted`，內部）；正式 API 與 Host 的完整合法清單不受影響。
 - AgentContext 為 trusted typed context + 輕量防護（`AI_INTEGRATION_SPEC.md` §9.2）；跨 Web Worker 的序列化邊界需在 Phase 3/4 重新建立或完整驗證。
 - 實驗工具（`src/game/experiment/`：陣型驗證、對局分析）屬 trusted host，不是公開 API，從不傳給 agent。
+
+### 9.6 Simulator 邊界（Phase 1D.2）
+- `src/game/simulator/` 是純 TypeScript（純 SHA-256、無 Date / Math.random / Node API；`tsconfig.engine.json` 與 ESLint 規則涵蓋）；瀏覽器 / Web Worker 未來可直接重用 runner 與統計。
+- Node 專屬功能（`worker_threads`、`fs`、CLI、CPU 偵測、checkpoint 檔案）只在 `scripts/simulator/`，有自己的 `tsconfig.json`（`types: ["node"]`）；`npm run typecheck` 同時檢查三個專案。
+- TypeScript 執行：`tsx`（固定版本 dev dependency）；`@types/node` 只供 scripts 專案。
+- 輸出目錄 `reports/` 不提交；代表性結果複製到 `docs/reports/simulator/`。

@@ -1,0 +1,2 @@
+ruleset,id,matches,wins,losses,draws,decisive_win_rate,decisive_win_rate_ci_low,decisive_win_rate_ci_high,match_score_rate,draw_rate,draw_rate_ci_low,draw_rate_ci_high,king_kill_wins,base_capture_wins,average_turns,mirror_matches_excluded,ap_utilization,cards_played,budget_exhaustions,budget_violations,max_generated_candidates
+v1.2-baseline,F01,0,0,0,0,,,,,,,,0,0,,84,0.729479,"{""ARROW_VOLLEY"":5,""ASSAULT"":387,""CAVALRY_CHARGE"":181,""FORTIFY"":555,""GALLOP"":112,""HEAVY_STRIKE"":134,""MARCH"":114,""MOBILIZE"":96,""PINCER"":17,""REPOSITION"":189}",221,0,8192

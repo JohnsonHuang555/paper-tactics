@@ -1,0 +1,6 @@
+{
+  "//": "Typed-lint project for the Node-side simulator tests (same as scripts/simulator).",
+  "extends": "../../../scripts/simulator/tsconfig.json",
+  "exclude": [],
+  "include": ["./**/*.ts", "../../../scripts/simulator/**/*.ts", "../../../src/game/**/*.ts"]
+}

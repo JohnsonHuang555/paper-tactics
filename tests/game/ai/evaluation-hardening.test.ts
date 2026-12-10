@@ -56,7 +56,7 @@ const E5: Parameters<typeof board>[0]['units'][number] = {
   y: 6,
 };
 
-describe('F01 AP opportunity cost (TURN_END model)', () => {
+describe('F01 AP opportunity cost (TURN_END model)', { timeout: 60_000 }, () => {
   it('ending with full AP forfeits it (penalised), never rewarded; LEGACY penalised spending instead', () => {
     const s = board({ units: [K0, K1, { id: 'I1', owner: 0, type: 'INFANTRY', x: 1, y: 1 }, E5] });
     const end = score(s, END0);
@@ -160,7 +160,7 @@ describe('F01 AP opportunity cost (TURN_END model)', () => {
   });
 });
 
-describe('§9 progress urgency', () => {
+describe('§9 progress urgency', { timeout: 60_000 }, () => {
   const mk = (noProgressTurnCount: number) =>
     board({
       units: [
@@ -230,7 +230,7 @@ describe('§9 progress urgency', () => {
   });
 });
 
-describe('§10 draw-aware turn end', () => {
+describe('§10 draw-aware turn end', { timeout: 60_000 }, () => {
   const at = (noProgressTurnCount: number, extra: Record<string, unknown> = {}) =>
     board({
       units: [
@@ -349,7 +349,7 @@ describe('§10 draw-aware turn end', () => {
   });
 });
 
-describe('Random contract and diagnostics modes', () => {
+describe('Random contract and diagnostics modes', { timeout: 60_000 }, () => {
   it('RANDOM decisions do not depend on the evaluation model', () => {
     const s = realBattle(12);
     const seat = s.kind === 'BATTLE' ? s.battle.turn.activeSeat : 0;

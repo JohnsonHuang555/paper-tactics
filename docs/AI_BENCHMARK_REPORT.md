@@ -307,3 +307,6 @@ Engineering Smoke Test — Not Balance Evidence（每格只有 2~4 場）。
 - **耗盡原因不變**：A / D 為 `MAX_GENERATED_CANDIDATES`、E 為 `MAX_CARD_DRY_RUNS`、C 為 `MAX_EVALUATED_CANDIDATES`（評估上限 1 在根節點就用完，不會進入深層生成）、B / F / G 為 `NONE`。E 在 1D.1b 多生成 3 個不需 dry-run 的候選（dry-run 被拒後轉換仍可生成，T-1D1b-3）。
 - **立即勝利**（情境 F，全部預算 = 1）：兩版都只檢查 5 個根行動就確認勝利（第一個勝利行動在合法順序第 5 位）。
 - **時間**：中位數差異在雜訊範圍（A：409 → 421 ms、B：121 → 112 ms、D：113 → 96 ms、G：83 → 87 ms）。1D.1b 的 A 與 G 各有一次離群樣本（P95 = max 757 / 151 ms），平均因此較高；單機 15 樣本不足以判斷 P95。逐候選檢查本身沒有可量測的額外成本。
+
+## 7. Phase 1D.2 Simulator 量測
+完整 simulator benchmark（1 / 2 / 4 workers、時間分布、CPU profile、7,200 場估算）在 `SIMULATOR_BENCHMARK_REPORT.md`。與本報告相關的結論：單場 BALANCED 對局約 2.0–2.2 s（2 vCPU、單 worker），其中 AI 決策 79 %、context 生成 19 %；`evaluateState` 佔 CPU 72 %（engagement BFS 為最大熱點），`candidates()` 0.4 %。Pilot 中 TACTICAL 的預算耗盡全部是 `MAX_GENERATED_CANDIDATES`，0 違規。

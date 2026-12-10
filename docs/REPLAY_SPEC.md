@@ -70,3 +70,11 @@ interface ReplayRecord {
 - **serializeReplay**：不另加限制（輸出就是記錄本身）；1D.2 可在寫檔前用 `parseReplay(text)` 自我檢查。
 - **已解析物件**：筆數上限在逐筆解析之前檢查（Phase 1C.1）；物件內單一 entry 的 `input` 由 Engine 嚴格解析，未知欄位與過長陣列都會被拒絕。
 - **大量紀錄的陣列複製**：`recordStep` 每步複製 entries 與累積事件（不可變 session，O(n²)）。實測完整對局 ≈ 220 筆 / 650 事件，成本可忽略；**Phase 1D.2 統一處理計畫**：simulator 只為取樣對局（代表性、異常、失敗）建立 Replay；需要大量記錄時改用只追加 entries、不累積事件的 builder（或分塊陣列），並保留目前 API 作為驗證參考。本階段不重構 Replay Engine。
+
+## 10. Simulator 累積器（Phase 1D.2）
+- 新增 `createReplayAccumulator(rules, {matchId, seed}, limits?)`（trusted host 內部 API）：simulator 自己執行對局，只把 Engine **已接受**的輸入以 `append(kind, input, stateVersion)` 追加到內部陣列（O(n)，不複製整個 entries / events），結束時 `build(finalState)` 產生一般、不可變的 `ReplayRecord`。`recordStep` 不變，仍是驗證參考。
+- 筆數上限與 parser 一致（`maxEntries`，預設 10,000）：超過後拒絕追加、標記 overflow，`build` 回傳 `REPLAY_LIMIT_EXCEEDED` — 這是 **replay 問題**（`replayError`），不是對局結果。
+- 每份 simulator replay 建立後立即以 `replayGame` 自我檢查（重新執行到相同終局）；Representative replay 由決定性重跑產生，重跑的結果 digest 必須與原結果相同。
+- simulator 的 matchId 為 `<experimentId 前 64 字元>-<case index>`（≤ 256 字元，滿足 §9 的位元組上界前提）。
+- 重播結果、Replay schema、`ENGINE_VERSION` 都不變。
+- 取樣政策與隱私：見 `SIMULATOR_IMPLEMENTATION.md` §3；replay 是內部權威資料，不是公開 PlayerView。

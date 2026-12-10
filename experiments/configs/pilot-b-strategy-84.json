@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "pilot-b-strategy-84",
+  "description": "Phase 1D.2 Pilot B — Engineering Pilot, Not Formal Balance Evidence. The six implemented AIs, 21 unordered pairs incl. mirrors, 4 matches each, both sides on F01 (均衡陣 composition 2/2/2), v1.2-baseline. Duplicate-free manifest (mirrors generated once).",
+  "masterSeed": 1603,
+  "rulesets": [{ "id": "v1.2-baseline" }],
+  "formations": ["F01"],
+  "strategyProfiles": [
+    { "id": "RANDOM", "strategyId": "RANDOM" },
+    { "id": "AGGRESSIVE", "strategyId": "AGGRESSIVE" },
+    { "id": "DEFENSIVE", "strategyId": "DEFENSIVE" },
+    { "id": "CAVALRY_RUSH", "strategyId": "CAVALRY_RUSH" },
+    { "id": "BALANCED", "strategyId": "BALANCED" },
+    { "id": "TACTICAL", "strategyId": "TACTICAL" }
+  ],
+  "matrix": { "kind": "STRATEGY", "formation": "F01" },
+  "replication": { "matchesPerCell": 4 },
+  "execution": { "workers": "auto", "replayPolicy": { "mode": "REPRESENTATIVE" } },
+  "reporting": {
+    "title": "Pilot B — Strategy Matrix (Engineering Pilot — Not Formal Balance Evidence)"
+  }
+}

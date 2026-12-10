@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "benchmark-40",
+  "description": "Fixed simulator benchmark manifest (Phase 1D.2 §38): F01 / F03 / F04 / F07, 10 matchups incl. mirrors × 4, BALANCED vs BALANCED, v1.2-baseline. Used by `npm run sim:benchmark` with 1 / 2 / 4 workers.",
+  "masterSeed": 1606,
+  "rulesets": [{ "id": "v1.2-baseline" }],
+  "formations": ["F01", "F03", "F04", "F07"],
+  "strategyProfiles": [{ "id": "BALANCED", "strategyId": "BALANCED" }],
+  "matrix": { "kind": "FORMATION", "strategyProfile": "BALANCED" },
+  "replication": { "matchesPerCell": 4 },
+  "execution": { "workers": "auto", "replayPolicy": { "mode": "NONE" } },
+  "reporting": { "title": "Simulator benchmark manifest (40 matches)" }
+}
