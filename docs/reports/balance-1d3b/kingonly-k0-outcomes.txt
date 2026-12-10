@@ -1,0 +1,4 @@
+v1.2-baseline {"n":24,"w":0,"d":2,"l":22} K0 non-loss 8.3%
+exp-lk-army {"n":24,"w":0,"d":2,"l":22} K0 non-loss 8.3%
+exp-lk-3 {"n":24,"w":0,"d":2,"l":22} K0 non-loss 8.3%
+exp-lk-5 {"n":24,"w":0,"d":2,"l":22} K0 non-loss 8.3%
