@@ -94,3 +94,11 @@
 
 **統計輸出**——每項差異附有效配對數 n：`drawRateDifference`、`turnsDifference`、`firstDamageTurnDifference`（雙方都有傷害的配對）、`meanMatchHpDamagePerApDifference`（**每場比率的平均差**）、`aggregateHpDamagePerAp`（**總和比率** Σ傷害/ΣAP 的配對差，整對重抽）、`repetitionDifference`。McNemar 提供 `mcnemarP`（可能下溢為 0）與永遠有限的 `mcnemarLog10P`。寫出前 `assertFiniteReport` 確認沒有 NaN / Infinity；零樣本一律為 null。
 - Bootstrap 輸入：iterations 為 1..1,000,000 整數、seed 為 uint32、差異皆為有限數；違反即拋出 RangeError。case-level 重抽，**不**處理分層設計與多重比較（1D.3b）。
+
+## 11. Phase 1D.3b
+- **結果勝利原因**新增 `ARMY_ELIMINATED`、`LONE_KING_TIMEOUT`（只會出現在孤王實驗 ruleset）。
+- **endgame 區塊**（`execution.endgameDiagnostics`）：`{schemaVersion: 1, seats: [{armyAtStart, loneAtTurn, loneTurns} × 2]}`。驗證：`loneAtTurn` 為 null 或 1..playerTurns；`loneTurns = playerTurns − loneAtTurn`（兩者同時為 null）；初始孤王（`armyAtStart = 0`）不可能 `loneAtTurn`；孤王原因判負的一方必須曾成為孤王。
+- **零完成配對**時 McNemar p 為 N/A（null）。
+- **分層 bootstrap**（`STRATIFIED_BY_CELL`）：在每個分層（陣型對戰；EXPLICIT 設計的席位 × 先手區塊會對應回其對戰）內重抽並保持分層大小；報告 `bootstrap` 欄位記錄方法。
+- **Holm**：每個實驗事先宣告主要比較的 family（`balance-report.ts --family`）；family 外的檢定一律標記為探索性（`exploratory`）。
+- **平衡報告**（`balance-report.ts`）：每個 ruleset 的完成 / 失敗、和局率與兩種和局、勝利原因、先手 match score 與先手分勝負勝率、過早勝利（≤ 4 個玩家回合）、各陣容 match score 與極差、最大對戰分數、回合（平均 / 中位數 / P95）、首次傷害回合、每 AP 傷害（總和比率）、有傷害回合比、重複率、AP 使用率、萬箭 / 鐵騎的專屬機會 / 專屬 / 轉換 / 傷害 / 擊殺 / 立即勝利、孤王統計（發生比例、首次孤王回合、孤王後存活回合、孤王方勝 / 和 / 負 / 自動判負、和局中有孤王的比例）、閘門；以及每個變體 vs baseline 的配對效果（Δ和局與分層 CI、McNemar、Holm p、和局 → 分勝負的「孤王規則 / 斬首或攻陷」拆分、Δ回合、Δ首次傷害、Δ總和每 AP 傷害）。

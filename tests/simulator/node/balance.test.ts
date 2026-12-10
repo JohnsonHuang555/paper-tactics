@@ -18,6 +18,8 @@ import {
   VARIANTS,
   volleyConfig,
 } from '../../../scripts/simulator/balance-configs';
+import { analyse, matchupOf, selectScreening } from '../../../scripts/simulator/balance-report';
+import type { LoadedRun } from '../../../scripts/simulator/calibration-report';
 import { SEEDS } from '../../../scripts/simulator/calibration-configs';
 import { readJson } from '../../../scripts/simulator/io';
 import { parseExperimentConfig } from '../../../src/game/simulator/experiment-config';
@@ -32,6 +34,9 @@ const committed = {
   'bal-kingonly-1d3b.json': kingOnlyConfig,
   'bal-volley-ap-1d3b.json': volleyConfig,
   'bal-charge-cav-1d3b.json': chargeConfig,
+  // generated after the screening selection (§6.1: A1, A2, A3)
+  'bal-confirm-1d3b.json': () => confirmationConfig(['exp-lk-army', 'exp-lk-3', 'exp-lk-5']),
+  'bal-xpolicy-1d3b.json': () => crossPolicyConfig(['exp-lk-army', 'exp-lk-3', 'exp-lk-5']),
 };
 
 describe('1D.3b balance configs', { timeout: 300_000 }, () => {
@@ -115,5 +120,47 @@ describe('1D.3b balance configs', { timeout: 300_000 }, () => {
       expect(p.report.matchedPairs).toBe(96);
       expect(p.report.comparedVariables).toEqual(['ruleset']);
     }
+  });
+});
+
+describe('1D.3b balance report helpers', { timeout: 300_000 }, () => {
+  it('EXPLICIT seat × first-seat blocks map to their matchup; FORMATION cells stay', () => {
+    expect(matchupOf('x-f01-f02-a0f')).toBe('f01-f02');
+    expect(matchupOf('x-f04-f04-f1')).toBe('f04-f04');
+    expect(matchupOf('F01+BAL~F02+BAL')).toBe('F01+BAL~F02+BAL');
+  });
+
+  it('without completed pairs every McNemar p is N/A and nothing can be selected', () => {
+    const { manifest } = manifestOf(screeningConfig());
+    const results = manifest.cases.map((c) =>
+      hostFailureResult(
+        {
+          caseId: c.caseId,
+          matchId: c.matchId,
+          rulesetId: c.rulesetId,
+          rulesetHash: manifest.rulesets.find((r) => r.id === c.rulesetId)?.hash ?? '',
+        },
+        'WORKER_FAILURE',
+        'placeholder',
+      ),
+    );
+    const run = {
+      dir: '',
+      manifest,
+      manifestHash: manifest.manifestHash,
+      configHash: manifest.configHash,
+      config: {},
+      entries: [],
+      results,
+    } as unknown as LoadedRun;
+    const a = analyse(run, ['A1', 'A2', 'A3', 'B1', 'C1', 'C2', 'D1', 'D2', 'E1', 'E2']);
+    expect(a.comparisons).toHaveLength(10);
+    for (const c of a.comparisons) {
+      expect(c.paired.matchedPairs).toBe(96);
+      expect(c.paired.mcnemarP).toBeNull();
+      expect(c.holmP).toBeNull();
+    }
+    expect(selectScreening(a).selected).toEqual([]);
+    expect(a.metrics['A0']?.failed).toBe(96);
   });
 });

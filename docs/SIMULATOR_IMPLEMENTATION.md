@@ -241,3 +241,10 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - `scripts/simulator/calibration-report.ts`：`loadRun(dir)` 回傳 `LoadedRun`（manifest、manifest hash、config hash、原始 config、`{index, result}` 與結果）；每個 variant 以 `pairRuns(base, variant, contract, mode)` 驗證後才計算。參數 `--contract policy|ruleset`（預設 policy）、`--partial`（探索用，結果標記為非正式）。輸出前 `assertFiniteReport`。
 - 配對依 baseline 的 case index 排序（決定性；也是 bootstrap 重抽的順序，讓 1D.3a 的歷史區間可逐位重現）。
 - 契約與欄位：EXPERIMENT_REPORT_SPEC §10。
+
+### 8.14 Phase 1D.3b
+- **終止未確認**：`terminate()` 被拒絕時 pool 停止派發、不建立替代 worker，等其他進行中的 case 完成後以 `WorkerTerminationUnconfirmedError`（列出 worker）拒絕；batch runner 因此寫入 INTERRUPTED checkpoint，所有已完成結果保留，確認沒有殘留 worker 後可 resume（測試：fake worker 與真實 worker thread 端到端）。
+- **Ruleset 差異白名單**：`rulesets.ts` 的 `rulesetDiff` / `validateRulesetComparison`；設定解析時驗證 `rulesetComparisons`。
+- **孤王規則**：`src/game/engine/lone-king.ts`（LONE_KING_EXPERIMENT.md）；`settleVictory(state, actingSeat, rules)` 在斬首 / 攻陷之後呼叫 `settleLoneKing`；`completeTurn` / `previewPlayerTurnEnd` 在 AFK 之後、和局之前判定 `LONE_KING_TIMEOUT`。
+- **Endgame 診斷**：`src/game/experiment/endgame-analytics.ts`，在 `onTransition` 觀察（唯讀），`execution.endgameDiagnostics` 開啟時加入結果。
+- **平衡工具**：`scripts/simulator/balance-configs.ts`（設定產生器）、`scripts/simulator/balance-report.ts`（依 ruleset 切開同一 manifest、STRICT `RULESET_COMPARISON` 配對、分層 bootstrap、Holm、§6 選擇規則）。

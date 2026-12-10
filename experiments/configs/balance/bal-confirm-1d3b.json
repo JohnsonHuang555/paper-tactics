@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "bal-confirm-1d3b",
+  "description": "Phase 1D.3b INDEPENDENT CONFIRMATION (§6.2): baseline + exp-lk-army, exp-lk-3, exp-lk-5; 36 matchups × 8; seed never used in screening.",
+  "masterSeed": 4102,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    },
+    {
+      "id": "exp-lk-army",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-3",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 3
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-5",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 5
+        }
+      ]
+    }
+  ],
+  "rulesetComparisons": [
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-army",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-3",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 3
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-5",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 5
+        }
+      ]
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "BAL",
+      "strategyId": "BALANCED"
+    }
+  ],
+  "matrix": {
+    "kind": "FORMATION",
+    "strategyProfile": "BAL"
+  },
+  "replication": {
+    "matchesPerCell": 8
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true,
+    "endgameDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3b independent confirmation"
+  }
+}

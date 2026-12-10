@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "bal-xpolicy-1d3b",
+  "description": "Phase 1D.3b cross-policy check (§6.3): CANDIDATE_A both seats, baseline + exp-lk-army, exp-lk-3, exp-lk-5, 12 matchups × 8.",
+  "masterSeed": 4103,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    },
+    {
+      "id": "exp-lk-army",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-3",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 3
+        }
+      ]
+    },
+    {
+      "id": "exp-lk-5",
+      "patches": [
+        {
+          "kind": "LONE_KING",
+          "mode": "COUNTDOWN",
+          "ownTurns": 5
+        }
+      ]
+    }
+  ],
+  "rulesetComparisons": [
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-army",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "ARMY_ELIMINATED"
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-3",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 3
+        }
+      ]
+    },
+    {
+      "baseline": "v1.2-baseline",
+      "candidate": "exp-lk-5",
+      "changes": [
+        {
+          "path": "experimental.loneKing.mode",
+          "after": "COUNTDOWN"
+        },
+        {
+          "path": "experimental.loneKing.ownTurns",
+          "after": 5
+        }
+      ]
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "CA",
+      "strategyId": "BALANCED",
+      "overrides": {
+        "evaluationModel": "TURN_END_1D3A",
+        "weights": {
+          "engagement": 1.5,
+          "offenseEmphasis": 1,
+          "enemyBasePressure": 1
+        }
+      }
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "f01-f01-f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 4
+      },
+      {
+        "id": "f01-f01-f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 4
+      },
+      {
+        "id": "f02-f02-f0",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 4
+      },
+      {
+        "id": "f02-f02-f1",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 4
+      },
+      {
+        "id": "f04-f04-f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 4
+      },
+      {
+        "id": "f04-f04-f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 4
+      },
+      {
+        "id": "f01-f02-a0f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f02-a0s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f02-a1f",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f02-a1s",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f03-a0f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f03-a0s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f03-a1f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f03-a1s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f04-a0f",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f04-a0s",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f04-a1f",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f01-f04-a1s",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f03-a0f",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f03-a0s",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f03-a1f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f03-a1s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f04-a0f",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f04-a0s",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f04-a1f",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f02-f04-a1s",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f04-a0f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f04-a0s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f04-a1f",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f04-a1s",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f05-f06-a0f",
+        "seat0": {
+          "formation": "F05",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f05-f06-a0s",
+        "seat0": {
+          "formation": "F05",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f05-f06-a1f",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F05",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f05-f06-a1s",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F05",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f07-f08-a0f",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f07-f08-a0s",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f07-f08-a1f",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f07-f08-a1s",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f06-a0f",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f06-a0s",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f06-a1f",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "f03-f06-a1s",
+        "seat0": {
+          "formation": "F06",
+          "strategyProfile": "CA"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "CA"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true,
+    "endgameDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3b cross-policy (CANDIDATE_A, exploratory)"
+  }
+}
