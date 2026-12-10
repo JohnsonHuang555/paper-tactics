@@ -46,6 +46,7 @@ port.on('message', (m: HostToWorker) => {
     return;
   }
   if (m.type === 'stop') {
+    if (init !== null && init.testHooks?.hangOnStopWorker === init.workerId) hang();
     port.close();
     return;
   }

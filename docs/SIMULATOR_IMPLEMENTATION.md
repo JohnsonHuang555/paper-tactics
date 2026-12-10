@@ -228,10 +228,16 @@ npm run sim:benchmark -- --workers 1,2,4 --out reports
 - 逾時：該 slot 立即退役（之後的 message / exit 一律忽略，晚到的結果不會被計入）→ case 記為 `WORKER_FAILURE`，原因以 `WORKER_CASE_TIMEOUT:` / `WORKER_INIT_TIMEOUT:` 開頭 → `terminate()` 完成後才建立替代 worker（計入 `maxReplacements`，超過則 abort）。abort 會等待所有進行中的 terminate。逾時從不記為和局或任何正常結果。
 - 與原設計（1D.2b）的差異：初始化逾時改為「替換 worker」而不是直接 abort pool——單一 worker 卡在初始化不應讓整個長時間執行失敗；連續失敗仍由替換上限 abort（DECISION_LOG T-1D3a-2）。
 - 界線：watchdog 是 host 基礎設施，不是 AI 的決定性搜尋預算；逾時取決於硬體與負載，**不宣稱**可決定性重現（重現檔重跑該 case 可能正常完成）。
-- 測試（`tests/simulator/node/watchdog.test.ts`，10 個）：真正卡死的 worker thread（busy loop，只有 terminate 能停止）的初始化與 case 逾時、與結果 / exit 的競爭、替換上限、abort、stop、timer 清除、子行程 CLI。
+- Shutdown watchdog（1D.3a.1 F04）：沒有工作的 worker 收到 `stop` 後須在 `shutdownTimeoutMs`（預設 10 s）內結束，否則終止；`stop` 無法送出時立即終止。它的 case 都已交付，因此**不**重跑、**不**改變或重複記錄任何結果，只記入 `PoolStats.forcedShutdowns`（`performance.json` 的 `workerForcedShutdowns`）。`postMessage('run')` 拋出時該 case 記為 `WORKER_FAILURE`（`WORKER_POST_FAILED`）並替換 worker。`terminate()` 被拒絕時不視為已釋放：記入 `unconfirmedTerminations`（`workerUnconfirmedTerminations`），abort 錯誤訊息會列出這些 worker。
+- 測試（`tests/simulator/node/watchdog.test.ts`，10 個；1D.3a.1 +5）：真正卡死的 worker thread（busy loop，只有 terminate 能停止）的初始化與 case 逾時、與結果 / exit 的競爭、替換上限、abort、stop、timer 清除、子行程 CLI。
 
 ### 8.12 Engagement 診斷與校準工具（Phase 1D.3a）
 - `execution.engagementDiagnostics`：runner 在 `onDecision` / `onTransition` 呼叫 `EngagementAnalytics`（唯讀），結果多一個選用的 `engagement` 區塊；關閉時結果與以前逐位元組相同。新增 `RunnerHooks.observeDecision`（唯讀，在 analytics 之前呼叫），供 case study 使用。
 - 結果驗證：`engagement` 是唯一的選用鍵（`OPTIONAL_RESULT_KEYS`），驗證 schema、31 個鍵、計數型別與實作推得的關係。
 - 驗證器補強（1D.2b 後續）：傳入 `rules` 時以 `expectedFormation` 重建預期陣容並檢查成本、`rules.army.budget`、位置；`BUDGET_VIOLATION` 必須有超額證據（maxWork 超過預算，或原因含 `LEGAL_EXCEEDS_GENERATED`）。`rulesById` 傳遞到所有驗證入口（checkpoint 載入、worker 結果、報表）。原因字串改為列出違反的條件（`budgetViolations`）。
 - 工具（`scripts/simulator/`）：`calibration-configs.ts`（由 `CALIBRATION_PROFILES` 產生所有校準設定；測試確認已提交的 JSON = 產生結果）、`calibration-report.ts`（配對比較：McNemar、bootstrap、gates）、`case-study.ts`（DETAILED 重跑單場）。統計：`src/game/simulator/statistics/engagement-summary.ts`。
+
+### 8.13 配對比較（Phase 1D.3a.1）
+- `scripts/simulator/calibration-report.ts`：`loadRun(dir)` 回傳 `LoadedRun`（manifest、manifest hash、config hash、原始 config、`{index, result}` 與結果）；每個 variant 以 `pairRuns(base, variant, contract, mode)` 驗證後才計算。參數 `--contract policy|ruleset`（預設 policy）、`--partial`（探索用，結果標記為非正式）。輸出前 `assertFiniteReport`。
+- 配對依 baseline 的 case index 排序（決定性；也是 bootstrap 重抽的順序，讓 1D.3a 的歷史區間可逐位重現）。
+- 契約與欄位：EXPERIMENT_REPORT_SPEC §10。

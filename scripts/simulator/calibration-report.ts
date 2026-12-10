@@ -1,27 +1,64 @@
 /**
  * Phase 1D.3a calibration comparison: policy metrics + CRN-paired comparison
- * of each variant against the baseline (pairing key = case id, identical seeds
- * across variants). Reads the VALIDATED stored results (same loader as resume /
- * report). Writes JSON and prints a compact table.
+ * of each variant against the baseline. Reads the VALIDATED stored results
+ * (same loader as resume / report) together with their manifests, and pairs
+ * them through an explicit pairing contract (statistics/pairing.ts, 1D.3a.1
+ * F01 / F02): seeds and control variables are verified, duplicate / missing
+ * pairs are reported. STRICT by default (any finding → error); `--partial`
+ * allows an exploratory report that is labelled as such. Writes JSON and
+ * prints a compact table.
  *
- *   npx tsx scripts/simulator/calibration-report.ts --base <label>=<expDir> --variant <label>=<expDir> [...] --out <file.json>
+ *   npx tsx scripts/simulator/calibration-report.ts --base <label>=<expDir> --variant <label>=<expDir> [...]
+ *       [--contract policy|ruleset] [--partial] [--out <file.json>]
  */
 import { join } from 'node:path';
+import type { ExperimentManifest } from '../../src/game/simulator/experiment-manifest';
 import type { MatchSimulationResult } from '../../src/game/simulator/match-runner';
 import {
+  assertFiniteReport,
   pairedComparison,
   policyMetrics,
   type PolicyMetrics,
 } from '../../src/game/simulator/statistics/engagement-summary';
+import {
+  pairRuns,
+  POLICY_COMPARISON,
+  RULESET_COMPARISON,
+  type PairingMode,
+} from '../../src/game/simulator/statistics/pairing';
 import { loadPartialResults } from './checkpoint';
 import { loadExperiment, rulesetMap } from './batch-runner';
 import { readJson, writeJson } from './io';
 
-export function loadRun(dir: string): MatchSimulationResult[] {
+/** One stored run: its manifest (hash, config hash) and its validated results in case-index order. */
+export interface LoadedRun {
+  readonly dir: string;
+  readonly manifest: ExperimentManifest;
+  readonly manifestHash: string;
+  readonly configHash: string;
+  /** The experiment config exactly as stored (resolved-config.json `raw`). */
+  readonly config: unknown;
+  /** Validated results with their manifest case index. */
+  readonly entries: readonly { readonly index: number; readonly result: MatchSimulationResult }[];
+  readonly results: readonly MatchSimulationResult[];
+}
+
+export function loadRun(dir: string): LoadedRun {
   const rc = readJson(join(dir, 'resolved-config.json')) as { raw: unknown };
   const { manifest, parsed } = loadExperiment({ config: rc.raw });
   const { results } = loadPartialResults(dir, manifest, { rulesById: rulesetMap(parsed) });
-  return [...results.entries()].sort(([a], [b]) => a - b).map(([, r]) => r);
+  const entries = [...results.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([index, result]) => ({ index, result }));
+  return {
+    dir,
+    manifest,
+    manifestHash: manifest.manifestHash,
+    configHash: manifest.configHash,
+    config: rc.raw,
+    entries,
+    results: entries.map((e) => e.result),
+  };
 }
 
 /** Hard-gate facts (AI_CALIBRATION_PLAN.md §5) observable in results. */
@@ -57,15 +94,39 @@ function main(): void {
   const base = pairs('base')[0];
   if (base === undefined) throw new Error('--base label=dir');
   const variants = pairs('variant');
-  const baseRs = loadRun(base.dir);
-  const runs = [{ ...base, rs: baseRs }, ...variants.map((v) => ({ ...v, rs: loadRun(v.dir) }))];
+  const ci = args.indexOf('--contract');
+  const contractName = ci < 0 ? 'policy' : args[ci + 1];
+  if (contractName !== 'policy' && contractName !== 'ruleset')
+    throw new Error('--contract policy|ruleset');
+  const contract = contractName === 'policy' ? POLICY_COMPARISON : RULESET_COMPARISON;
+  const mode: PairingMode = args.includes('--partial') ? 'PARTIAL' : 'STRICT';
+  const baseRun = loadRun(base.dir);
+  const runs = [{ ...base, run: baseRun }, ...variants.map((v) => ({ ...v, run: loadRun(v.dir) }))];
   const metrics: Record<string, PolicyMetrics & { gates: ReturnType<typeof gates> }> = {};
-  for (const r of runs) metrics[r.label] = { ...policyMetrics(r.rs), gates: gates(r.rs) };
+  for (const r of runs)
+    metrics[r.label] = { ...policyMetrics(r.run.results), gates: gates(r.run.results) };
   const paired: Record<string, ReturnType<typeof pairedComparison>> = {};
-  for (const v of runs.slice(1)) paired[v.label] = pairedComparison(baseRs, v.rs, (r) => r.caseId);
+  for (const v of runs.slice(1))
+    paired[v.label] = pairedComparison(pairRuns(baseRun, v.run, contract, mode));
+  const out = {
+    base: base.label,
+    runs: Object.fromEntries(
+      runs.map((r) => [
+        r.label,
+        {
+          dir: r.dir,
+          manifestHash: r.run.manifestHash,
+          configHash: r.run.configHash,
+          results: r.run.results.length,
+        },
+      ]),
+    ),
+    metrics,
+    paired,
+  };
+  assertFiniteReport(out);
   const o = args[args.indexOf('--out') + 1];
-  if (args.includes('--out') && o !== undefined)
-    writeJson(o, { base: base.label, metrics, paired });
+  if (args.includes('--out') && o !== undefined) writeJson(o, out);
   const f = (x: number | null | undefined, d = 3) =>
     x === null || x === undefined ? '—' : x.toFixed(d);
   const pct = (x: number | null | undefined) =>
@@ -77,15 +138,18 @@ function main(): void {
     ['turn-limit draw rate', (m) => pct(m.turnLimitDrawRate)],
     ['king kills / base captures', (m) => `${m.kingKills} / ${m.baseCaptures}`],
     ['first HP damage turn (mean)', (m) => f(m.firstHpDamageTurnMean, 2)],
-    ['HP damage per AP', (m) => f(m.hpDamagePerAp)],
+    ['HP damage per AP (aggregate Σ/Σ)', (m) => f(m.hpDamagePerAp)],
     ['damage-producing turn ratio', (m) => pct(m.damageTurnRatio)],
-    ['legal attack unused (turns)', (m) => pct(m.legalAttackUnusedTurnRatio)],
+    [
+      'basic attack unused (turns with a legal BASIC_ATTACK)',
+      (m) => pct(m.basicAttackUnusedTurnRatio),
+    ],
     ['repetition rate (turn starts)', (m) => pct(m.repetitionRate)],
     ['REPETITIVE_BOARD draws', (m) => pct(m.repetitiveBoardDrawRate)],
     ['AP utilization', (m) => pct(m.apUtilization)],
     ['average turns', (m) => f(m.averageTurns, 2)],
-    ['move reversal ratio', (m) => pct(m.moveReversalRatio)],
-    ['attack-creating moves', (m) => pct(m.attackCreatingMoveRatio)],
+    ['basic move reversal ratio', (m) => pct(m.basicMoveReversalRatio)],
+    ['basic moves creating a basic attack', (m) => pct(m.basicMovesCreatingAttackRatio)],
     ['moves exposing king', (m) => pct(m.gates.movesExposingKingRatio)],
     ['exclusive utilization', (m) => pct(m.exclusiveUtilization)],
     [
@@ -110,7 +174,7 @@ function main(): void {
     );
   for (const [l, p] of Object.entries(paired)) {
     process.stdout.write(
-      `\n[paired vs ${base.label}] ${l}: pairs ${p.pairs}; draw→decisive ${p.drawToDecisive}, decisive→draw ${p.decisiveToDraw}, McNemar p=${p.mcnemarP.toFixed(4)}; Δdraw ${f(p.drawRateDifference.mean)} [${f(p.drawRateDifference.low)}, ${f(p.drawRateDifference.high)}]; Δturns ${f(p.turnsDifference.mean, 2)} [${f(p.turnsDifference.low, 2)}, ${f(p.turnsDifference.high, 2)}]; ΔfirstDmg ${f(p.firstDamageTurnDifference.mean, 2)}; Δdmg/AP ${f(p.hpDamagePerApDifference.mean)} [${f(p.hpDamagePerApDifference.low)}, ${f(p.hpDamagePerApDifference.high)}]; Δrepetition ${f(p.repetitionDifference.mean)}; same winner ${p.sameWinner}, winner changed ${p.winnerChanged}\n  transitions ${JSON.stringify(p.transitions)}\n`,
+      `\n[paired vs ${base.label}] ${l} — ${p.evidence}\n  pairing: ${p.pairing.contract.kind} ${p.pairing.mode}; expected ${p.pairing.expectedPairs}, matched ${p.matchedPairs}, completed ${p.completedPairs}, failed ${p.failedPairs}; unmatched ${p.pairing.unmatchedBaseline.length}/${p.pairing.unmatchedCandidate.length}, duplicate keys ${p.pairing.duplicateBaselineKeys.length}/${p.pairing.duplicateCandidateKeys.length}, missing results ${p.pairing.missingBaselineResults.length}/${p.pairing.missingCandidateResults.length}, identity mismatches ${p.pairing.identityMismatches.length}; identity ${p.pairing.pairingIdentity.slice(0, 16)}…; compared ${p.pairing.comparedVariables.join(', ') || '(none)'}\n  draw→decisive ${p.drawToDecisive}, decisive→draw ${p.decisiveToDraw}, McNemar p=${p.mcnemarP.toPrecision(4)} (log10 ${p.mcnemarLog10P.toFixed(3)}); Δdraw ${f(p.drawRateDifference.mean)} [${f(p.drawRateDifference.low)}, ${f(p.drawRateDifference.high)}] n=${p.drawRateDifference.n}; Δturns ${f(p.turnsDifference.mean, 2)} [${f(p.turnsDifference.low, 2)}, ${f(p.turnsDifference.high, 2)}] n=${p.turnsDifference.n}; ΔfirstDmg ${f(p.firstDamageTurnDifference.mean, 2)} n=${p.firstDamageTurnDifference.n}; Δmean-of-match dmg/AP ${f(p.meanMatchHpDamagePerApDifference.mean)} [${f(p.meanMatchHpDamagePerApDifference.low)}, ${f(p.meanMatchHpDamagePerApDifference.high)}] n=${p.meanMatchHpDamagePerApDifference.n}; Δaggregate dmg/AP ${f(p.aggregateHpDamagePerAp.mean)} [${f(p.aggregateHpDamagePerAp.low)}, ${f(p.aggregateHpDamagePerAp.high)}] n=${p.aggregateHpDamagePerAp.n}; Δrepetition ${f(p.repetitionDifference.mean)} n=${p.repetitionDifference.n}; same winner ${p.sameWinner}, winner changed ${p.winnerChanged}\n  transitions ${JSON.stringify(p.transitions)}\n`,
     );
   }
 }

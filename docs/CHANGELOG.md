@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 1D.3a.1 — Paired Experiment Statistical Integrity（2026-12-10，同一 PR #7）
+Ruleset、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`（1D.3a）、所有 AI profile 與正式預設（BASELINE_1D1B）都不變；S1 manifest hash 不變（`52111dbe…`），仍未執行。
+- F01 / F02：新增 `statistics/pairing.ts`（`pairRuns`、`POLICY_COMPARISON` / `RULESET_COMPARISON` 契約、STRICT / PARTIAL、pairing identity、完整性欄位）；`pairedComparison` 只接受已驗證配對，每項估計附 n；每場比率平均差與總和比率差分開。`calibration-report.ts` 的 `loadRun` 保留 manifest / hash / config / index，新增 `--contract`、`--partial`。
+- F03：exact McNemar 改為對數空間（`mcnemarExactLog`、`mcnemarExactLog10`），非法輸入拋出 RangeError；bootstrap 驗證 iterations / seed / 有限值；`assertFiniteReport`。
+- F04：worker shutdown watchdog（`execution.watchdog.shutdownTimeoutMs`，預設 10 s）、`postMessage` 失敗處理、`terminate()` 拒絕的回報。
+- F05：基本動作指標改名（`basicAttackUnusedTurnRatio`、`basicMoveReversalRatio`、`basicMovesCreatingAttackRatio`）並說明範圍；engagement schema 不變。
+- 以本機原始結果重建 `tuning-comparison.json`（48 × 3）、`validation-comparison.json`（144）：完整配對，數值與 1D.3a 相同。
+- 測試 +33（1,433 → 1,466）。
+
 ## Phase 1D.3a — AI Calibration & Combat Engagement（2026-12-10）
 Ruleset `v1.2-baseline`、`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2 不變；沒有遊戲數值或規則變更。`AI_POLICY_VERSION` 1D.1b → **1D.3a**（預設策略行為逐場不變）；S1 manifest hash `d4c508c0…` → `52111dbe…`（cases / seeds 不變，仍未執行）。
 - Worker watchdog（初始化 / 每場逾時 → WORKER_FAILURE、terminate 後替換、timer 清除）。

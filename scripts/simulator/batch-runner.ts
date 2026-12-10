@@ -346,6 +346,9 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
             ? {}
             : { hangOnInitWorker: hooks.hangOnInitWorker }),
           ...(hooks.hangOnIndex === undefined ? {} : { hangOnIndex: hooks.hangOnIndex }),
+          ...(hooks.hangOnStopWorker === undefined
+            ? {}
+            : { hangOnStopWorker: hooks.hangOnStopWorker }),
         };
   const pool = new WorkerPool(
     workers,
@@ -466,6 +469,8 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
     platform: `${process.platform}/${process.arch}`,
     workers,
     workerReplacements: poolStats.replacements,
+    workerForcedShutdowns: poolStats.forcedShutdowns,
+    workerUnconfirmedTerminations: poolStats.unconfirmedTerminations,
     casesRunThisSession: ran,
     wallMs,
     matchesPerSecond: ran > 0 ? ran / (wallMs / 1000) : null,

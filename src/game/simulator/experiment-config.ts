@@ -130,6 +130,8 @@ export interface WatchdogConfig {
   readonly initTimeoutMs: number;
   /** Case dispatched → result. */
   readonly caseTimeoutMs: number;
+  /** 'stop' sent to a finished worker → its exit (Phase 1D.3a.1 F04). */
+  readonly shutdownTimeoutMs: number;
 }
 
 /**
@@ -141,6 +143,7 @@ export interface WatchdogConfig {
 export const DEFAULT_WATCHDOG: WatchdogConfig = Object.freeze({
   initTimeoutMs: 30_000,
   caseTimeoutMs: 120_000,
+  shutdownTimeoutMs: 10_000,
 });
 
 /** Everything resolved from a valid config (rulesets, formations, configs per side). */
@@ -474,7 +477,12 @@ export function parseExperimentConfig(input: unknown): ParseResult {
       const w = exIn['watchdog'];
       if (!isRecord(w)) issues.push('config.execution.watchdog: must be an object');
       else {
-        obj(w, 'config.execution.watchdog', [], ['initTimeoutMs', 'caseTimeoutMs']);
+        obj(
+          w,
+          'config.execution.watchdog',
+          [],
+          ['initTimeoutMs', 'caseTimeoutMs', 'shutdownTimeoutMs'],
+        );
         watchdog = {
           initTimeoutMs:
             w['initTimeoutMs'] === undefined
@@ -494,6 +502,15 @@ export function parseExperimentConfig(input: unknown): ParseResult {
                   50,
                   86_400_000,
                 ) ?? DEFAULT_WATCHDOG.caseTimeoutMs),
+          shutdownTimeoutMs:
+            w['shutdownTimeoutMs'] === undefined
+              ? DEFAULT_WATCHDOG.shutdownTimeoutMs
+              : (int(
+                  w['shutdownTimeoutMs'],
+                  'config.execution.watchdog.shutdownTimeoutMs',
+                  50,
+                  600_000,
+                ) ?? DEFAULT_WATCHDOG.shutdownTimeoutMs),
         };
       }
     }

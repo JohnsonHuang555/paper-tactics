@@ -18,12 +18,23 @@ import { otherSeat, type Seat, type Unit } from '../domain/unit';
  * runner only collects it when `engagementDiagnostics` is on, and a match
  * plays identically with it on or off (tested).
  *
+ * Scope (Phase 1D.3a.1 F05): every "legal attack" / "move" metric is about the
+ * BASIC actions only. A legal attack opportunity means a legal BASIC_ATTACK in
+ * the decision's legal list; attack cards (ASSAULT, HEAVY_STRIKE, ARROW_VOLLEY,
+ * CAVALRY_CHARGE, PINCER …) and card moves (MARCH, GALLOP, REPOSITION …) do not
+ * create or count as opportunities. Reports call the derived ratios "basic
+ * attack unused turn ratio", "basic move reversal ratio" and "basic moves
+ * creating a basic attack"; they are NOT complete tactical-opportunity
+ * measures. `attacks` (and so the "no attack" test of
+ * turnsWithLegalAttackNoAttack) counts basic AND card attacks.
+ *
  * Units and denominators (all counts are per SEAT, own turns only):
  *   ownTurns                    turns the seat started (first ACTION-phase decision of a turn).
  *   decisions                   the seat's BATTLE ACTION-phase decisions.
  *   decisionsWithLegalAttack    … whose legal list contained ≥ 1 BASIC_ATTACK (observed).
  *   turnsWithLegalAttack        own turns with ≥ 1 such decision (observed).
- *   turnsWithLegalAttackNoAttack  … in which the seat made NO attack at all (observed).
+ *   turnsWithLegalAttackNoAttack  … in which the seat made NO attack at all, basic or card
+ *                               (observed).
  *   attacks                     UNIT_ATTACKED events by the seat (basic + card attacks).
  *   hpDamage                    Σ DAMAGE_RESOLVED.hpLoss dealt by the seat's units.
  *   shieldOnlyHits              hits that removed shield but no HP (hpLoss 0, absorbed > 0).

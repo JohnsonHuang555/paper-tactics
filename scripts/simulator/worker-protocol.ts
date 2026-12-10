@@ -30,6 +30,8 @@ export interface WorkerTestHooks {
   readonly hangOnInitWorker?: number;
   /** Busy-loop forever on this case (a hung match) → watchdog. */
   readonly hangOnIndex?: number;
+  /** This worker id busy-loops instead of exiting on 'stop' → shutdown watchdog (1D.3a.1 F04). */
+  readonly hangOnStopWorker?: number;
 }
 
 export interface WorkerRun {

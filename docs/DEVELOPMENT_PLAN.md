@@ -77,8 +77,13 @@
 - **結果**：正式預設 AI 不變（BASELINE_1D1B）。CANDIDATE_A 在獨立驗證降低和局率但未通過事先規則（AI_CALIBRATION_REPORT）。
 - **未包含**：正式 7,200 場、任何遊戲數值修改、搜尋修改。
 
+### Phase 1D.3a.1 — Paired Experiment Statistical Integrity（本階段，完成，等待 review；同一 PR #7）
+- **完成範圍**：配對契約與身分驗證（F01）、配對完整性與 STRICT / PARTIAL 模式（F02）、對數空間 exact McNemar（F03）、bootstrap 輸入契約與總和比率、worker shutdown watchdog（F04）、基本動作指標語意（F05）。以既有原始結果重建 tuning / validation 比較，數值與 1D.3a 相同。
+- **未包含**：重新校準、profile / 數值修改、分層 bootstrap、多重比較校正、正式 7,200 場。
+
 ### Phase 1D.3b — Rule Sensitivity（建議，尚未開始）
-- 主帥 HP、只剩主帥的殘局、無進展 / 回合上限門檻、步兵 ZoC、ARROW_VOLLEY AP 效率的敏感度實驗（experimental rulesets，CRN 配對）；以 BASELINE 與 CANDIDATE_A 交叉確認。採用 CANDIDATE_A 需新的獨立 seed 驗證。
+- 主帥 HP、只剩主帥的殘局、無進展 / 回合上限門檻、步兵 ZoC、ARROW_VOLLEY AP 效率的敏感度實驗（experimental rulesets，CRN 配對，使用 `RULESET_COMPARISON` 契約）；以 BASELINE 與 CANDIDATE_A 交叉確認。採用 CANDIDATE_A 需新的獨立 seed 驗證。
+- 統計前置：分層 bootstrap（cell × 席位 × 先手）與多重比較校正。
 
 ### Phase 1D.3 — Balance Experiments（尚未開始）
 8 種陣容完整配對、7,200 場基準、先後手、數值敏感度、卡牌 AP、兵種成本、主帥 HP、和局與龜縮、Ruleset 評估。調參樣本與驗證樣本必須分開。

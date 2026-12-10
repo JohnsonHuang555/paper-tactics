@@ -382,3 +382,10 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `tests/simulator/experiment-manifest.test.ts`：S1 pinned hash 更新為 `52111dbe…`（1D.1b 值保留為 `FORMAL_MANIFEST_HASH_1D1B`）。
 - 手動 benchmark：`tests/bench/calibration-eval.perf.ts`（不在 CI）。
 - 合計：Vitest 1,380 → 1,433（+53），沒有刪除或放寬任何測試。
+
+## 19. Phase 1D.3a.1 測試（已實作）
+- `tests/simulator/pairing.test.ts`（25，新增）：配對身分（相同 seed 完整配對；不同 match seed、兩席 agent seed、席位、先手、陣型各自被 STRICT 拒絕、PARTIAL 排除並標記；部署政策不得不同；policy 契約拒絕不同 ruleset、ruleset 契約接受但拒絕同時改 policy；run 層級版本 / seed / experimentId 不同；結果與 manifest 不一致；未知結果）、完整性（重複 key 兩側、缺結果兩側、單側設計、失敗配對、PARTIAL 永不標記為正式、每項估計的 n 與兩種比率）、McNemar（14 組 Python 大整數精確參考值含 7,200 規模、邊界、下溢政策、非法輸入）、bootstrap 輸入契約、總和比率 bootstrap、`assertFiniteReport`。
+- `tests/simulator/node/calibration.test.ts`（+3）：正式驗證設計 144 組、tuning 三個候選各 48 組完整配對，pairing identity 與重建報告相同；tuning 與 validation 設計不可互相配對。
+- `tests/simulator/node/watchdog.test.ts`（+5）：正常 shutdown、shutdown 卡死被終止（結果不重跑、不失敗、不重複）、`stop` / `run` 的 postMessage 拋出、`terminate()` 被拒絕的回報（含 abort）、真實 worker thread 卡在 stop 時結果 digest 與參考相同。
+- `tests/simulator/engagement.test.ts`：配對統計測試改用已驗證配對 API（檢查內容保留並增加 n / 失敗配對 / STRICT 拒絕）。
+- 合計：Vitest 1,433 → 1,466（+33），沒有刪除或放寬任何測試。

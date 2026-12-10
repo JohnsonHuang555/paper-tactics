@@ -89,7 +89,7 @@
 
 ### 8.1 Phase 1D.3a
 - 新增執行設定（皆不進入 configHash / manifest / digest）：
-  - `execution.watchdog`：`{ initTimeoutMs: 50..3,600,000, caseTimeoutMs: 50..86,400,000 }`，預設 `{30000, 120000}`；未知鍵或範圍外拒絕。
+  - `execution.watchdog`：`{ initTimeoutMs: 50..3,600,000, caseTimeoutMs: 50..86,400,000, shutdownTimeoutMs: 50..600,000 }`，預設 `{30000, 120000, 10000}`（`shutdownTimeoutMs` 於 1D.3a.1 加入）；未知鍵或範圍外拒絕。
   - `execution.engagementDiagnostics`：boolean，預設 false；開啟時結果帶 `engagement` 區塊。
 - StrategyConfig 新增評估模型 `TURN_END_1D3A` 與權重鍵 `offenseEmphasis`、`focusFire`、`stagnationEngagement`、`archerPressure`（AI_EVALUATION_SPEC §14）。
 - `AI_POLICY_VERSION` 1D.3a 進入 manifest identity：S1 hash `d4c508c0…` → `52111dbe4c9358f5bcf6b67ea7a9fbade38ed0533e2ef64d6b3469630c8b2cfd`；設定檔與 configHash（`cdbe0d87…`）不變。

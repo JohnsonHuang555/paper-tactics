@@ -23,6 +23,12 @@ import {
   pairedComparison,
   policyMetrics,
 } from '../../src/game/simulator/statistics/engagement-summary';
+import {
+  pairRuns,
+  PARTIAL_EVIDENCE_LABEL,
+  POLICY_COMPARISON,
+  type PairRun,
+} from '../../src/game/simulator/statistics/pairing';
 import { manifestOf, quickConfig } from './helpers';
 
 /** BALANCED on a king-HP-1, 20-turn ruleset: a mix of wins and draws, quickly. */
@@ -208,8 +214,8 @@ describe('1D.3a paired statistics', () => {
     const mean = a.mean ?? NaN;
     expect(lo).toBeLessThan(mean);
     expect(hi).toBeGreaterThan(mean);
-    expect(pairedBootstrap([0.5, 0.5, 0.5])).toEqual({ mean: 0.5, low: 0.5, high: 0.5 });
-    expect(pairedBootstrap([])).toEqual({ mean: null, low: null, high: null });
+    expect(pairedBootstrap([0.5, 0.5, 0.5])).toEqual({ n: 3, mean: 0.5, low: 0.5, high: 0.5 });
+    expect(pairedBootstrap([])).toEqual({ n: 0, mean: null, low: null, high: null });
   });
 
   it('policy metrics use the documented denominators', () => {
@@ -233,9 +239,15 @@ describe('1D.3a paired statistics', () => {
     expect(policyMetrics([]).drawRate).toBeNull();
   });
 
+  const self = (results: readonly MatchSimulationResult[]): PairRun => ({
+    manifest: on.manifest,
+    results,
+  });
+
   it('a policy compared with itself: no transitions, p = 1, zero differences', () => {
-    const p = pairedComparison(on.results, on.results, (r) => r.caseId);
-    expect(p.pairs).toBe(on.results.length);
+    const p = pairedComparison(pairRuns(self(on.results), self(on.results), POLICY_COMPARISON));
+    expect(p.matchedPairs).toBe(on.results.length);
+    expect(p.completedPairs).toBe(on.results.length);
     expect(p.drawToDecisive + p.decisiveToDraw + p.winnerChanged).toBe(0);
     expect(p.mcnemarP).toBe(1);
     for (const [t] of Object.entries(p.transitions)) {
@@ -244,7 +256,8 @@ describe('1D.3a paired statistics', () => {
     }
     expect(p.drawRateDifference.mean).toBe(0);
     expect(p.turnsDifference.mean).toBe(0);
-    expect(p.hpDamagePerApDifference.mean).toBe(0);
+    expect(p.meanMatchHpDamagePerApDifference.mean).toBe(0);
+    expect(p.aggregateHpDamagePerAp.mean).toBe(0);
   });
 
   it('failed cases are listed as transitions but excluded from every difference', () => {
@@ -254,20 +267,36 @@ describe('1D.3a paired statistics', () => {
     const f0 = failed[0];
     if (f0 === undefined) throw new Error('fixture');
     expect(outcomeOf(f0)).toBe('FAILED');
-    const p = pairedComparison(on.results, failed, (r) => r.caseId);
-    expect(p.pairs).toBe(on.results.length);
+    const p = pairedComparison(pairRuns(self(on.results), self(failed), POLICY_COMPARISON));
+    expect(p.matchedPairs).toBe(on.results.length);
+    expect(p.failedPairs).toBe(1);
+    expect(p.completedPairs).toBe(on.results.length - 1);
     const firstOutcome = outcomeOf(on.results[0] as MatchSimulationResult);
     expect(p.transitions[`${firstOutcome} → FAILED`]).toBe(1);
-    // differences are over the remaining pairs only
+    // differences are over the remaining pairs only, and say so
     expect(p.turnsDifference.mean).toBe(0);
-    const unpaired = pairedComparison(on.results, [], (r) => r.caseId);
-    expect(unpaired.pairs).toBe(0);
-    expect(unpaired.drawRateDifference.mean).toBeNull();
+    expect(p.turnsDifference.n).toBe(on.results.length - 1);
+    expect(p.drawRateDifference.n).toBe(on.results.length - 1);
+    // no candidate results at all: STRICT refuses; PARTIAL reports nothing paired and is labelled
+    expect(() => pairRuns(self(on.results), self([]), POLICY_COMPARISON)).toThrow(/STRICT/);
+    const unpaired = pairedComparison(
+      pairRuns(self(on.results), self([]), POLICY_COMPARISON, 'PARTIAL'),
+    );
+    expect(unpaired.matchedPairs).toBe(0);
+    expect(unpaired.evidence).toBe(PARTIAL_EVIDENCE_LABEL);
+    expect(unpaired.drawRateDifference).toEqual({ n: 0, mean: null, low: null, high: null });
   });
 
   it('off vs on pair perfectly (engagement does not change outcomes); damage-per-AP needs both blocks', () => {
-    const p = pairedComparison(off.results, on.results, (r) => r.caseId);
+    const p = pairedComparison(
+      pairRuns(
+        { manifest: off.manifest, results: off.results },
+        self(on.results),
+        POLICY_COMPARISON,
+      ),
+    );
     expect(p.drawToDecisive + p.decisiveToDraw + p.winnerChanged).toBe(0);
-    expect(p.hpDamagePerApDifference.mean).toBeNull();
+    expect(p.meanMatchHpDamagePerApDifference).toEqual({ n: 0, mean: null, low: null, high: null });
+    expect(p.aggregateHpDamagePerAp.n).toBe(0);
   });
 });

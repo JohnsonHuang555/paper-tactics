@@ -7,15 +7,25 @@
  *    Every ratio states its unit in the field name / doc and is null for a
  *    zero denominator.
  * 2. `pairedComparison` — the SAME cases (identical seeds, seats, first seat,
- *    formations) played by two policies (common random numbers). The pairs
+ *    formations) played under two conditions (common random numbers). It only
+ *    accepts pairs built and VERIFIED by `pairRuns` (pairing.ts, Phase
+ *    1D.3a.1 F01 / F02): seeds and control variables are checked, duplicate
+ *    and missing pair keys are reported, never silently dropped. The pairs
  *    are NOT independent samples of two policies: inference uses the paired
  *    structure — exact McNemar for the paired draw / not-draw outcome and a
- *    deterministic paired bootstrap (fixed seed, case-level resampling) for
+ *    deterministic paired bootstrap (fixed seed, CASE-LEVEL resampling) for
  *    mean differences. Wilson intervals of the two marginal rates are NOT a
  *    confidence interval of their difference.
+ *
+ *    Case-level resampling treats the matched cases as exchangeable. The
+ *    formal designs are stratified (cells × seat × first seat, fixed balanced
+ *    blocks); the plain bootstrap does NOT model that stratification and does
+ *    NOT correct for multiple comparisons. Stratified resampling and
+ *    multiplicity control are Phase 1D.3b work (BALANCE_SIMULATION_SPEC §7).
  */
 import type { MatchSimulationResult } from '../match-runner';
 import { mean, percentile, ratio } from './confidence-interval';
+import type { PairingReport, PairingResult } from './pairing';
 
 export interface PolicyMetrics {
   readonly attempted: number;
@@ -34,14 +44,17 @@ export interface PolicyMetrics {
   readonly matchesWithoutDamage: number;
   readonly averageTurns: number | null;
   readonly medianTurns: number | null;
-  /** Σ HP damage / Σ AP spent (engagement diagnostics; both seats). */
+  /** AGGREGATE ratio: Σ HP damage / Σ AP spent over all matches (engagement; both seats). */
   readonly hpDamagePerAp: number | null;
   /** Σ HP damage / Σ own turns. */
   readonly hpDamagePerTurn: number | null;
   /** Σ damage-producing own turns / Σ own turns. */
   readonly damageTurnRatio: number | null;
-  /** Σ own turns with a legal basic attack but no attack / Σ own turns with a legal basic attack. */
-  readonly legalAttackUnusedTurnRatio: number | null;
+  /**
+   * BASIC ATTACK only (F05): Σ own turns with a legal BASIC_ATTACK but no attack / Σ own turns
+   * with a legal BASIC_ATTACK. Attack cards and card-created opportunities are NOT counted.
+   */
+  readonly basicAttackUnusedTurnRatio: number | null;
   /** Repeated public turn-start boards / turn starts (MatchAnalytics repetition). */
   readonly repetitionRate: number | null;
   /** Completed matches whose draw signals include REPETITIVE_BOARD / completed. */
@@ -59,9 +72,10 @@ export interface PolicyMetrics {
     readonly kills: number;
     readonly immediateWins: number;
   };
-  /** BASIC_MOVEs creating an attack opportunity (heuristic) / BASIC_MOVEs. */
-  readonly attackCreatingMoveRatio: number | null;
-  readonly moveReversalRatio: number | null;
+  /** BASIC_MOVEs creating a BASIC_ATTACK opportunity (heuristic) / BASIC_MOVEs. Card moves excluded. */
+  readonly basicMovesCreatingAttackRatio: number | null;
+  /** BASIC_MOVEs returning a unit to the cell it left on its previous BASIC_MOVE / BASIC_MOVEs. */
+  readonly basicMoveReversalRatio: number | null;
   readonly kingThreatTurnRatio: number | null;
   readonly budgetExhaustions: number;
   readonly budgetViolations: number;
@@ -120,7 +134,7 @@ export function policyMetrics(results: readonly MatchSimulationResult[]): Policy
     hpDamagePerAp: ratio(seatSum('hpDamage'), seatSum('apSpent')),
     hpDamagePerTurn: ratio(seatSum('hpDamage'), seatSum('ownTurns')),
     damageTurnRatio: ratio(seatSum('damageTurns'), seatSum('ownTurns')),
-    legalAttackUnusedTurnRatio: ratio(
+    basicAttackUnusedTurnRatio: ratio(
       seatSum('turnsWithLegalAttackNoAttack'),
       seatSum('turnsWithLegalAttack'),
     ),
@@ -141,8 +155,8 @@ export function policyMetrics(results: readonly MatchSimulationResult[]): Policy
       kills: card('ARROW_VOLLEY', 'kills'),
       immediateWins: card('ARROW_VOLLEY', 'immediateWins'),
     },
-    attackCreatingMoveRatio: ratio(seatSum('movesCreatingAttack'), seatSum('moves')),
-    moveReversalRatio: ratio(seatSum('moveReversals'), seatSum('moves')),
+    basicMovesCreatingAttackRatio: ratio(seatSum('movesCreatingAttack'), seatSum('moves')),
+    basicMoveReversalRatio: ratio(seatSum('moveReversals'), seatSum('moves')),
     kingThreatTurnRatio: ratio(seatSum('kingThreatTurns'), seatSum('ownTurns')),
     budgetExhaustions: sumOf(results, (r) => r.budget[0].exhaustions + r.budget[1].exhaustions),
     budgetViolations: sumOf(results, (r) => r.budget[0].violations + r.budget[1].violations),
@@ -158,19 +172,53 @@ export const outcomeOf = (r: MatchSimulationResult): string =>
       ? 'DRAW'
       : r.result.reason;
 
-/** Exact two-sided McNemar p-value for b discordant one way, c the other (binomial, p = 0.5). */
-export function mcnemarExact(b: number, c: number): number {
+const assertCount = (x: number, name: string): void => {
+  if (!Number.isSafeInteger(x) || x < 0)
+    throw new RangeError(`${name} must be a non-negative safe integer (got ${String(x)})`);
+};
+
+/**
+ * Natural log of the exact two-sided McNemar p-value
+ * p = min(1, 2 · P(X ≤ min(b, c))), X ~ Binomial(b + c, 1/2)   (F03).
+ *
+ * Computed in log space: ln C(n, i) by a running sum of logs (no factorials,
+ * no 2^n), then log-sum-exp over the tail. Every intermediate is finite for
+ * any safe-integer input, so the result is a finite number ≤ 0 (never NaN or
+ * ±Infinity). Cost O(min(b, c)). b = c, or no discordant pair, gives 0 (p = 1).
+ */
+export function mcnemarExactLog(b: number, c: number): number {
+  assertCount(b, 'b');
+  assertCount(c, 'c');
   const n = b + c;
-  if (n === 0) return 1;
+  assertCount(n, 'b + c');
   const k = Math.min(b, c);
-  let tail = 0;
-  let coef = 1; // C(n, 0)
-  for (let i = 0; i <= k; i += 1) {
-    if (i > 0) coef = (coef * (n - i + 1)) / i;
-    tail += coef;
+  if (n === 0 || 2 * k >= n - 1) return 0; // tail ≥ 1/2 → p = 1 (b = c, or |b − c| = 1)
+  // ln C(n, k)
+  let lcK = 0;
+  for (let i = 1; i <= k; i += 1) lcK += Math.log(n - i + 1) - Math.log(i);
+  // Σ_{i ≤ k} C(n, i) / C(n, k): terms shrink geometrically below k (ratio (i+1)/(n−i) < 1).
+  let rel = 1;
+  let term = 1;
+  for (let i = k - 1; i >= 0; i -= 1) {
+    term *= (i + 1) / (n - i);
+    rel += term;
+    if (term < 1e-18 * rel) break; // further terms cannot change the double
   }
-  return Math.min(1, (2 * tail) / 2 ** n);
+  const logTail = lcK + Math.log(rel) - n * Math.LN2;
+  return Math.min(0, Math.LN2 + logTail);
 }
+
+/**
+ * Exact two-sided McNemar p-value in [0, 1] (F03). Underflow policy: p below
+ * the smallest positive double (≈ 4.9e-324) is returned as 0 — use
+ * `mcnemarExactLog10` (always finite) to report such values; a reported 0 must
+ * be read as "< 1e-323", never as an exact zero.
+ */
+export const mcnemarExact = (b: number, c: number): number => Math.exp(mcnemarExactLog(b, c));
+
+/** log10 of the exact two-sided McNemar p-value; finite for every valid input. */
+export const mcnemarExactLog10 = (b: number, c: number): number =>
+  mcnemarExactLog(b, c) / Math.LN10;
 
 /** mulberry32 — deterministic bootstrap stream (analysis only, unrelated to any game RNG). */
 function rng(seed: number): () => number {
@@ -184,13 +232,49 @@ function rng(seed: number): () => number {
   };
 }
 
-/** Deterministic paired bootstrap 95 % percentile interval of mean(d). */
+export const BOOTSTRAP_ITERATIONS = 4000;
+export const BOOTSTRAP_SEED = 20261210;
+const MAX_BOOTSTRAP_ITERATIONS = 1_000_000;
+
+const checkBootstrapArgs = (iterations: number, seed: number): void => {
+  if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > MAX_BOOTSTRAP_ITERATIONS)
+    throw new RangeError(
+      `bootstrap iterations must be an integer in [1, ${MAX_BOOTSTRAP_ITERATIONS}]`,
+    );
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
+    throw new RangeError('bootstrap seed must be a uint32');
+};
+
+/** A paired estimate: point estimate, 95 % percentile interval, and the number of valid pairs used. */
+export interface PairedEstimate {
+  readonly n: number;
+  readonly mean: number | null;
+  readonly low: number | null;
+  readonly high: number | null;
+}
+
+const percentileInterval = (draws: number[], iterations: number) => {
+  draws.sort((a, b) => a - b);
+  return {
+    low: draws[Math.floor(0.025 * iterations)] ?? null,
+    high: draws[Math.max(0, Math.ceil(0.975 * iterations) - 1)] ?? null,
+  };
+};
+
+/**
+ * Deterministic paired bootstrap 95 % percentile interval of mean(d): resamples
+ * the n per-case differences with replacement (case-level; see the module note
+ * on stratification). Every difference must be finite. n = 0 → nulls.
+ */
 export function pairedBootstrap(
   diffs: readonly number[],
-  iterations = 4000,
-  seed = 20261210,
-): { readonly mean: number | null; readonly low: number | null; readonly high: number | null } {
-  if (diffs.length === 0) return { mean: null, low: null, high: null };
+  iterations = BOOTSTRAP_ITERATIONS,
+  seed = BOOTSTRAP_SEED,
+): PairedEstimate {
+  checkBootstrapArgs(iterations, seed);
+  if (!diffs.every((d) => Number.isFinite(d)))
+    throw new RangeError('bootstrap differences must be finite numbers');
+  if (diffs.length === 0) return { n: 0, mean: null, low: null, high: null };
   const next = rng(seed);
   const means: number[] = [];
   for (let i = 0; i < iterations; i += 1) {
@@ -198,65 +282,148 @@ export function pairedBootstrap(
     for (let j = 0; j < diffs.length; j += 1) s += diffs[Math.floor(next() * diffs.length)] ?? 0;
     means.push(s / diffs.length);
   }
-  means.sort((a, b) => a - b);
   return {
+    n: diffs.length,
     mean: sumOf(diffs, (d) => d) / diffs.length,
-    low: means[Math.floor(0.025 * iterations)] ?? null,
-    high: means[Math.ceil(0.975 * iterations) - 1] ?? null,
+    ...percentileInterval(means, iterations),
+  };
+}
+
+/** One pair's numerator / denominator under both conditions (aggregate ratio bootstrap). */
+export interface RatioPair {
+  readonly baseNum: number;
+  readonly baseDen: number;
+  readonly candNum: number;
+  readonly candDen: number;
+}
+
+/**
+ * Difference of AGGREGATE ratios, candidate Σnum/Σden − baseline Σnum/Σden,
+ * with a deterministic paired bootstrap that resamples whole pairs (F02 ratio
+ * contract). This is NOT the mean of per-match ratios. A resample whose
+ * denominator is 0 on either side is skipped; if every resample is skipped
+ * the interval is null.
+ */
+export function pairedRatioBootstrap(
+  pairs: readonly RatioPair[],
+  iterations = BOOTSTRAP_ITERATIONS,
+  seed = BOOTSTRAP_SEED,
+): PairedEstimate & { readonly baseline: number | null; readonly candidate: number | null } {
+  checkBootstrapArgs(iterations, seed);
+  for (const p of pairs)
+    for (const v of [p.baseNum, p.baseDen, p.candNum, p.candDen])
+      if (!Number.isFinite(v) || v < 0)
+        throw new RangeError('ratio components must be finite and non-negative');
+  const agg = (ps: readonly RatioPair[]) => {
+    const bd = sumOf(ps, (p) => p.baseDen);
+    const cd = sumOf(ps, (p) => p.candDen);
+    return bd > 0 && cd > 0
+      ? {
+          b: sumOf(ps, (p) => p.baseNum) / bd,
+          c: sumOf(ps, (p) => p.candNum) / cd,
+        }
+      : null;
+  };
+  const point = agg(pairs);
+  if (pairs.length === 0 || point === null)
+    return {
+      n: pairs.length,
+      baseline: point?.b ?? null,
+      candidate: point?.c ?? null,
+      mean: null,
+      low: null,
+      high: null,
+    };
+  const next = rng(seed);
+  const draws: number[] = [];
+  for (let i = 0; i < iterations; i += 1) {
+    const sample: RatioPair[] = [];
+    for (let j = 0; j < pairs.length; j += 1)
+      sample.push(pairs[Math.floor(next() * pairs.length)] as RatioPair);
+    const a = agg(sample);
+    if (a !== null) draws.push(a.c - a.b);
+  }
+  const iv =
+    draws.length === 0 ? { low: null, high: null } : percentileInterval(draws, draws.length);
+  return {
+    n: pairs.length,
+    baseline: point.b,
+    candidate: point.c,
+    mean: point.c - point.b,
+    ...iv,
   };
 }
 
 export interface PairedComparison {
-  readonly pairs: number;
-  /** before → after outcome transitions (DRAW, KING_KILLED, BASE_CAPTURED, …, FAILED). */
+  /** The verified pairing (contract, identity, completeness, evidence label). */
+  readonly pairing: PairingReport;
+  /** Evidence label copied from the pairing: a PARTIAL pairing can never read as formal. */
+  readonly evidence: string;
+  /** Matched pairs; completed = both COMPLETED; failed = at least one side failed. */
+  readonly matchedPairs: number;
+  readonly completedPairs: number;
+  readonly failedPairs: number;
+  /** before → after outcome transitions over ALL matched pairs (FAILED included). */
   readonly transitions: Readonly<Record<string, number>>;
   readonly sameWinner: number;
   readonly winnerChanged: number;
-  /** draw → decisive / decisive → draw (McNemar's discordant cells). */
+  /** draw → decisive / decisive → draw (McNemar's discordant cells, completed pairs). */
   readonly drawToDecisive: number;
   readonly decisiveToDraw: number;
   readonly mcnemarP: number;
-  readonly drawRateDifference: ReturnType<typeof pairedBootstrap>;
-  readonly turnsDifference: ReturnType<typeof pairedBootstrap>;
-  /** Per case: first HP damage turn (cases where both damaged). */
-  readonly firstDamageTurnDifference: ReturnType<typeof pairedBootstrap>;
-  /** Per case: HP damage per AP (cases with engagement data and AP > 0 in both). */
-  readonly hpDamagePerApDifference: ReturnType<typeof pairedBootstrap>;
-  /** Per case: repeated turn-start boards / turn starts. */
-  readonly repetitionDifference: ReturnType<typeof pairedBootstrap>;
+  /** Always finite; use it when mcnemarP underflows to 0. */
+  readonly mcnemarLog10P: number;
+  /** Per pair: candidate draw (0/1) − baseline draw. n = completed pairs. */
+  readonly drawRateDifference: PairedEstimate;
+  readonly turnsDifference: PairedEstimate;
+  /** Per pair: first HP damage turn (pairs where both matches dealt damage). */
+  readonly firstDamageTurnDifference: PairedEstimate;
+  /**
+   * MEAN OF PER-MATCH RATIOS: per pair, (HP damage / AP) of the candidate match −
+   * that of the baseline match (pairs with engagement data and AP > 0 on both sides).
+   */
+  readonly meanMatchHpDamagePerApDifference: PairedEstimate;
+  /** AGGREGATE RATIO: Σ HP damage / Σ AP per side (same pairs), and its paired difference. */
+  readonly aggregateHpDamagePerAp: ReturnType<typeof pairedRatioBootstrap>;
+  /** Per pair: repeated turn-start boards / turn starts. */
+  readonly repetitionDifference: PairedEstimate;
 }
 
 /**
- * Compare policy `before` and `after` on the SAME cases. `key` maps a result to
- * its pairing key (the case slot shared by both policies). Pairs where either
- * side failed are reported in `transitions` (FAILED) but excluded from every
- * difference.
+ * Compare the two sides of a VERIFIED pairing (pairing.ts). Failed pairs are
+ * counted and shown in `transitions` but excluded from every difference and
+ * from McNemar. Each estimate reports its own valid-pair count n.
  */
-export function pairedComparison(
-  before: readonly MatchSimulationResult[],
-  after: readonly MatchSimulationResult[],
-  key: (r: MatchSimulationResult) => string,
-  /** Seat of side "A" for the winner comparison (same seat in both policies). */
-): PairedComparison {
-  const b = new Map(before.map((r) => [key(r), r]));
+export function pairedComparison(pairing: PairingResult): PairedComparison {
   const transitions: Record<string, number> = {};
   let sameWinner = 0;
   let winnerChanged = 0;
   let drawToDecisive = 0;
   let decisiveToDraw = 0;
+  let completedPairs = 0;
   const dDraw: number[] = [];
   const dTurns: number[] = [];
   const dFirst: number[] = [];
   const dDpa: number[] = [];
+  const ratioPairs: RatioPair[] = [];
   const dRep: number[] = [];
-  let pairs = 0;
-  for (const a of after) {
-    const x = b.get(key(a));
-    if (x === undefined) continue;
-    pairs += 1;
+  const dpa = (r: MatchSimulationResult) => {
+    const e = r.engagement;
+    if (e === undefined) return null;
+    return {
+      dmg: e.seats[0].hpDamage + e.seats[1].hpDamage,
+      ap: e.seats[0].apSpent + e.seats[1].apSpent,
+    };
+  };
+  const rep = (r: MatchSimulationResult) => {
+    const starts = (r.report?.seats[0].turns ?? 0) + (r.report?.seats[1].turns ?? 0);
+    return starts > 0 ? (starts - (r.report?.repetition.distinctBoards ?? 0)) / starts : 0;
+  };
+  for (const { baseline: x, candidate: a } of pairing.pairs) {
     const t = `${outcomeOf(x)} → ${outcomeOf(a)}`;
     transitions[t] = (transitions[t] ?? 0) + 1;
     if (outcomeOf(x) === 'FAILED' || outcomeOf(a) === 'FAILED') continue;
+    completedPairs += 1;
     const xDraw = x.result?.kind === 'DRAW';
     const aDraw = a.result?.kind === 'DRAW';
     if (xDraw && !aDraw) drawToDecisive += 1;
@@ -272,33 +439,52 @@ export function pairedComparison(
     const fx = x.report?.totals.firstHpDamageTurn ?? null;
     const fa = a.report?.totals.firstHpDamageTurn ?? null;
     if (fx !== null && fa !== null) dFirst.push(fa - fx);
-    const dpa = (r: MatchSimulationResult) => {
-      const e = r.engagement;
-      if (e === undefined) return null;
-      const ap = e.seats[0].apSpent + e.seats[1].apSpent;
-      return ap > 0 ? (e.seats[0].hpDamage + e.seats[1].hpDamage) / ap : null;
-    };
     const px = dpa(x);
     const pa = dpa(a);
-    if (px !== null && pa !== null) dDpa.push(pa - px);
-    const rep = (r: MatchSimulationResult) => {
-      const starts = (r.report?.seats[0].turns ?? 0) + (r.report?.seats[1].turns ?? 0);
-      return starts > 0 ? (starts - (r.report?.repetition.distinctBoards ?? 0)) / starts : 0;
-    };
+    if (px !== null && pa !== null && px.ap > 0 && pa.ap > 0) {
+      dDpa.push(pa.dmg / pa.ap - px.dmg / px.ap);
+      ratioPairs.push({ baseNum: px.dmg, baseDen: px.ap, candNum: pa.dmg, candDen: pa.ap });
+    }
     dRep.push(rep(a) - rep(x));
   }
+  const matchedPairs = pairing.pairs.length;
   return {
-    pairs,
+    pairing: pairing.report,
+    evidence: pairing.report.label,
+    matchedPairs,
+    completedPairs,
+    failedPairs: matchedPairs - completedPairs,
     transitions,
     sameWinner,
     winnerChanged,
     drawToDecisive,
     decisiveToDraw,
     mcnemarP: mcnemarExact(drawToDecisive, decisiveToDraw),
+    mcnemarLog10P: mcnemarExactLog10(drawToDecisive, decisiveToDraw),
     drawRateDifference: pairedBootstrap(dDraw),
     turnsDifference: pairedBootstrap(dTurns),
     firstDamageTurnDifference: pairedBootstrap(dFirst),
-    hpDamagePerApDifference: pairedBootstrap(dDpa),
+    meanMatchHpDamagePerApDifference: pairedBootstrap(dDpa),
+    aggregateHpDamagePerAp: pairedRatioBootstrap(ratioPairs),
     repetitionDifference: pairedBootstrap(dRep),
   };
+}
+
+/**
+ * Throws if a report object contains NaN or ±Infinity anywhere (F03: a
+ * non-finite statistic must never be serialised as a normal result).
+ */
+export function assertFiniteReport(value: unknown, path = '$'): void {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new RangeError(`non-finite number at ${path}`);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => {
+      assertFiniteReport(v, `${path}[${i}]`);
+    });
+    return;
+  }
+  if (typeof value === 'object' && value !== null)
+    for (const [k, v] of Object.entries(value)) assertFiniteReport(v, `${path}.${k}`);
 }

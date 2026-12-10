@@ -22,6 +22,14 @@ import {
 import { runBatch } from '../../../scripts/simulator/batch-runner';
 import { readJson } from '../../../scripts/simulator/io';
 import { CALIBRATION_PROFILES } from '../../../src/game/ai/calibration-profiles';
+import type { ExperimentManifest } from '../../../src/game/simulator/experiment-manifest';
+import { hostFailureResult } from '../../../src/game/simulator/match-runner';
+import { pairedComparison } from '../../../src/game/simulator/statistics/engagement-summary';
+import {
+  FORMAL_EVIDENCE_LABEL,
+  pairRuns,
+  POLICY_COMPARISON,
+} from '../../../src/game/simulator/statistics/pairing';
 import { manifestOf, quickConfig } from '../helpers';
 
 const root = mkdtempSync(join(tmpdir(), 'sim-cal-'));
@@ -139,5 +147,73 @@ describe('1D.3a engagement diagnostics under the worker pool', { timeout: 240_00
       expect(x.engagement).toBeDefined();
       expect(b[i]?.engagement).toEqual(x.engagement);
     });
+  });
+});
+
+describe('1D.3a.1 pairing of the committed calibration designs', { timeout: 300_000 }, () => {
+  /** One placeholder result per manifest case (pairing checks identity, not game content). */
+  const placeholders = (m: ExperimentManifest) =>
+    m.cases.map((c) =>
+      hostFailureResult(
+        {
+          caseId: c.caseId,
+          matchId: c.matchId,
+          rulesetId: c.rulesetId,
+          rulesetHash: m.rulesets.find((r) => r.id === c.rulesetId)?.hash ?? '',
+        },
+        'WORKER_FAILURE',
+        'placeholder',
+      ),
+    );
+  const run = (m: ExperimentManifest) => ({ manifest: m, results: placeholders(m) });
+
+  it('validation: 144 complete pairs, identical seeds / seats / formations; identity = the rebuilt report', () => {
+    const b = manifestOf(validationConfig('BASELINE_1D1B')).manifest;
+    const a = manifestOf(validationConfig(VALIDATED)).manifest;
+    const p = pairRuns(run(b), run(a), POLICY_COMPARISON);
+    expect(p.report.status).toBe('COMPLETE');
+    expect(p.report.label).toBe(FORMAL_EVIDENCE_LABEL);
+    expect(p.report.expectedPairs).toBe(144);
+    expect(p.report.matchedPairs).toBe(144);
+    expect(p.report.duplicateBaselineKeys.length + p.report.duplicateCandidateKeys.length).toBe(0);
+    expect(p.report.unmatchedBaseline.length + p.report.unmatchedCandidate.length).toBe(0);
+    expect(p.report.comparedVariables).toEqual([
+      'strategyConfig.evaluationModel',
+      'strategyConfig.weights.enemyBasePressure',
+      'strategyConfig.weights.engagement',
+      'strategyConfig.weights.offenseEmphasis',
+    ]);
+    // the same identity as docs/reports/calibration-1d3a/validation-comparison.json (real results)
+    const stored = readJson('docs/reports/calibration-1d3a/validation-comparison.json') as {
+      paired: Record<string, { pairing: { pairingIdentity: string; expectedPairs: number } }>;
+    };
+    expect(stored.paired['A']?.pairing.pairingIdentity).toBe(p.report.pairingIdentity);
+    expect(stored.paired['A']?.pairing.expectedPairs).toBe(144);
+    // placeholders are failures: kept as failed pairs, no difference computed
+    const s = pairedComparison(p);
+    expect(s.failedPairs).toBe(144);
+    expect(s.drawRateDifference.n).toBe(0);
+  });
+
+  it('tuning: every candidate pairs completely (48) with the baseline under one identity', () => {
+    const b = run(manifestOf(tuningConfig('BASELINE_1D1B')).manifest);
+    const stored = readJson('docs/reports/calibration-1d3a/tuning-comparison.json') as {
+      paired: Record<string, { pairing: { pairingIdentity: string } }>;
+    };
+    for (const [label, id] of [
+      ['A', 'CANDIDATE_A'],
+      ['B', 'CANDIDATE_B'],
+      ['C', 'CANDIDATE_C'],
+    ] as const) {
+      const p = pairRuns(b, run(manifestOf(tuningConfig(id)).manifest), POLICY_COMPARISON);
+      expect(p.report.matchedPairs).toBe(48);
+      expect(stored.paired[label]?.pairing.pairingIdentity).toBe(p.report.pairingIdentity);
+    }
+  });
+
+  it('tuning and validation designs never pair with each other (different seeds / experiment)', () => {
+    const t = run(manifestOf(tuningConfig('BASELINE_1D1B')).manifest);
+    const v = run(manifestOf(validationConfig('BASELINE_1D1B')).manifest);
+    expect(() => pairRuns(t, v, POLICY_COMPARISON)).toThrow(/experimentId differs/);
   });
 });

@@ -93,22 +93,40 @@ describe('watchdog: worker pool (fault injection)', { timeout: 60_000 }, () => {
     size: number,
     behave: (id: number) => Behaviour,
     made: FakeWorker[],
-    o: { init?: number; caseMs?: number; max?: number; rogue?: boolean; termDelay?: number } = {},
+    o: {
+      init?: number;
+      caseMs?: number;
+      shutdownMs?: number;
+      max?: number;
+      rogue?: boolean;
+      termDelay?: number;
+      make?: (id: number, behave: Behaviour) => FakeWorker;
+    } = {},
     created: number[] = [],
   ) =>
     new WorkerPool(size, init, {
-      watchdog: { initTimeoutMs: o.init ?? 200, caseTimeoutMs: o.caseMs ?? 200 },
+      watchdog: {
+        initTimeoutMs: o.init ?? 200,
+        caseTimeoutMs: o.caseMs ?? 200,
+        shutdownTimeoutMs: o.shutdownMs ?? 200,
+      },
       ...(o.max === undefined ? {} : { maxReplacements: o.max }),
       createWorker: (id) => {
         created.push(performance.now());
-        const w = new FakeWorker(id, behave(id), o.rogue ?? false, o.termDelay ?? 0);
+        const w =
+          o.make?.(id, behave(id)) ??
+          new FakeWorker(id, behave(id), o.rogue ?? false, o.termDelay ?? 0);
         made.push(w);
         return w;
       },
     });
 
-  it('defaults are 30 s / 120 s and configurable; the watchdog is not part of the experiment identity', () => {
-    expect(DEFAULT_WATCHDOG).toEqual({ initTimeoutMs: 30_000, caseTimeoutMs: 120_000 });
+  it('defaults are 30 s / 120 s / 10 s (shutdown) and configurable; the watchdog is not part of the experiment identity', () => {
+    expect(DEFAULT_WATCHDOG).toEqual({
+      initTimeoutMs: 30_000,
+      caseTimeoutMs: 120_000,
+      shutdownTimeoutMs: 10_000,
+    });
     const a = parseExperimentConfig(quickConfig());
     const b = parseExperimentConfig(
       quickConfig({
@@ -119,12 +137,21 @@ describe('watchdog: worker pool (fault injection)', { timeout: 60_000 }, () => {
     expect(b.experiment.config.execution.watchdog).toEqual({
       initTimeoutMs: 1000,
       caseTimeoutMs: 5000,
+      shutdownTimeoutMs: 10_000,
     });
     expect(b.experiment.configHash).toBe(a.experiment.configHash);
+    const c = parseExperimentConfig(
+      quickConfig({ execution: { workers: 1, watchdog: { shutdownTimeoutMs: 750 } } }),
+    );
+    if (!c.ok) throw new Error('config');
+    expect(c.experiment.config.execution.watchdog.shutdownTimeoutMs).toBe(750);
+    expect(c.experiment.configHash).toBe(a.experiment.configHash);
     for (const bad of [
       { caseTimeoutMs: 0 },
       { initTimeoutMs: -1 },
       { caseTimeoutMs: 1.5 },
+      { shutdownTimeoutMs: 10 },
+      { shutdownTimeoutMs: 600_001 },
       { x: 1 },
     ]) {
       const p = parseExperimentConfig(quickConfig({ execution: { watchdog: bad } }));
@@ -264,6 +291,107 @@ describe('watchdog: worker pool (fault injection)', { timeout: 60_000 }, () => {
     await sleep(10);
     expect(timers()).toBeLessThanOrEqual(before);
   });
+
+  // ---------- Phase 1D.3a.1 F04: shutdown watchdog ----------
+
+  it('normal shutdown: workers exit on stop, no forced shutdown, every timer cleared', async () => {
+    const before = timers();
+    const made: FakeWorker[] = [];
+    const s = await pool(3, () => ok, made, { shutdownMs: 5000 }).run(idx, () => undefined);
+    expect(s.forcedShutdowns).toEqual([]);
+    expect(s.unconfirmedTerminations).toEqual([]);
+    expect(made.every((w) => w.terminated)).toBe(true); // exited by itself (die(0))
+    await sleep(10);
+    expect(timers()).toBeLessThanOrEqual(before);
+  });
+
+  it('a worker stuck in shutdown is terminated; completed cases are delivered once, none re-run or failed', async () => {
+    const before = timers();
+    const made: FakeWorker[] = [];
+    const ignoresStop: Behaviour = (w, m) => {
+      if (m.type !== 'stop') ok(w, m); // never exits on its own
+    };
+    const runs = new Map<number, number>();
+    const statuses: string[] = [];
+    const counting: Behaviour = (w, m) => {
+      if (m.type === 'run') runs.set(m.index, (runs.get(m.index) ?? 0) + 1);
+      ignoresStop(w, m);
+    };
+    const t0 = performance.now();
+    const s = await pool(2, () => counting, made, { shutdownMs: 60 }).run(idx, (r) =>
+      statuses.push(r.output.result.status),
+    );
+    expect(performance.now() - t0).toBeGreaterThanOrEqual(55);
+    expect(statuses).toHaveLength(24);
+    expect(statuses.every((x) => x === 'COMPLETED')).toBe(true); // never a DRAW / failure
+    expect([...runs.values()].every((n) => n === 1)).toBe(true); // nothing re-run
+    expect(s.forcedShutdowns.map((f) => f.workerId).sort()).toEqual([0, 1]);
+    expect(s.forcedShutdowns[0]?.reason).toMatch(/WORKER_SHUTDOWN_TIMEOUT/);
+    expect(s.replacements).toBe(0);
+    expect(made.every((w) => w.terminated)).toBe(true);
+    await sleep(10);
+    expect(timers()).toBeLessThanOrEqual(before);
+  });
+
+  it("postMessage('stop') throwing forces the shutdown at once; postMessage('run') throwing fails that case once and replaces the worker", async () => {
+    class ThrowsOn extends FakeWorker {
+      constructor(
+        id: number,
+        behave: Behaviour,
+        private readonly kind: 'stop' | 'run',
+        private readonly when: (m: HostToWorker) => boolean,
+      ) {
+        super(id, behave);
+      }
+      override postMessage(m: HostToWorker): void {
+        if (m.type === this.kind && this.when(m)) throw new Error(`channel closed (${m.type})`);
+        super.postMessage(m);
+      }
+    }
+    const stopFail = await pool(1, () => ok, [], {
+      shutdownMs: 60_000, // the throw, not the timer, must end the run
+      make: (id, b) => new ThrowsOn(id, b, 'stop', () => true),
+    }).run(idx, () => undefined);
+    expect(stopFail.forcedShutdowns).toHaveLength(1);
+    expect(stopFail.forcedShutdowns[0]?.reason).toMatch(/WORKER_STOP_POST_FAILED: channel closed/);
+
+    const status = new Map<number, string>();
+    const runFail = await pool(1, () => ok, [], {
+      make: (id, b) =>
+        new ThrowsOn(id, b, 'run', (m) => id === 0 && m.type === 'run' && m.index === 6),
+    }).run(idx, (r) => {
+      expect(status.has(r.index)).toBe(false);
+      status.set(r.index, `${r.output.result.status} ${r.output.result.failure?.reason ?? ''}`);
+    });
+    expect(status.size).toBe(24);
+    expect(status.get(6)).toMatch(/WORKER_FAILURE WORKER_POST_FAILED: channel closed/);
+    expect([...status.values()].filter((x) => x.startsWith('WORKER_FAILURE'))).toHaveLength(1);
+    expect(runFail.replacements).toBe(1);
+  });
+
+  it('a rejected terminate() is reported, never treated as released; the pool still settles', async () => {
+    class BadTerminate extends FakeWorker {
+      override terminate(): Promise<number> {
+        this.terminated = true;
+        return Promise.reject(new Error('EBUSY: cannot terminate'));
+      }
+    }
+    const ignoresStop: Behaviour = (w, m) => {
+      if (m.type !== 'stop') ok(w, m);
+    };
+    const s = await pool(1, () => ignoresStop, [], {
+      shutdownMs: 40,
+      make: (id, b) => new BadTerminate(id, b),
+    }).run(idx, () => undefined);
+    expect(s.forcedShutdowns).toHaveLength(1);
+    expect(s.unconfirmedTerminations).toEqual([{ workerId: 0, error: 'EBUSY: cannot terminate' }]);
+    // during an abort the error names the unconfirmed workers
+    await expect(
+      pool(2, () => ok, [], { make: (id, b) => new BadTerminate(id, b) }).run(idx, () => {
+        throw new Error('disk full');
+      }),
+    ).rejects.toThrow(/disk full.*termination NOT confirmed for worker\(s\) 0, 1/);
+  });
 });
 
 describe('watchdog: real hung worker threads', { timeout: 240_000 }, () => {
@@ -311,6 +439,32 @@ describe('watchdog: real hung worker threads', { timeout: 240_000 }, () => {
     expect(r.results.size).toBe(24);
     expect([...r.results.values()].every((x) => x.status === 'COMPLETED')).toBe(true);
     expect(r.performance['workerReplacements']).toBe(1);
+  });
+
+  it('a real worker thread that hangs on stop is terminated by the shutdown watchdog; results equal the reference', async () => {
+    const config = quickConfig({
+      execution: {
+        workers: 1,
+        replayPolicy: { mode: 'FAILURES_ONLY' },
+        watchdog: { initTimeoutMs: 20_000, caseTimeoutMs: 30_000, shutdownTimeoutMs: 500 },
+      },
+    });
+    const ref = await runBatch({ config, mode: 'FRESH', outRoot: out(), workers: 1 });
+    expect(ref.performance['workerForcedShutdowns']).toEqual([]);
+    const r = await runBatch({
+      config,
+      mode: 'FRESH',
+      outRoot: out(),
+      workers: 1,
+      testHooks: { hangOnStopWorker: 0 },
+    });
+    expect(r.results.size).toBe(24);
+    expect([...r.results.values()].every((x) => x.status === 'COMPLETED')).toBe(true);
+    expect(r.resultsDigest).toBe(ref.resultsDigest);
+    const forced = r.performance['workerForcedShutdowns'] as { workerId: number; reason: string }[];
+    expect(forced).toHaveLength(1);
+    expect(forced[0]?.reason).toMatch(/WORKER_SHUTDOWN_TIMEOUT: worker 0 did not exit 500 ms/);
+    expect(r.performance['workerUnconfirmedTerminations']).toEqual([]);
   });
 
   it('child process: after a watchdog termination no worker / timer is left and the process exits by itself', () => {

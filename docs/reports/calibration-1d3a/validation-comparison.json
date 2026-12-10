@@ -1,5 +1,19 @@
 {
   "base": "BASELINE",
+  "runs": {
+    "BASELINE": {
+      "dir": "reports/1d3a/val/baseline-1d1b/val-1d3a",
+      "manifestHash": "2db372b17d74416f5f72f4384fa4fbb27a769b61564f033bf5e02d3f65b23834",
+      "configHash": "8d953d8eccb3e2a21bf75773a68afd5482144f9e378484c0d0642419b807eba0",
+      "results": 144
+    },
+    "A": {
+      "dir": "reports/1d3a/val/candidate-a/val-1d3a",
+      "manifestHash": "db0aa2b52bb0b21bf92e76b573c959cb5f32643ddf3a12315d72890fec11965f",
+      "configHash": "e370460463a895378064fb3a7b14c27029b16dc136cff3738ff5eb5b184c87f6",
+      "results": 144
+    }
+  },
   "metrics": {
     "BASELINE": {
       "attempted": 144,
@@ -19,7 +33,7 @@
       "hpDamagePerAp": 0.42101926977687626,
       "hpDamagePerTurn": 0.5741701244813278,
       "damageTurnRatio": 0.27818118948824344,
-      "legalAttackUnusedTurnRatio": 0.024769992922859165,
+      "basicAttackUnusedTurnRatio": 0.024769992922859165,
       "repetitionRate": 0.1927731673582296,
       "repetitiveBoardDrawRate": 0.5069444444444444,
       "apUtilization": 0.6904761904761905,
@@ -34,8 +48,8 @@
         "kills": 15,
         "immediateWins": 2
       },
-      "attackCreatingMoveRatio": 0.09659714599341383,
-      "moveReversalRatio": 0.31201975850713504,
+      "basicMovesCreatingAttackRatio": 0.09659714599341383,
+      "basicMoveReversalRatio": 0.31201975850713504,
       "kingThreatTurnRatio": 0.20608575380359612,
       "budgetExhaustions": 0,
       "budgetViolations": 0,
@@ -67,7 +81,7 @@
       "hpDamagePerAp": 0.5189148455162019,
       "hpDamagePerTurn": 0.7143153526970955,
       "damageTurnRatio": 0.3487551867219917,
-      "legalAttackUnusedTurnRatio": 0.02599090318388564,
+      "basicAttackUnusedTurnRatio": 0.02599090318388564,
       "repetitionRate": 0.19066390041493775,
       "repetitiveBoardDrawRate": 0.3819444444444444,
       "apUtilization": 0.698715248525695,
@@ -82,8 +96,8 @@
         "kills": 22,
         "immediateWins": 1
       },
-      "attackCreatingMoveRatio": 0.1633605600933489,
-      "moveReversalRatio": 0.25787631271878647,
+      "basicMovesCreatingAttackRatio": 0.1633605600933489,
+      "basicMoveReversalRatio": 0.25787631271878647,
       "kingThreatTurnRatio": 0.21950207468879668,
       "budgetExhaustions": 0,
       "budgetViolations": 0,
@@ -100,7 +114,70 @@
   },
   "paired": {
     "A": {
-      "pairs": 144,
+      "pairing": {
+        "contract": {
+          "kind": "POLICY_COMPARISON",
+          "allowedDifferences": [
+            "STRATEGY_CONFIG"
+          ]
+        },
+        "mode": "STRICT",
+        "status": "COMPLETE",
+        "label": "COMPLETE PAIRED COMPARISON",
+        "baselineManifestHash": "2db372b17d74416f5f72f4384fa4fbb27a769b61564f033bf5e02d3f65b23834",
+        "candidateManifestHash": "db0aa2b52bb0b21bf92e76b573c959cb5f32643ddf3a12315d72890fec11965f",
+        "baselineConfigHash": "8d953d8eccb3e2a21bf75773a68afd5482144f9e378484c0d0642419b807eba0",
+        "candidateConfigHash": "e370460463a895378064fb3a7b14c27029b16dc136cff3738ff5eb5b184c87f6",
+        "experimentId": "val-1d3a",
+        "masterSeed": 3132,
+        "pairingIdentity": "d940672aa022123e1a3a34473c1db47396e0b5d8f64ca89ea54e72ced8daa78c",
+        "controlledVariables": [
+          "experimentId",
+          "masterSeed",
+          "engineVersion",
+          "engineRandomVersion",
+          "aiPolicyVersion",
+          "allowSurrender",
+          "matchSeed",
+          "seat0.agentSeed",
+          "seat1.agentSeed",
+          "expectedFirstSeat",
+          "aSeat",
+          "mirror",
+          "cellKey",
+          "replicate",
+          "pairingGroup",
+          "seat0.side / seat1.side",
+          "seat0.formation / seat1.formation",
+          "seat0.strategyProfile / seat1.strategyProfile",
+          "seat0.deployment / seat1.deployment",
+          "strategyConfig (unless STRATEGY_CONFIG is allowed)",
+          "ruleset id and hash (unless RULESET is allowed)",
+          "result case id / match id / versions = manifest"
+        ],
+        "comparedVariables": [
+          "strategyConfig.evaluationModel",
+          "strategyConfig.weights.enemyBasePressure",
+          "strategyConfig.weights.engagement",
+          "strategyConfig.weights.offenseEmphasis"
+        ],
+        "expectedPairs": 144,
+        "matchedPairs": 144,
+        "completedPairs": 144,
+        "failedPairs": 0,
+        "unmatchedBaseline": [],
+        "unmatchedCandidate": [],
+        "duplicateBaselineKeys": [],
+        "duplicateCandidateKeys": [],
+        "missingBaselineResults": [],
+        "missingCandidateResults": [],
+        "identityMismatches": [],
+        "runIssues": []
+      },
+      "evidence": "COMPLETE PAIRED COMPARISON",
+      "matchedPairs": 144,
+      "completedPairs": 144,
+      "failedPairs": 0,
       "transitions": {
         "DRAW → DRAW": 36,
         "KING_KILLED → KING_KILLED": 41,
@@ -113,28 +190,42 @@
       "winnerChanged": 8,
       "drawToDecisive": 45,
       "decisiveToDraw": 22,
-      "mcnemarP": 0.006741447363103127,
+      "mcnemarP": 0.006741447363103153,
+      "mcnemarLog10P": -2.1712468520808343,
       "drawRateDifference": {
+        "n": 144,
         "mean": -0.1597222222222222,
         "low": -0.2708333333333333,
         "high": -0.04861111111111111
       },
       "turnsDifference": {
+        "n": 144,
         "mean": -6.694444444444445,
         "low": -9.82638888888889,
         "high": -3.5277777777777777
       },
       "firstDamageTurnDifference": {
+        "n": 144,
         "mean": -1.3541666666666667,
         "low": -1.5972222222222223,
         "high": -1.1180555555555556
       },
-      "hpDamagePerApDifference": {
+      "meanMatchHpDamagePerApDifference": {
+        "n": 144,
         "mean": 0.08830315580106073,
         "low": 0.06319273639732878,
         "high": 0.11478350222752952
       },
+      "aggregateHpDamagePerAp": {
+        "n": 144,
+        "baseline": 0.42101926977687626,
+        "candidate": 0.5189148455162019,
+        "mean": 0.09789557573932567,
+        "low": 0.07184089750127487,
+        "high": 0.12542074844519246
+      },
       "repetitionDifference": {
+        "n": 144,
         "mean": -0.01571013578577945,
         "low": -0.049681975358884356,
         "high": 0.017826604450237794
