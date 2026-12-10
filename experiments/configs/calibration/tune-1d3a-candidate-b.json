@@ -1,0 +1,522 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "tune-1d3a",
+  "description": "Phase 1D.3a TUNING (not balance evidence) — policy CANDIDATE_B. 12 pre-fixed matchups × 4 (seat × first seat balanced), CRN-paired with the other policy variants (same experiment id, master seed and profile id).",
+  "masterSeed": 3131,
+  "rulesets": [
+    {
+      "id": "v1.2-baseline"
+    }
+  ],
+  "formations": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
+  ],
+  "strategyProfiles": [
+    {
+      "id": "P",
+      "strategyId": "BALANCED",
+      "overrides": {
+        "evaluationModel": "TURN_END_1D3A",
+        "weights": {
+          "engagement": 1,
+          "offenseEmphasis": 1,
+          "focusFire": 0.5,
+          "enemyKingPressure": 1.1
+        }
+      }
+    }
+  ],
+  "matrix": {
+    "kind": "EXPLICIT",
+    "cases": [
+      {
+        "id": "m-balanced-f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "m-balanced-f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "m-defensive-f0",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "m-defensive-f1",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "m-cavalry-f0",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "m-cavalry-f1",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "m-archer-f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "m-archer-f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "cav-v-inf-a0f0",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-inf-a0f1",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-inf-a1f0",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-inf-a1f1",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "arc-v-inf-a0f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "arc-v-inf-a0f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "arc-v-inf-a1f0",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "arc-v-inf-a1f1",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-arc-a0f0",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-arc-a0f1",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-arc-a1f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "cav-v-arc-a1f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-def-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-def-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-def-a1f0",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-def-a1f1",
+        "seat0": {
+          "formation": "F02",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-rush-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-rush-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-rush-a1f0",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-rush-a1f1",
+        "seat0": {
+          "formation": "F03",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-arc-a0f0",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-arc-a0f1",
+        "seat0": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-arc-a1f0",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 1
+      },
+      {
+        "id": "bal-v-arc-a1f1",
+        "seat0": {
+          "formation": "F04",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F01",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 1
+      },
+      {
+        "id": "hist-f07-mirror-f0",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "hist-f07-mirror-f1",
+        "seat0": {
+          "formation": "F07",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F07",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      },
+      {
+        "id": "hist-f08-mirror-f0",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 0,
+        "replicates": 2
+      },
+      {
+        "id": "hist-f08-mirror-f1",
+        "seat0": {
+          "formation": "F08",
+          "strategyProfile": "P"
+        },
+        "seat1": {
+          "formation": "F08",
+          "strategyProfile": "P"
+        },
+        "firstSeat": 1,
+        "replicates": 2
+      }
+    ]
+  },
+  "replication": {
+    "matchesPerCell": 1
+  },
+  "execution": {
+    "workers": "auto",
+    "replayPolicy": {
+      "mode": "FAILURES_ONLY"
+    },
+    "engagementDiagnostics": true
+  },
+  "reporting": {
+    "title": "1D.3a tuning — CANDIDATE_B (Engineering Tuning — Not Balance Evidence)"
+  }
+}

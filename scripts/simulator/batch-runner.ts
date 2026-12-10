@@ -20,6 +20,7 @@
  */
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Ruleset } from '../../src/game/config/ruleset';
 import { batchContext, matchConfigForCase } from '../../src/game/simulator/batch';
 import {
   parseExperimentConfig,
@@ -120,6 +121,10 @@ export interface RunReport {
   readonly recovery:
     (PartialLoad['recovery'] & { readonly checkpointClaimedButMissing: number }) | null;
 }
+
+/** The resolved rules of every ruleset of an experiment (for result validation). */
+export const rulesetMap = (parsed: ParsedExperiment): ReadonlyMap<string, Ruleset> =>
+  new Map(parsed.rulesets.map((r) => [r.id, r.rules]));
 
 export function loadExperiment(opts: Pick<RunOptions, 'configPath' | 'config'>): {
   raw: unknown;
@@ -243,6 +248,7 @@ interface LockedRun {
 
 async function runLocked(x: LockedRun): Promise<RunReport> {
   const { opts, log, raw, parsed, manifest, dir, execution, target, all, selection } = x;
+  const rulesById = rulesetMap(parsed);
   // ---- checkpoint (strictly parsed; JSONL is the source of truth)
   const id = identityOf(manifest);
   const existing = readCheckpoint(dir);
@@ -256,7 +262,7 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
       throw new Error(
         `refusing to mix results of different experiments:\n  - ${bad.join('\n  - ')}`,
       );
-    const loaded = loadPartialResults(dir, manifest, { repair: true });
+    const loaded = loadPartialResults(dir, manifest, { repair: true, rulesById });
     results = loaded.results;
     const persisted = new Set([...results.values()].map((r) => r.caseId));
     const claimedMissing = existing.completedCaseIds.filter((c) => !persisted.has(c)).length;
@@ -336,6 +342,10 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
           ...(hooks.duplicateResultOnIndex === undefined
             ? {}
             : { duplicateResultOnIndex: hooks.duplicateResultOnIndex }),
+          ...(hooks.hangOnInitWorker === undefined
+            ? {}
+            : { hangOnInitWorker: hooks.hangOnInitWorker }),
+          ...(hooks.hangOnIndex === undefined ? {} : { hangOnIndex: hooks.hangOnIndex }),
         };
   const pool = new WorkerPool(
     workers,
@@ -366,7 +376,12 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
       let candidate: unknown = r.output.result;
       if (hooks?.tamperResultOnIndex === r.index) candidate = tamper(r.output.result);
       // F02: never trust a worker's result object
-      const v = validateSimulationResult(candidate, { case: c, manifest });
+      const rules = rulesById.get(c.rulesetId);
+      const v = validateSimulationResult(candidate, {
+        case: c,
+        manifest,
+        ...(rules === undefined ? {} : { rules }),
+      });
       if (!v.ok) throw new Error(`worker result rejected:\n  - ${v.issues.join('\n  - ')}`);
       const result = v.result;
       if (hooks?.throwInResultHandlerOnIndex === r.index)
@@ -436,6 +451,7 @@ async function runLocked(x: LockedRun): Promise<RunReport> {
       targetResults,
       parsed.config.reporting.title,
       opts.pilot ?? false,
+      rulesById,
     );
     digest = w.resultsDigest;
     representative = writeRepresentativeReplays(dir, parsed, manifest, execution, targetResults);

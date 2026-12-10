@@ -14,7 +14,7 @@
  * result).
  */
 import { AI_POLICY_VERSION, type StrategyConfig } from '../ai/ai-config';
-import { createAgentContext } from '../ai/agent-context';
+import { createAgentContext, type AgentContext } from '../ai/agent-context';
 import { createAgentRandomState, type AgentRandomState } from '../ai/agent-random';
 import { exactActionKey } from '../ai/canonical-action';
 import type { DecisionDiagnostics } from '../ai/diagnostics/decision-trace';
@@ -26,6 +26,7 @@ import type { GameResult } from '../domain/game-state';
 import { getMatchStateVersion, type MatchState } from '../domain/match';
 import { verifyFormation, type FormationCheck } from '../experiment/formation-verification';
 import { MatchAnalytics, type MatchReport } from '../experiment/match-analytics';
+import { EngagementAnalytics, type EngagementReport } from '../experiment/engagement-analytics';
 import { applyMatchAction, applyMatchSystemCommand, createMatch } from '../match/match-engine';
 import { validateMatchState } from '../match/match-validation';
 import { ENGINE_RANDOM_VERSION } from '../random/prng';
@@ -82,6 +83,12 @@ export interface SimulationMatchConfig {
   readonly recordReplay: boolean;
   readonly allowSurrender: boolean;
   readonly validateEveryState: boolean;
+  /**
+   * Collect host-side engagement diagnostics (Phase 1D.3a) into `result.engagement`.
+   * Read-only: never changes a decision, the RNG or the state. Absent / false →
+   * no `engagement` field (results and digests identical to earlier phases).
+   */
+  readonly engagementDiagnostics?: boolean;
 }
 
 export interface FailureInfo {
@@ -139,6 +146,8 @@ export interface MatchSimulationResult {
     readonly rulesetHash: string;
   };
   readonly detailedDecisions: readonly DetailedDecisionRecord[] | null;
+  /** Host-side engagement diagnostics; present only when requested. */
+  readonly engagement?: EngagementReport;
   /** SHA-256 of every field above (timing, replay and this digest excluded). */
   readonly digest: string;
 }
@@ -168,6 +177,17 @@ export interface RunnerHooks {
   readonly clock?: () => number;
   /** May replace an agent decision (fault injection in tests). */
   readonly transformDecision?: (seat: 0 | 1, d: AgentDecision) => AgentDecision;
+  /**
+   * Read-only observer of every accepted decision (case studies, Phase 1D.3a):
+   * the authoritative state BEFORE the action, the agent's context and the
+   * decision. Called after validation, before execution; must not mutate.
+   */
+  readonly observeDecision?: (
+    seat: 0 | 1,
+    state: MatchState,
+    context: AgentContext,
+    d: AgentDecision,
+  ) => void;
 }
 
 /**
@@ -206,19 +226,37 @@ const emptyBudget = (): {
   maxWork: { generated: 0, dryRuns: 0, evaluated: 0, expanded: 0, depth: 0, immediateWinChecks: 0 },
 });
 
+/** Marker used in a BUDGET_VIOLATION reason when the work report is self-inconsistent. */
+export const LEGAL_EXCEEDS_GENERATED = 'legal candidates exceed generated candidates';
+
+/**
+ * Which budget criteria this decision's reported work violates (empty = none).
+ * The text names each criterion with its numbers; the result validator relies
+ * on it as the evidence of a BUDGET_VIOLATION (Phase 1D.3a).
+ */
+export function budgetViolations(d: DecisionDiagnostics, cfg: StrategyConfig): string[] {
+  const w = d.work;
+  if (w === undefined) return [];
+  const b = cfg.search;
+  const out: string[] = [];
+  const over = (name: string, used: number, max: number) => {
+    if (used > max) out.push(`${name} ${used} > ${max}`);
+  };
+  over('generated', w.generatedCandidateCount, b.maxGeneratedCandidates);
+  over('dryRuns', w.cardDryRunCount, b.maxCardDryRuns);
+  over('evaluated', w.evaluatedCandidateCount, b.maxEvaluatedCandidates);
+  over('expanded', w.expandedNodeCount, b.maxExpandedNodes);
+  over('depth', w.maxDepthReached, b.maxDepth);
+  if (w.legalCandidateCount > w.generatedCandidateCount)
+    out.push(
+      `${LEGAL_EXCEEDS_GENERATED} (${w.legalCandidateCount} > ${w.generatedCandidateCount})`,
+    );
+  return out;
+}
+
 /** Does this decision's reported work exceed the seat's configured budget? */
 export function budgetViolated(d: DecisionDiagnostics, cfg: StrategyConfig): boolean {
-  const w = d.work;
-  if (w === undefined) return false;
-  const b = cfg.search;
-  return (
-    w.generatedCandidateCount > b.maxGeneratedCandidates ||
-    w.cardDryRunCount > b.maxCardDryRuns ||
-    w.evaluatedCandidateCount > b.maxEvaluatedCandidates ||
-    w.expandedNodeCount > b.maxExpandedNodes ||
-    w.maxDepthReached > b.maxDepth ||
-    w.legalCandidateCount > w.generatedCandidateCount
-  );
+  return budgetViolations(d, cfg).length > 0;
 }
 
 export function runHeadlessMatch(
@@ -242,6 +280,7 @@ export function runHeadlessMatch(
     extremeLineup: false,
     includesRandom: cfg.seats.some((s) => s.strategyConfig.strategyId === 'RANDOM'),
   });
+  const engagement = cfg.engagementDiagnostics === true ? new EngagementAnalytics(rules) : null;
   const rec = cfg.recordReplay
     ? createReplayAccumulator(
         rules,
@@ -429,10 +468,14 @@ export function runHeadlessMatch(
               work: diag.work ?? null,
             });
           }
-          if (budgetViolated(diag, agentCfg[seat])) {
+          const violated = budgetViolations(diag, agentCfg[seat]);
+          if (violated.length > 0) {
             b.violations += 1;
             lastAction = d.action;
-            return fail('BUDGET_VIOLATION', `seat ${seat} reported work above its search budget`);
+            return fail(
+              'BUDGET_VIOLATION',
+              `seat ${seat} reported work above its search budget: ${violated.join('; ')}`,
+            );
           }
         }
         const key = exactActionKey(d.action);
@@ -447,8 +490,10 @@ export function runHeadlessMatch(
           lastAction = d.action;
           return fail('AGENT_FAILURE', `seat ${seat} surrendered (not allowed in this experiment)`);
         }
+        hooks.observeDecision?.(seat, cur, c.context, d);
         time('analyticsMs', () => {
           analytics.onDecision(cur, seat, c.context, d.action, d.diagnostics);
+          engagement?.onDecision(cur, seat, c.context, d.action);
         });
         const r = time('executionMs', (): ReturnType<typeof applyMatchAction> =>
           applyMatchAction(cur, rules, d.action),
@@ -463,6 +508,7 @@ export function runHeadlessMatch(
         lastAction = d.action;
         time('analyticsMs', () => {
           analytics.onTransition(cur, r.state, r.events, d.action);
+          engagement?.onTransition(cur, r.state, r.events, d.action);
         });
         time('replayMs', () => rec?.append('ACTION', d.action, getMatchStateVersion(r.state)));
         st = r.state;
@@ -512,6 +558,7 @@ export function runHeadlessMatch(
       rulesetHash: cfg.rulesetHash,
     },
     detailedDecisions: detailed,
+    ...(engagement === null ? {} : { engagement: engagement.report(final) }),
   };
   const result: MatchSimulationResult = { ...body, digest: computeResultDigest(body) };
 

@@ -23,9 +23,13 @@
  */
 import { CARD_REGISTRY } from '../cards/card-registry';
 import type { ExperimentManifest, ManifestCase } from './experiment-manifest';
+import type { Ruleset } from '../config/ruleset';
+import { expectedFormation } from '../experiment/formation-verification';
+import { NULLABLE_ENGAGEMENT_KEYS, SEAT_ENGAGEMENT_KEYS } from '../experiment/engagement-analytics';
 import { REFERENCE_FORMATIONS } from './formations';
 import {
   computeResultDigest,
+  LEGAL_EXCEEDS_GENERATED,
   SIMULATION_STATUSES,
   type MatchSimulationResult,
 } from './match-runner';
@@ -41,6 +45,15 @@ export interface ResultExpectation {
     | 'strategyConfigs'
     | 'allowSurrender'
   >;
+  /**
+   * The resolved ruleset of the case (Phase 1D.3a). When given, a COMPLETED
+   * result's formation records must equal the FIXED_COMPOSITION formation the
+   * engine's own `expectedFormation` builds for the manifest formation (army
+   * cost under this ruleset + exact placement). Every production boundary
+   * passes it; without it only the internal consistency of the records
+   * (expected = actual, composition = manifest) is checked.
+   */
+  readonly rules?: Ruleset;
 }
 
 export type ResultValidation =
@@ -83,6 +96,8 @@ const RESULT_KEYS = [
   'detailedDecisions',
   'digest',
 ];
+/** Fields a result MAY carry (Phase 1D.3a: engagement diagnostics, when requested). */
+const OPTIONAL_RESULT_KEYS = ['engagement'];
 const HEX64 = /^[0-9a-f]{64}$/;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -99,7 +114,8 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
   };
   if (!isRecord(value)) return { ok: false, issues: [`${at}: not an object`] };
   const r = value;
-  for (const k of Object.keys(r)) if (!RESULT_KEYS.includes(k)) bad(`unknown field ${k}`);
+  for (const k of Object.keys(r))
+    if (!RESULT_KEYS.includes(k) && !OPTIONAL_RESULT_KEYS.includes(k)) bad(`unknown field ${k}`);
   for (const k of RESULT_KEYS) if (!(k in r)) bad(`missing field ${k}`);
   if (issues.length > 0) return { ok: false, issues };
 
@@ -165,17 +181,28 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
   if (!Array.isArray(d) || d.length !== 2 || !d.every(isCount)) bad('decisions: malformed');
   if (!isCount(r['deploymentDecisions'])) bad('deploymentDecisions: malformed');
   if (!isCount(r['systemCommands'])) bad('systemCommands: malformed');
-  validateFormation(r['formation'], completed, exp.case, bad);
+  validateFormation(r['formation'], completed, exp.case, exp.rules, bad);
   const dd = r['detailedDecisions'];
   if (dd !== null && !Array.isArray(dd)) bad('detailedDecisions: malformed');
 
   // ---------- budget
-  validateBudget(r['budget'], String(status), r['decisions'], exp, bad);
+  const fr = r['failure'];
+  validateBudget(
+    r['budget'],
+    String(status),
+    r['decisions'],
+    exp,
+    isRecord(fr) && typeof fr['reason'] === 'string' ? fr['reason'] : '',
+    bad,
+  );
 
   // ---------- analytics
   const rep = r['report'];
   if (completed && !isRecord(rep)) bad('COMPLETED without analytics');
   if (isRecord(rep)) validateReport(rep, r, completed, bad);
+
+  // ---------- engagement diagnostics (optional)
+  if ('engagement' in r) validateEngagement(r['engagement'], completed, bad);
 
   // ---------- digest (recomputed from the content, never trusted)
   const digest = r['digest'];
@@ -185,6 +212,45 @@ export function validateSimulationResult(value: unknown, exp: ResultExpectation)
   if (computeResultDigest(result_) !== digest)
     return { ok: false, issues: [`${at}: digest does not match the recomputed content digest`] };
   return { ok: true, result: result_ };
+}
+
+function validateEngagement(v: unknown, completed: boolean, bad: (m: string) => void): void {
+  if (!isRecord(v) || !exactKeys(v, ['schemaVersion', 'seats']) || v['schemaVersion'] !== 1) {
+    bad('engagement: malformed');
+    return;
+  }
+  const seats = v['seats'];
+  if (!Array.isArray(seats) || seats.length !== 2) {
+    bad('engagement.seats: two seat records required');
+    return;
+  }
+  seats.forEach((s: unknown, i) => {
+    if (!isRecord(s) || !exactKeys(s, SEAT_ENGAGEMENT_KEYS)) {
+      bad(`engagement.seats[${i}]: missing or unknown fields`);
+      return;
+    }
+    for (const k of SEAT_ENGAGEMENT_KEYS) {
+      const x = s[k];
+      if (NULLABLE_ENGAGEMENT_KEYS.includes(k) ? x !== null && !isCount(x) : !isCount(x))
+        bad(`engagement.seats[${i}].${k}: malformed`);
+    }
+    const n = (k: string) => Number(s[k]);
+    if (n('decisionsWithLegalAttack') > n('decisions') || n('turnsWithLegalAttack') > n('ownTurns'))
+      bad(`engagement.seats[${i}]: more legal-attack decisions / turns than decisions / turns`);
+    if (
+      n('turnsWithLegalAttackNoAttack') > n('turnsWithLegalAttack') ||
+      n('damageTurns') > n('ownTurns')
+    )
+      bad(`engagement.seats[${i}]: inconsistent turn counts`);
+    if (
+      n('moveAp') > n('apSpent') ||
+      n('archerHpDamage') > n('hpDamage') ||
+      n('archerAttacks') > n('attacks')
+    )
+      bad(`engagement.seats[${i}]: a part exceeds its total`);
+    if (completed && n('archersAtEnd') > n('archersAtStart'))
+      bad(`engagement.seats[${i}]: more archers at the end than at the start`);
+  });
 }
 
 const FORMATION_KEYS = ['seat', 'verified', 'expected', 'actual', 'issues'];
@@ -216,6 +282,7 @@ function validateFormation(
   fm: unknown,
   completed: boolean,
   c: ManifestCase,
+  rules: Ruleset | undefined,
   bad: (m: string) => void,
 ): void {
   if (fm === null) {
@@ -257,6 +324,33 @@ function validateFormation(
         actual['kings'] !== 1;
       if (differs) bad(`${w}: composition differs from formation ${ref.id} of the manifest`);
     }
+    // expected = actual: same cost and the same placement (Phase 1D.3a)
+    const expected = x['expected'];
+    if (!validSummary(expected)) bad(`${w}: COMPLETED without the expected formation`);
+    else if (validSummary(actual)) {
+      if (expected['cost'] !== actual['cost'])
+        bad(`${w}: actual cost differs from the expected cost`);
+      if (JSON.stringify(expected['placement']) !== JSON.stringify(actual['placement']))
+        bad(`${w}: actual placement differs from the expected placement`);
+      if (JSON.stringify(expected['composition']) !== JSON.stringify(actual['composition']))
+        bad(`${w}: actual composition differs from the expected composition`);
+      if (expected['kings'] !== actual['kings']) bad(`${w}: king count differs`);
+    }
+    // … and the expected record is the one the engine builds for this manifest formation
+    if (rules !== undefined && validSummary(expected)) {
+      const built = expectedFormation(rules, i as 0 | 1, {
+        mode: 'FIXED_COMPOSITION',
+        composition: ref.composition,
+      });
+      if (built === null) bad(`${w}: formation ${ref.id} is not legal under this ruleset`);
+      else {
+        if (built.cost !== expected['cost'])
+          bad(`${w}: expected cost ${String(expected['cost'])} ≠ ${built.cost} under the ruleset`);
+        if (built.cost > rules.army.budget) bad(`${w}: army cost exceeds the ruleset budget`);
+        if (JSON.stringify(built.placement) !== JSON.stringify(expected['placement']))
+          bad(`${w}: expected placement differs from the manifest formation's placement`);
+      }
+    }
   });
 }
 
@@ -277,6 +371,7 @@ function validateBudget(
   status: string,
   decisions: unknown,
   exp: ResultExpectation,
+  failureReason: string,
   bad: (m: string) => void,
 ): void {
   if (!Array.isArray(b) || b.length !== 2) {
@@ -341,6 +436,24 @@ function validateBudget(
         );
   });
   if (violating && violations !== 1) bad('BUDGET_VIOLATION must record exactly one violation');
+  // …and the violating seat must show real evidence (Phase 1D.3a): a maxWork value above
+  // its budget, or the runner's explicit self-inconsistency marker in the failure reason.
+  if (violating && violations === 1) {
+    const seat = b.findIndex((x: unknown) => isRecord(x) && x['violations'] === 1);
+    const s = b[seat] as Record<string, unknown> | undefined;
+    const mw = s?.['maxWork'];
+    const cfg = exp.manifest.strategyConfigs[exp.case.seats[seat as 0 | 1].configKey];
+    const over =
+      isRecord(mw) &&
+      cfg !== undefined &&
+      (Number(mw['generated']) > cfg.search.maxGeneratedCandidates ||
+        Number(mw['dryRuns']) > cfg.search.maxCardDryRuns ||
+        Number(mw['evaluated']) > cfg.search.maxEvaluatedCandidates ||
+        Number(mw['expanded']) > cfg.search.maxExpandedNodes ||
+        Number(mw['depth']) > cfg.search.maxDepth);
+    if (!over && !failureReason.includes(LEGAL_EXCEEDS_GENERATED))
+      bad(`budget[${seat}]: BUDGET_VIOLATION without any work above the seat's budget`);
+  }
 }
 
 const BUDGET_KEYS = [
@@ -665,6 +778,7 @@ function validateCards(
 export function assertValidResults(
   results: Iterable<readonly [number, unknown]>,
   manifest: ExperimentManifest,
+  rulesById?: ReadonlyMap<string, Ruleset>,
 ): void {
   const issues: string[] = [];
   for (const [index, value] of results) {
@@ -673,7 +787,12 @@ export function assertValidResults(
       issues.push(`result for case index ${index}: not in the manifest`);
       continue;
     }
-    const v = validateSimulationResult(value, { case: c, manifest });
+    const rules = rulesById?.get(c.rulesetId);
+    const v = validateSimulationResult(value, {
+      case: c,
+      manifest,
+      ...(rules === undefined ? {} : { rules }),
+    });
     if (!v.ok) issues.push(...v.issues);
   }
   if (issues.length > 0)

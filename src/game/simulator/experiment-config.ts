@@ -108,9 +108,40 @@ export interface ExperimentConfig {
     /** Balance experiments default to false: a surrender is then an AGENT_FAILURE. */
     readonly allowSurrender: boolean;
     readonly safetyLimits: SimulationSafetyLimits;
+    /**
+     * Host worker watchdog (Phase 1D.3a). Wall-clock infrastructure limits, NOT
+     * game or AI-budget rules: never part of the experiment identity / config
+     * hash and never able to change a completed match. A timeout is a
+     * WORKER_FAILURE (environment-dependent, not deterministically reproducible).
+     */
+    readonly watchdog: WatchdogConfig;
+    /**
+     * Collect host-side engagement diagnostics in every result (Phase 1D.3a).
+     * Read-only analytics: not part of the experiment identity; a match plays
+     * identically with it on or off (only the result gains `engagement`).
+     */
+    readonly engagementDiagnostics: boolean;
   };
   readonly reporting: { readonly title: string; readonly representativePerReason: number };
 }
+
+export interface WatchdogConfig {
+  /** Worker start → 'ready'. */
+  readonly initTimeoutMs: number;
+  /** Case dispatched → result. */
+  readonly caseTimeoutMs: number;
+}
+
+/**
+ * Defaults (Phase 1D.3a): 30 s to initialise, 120 s per case. Measured normal
+ * matches take ≈ 0.4–6 s per case on the 2-vCPU reference machine (pilot
+ * runs, SIMULATOR_BENCHMARK_REPORT), so the per-case limit leaves a > 15×
+ * margin; adjust per environment with `execution.watchdog`.
+ */
+export const DEFAULT_WATCHDOG: WatchdogConfig = Object.freeze({
+  initTimeoutMs: 30_000,
+  caseTimeoutMs: 120_000,
+});
 
 /** Everything resolved from a valid config (rulesets, formations, configs per side). */
 export interface ParsedExperiment {
@@ -362,6 +393,8 @@ export function parseExperimentConfig(input: unknown): ParseResult {
     validateEveryState: false,
     allowSurrender: false,
     safetyLimits: DEFAULT_SAFETY_LIMITS,
+    watchdog: DEFAULT_WATCHDOG,
+    engagementDiagnostics: false,
   };
   if (!isRecord(exIn)) issues.push('config.execution: must be an object');
   else {
@@ -377,6 +410,8 @@ export function parseExperimentConfig(input: unknown): ParseResult {
         'validateEveryState',
         'allowSurrender',
         'safetyLimits',
+        'watchdog',
+        'engagementDiagnostics',
       ],
     );
     let workers: number | 'auto' = 'auto';
@@ -434,6 +469,34 @@ export function parseExperimentConfig(input: unknown): ParseResult {
         };
       }
     }
+    let watchdog: WatchdogConfig = DEFAULT_WATCHDOG;
+    if (exIn['watchdog'] !== undefined) {
+      const w = exIn['watchdog'];
+      if (!isRecord(w)) issues.push('config.execution.watchdog: must be an object');
+      else {
+        obj(w, 'config.execution.watchdog', [], ['initTimeoutMs', 'caseTimeoutMs']);
+        watchdog = {
+          initTimeoutMs:
+            w['initTimeoutMs'] === undefined
+              ? DEFAULT_WATCHDOG.initTimeoutMs
+              : (int(
+                  w['initTimeoutMs'],
+                  'config.execution.watchdog.initTimeoutMs',
+                  50,
+                  3_600_000,
+                ) ?? DEFAULT_WATCHDOG.initTimeoutMs),
+          caseTimeoutMs:
+            w['caseTimeoutMs'] === undefined
+              ? DEFAULT_WATCHDOG.caseTimeoutMs
+              : (int(
+                  w['caseTimeoutMs'],
+                  'config.execution.watchdog.caseTimeoutMs',
+                  50,
+                  86_400_000,
+                ) ?? DEFAULT_WATCHDOG.caseTimeoutMs),
+        };
+      }
+    }
     execution = {
       workers,
       maxMatches,
@@ -446,6 +509,12 @@ export function parseExperimentConfig(input: unknown): ParseResult {
       ),
       allowSurrender: bool(exIn['allowSurrender'], 'config.execution.allowSurrender', false),
       safetyLimits,
+      watchdog,
+      engagementDiagnostics: bool(
+        exIn['engagementDiagnostics'],
+        'config.execution.engagementDiagnostics',
+        false,
+      ),
     };
   }
   const repIn = input['reporting'] === undefined ? {} : input['reporting'];

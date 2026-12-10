@@ -62,6 +62,7 @@ export function matchConfigForCase(
     recordReplay,
     allowSurrender: ctx.manifest.allowSurrender,
     validateEveryState: ctx.execution.validateEveryState,
+    ...(ctx.execution.engagementDiagnostics ? { engagementDiagnostics: true } : {}),
   };
 }
 

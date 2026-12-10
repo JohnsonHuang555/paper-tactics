@@ -22,6 +22,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Ruleset } from '../../src/game/config/ruleset';
 import type { ExperimentManifest } from '../../src/game/simulator/experiment-manifest';
 import type { MatchSimulationResult } from '../../src/game/simulator/match-runner';
 import { validateSimulationResult } from '../../src/game/simulator/result-validation';
@@ -254,7 +255,7 @@ const LINE_KEYS = ['index', 'result', 'timing'];
 export function loadPartialResults(
   dir: string,
   manifest: ExperimentManifest,
-  opts: { readonly repair: boolean } = { repair: false },
+  opts: { readonly repair?: boolean; readonly rulesById?: ReadonlyMap<string, Ruleset> } = {},
 ): PartialLoad {
   const scan = scanJsonLines(join(dir, PARTIAL_RESULTS));
   const results = new Map<number, MatchSimulationResult>();
@@ -273,7 +274,12 @@ export function loadPartialResults(
     const c = Number.isSafeInteger(index) ? manifest.cases[index as number] : undefined;
     if (c === undefined)
       throw new Error(`${where}: case index ${String(index)} is not in this manifest`);
-    const v = validateSimulationResult(rec['result'], { case: c, manifest });
+    const rules = opts.rulesById?.get(c.rulesetId);
+    const v = validateSimulationResult(rec['result'], {
+      case: c,
+      manifest,
+      ...(rules === undefined ? {} : { rules }),
+    });
     if (!v.ok) throw new Error(`${where}: stored result rejected:\n  - ${v.issues.join('\n  - ')}`);
     const prev = results.get(c.index);
     if (prev !== undefined) {
@@ -287,14 +293,15 @@ export function loadPartialResults(
     results.set(c.index, v.result);
   }
   const needsRepair = scan.droppedTailBytes > 0 || scan.unterminatedLastRecord;
-  if (opts.repair && needsRepair) repairJsonLinesTail(scan);
+  const repair = opts.repair === true;
+  if (repair && needsRepair) repairJsonLinesTail(scan);
   return {
     results,
     recovery: {
       droppedTailBytes: scan.droppedTailBytes,
       terminatedLastRecord: scan.unterminatedLastRecord,
       duplicateLines,
-      repaired: opts.repair && needsRepair,
+      repaired: repair && needsRepair,
     },
   };
 }

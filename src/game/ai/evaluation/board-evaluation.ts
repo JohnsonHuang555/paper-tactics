@@ -5,6 +5,7 @@ import type { Position } from '../../domain/position';
 import { isSamePosition } from '../../board/coordinates';
 import { chebyshevDistance } from '../../board/distance';
 import { otherSeat, type Seat, type Unit } from '../../domain/unit';
+import { getAttackProfile, isTargetInAttackRange } from '../../combat/attack';
 import type { CardPreference, EvaluationModel, EvaluationWeights } from '../ai-config';
 import { ATTACK_CARDS, MOVE_CARDS, probabilityHolds, type HandBelief } from '../search/belief';
 import { aliveOf, handUtility } from './card-value';
@@ -51,6 +52,12 @@ export interface EvaluationBreakdown {
   readonly progress: number;
   /** TURN_END model: −drawAversion × advantage when ending here is a CERTAIN draw. */
   readonly drawAdjustment: number;
+  /** TURN_END_1D3A: extra share of our one-turn offensive potential. */
+  readonly offenseEmphasis: number;
+  /** TURN_END_1D3A: coordinated pressure (enemies attackable by ≥ 2 of our units). */
+  readonly focusFire: number;
+  /** TURN_END_1D3A: archer shooting positions, focus and cavalry risk. */
+  readonly archerPressure: number;
   readonly terminal: number;
   readonly total: number;
 }
@@ -107,6 +114,9 @@ const ZERO: Omit<EvaluationBreakdown, 'terminal' | 'total'> = {
   engagement: 0,
   progress: 0,
   drawAdjustment: 0,
+  offenseEmphasis: 0,
+  focusFire: 0,
+  archerPressure: 0,
 };
 
 const isKing = (u: Unit) => u.type === 'KING';
@@ -271,6 +281,11 @@ export function evaluate(input: EvaluationInput): Evaluation {
   // ---- 1D.1a TURN_END terms (AI_EVALUATION_SPEC.md §1.1, §9–§11)
   let apEfficiency: number;
   let engagement = 0;
+  let offenseEmphasis = 0;
+  let focusFire = 0;
+  let archerPressure = 0;
+  /** TURN_END_1D3A: bounded stagnation multiplier on the engagement term (1 = none). */
+  let engagementScale = 1;
   let progress = 0;
   let turnEndDraw: GameResult | null = null;
   if (model === 'LEGACY_1D1') {
@@ -305,6 +320,17 @@ export function evaluate(input: EvaluationInput): Evaluation {
         theirKing === undefined ? 0 : threatOn(rules, reaches, seat, theirKing, ap).potential;
       progress = urgency * (2 * realised + 0.5 * myOffense + kingPotential);
     }
+    if (model === 'TURN_END_1D3A') {
+      // AI_EVALUATION_SPEC.md §12. All four terms are gated by their weights (0 = off).
+      offenseEmphasis = 0.5 * myOffense;
+      if (w.focusFire > 0) focusFire = focusFireOf(rules, reaches, seat, theirs);
+      if (w.archerPressure > 0)
+        archerPressure = archerPressureOf(rules, reaches, seat, mine, theirs, ap);
+      if (pc !== null && w.stagnationEngagement > 0 && pc.rootAdvantage >= -2) {
+        const stage = Math.min(3, Math.floor(pc.noProgressTurnCount / 5));
+        engagementScale = 1 + (w.stagnationEngagement * stage) / 3;
+      }
+    }
   }
 
   const weighted = {
@@ -319,9 +345,12 @@ export function evaluate(input: EvaluationInput): Evaluation {
     attackPressure: w.attackPressure * attackPressure,
     cardUtility: w.cardUtility * cardUtility,
     apEfficiency: w.apEfficiency * apEfficiency,
-    engagement: w.engagement * engagement,
+    engagement: w.engagement * engagement * engagementScale,
     progress: w.progressUrgency * progress,
     drawAdjustment: 0,
+    offenseEmphasis: w.offenseEmphasis * offenseEmphasis,
+    focusFire: w.focusFire * focusFire,
+    archerPressure: w.archerPressure * archerPressure,
   };
   let raw = Object.values(weighted).reduce((s, v) => s + v, 0);
   if (turnEndDraw !== null) {
@@ -360,6 +389,85 @@ export function advantageOf(state: Pick<GameState, 'units'>, rules: Ruleset, sea
     }
   }
   return a;
+}
+
+/**
+ * Coordinated pressure (TURN_END_1D3A, HEURISTIC): for every enemy unit, how many
+ * of our NON-king units could attack it in our next turn — from their current
+ * cell or after one BASIC move (formal attack range, current board). Each
+ * attacker beyond the first adds 1 (at most 2 extra), × 2 for the enemy king.
+ * AP and the one-attack-per-unit limit are not modelled: an indicator of
+ * focus potential, not a plan.
+ */
+function focusFireOf(
+  rules: Ruleset,
+  reaches: readonly UnitReach[],
+  seat: Seat,
+  theirs: readonly Unit[],
+): number {
+  let v = 0;
+  for (const t of theirs) {
+    let n = 0;
+    for (const r of reaches) {
+      const a = r.unit;
+      if (a.owner !== seat || a.type === 'KING') continue;
+      const profile = getAttackProfile(rules, a.type);
+      if (
+        isTargetInAttackRange(profile, a.position, t.position) ||
+        r.basic.some((c) => isTargetInAttackRange(profile, c, t.position))
+      )
+        n += 1;
+    }
+    v += Math.min(2, Math.max(0, n - 1)) * (t.type === 'KING' ? 2 : 1);
+  }
+  return v;
+}
+
+/**
+ * Archer pressure (TURN_END_1D3A, HEURISTIC; ARCHER_PRESSURE_PROFILE.md). Per own
+ * archer, using only the formal attack range and the current board:
+ *   +1 an enemy is in range now (+0.5 if it is infantry — the archer's counter
+ *      target, +1 if it is the king); otherwise +0.4 if one basic move, or
+ *      +0.2 if a card move (REPOSITION), brings an enemy into range;
+ *   −1 if the enemy's one-turn POTENTIAL threat would kill the archer
+ *      (−0.4 if it would only damage it) — e.g. cavalry in charge distance;
+ *   +0.5 for every enemy in range of ≥ 2 archers (volley focus).
+ * No archer → 0: the profile then plays exactly like its base weights.
+ */
+function archerPressureOf(
+  rules: Ruleset,
+  reaches: readonly UnitReach[],
+  seat: Seat,
+  mine: readonly Unit[],
+  theirs: readonly Unit[],
+  ap: number,
+): number {
+  const archers = mine.filter((u) => u.type === 'ARCHER');
+  if (archers.length === 0) return 0;
+  const profile = getAttackProfile(rules, 'ARCHER');
+  const op = otherSeat(seat);
+  const covered = new Map<string, number>();
+  let v = 0;
+  for (const a of archers) {
+    const inRange = theirs.filter((t) => isTargetInAttackRange(profile, a.position, t.position));
+    if (inRange.length > 0) {
+      v += 1;
+      if (inRange.some((t) => t.type === 'INFANTRY')) v += 0.5;
+      if (inRange.some((t) => t.type === 'KING')) v += 1;
+      for (const t of inRange) covered.set(t.id, (covered.get(t.id) ?? 0) + 1);
+    } else {
+      const r = reaches.find((x) => x.unit.id === a.id);
+      const reachable = (cells: readonly Position[]) =>
+        cells.some((c) => theirs.some((t) => isTargetInAttackRange(profile, c, t.position)));
+      if (r !== undefined && reachable(r.basic)) v += 0.4;
+      else if (r !== undefined && reachable(r.card)) v += 0.2;
+    }
+    const danger = threatOn(rules, reaches, op, a, ap).potential;
+    if (danger >= a.hp) v -= 1;
+    else if (danger > 0) v -= 0.4;
+  }
+  for (const n of covered.values()) if (n >= 2) v += 0.5;
+  return v;
 }
 
 /** (8 − heuristic moves to attack range of the nearest target) / 8 ∈ [0, 1]. */
