@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Phase 2 Addendum — Game Animation & Combat Feedback（2026-12-10，同一 PR #10）
+規則、數值、引擎、AI 都不變；沒有執行模擬。
+- 事件驅動動畫：`design/prototype/src/anim.ts`（`Stage`：投影事件 → 動畫佇列 → Presentation State），接入所有戰鬥操作與 AI 回合；輸入鎖定、略過、正常 / 快速 / 簡化、`prefers-reduced-motion`。
+- 效果：選取、合法提示、移動（高速 / 旋身 / 阻擊）、四種攻擊（印章斬、墨刃、弧線箭、突擊）、十張卡牌、傷害 / 相剋 / 卡牌加成、護盾、陣亡、抽牌 / 棄牌 / 戰術轉換、AP、回合切換、佈陣鎖定、亮陣、孤王觸發與最後回合、終局（斬首 / 攻陷 / 孤王 / 和局）、結算印章。
+- Animation Showcase `#/animations`（33 個示範，28 個由引擎真實事件驅動）。
+- 文件：`docs/ANIMATION_SPEC.md`；更新 DESIGN_SYSTEM、UI_PROTOTYPE_SPEC、PHASE3_FRONTEND_HANDOFF、DECISION_LOG（T-2-7～9）。
+- 匯出：`design/screenshots/record.py`（showcase-all.mp4、mobile-battle.mp4、29 個 GIF）；PNG 88 張。
+
 ## Phase 2 — UI/UX Design & Interactive Prototype（2026-12-10）
 規則、數值、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`、預設 AI、所有 hash 都不變；沒有執行任何模擬。
 - 互動原型 `design/prototype/`（單一 HTML，打包正式引擎 v1.3）：主畫面、對局設定、秘密佈陣、等待與亮陣、戰鬥（選取、移動、攻擊預覽、10 張卡牌、模式選擇、多步驟宣告、戰術轉換、棄牌、孤王倒數、AI 逐步播放）、本機雙人遮蔽、結算（7 種原因）、規則與設定、開發者沙盒（預留）、設計系統頁、畫面流程頁、39 個情境。

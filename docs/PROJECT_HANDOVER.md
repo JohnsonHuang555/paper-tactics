@@ -7,7 +7,7 @@
 - **v1.3 沒有做正式 7,200 場平衡驗證**；v1.3 與 A3（`exp-lk-5`）行為等價由測試證明（`tests/game/regression/ruleset-v1.3.test.ts`、`tests/simulator/ruleset-v1.3-sim.test.ts`）。
 - 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` 1D.3a、預設 AI `BASELINE_1D1B`（皆未變）。
 - 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b、1D.3b.1）、正式化 v1.3 與 UI 設計需求（1E / 1E.1，PR #9 已合併）。
-- 最新階段：**Phase 2 UI/UX 設計與互動原型**——分支 `design/phase-2-ui-prototype`，等待 Design Review。原型：`design/prototype/dist/paper-tactics-prototype.html`（打包正式引擎，所有操作由引擎判定）；文件：[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)；PNG 以 `python3 design/screenshots/capture.py` 產生（不進 git，以 ZIP 分享）。規則、數值、引擎、AI 皆未修改。
+- 最新階段：**Phase 2 UI/UX 設計與互動原型**——分支 `design/phase-2-ui-prototype`，等待 Design Review。原型：`design/prototype/dist/paper-tactics-prototype.html`（打包正式引擎，所有操作由引擎判定）；文件：[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[ANIMATION_SPEC.md](ANIMATION_SPEC.md)（Addendum：事件驅動動畫與 Showcase `#/animations`）、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)；PNG 以 `python3 design/screenshots/capture.py` 產生（不進 git，以 ZIP 分享）。規則、數值、引擎、AI 皆未修改。
 - 下一步：Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：
   - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。
@@ -38,7 +38,7 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 | AI 校準（1D.3a） | [AI_CALIBRATION_PLAN.md](AI_CALIBRATION_PLAN.md)、[AI_CALIBRATION_REPORT.md](AI_CALIBRATION_REPORT.md)、[ARCHER_PRESSURE_PROFILE.md](ARCHER_PRESSURE_PROFILE.md) |
 | 模擬器 / 實驗 | [SIMULATOR_IMPLEMENTATION.md](SIMULATOR_IMPLEMENTATION.md)、[EXPERIMENT_CONFIG_SPEC.md](EXPERIMENT_CONFIG_SPEC.md)、[EXPERIMENT_REPORT_SPEC.md](EXPERIMENT_REPORT_SPEC.md)、[BALANCE_SIMULATION_SPEC.md](BALANCE_SIMULATION_SPEC.md) |
 | UI 設計需求（Phase 2 輸入） | [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md) |
-| UI 設計與原型（Phase 2） | [UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)、`design/prototype/README.md` |
+| UI 設計與原型（Phase 2） | [UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[ANIMATION_SPEC.md](ANIMATION_SPEC.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)、`design/prototype/README.md` |
 | 測試 | [TESTING_SPEC.md](TESTING_SPEC.md) |
 | 決策與變更 | [DECISION_LOG.md](DECISION_LOG.md)、[CHANGELOG.md](CHANGELOG.md) |
 

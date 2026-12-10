@@ -310,6 +310,9 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-2-4 | 原型為 vanilla TS + 字串模板，不建立 React 專案 | 本階段禁止開始正式 React 實作 | Phase 3 |
 | T-2-5 | `design/**` 不進 ESLint（非產品程式碼），但納入 `npm run typecheck` | 保持 CI 嚴格度，不讓原型降低產品 lint 規則 | Phase 3 |
 | T-2-6 | PNG 不進 git，以 capture 腳本重現並以 ZIP 分享 | 避免 15 MB 二進位檔進入歷史 | — |
+| T-2-7 | 動畫由投影事件驅動（快照 → 事件 → 佇列 → Presentation State → PlayerView），動畫不計算規則 | Phase 2 Addendum §6；略過 / 重連可直接同步 | Phase 3 |
+| T-2-8 | 孤王觸發 / 最後回合動畫由 `getLoneKingCountdowns` 前後比較推導，不新增引擎事件 | 不修改引擎；與畫面同一公式 | 若 Phase 3 需要可加投影事件 |
+| T-2-9 | 動畫影片 / GIF 不進 git，以 `record.py` 重現並以 ZIP 分享 | 約 19 MB | — |
 
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：

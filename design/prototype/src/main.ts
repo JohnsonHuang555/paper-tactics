@@ -25,6 +25,8 @@ import {
   type ViewUnit,
 } from '../../../src/game';
 import { LocalHost, type Preview } from './authority';
+import { Stage, playLockStamp, type AnimMode, type Extra, type PUnit } from './anim';
+import { DEMOS, type Demo } from './showcase';
 import {
   cardCandidates,
   declaration,
@@ -84,7 +86,10 @@ interface Session {
   fresh: string | null;
   convertSteps: number;
   revealStarted: boolean;
-  lastSeq: number;
+  /** Presentation snapshot taken right before an engine mutation (animation input). */
+  animFrom: null | { units: PUnit[]; lk: LoneKingCountdown[]; seq: number };
+  /** Running animation (input locked) — abort = skip to the formal PlayerView. */
+  anim: AbortController | null;
 }
 
 const settings = {
@@ -406,7 +411,8 @@ function newSession(host: LocalHost, mode: Mode, scenario: Scenario | null): Ses
     fresh: null,
     convertSteps: 0,
     revealStarted: false,
-    lastSeq: host.log(0).at(-1)?.seq ?? 0,
+    animFrom: null,
+    anim: null,
   };
 }
 
@@ -511,6 +517,7 @@ function onTimeout() {
   } else if (k === 'BATTLE') {
     const v = S.host.view(S.viewer);
     if (v.phase === 'BATTLE' && !isHuman(v.turn.activeSeat)) return; // AI turns never wait on the clock here
+    markAnim();
     S.host.turnTimeout();
     S.sel = { kind: 'none' };
     S.discardSel = [];
@@ -526,8 +533,108 @@ function toast(text: string, kind: 'info' | 'warn' | 'good' = 'info') {
 
 // ============================================================== actions
 
+/** Presentation units from a public view. */
+const presOf = (units: readonly ViewUnit[]): PUnit[] =>
+  units.map((u) => ({
+    id: u.id,
+    owner: u.owner,
+    type: u.type,
+    hp: u.hp,
+    maxHp: u.maxHp,
+    shield: u.shield,
+    x: u.position.x,
+    y: u.position.y,
+  }));
+
+/** Speed setting → animation mode (prefers-reduced-motion / 減少動態 force 簡化). */
+function animMode(): AnimMode {
+  if (settings.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    return 'simple';
+  return settings.speed === 2 ? 'fast' : settings.speed === 0 ? 'simple' : 'normal';
+}
+
+/** Snapshot the presentation state BEFORE the engine changes anything. */
+function markAnim() {
+  if (S === null) return;
+  const v = S.host.view(S.viewer);
+  if (v.phase !== 'BATTLE' && v.phase !== 'FINISHED') {
+    S.animFrom = null;
+    return;
+  }
+  S.animFrom = {
+    units: presOf(v.units),
+    lk: getLoneKingCountdowns(v, RULES),
+    seq: S.host.log(S.viewer).at(-1)?.seq ?? 0,
+  };
+}
+
+/** Lone-king moments are not events of their own: derived from the public countdown contract. */
+function lkExtras(
+  before: readonly LoneKingCountdown[],
+  v: PlayerView,
+  events: readonly PlayerEvent[],
+): Extra[] {
+  if (v.phase !== 'BATTLE' && v.phase !== 'FINISHED') return [];
+  const out: Extra[] = [];
+  for (const c of getLoneKingCountdowns(v, RULES)) {
+    if (c.status !== 'COUNTING') continue;
+    if (!before.some((b) => b.seat === c.seat && b.status === 'COUNTING'))
+      out.push({ kind: 'LONE_KING_TRIGGER', seat: c.seat });
+    else if (
+      c.includesCurrentTurn &&
+      c.remainingOwnTurns === 1 &&
+      events.some((e) => e.type === 'TURN_STARTED' && e.seat === c.seat)
+    )
+      out.push({ kind: 'LONE_KING_FINAL', seat: c.seat });
+  }
+  return out;
+}
+
+/** Projected events since the snapshot → Animation Queue → Presentation State → formal view. */
+async function playPending(): Promise<void> {
+  if (S === null || S.animFrom === null) return;
+  const s = S;
+  const from = S.animFrom;
+  s.animFrom = null;
+  const events = s.host
+    .log(s.viewer)
+    .filter((e) => e.seq > from.seq)
+    .map((e) => e.event);
+  if (events.length === 0 || s.mask !== null) return;
+  const v = s.host.view(s.viewer);
+  const ctrl = new AbortController();
+  s.anim = ctrl;
+  render(true);
+  const board = root.querySelector<HTMLElement>('[data-board]');
+  if (board === null) {
+    s.anim = null;
+    render();
+    return;
+  }
+  const stage = new Stage({
+    board,
+    hudRoot: root,
+    viewer: s.viewer,
+    units: new Map(from.units.map((u) => [u.id, { ...u }])),
+    piece: (u) => pieceHTML(u, s.viewer),
+    mode: animMode,
+    signal: ctrl.signal,
+    sideName: (seat) => sideName(seat, s.viewer, s.mode),
+  });
+  try {
+    await stage.play(events, lkExtras(from.lk, v, events));
+  } finally {
+    stage.dispose();
+    if (S === s) {
+      s.anim = null;
+      render();
+    }
+  }
+}
+
 function act(a: MatchAction): boolean {
   if (S === null) return false;
+  if (S.host.kind === 'BATTLE') markAnim();
   const r = S.host.apply(a);
   previewCache.clear();
   if (!r.ok) {
@@ -567,11 +674,11 @@ function afterAction() {
         );
       }
       render();
-      maybeRunAi();
+      void maybeRunAi();
     }, RULES.deployment.revealSeconds * 1000);
   }
   render();
-  maybeRunAi();
+  void playPending().then(() => maybeRunAi());
 }
 
 function aiDeploy() {
@@ -588,7 +695,7 @@ function aiDeploy() {
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 async function maybeRunAi() {
-  if (S === null || S.aiBusy || S.mode === 'hotseat') return;
+  if (S === null || S.aiBusy || S.anim !== null || S.mode === 'hotseat') return;
   const v = S.host.view(S.viewer);
   if (v.phase !== 'BATTLE' || v.result !== null || v.turn.activeSeat !== AI_SEAT) return;
   if (S.mode === 'view') return; // waits for ▶
@@ -608,7 +715,8 @@ async function runAiTurn() {
       break;
     me.aiThinking = true;
     render();
-    await sleep(settings.speed === 0 ? 0 : settings.speed === 2 ? 250 : 650);
+    await sleep(animMode() === 'simple' ? 0 : animMode() === 'fast' ? 220 : 520);
+    markAnim();
     const r = me.host.aiStep(AI_SEAT);
     me.aiThinking = false;
     if (!r.ok) {
@@ -617,7 +725,8 @@ async function runAiTurn() {
     }
     previewCache.clear();
     render();
-    await sleep(settings.speed === 0 ? 0 : settings.speed === 2 ? 350 : 900);
+    await playPending();
+    await sleep(animMode() === 'simple' ? 60 : animMode() === 'fast' ? 120 : 220);
   }
   me.aiBusy = false;
   if (S === me) {
@@ -631,18 +740,13 @@ async function runAiTurn() {
 
 // ============================================================== render root
 
-let prevRects = new Map<string, DOMRect>();
-
-function render() {
+function render(force = false) {
+  // While an animation plays, the DOM under the fx layer must stay put (input is locked anyway).
+  if (S?.anim != null && !force) return;
   document.documentElement.classList.toggle('hc', settings.highContrast);
   document.documentElement.classList.toggle('lt', settings.largeText);
   document.documentElement.classList.toggle('rm', settings.reduceMotion);
-  prevRects = new Map(
-    [...document.querySelectorAll<HTMLElement>('.board .piece[data-unit]')].map((e) => [
-      e.dataset['unit'] ?? '',
-      e.getBoundingClientRect(),
-    ]),
-  );
+  document.documentElement.classList.toggle('anim-simple', animMode() === 'simple');
   const r = route();
   let html: string;
   if (r === '/' || r === '') html = homeScreen();
@@ -654,12 +758,12 @@ function render() {
   else if (r === '/flow') html = flowScreen();
   else if (r === '/review') html = reviewScreen();
   else if (r === '/dev') html = devScreen();
+  else if (r === '/animations') html = showcaseScreen();
   else html = homeScreen();
   const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.['focus'];
   root.innerHTML = html;
   if (focusKey !== undefined)
     root.querySelector<HTMLElement>(`[data-focus="${focusKey}"]`)?.focus();
-  animatePieces();
   if (S?.toast != null) {
     const t = S.toast;
     window.setTimeout(() => {
@@ -668,22 +772,6 @@ function render() {
         root.querySelector('.toast')?.classList.add('out');
       }
     }, 3800);
-  }
-}
-
-function animatePieces() {
-  if (settings.reduceMotion || prevRects.size === 0) return;
-  for (const el of document.querySelectorAll<HTMLElement>('.board .piece[data-unit]')) {
-    const before = prevRects.get(el.dataset['unit'] ?? '');
-    if (before === undefined) continue;
-    const now = el.getBoundingClientRect();
-    const dx = before.left - now.left;
-    const dy = before.top - now.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-      duration: settings.speed === 2 ? 220 : 420,
-      easing: 'cubic-bezier(.2,.7,.2,1)',
-    });
   }
 }
 
@@ -925,7 +1013,7 @@ function revealScreen(v: RevealView): string {
       const u = at.get(posKey(p));
       const base = v.bases.findIndex((b) => b.x === p.x && b.y === p.y);
       cells.push(
-        `<div class="${cls('cell', (p.x + p.y) % 2 === 0 ? 'lt' : 'dk', base >= 0 && 'base', base >= 0 && (base === seat ? 'base-own' : 'base-enemy'))}">${base >= 0 ? `<span class="base-tag">${base === seat ? '本陣' : '敵營'}</span>` : ''}${u ? pieceHTML(u, seat) : ''}</div>`,
+        `<div class="${cls('cell', (p.x + p.y) % 2 === 0 ? 'lt' : 'dk', base >= 0 && 'base', base >= 0 && (base === seat ? 'base-own' : 'base-enemy'))}">${base >= 0 ? `<span class="base-tag">${base === seat ? '本陣' : '敵營'}</span>` : ''}${u ? `<span class="rv ${u.owner === seat ? 'rv-own' : 'rv-enemy'}" style="--i:${(u.owner === seat ? 0 : 8) + ((row * W + col) % 8)}">${pieceHTML(u, seat)}</span>` : ''}</div>`,
       );
     }
   const army = (s: Seat) =>
@@ -967,12 +1055,12 @@ function battleScreen(): string {
   const discard = c.discardPhase ? discardPanel(c) : '';
 
   if (mobile) {
-    return `<main class="${cls('battle m', (decl !== '' || discard !== '' || S.pendingAttack !== null) && 'has-decl')}" aria-label="對戰">
+    return `<main class="${cls('battle m', (decl !== '' || discard !== '' || S.pendingAttack !== null) && 'has-decl', S.anim !== null && 'is-animating')}" aria-label="對戰" aria-busy="${S.anim !== null}">
       ${top}
       ${sideStrip(c, opp, true)}
       ${banners}
       ${aiBar}
-      <div class="board-col">${board}</div>
+      <div class="board-col">${board}${animChip()}</div>
       <div class="m-status">${turnPanel}</div>
       ${decl !== '' ? `<div class="m-decl">${decl}</div>` : ''}
       ${discard !== '' ? `<div class="m-decl">${discard}</div>` : ''}
@@ -987,7 +1075,7 @@ function battleScreen(): string {
   }
   const bh =
     c.countdowns.filter((x) => x.status === 'COUNTING').length * 62 + (aiBar !== '' ? 48 : 0);
-  return `<main class="battle d" aria-label="對戰" style="--bh:${bh}px">
+  return `<main class="${cls('battle d', S.anim !== null && 'is-animating')}" aria-label="對戰" aria-busy="${S.anim !== null}" style="--bh:${bh}px">
     ${top}
     <aside class="col-left" aria-label="雙方資訊">
       ${sideStrip(c, opp, false)}
@@ -997,7 +1085,7 @@ function battleScreen(): string {
     <section class="col-center">
       ${banners}
       ${aiBar}
-      <div class="board-col">${board}</div>
+      <div class="board-col">${board}${animChip()}</div>
     </section>
     <aside class="col-right" aria-label="回合與操作">
       ${turnPanel}
@@ -1010,6 +1098,11 @@ function battleScreen(): string {
     ${dialogHTML()}
     ${result}
   </main>`;
+}
+
+function animChip(): string {
+  if (S === null || S.anim === null) return '';
+  return `<div class="anim-chip" role="status" aria-live="polite"><span class="anim-dot"></span>動畫播放中・輸入暫停<span class="speed">${(['normal', 'fast', 'simple'] as const).map((m, i) => `<button type="button" class="${cls('chip', animMode() === m && 'on')}" data-act="speed" data-n="${[1, 2, 0][i]}">${['正常', '快速', '簡化'][i]}</button>`).join('')}</span><button type="button" class="chip skip" data-act="anim-skip">略過 ⏭</button></div>`;
 }
 
 function topBar(c: Ctx): string {
@@ -1041,9 +1134,9 @@ function sideStrip(c: Ctx, seat: Seat, compact: boolean): string {
     <div class="side-head"><i class="side-mark" aria-hidden="true"></i><b>${sideName(seat, S.viewer, S.mode).replace('（AI）', '<span class="zh-ai">（AI）</span>')}</b>${c.v.turn.activeSeat === seat && !c.finished ? '<span class="badge badge-turn">行動中</span>' : ''}${lk && lk.status === 'COUNTING' ? `<span class="badge badge-lone">${icon('hourglass', 12)}孤王 ${lk.remainingOwnTurns}</span>` : ''}</div>
     <div class="side-army" aria-label="存活兵力">${counts.map(([t, n]) => `<span class="army-chip ${n === 0 ? 'zero' : ''}"><span class="glyph-sm ${own ? 'own' : 'enemy'}">${UNIT_GLYPH[t]}</span>${n}</span>`).join('')}</div>
     <div class="side-cards">
-      <span title="手牌數" aria-label="手牌 ${pub.handCount}">${icon('cards', 15)}<span class="lbl">手牌</span> <b>${pub.handCount}</b></span>
-      <span title="牌庫數" aria-label="牌庫 ${pub.deckCount}">${icon('deck', 15)}<span class="lbl">牌庫</span> <b>${pub.deckCount}</b></span>
-      <button type="button" class="pile-btn" data-act="piles" title="公開棄牌堆" aria-label="公開棄牌堆 ${pile.length} 張">${icon('trash', 15)}<span class="lbl">棄牌</span> <b>${pile.length}</b></button>
+      <span title="手牌數" aria-label="手牌 ${pub.handCount}" ${own ? '' : `data-hud="hand-${seat}"`}>${icon('cards', 15)}<span class="lbl">手牌</span> <b>${pub.handCount}</b></span>
+      <span title="牌庫數" aria-label="牌庫 ${pub.deckCount}" data-hud="deck-${seat}">${icon('deck', 15)}<span class="lbl">牌庫</span> <b>${pub.deckCount}</b></span>
+      <button type="button" class="pile-btn" data-act="piles" title="公開棄牌堆" aria-label="公開棄牌堆 ${pile.length} 張" data-hud="pile-${seat}">${icon('trash', 15)}<span class="lbl">棄牌</span> <b>${pile.length}</b></button>
     </div>
     ${
       !compact && pile.length > 0
@@ -1076,10 +1169,10 @@ function turnPanelHTML(c: Ctx): string {
   return `<section class="panel turn-panel" aria-label="回合狀態">
     <div class="tp-row">
       <span class="tp-side ${mine ? 'own' : 'enemy'}">${mine ? '你的回合' : `${sideName(v.turn.activeSeat, S.viewer, S.mode)}行動中`}<small>${phase}階段</small></span>
-      ${apHTML(v.turn.actionPoints, maxAp)}
+      <span data-hud="ap">${apHTML(v.turn.actionPoints, maxAp)}</span>
     </div>
     <div class="tp-row small">
-      ${c.finished ? '' : `<span class="${cls('conv', (v.turn.tacticalConversionUsed || v.turn.phase === 'DISCARD') && 'used')}">${icon('swap', 14)}戰術轉換 ${v.turn.tacticalConversionUsed ? '本回合已使用' : v.turn.phase === 'DISCARD' ? '棄牌階段不可用' : '可用 1 次'}</span>`}
+      ${c.finished ? '' : `<span data-hud="conv-${v.turn.activeSeat}" class="${cls('conv', (v.turn.tacticalConversionUsed || v.turn.phase === 'DISCARD') && 'used')}">${icon('swap', 14)}戰術轉換 ${v.turn.tacticalConversionUsed ? '本回合已使用' : v.turn.phase === 'DISCARD' ? '棄牌階段不可用' : '可用 1 次'}</span>`}
       ${v.turn.turnNumber === 1 ? '<span class="note">先手第 1 回合只有 1 AP</span>' : ''}
       ${mine && v.turn.actionPoints === 0 && v.turn.phase === 'ACTION' && !c.finished ? '<span class="note">AP 0 不會自動結束回合</span>' : ''}
     </div>
@@ -1254,7 +1347,6 @@ function boardHTML(c: Ctx): string {
     <div class="ranks" aria-hidden="true">${ranks}</div>
     <div class="board" style="--cols:${W}" role="grid" aria-label="戰場 7×7，己方在下方" data-board>${cells.join('')}</div>
     <div class="files" aria-hidden="true">${files}</div>
-    ${floatsHTML()}
   </div>`;
 }
 
@@ -1263,28 +1355,6 @@ const isEnemyBase = (c: Ctx, p: Position) => {
   const b = c.v.bases[S.viewer === 0 ? 1 : 0];
   return b.x === p.x && b.y === p.y;
 };
-
-/** Damage floats for the events since the last render (projected events only). */
-let floatQueue: { key: string; text: string; kind: string }[] = [];
-function floatsHTML(): string {
-  if (S === null) return '';
-  const log = S.host.log(S.viewer);
-  const fresh = log.filter((e) => e.seq > S!.lastSeq);
-  S.lastSeq = log.at(-1)?.seq ?? S.lastSeq;
-  floatQueue = [];
-  for (const { event: e } of fresh) {
-    if (e.type === 'DAMAGE_RESOLVED') {
-      floatQueue.push({
-        key: e.targetId,
-        text: e.hpLoss > 0 ? `−${e.hpLoss}` : '擋',
-        kind: e.hpLoss > 0 ? 'dmg' : 'block',
-      });
-    }
-    if (e.type === 'SHIELD_GRANTED')
-      floatQueue.push({ key: e.unitId, text: `+${e.shield}盾`, kind: 'shield' });
-  }
-  return '';
-}
 
 // ---------------------------------------------------------------- lone king (getLoneKingCountdowns contract)
 
@@ -1364,7 +1434,7 @@ function handHTML(c: Ctx): string {
     .join('');
   return `<section class="hand ${c.myTurn ? '' : 'locked'}" aria-label="手牌 ${hand.length} 張">
     <div class="hand-head"><b>手牌</b><span>${hand.length} / 上限 ${RULES.turn.handLimit}（回合結束時）</span>${!c.myTurn && !c.finished ? `<span class="lock-tag">${icon('lock', 12)}對手回合</span>` : ''}</div>
-    <ul class="hand-list">${items}</ul>
+    <ul class="hand-list" data-hud="hand-${S.viewer}">${items}</ul>
   </section>`;
 }
 
@@ -1568,7 +1638,7 @@ function aiStatus(c: Ctx): string {
     <span class="ai-dot ${S.aiThinking ? 'thinking' : ''}"></span>
     <b>對手（AI）回合</b><span class="muted">${S.aiBusy ? (S.aiThinking ? '思考中…' : '執行行動…') : '等待播放'}</span>
     <span class="ai-lock">${icon('lock', 13)}輸入已鎖定</span>
-    <span class="speed" role="group" aria-label="播放速度">${speed(1, '1×')}${speed(2, '2×')}${speed(0, '即時')}</span>
+    <span class="speed" role="group" aria-label="播放速度">${speed(1, '正常')}${speed(2, '快速')}${speed(0, '簡化')}</span>
     ${S.mode === 'view' && !S.aiBusy ? btn('讓 AI 行動', 'ai-go', { kind: 'primary', size: 'sm', ic: 'play' }) : ''}
   </div>`;
 }
@@ -1759,7 +1829,7 @@ function resultOverlay(c: Ctx): string {
   const lk = c.countdowns.find((x) => x.status !== 'COUNTING');
   const rt = REASON_TEXT[r.reason];
   return `<div class="result-scrim"></div>
-  <section class="result ${outcome}" role="dialog" aria-modal="true" aria-labelledby="res-t">
+  <section class="result ${outcome} ${speedCls()}" role="dialog" aria-modal="true" aria-labelledby="res-t">
     <span class="result-seal" aria-hidden="true">${seal}</span>
     <h1 id="res-t" class="result-title">${big}</h1>
     <p class="result-reason"><b>${rt.title}</b><span class="mono">${r.reason}</span></p>
@@ -1849,9 +1919,9 @@ function rulesScreen(tab: 'rules' | 'settings'): string {
       <div class="settings">
         <div class="set-row"><b>動畫速度</b><span class="speed" role="radiogroup" aria-label="動畫速度">${(
           [
-            [1, '1×'],
-            [2, '2×'],
-            [0, '即時'],
+            [1, '正常 1×'],
+            [2, '快速 2×'],
+            [0, '簡化'],
           ] as const
         )
           .map(
@@ -1892,7 +1962,7 @@ function reviewScreen(): string {
     <header class="page-head">${btn('主畫面', 'nav', { kind: 'ghost', ic: 'back', data: { to: '/' } })}${brandMark('sm')}</header>
     <h1 id="rv-t" class="h-display">原型導覽</h1>
     <p class="muted">Phase 2 設計審查用。所有棋盤情境由正式引擎的測試建構器建立並驗證；所有操作由正式引擎（v1.3）判定。</p>
-    <div class="rv-links">${btn('設計系統', 'nav', { data: { to: '/design-system' }, ic: 'cards' })}${btn('畫面流程', 'nav', { data: { to: '/flow' }, ic: 'swap' })}${btn('規則與設定', 'nav', { data: { to: '/rules' }, ic: 'book' })}${btn('開發者沙盒（預留）', 'nav', { data: { to: '/dev' }, ic: 'gear', kind: 'ghost' })}</div>
+    <div class="rv-links">${btn('設計系統', 'nav', { data: { to: '/design-system' }, ic: 'cards' })}${btn('畫面流程', 'nav', { data: { to: '/flow' }, ic: 'swap' })}${btn('規則與設定', 'nav', { data: { to: '/rules' }, ic: 'book' })}${btn('動畫展示', 'nav', { data: { to: '/animations' }, ic: 'play', kind: 'primary' })}${btn('開發者沙盒（預留）', 'nav', { data: { to: '/dev' }, ic: 'gear', kind: 'ghost' })}</div>
     <section class="rule-sec"><h2 class="h-sec">互動流程 A–F</h2><ol class="flow-list">${flows.map(([k, t, to]) => `<li><span class="flow-k">${k}</span><span>${t}</span>${btn('開始', 'nav', { data: { to: to ?? '/' }, size: 'sm', kind: 'primary' })}</li>`).join('')}</ol></section>
     ${[...groups.entries()].map(([g, list]) => `<section class="rule-sec"><h2 class="h-sec">${g}</h2><ul class="sc-list">${list.map((s) => `<li><a href="#/s/${s.id}"><b>${s.title}</b><small>${s.desc}</small></a></li>`).join('')}</ul></section>`).join('')}
   </main>`;
@@ -2019,6 +2089,270 @@ function designSystemScreen(): string {
   </main>`;
 }
 
+// ============================================================== animation showcase (Design Review only)
+
+const demoHosts = new Map<string, LocalHost>();
+const demoCtrls = new Map<string, AbortController>();
+const demoSel = new Map<string, boolean>();
+const demoHost = (d: Demo): LocalHost | null => {
+  if (d.build === undefined) return null;
+  let h = demoHosts.get(d.id);
+  if (h === undefined) {
+    h = d.build();
+    demoHosts.set(d.id, h);
+  }
+  return h;
+};
+
+function stageBoard(
+  units: readonly ViewUnit[],
+  bases: readonly [Position, Position] | null,
+  opts: { sel?: string; moves?: readonly Position[]; cls?: string } = {},
+): string {
+  const at = new Map(units.map((u) => [posKey(u.position), u]));
+  const sel = opts.sel !== undefined ? units.find((u) => u.id === opts.sel) : undefined;
+  const mv = new Set((opts.moves ?? []).map(posKey));
+  const cells: string[] = [];
+  for (let row = 0; row < H; row += 1)
+    for (let col = 0; col < W; col += 1) {
+      const p = fromScreen(col, row, 0);
+      const u = at.get(posKey(p));
+      const base = bases === null ? -1 : bases.findIndex((b) => b.x === p.x && b.y === p.y);
+      const d = sel ? Math.abs(sel.position.x - p.x) + Math.abs(sel.position.y - p.y) : 0;
+      cells.push(
+        `<div class="${cls('cell', (p.x + p.y) % 2 === 0 ? 'lt' : 'dk', base >= 0 && 'base', base >= 0 && (base === 0 ? 'base-own' : 'base-enemy'), mv.has(posKey(p)) && 'is-move')}" data-x="${p.x}" data-y="${p.y}">${base >= 0 ? `<span class="base-tag">${base === 0 ? '本陣' : '敵營'}</span>` : ''}${u ? pieceHTML(u, 0, { selected: u.id === opts.sel }) : ''}${mv.has(posKey(p)) ? `<span class="m-move" style="--d:${d}"></span>` : ''}</div>`,
+      );
+    }
+  return `<div class="board sc-board ${opts.cls ?? ''}" style="--cols:${W}">${cells.join('')}</div>`;
+}
+
+function demoBody(d: Demo): string {
+  if (d.kind === 'lock') {
+    const units = [
+      { id: 'k', owner: 0 as Seat, type: 'KING' as UnitType, x: 3, y: 0 },
+      { id: 'i1', owner: 0 as Seat, type: 'INFANTRY' as UnitType, x: 2, y: 1 },
+      { id: 'i2', owner: 0 as Seat, type: 'INFANTRY' as UnitType, x: 4, y: 1 },
+      { id: 'a1', owner: 0 as Seat, type: 'ARCHER' as UnitType, x: 2, y: 0 },
+      { id: 'c1', owner: 0 as Seat, type: 'CAVALRY' as UnitType, x: 0, y: 1 },
+    ].map((u) => ({
+      ...u,
+      hp: RULES.units[u.type].hp,
+      maxHp: RULES.units[u.type].hp,
+      shield: 0,
+      position: { x: u.x, y: u.y },
+    }));
+    return `<div class="sc-stage">${stageBoard(units, null, { cls: 'deploy-mini' })}</div><div class="sc-hud"><span class="muted">對手：佈陣中（不顯示任何兵力資訊）</span></div>`;
+  }
+  if (d.kind === 'reveal') {
+    const mk = (id: string, owner: Seat, type: UnitType, x: number, y: number) => ({
+      id,
+      owner,
+      type,
+      hp: RULES.units[type].hp,
+      maxHp: RULES.units[type].hp,
+      shield: 0,
+      position: { x, y },
+    });
+    const units = [
+      mk('k0', 0, 'KING', 3, 0),
+      mk('i0', 0, 'INFANTRY', 2, 1),
+      mk('i0b', 0, 'INFANTRY', 4, 1),
+      mk('a0', 0, 'ARCHER', 2, 0),
+      mk('c0', 0, 'CAVALRY', 0, 1),
+      mk('k1', 1, 'KING', 3, 6),
+      mk('i1', 1, 'INFANTRY', 3, 5),
+      mk('a1', 1, 'ARCHER', 1, 6),
+      mk('a1b', 1, 'ARCHER', 5, 6),
+      mk('c1', 1, 'CAVALRY', 6, 5),
+    ];
+    const at = new Map(units.map((u) => [posKey(u.position), u]));
+    const cells: string[] = [];
+    for (let row = 0; row < H; row += 1)
+      for (let col = 0; col < W; col += 1) {
+        const p = fromScreen(col, row, 0);
+        const u = at.get(posKey(p));
+        cells.push(
+          `<div class="${cls('cell', (p.x + p.y) % 2 === 0 ? 'lt' : 'dk')}" data-x="${p.x}" data-y="${p.y}">${u ? `<span class="rv ${u.owner === 0 ? 'rv-own' : 'rv-enemy'}" style="--i:${(u.owner === 0 ? 0 : 6) + ((row * W + col) % 6)}">${pieceHTML(u, 0)}</span>` : ''}</div>`,
+        );
+      }
+    return `<div class="sc-stage"><div class="board sc-board reveal-play ${speedCls()}" style="--cols:${W}">${cells.join('')}</div><span class="fx-first ${speedCls()}">先</span></div><div class="sc-hud"><span class="muted">你先手：第 1 回合只有 1 AP</span></div>`;
+  }
+  if (d.kind === 'result') {
+    const t = d.result ?? 'win';
+    return `<div class="sc-stage sc-result"><section class="result mini ${t} ${speedCls()}"><span class="result-seal">${t === 'win' ? '勝' : t === 'lose' ? '敗' : '和'}</span><h3 class="result-title">${t === 'win' ? '勝利' : t === 'lose' ? '失敗' : '和局'}</h3><p class="muted small">${t === 'win' ? '斬首 KING_KILLED' : t === 'lose' ? '孤王倒數 LONE_KING_TIMEOUT' : '回合上限 DRAW_TURN_LIMIT'}</p></section></div>`;
+  }
+  const h = demoHost(d);
+  if (h === null) return '';
+  const v = h.view(0);
+  if (v.phase !== 'BATTLE' && v.phase !== 'FINISHED') return '';
+  const sel = d.kind === 'select' && demoSel.get(d.id) === true ? d.unit : undefined;
+  const moves =
+    sel !== undefined
+      ? h
+          .legal(0)
+          .filter(
+            (a): a is Extract<MatchAction, { type: 'BASIC_MOVE' }> =>
+              a.type === 'BASIC_MOVE' && a.unitId === sel,
+          )
+          .map((a) => a.destination)
+      : [];
+  const maxAp = v.turn.turnNumber === 1 ? 1 : RULES.turn.actionPoints;
+  const lk = getLoneKingCountdowns(v, RULES).find((c) => c.status === 'COUNTING');
+  const hand = v.own?.hand ?? [];
+  return `<div class="sc-stage">${stageBoard(v.units, v.bases, sel !== undefined ? { sel, moves } : {})}</div>
+    <div class="sc-hud">
+      <span data-hud="ap">${apHTML(v.turn.actionPoints, maxAp)}</span>
+      <span data-hud="conv-0" class="${cls('conv', v.turn.tacticalConversionUsed && 'used')}">${icon('swap', 13)}轉換</span>
+      <span data-hud="deck-0">${icon('deck', 13)}${v.seats[0].deckCount}</span>
+      <span data-hud="pile-0">${icon('trash', 13)}${v.seats[0].discardPile.length}</span>
+      <span class="sc-hand" data-hud="hand-0">${hand.map((c) => `<i>${CARDS[c.definitionId].name}</i>`).join('') || '<i class="muted">（無手牌）</i>'}</span>
+      <span class="sc-opp">對手 <span data-hud="hand-1">${icon('cards', 13)}${v.seats[1].handCount}</span><span data-hud="deck-1">${icon('deck', 13)}${v.seats[1].deckCount}</span><span data-hud="pile-1">${icon('trash', 13)}${v.seats[1].discardPile.length}</span></span>
+      ${lk ? `<span class="badge badge-lone">${icon('hourglass', 12)}${lk.seat === 0 ? '你' : '對手'}孤王 ${lk.remainingOwnTurns}</span>` : ''}
+      ${v.result !== null ? `<span class="badge">${REASON_TEXT[v.result.reason].title}</span>` : ''}
+    </div>`;
+}
+
+const speedCls = () => `m-${animMode()}`;
+
+function showcaseScreen(): string {
+  const groups = new Map<string, Demo[]>();
+  for (const d of DEMOS) groups.set(d.group, [...(groups.get(d.group) ?? []), d]);
+  const mode = animMode();
+  return `<main class="page showcase" aria-labelledby="sc-t">
+    <header class="page-head">${btn('原型導覽', 'nav', { kind: 'ghost', ic: 'back', data: { to: '/review' } })}${brandMark('sm')}</header>
+    <h1 id="sc-t" class="h-display">動畫展示 <span class="muted">Animation Showcase</span></h1>
+    <p class="muted">Design Review 專用，不出現在玩家主畫面。每個棋盤示範都由正式引擎建立狀態、執行真實動作，再把<b>投影事件</b>送進與遊戲畫面相同的動畫佇列播放；數字全部來自事件。</p>
+    <div class="sc-toolbar">
+      <span class="speed" role="radiogroup" aria-label="動畫模式">${(
+        [
+          [1, '正常 1×'],
+          [2, '快速 2×'],
+          [0, '簡化'],
+        ] as const
+      )
+        .map(
+          ([n, l]) =>
+            `<button type="button" role="radio" aria-checked="${settings.speed === n}" class="${cls('chip', settings.speed === n && 'on')}" data-act="sc-speed" data-n="${n}">${l}</button>`,
+        )
+        .join('')}</span>
+      ${mode === 'simple' && settings.speed !== 0 ? '<span class="badge badge-warn">減少動態：自動使用簡化模式</span>' : ''}
+      ${btn('依序播放全部', 'demo-all', { kind: 'primary', ic: 'play', size: 'sm' })}
+      ${btn('停止', 'demo-stop', { kind: 'ghost', size: 'sm' })}
+    </div>
+    ${[...groups.entries()]
+      .map(
+        ([g, list]) =>
+          `<section class="sc-group"><h2 class="h-sec">${g}</h2><div class="sc-grid">${list
+            .map(
+              (d) => `<article class="sc-tile" data-demo="${d.id}">
+        <div class="sc-head"><b>${d.title}</b><span class="sc-time">${icon('clock', 12)}${d.timing}</span></div>
+        <div class="sc-body">${demoBody(d)}</div>
+        <p class="sc-note">${d.note}</p>
+        <div class="sc-actions">${btn('播放', 'demo-play', { kind: 'primary', size: 'sm', ic: 'play', data: { id: d.id } })}${btn('重設', 'demo-reset', { kind: 'ghost', size: 'sm', ic: 'undo', data: { id: d.id } })}</div>
+      </article>`,
+            )
+            .join('')}</div></section>`,
+      )
+      .join('')}
+  </main>`;
+}
+
+function demoTile(id: string): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`[data-demo="${id}"]`);
+}
+function resetDemo(id: string) {
+  demoCtrls.get(id)?.abort();
+  demoHosts.delete(id);
+  demoSel.delete(id);
+  const d = DEMOS.find((x) => x.id === id);
+  const t = demoTile(id)?.querySelector<HTMLElement>('.sc-body');
+  if (d && t) t.innerHTML = demoBody(d);
+}
+
+async function playDemo(id: string): Promise<void> {
+  const d = DEMOS.find((x) => x.id === id);
+  const tile = demoTile(id);
+  if (!d || !tile) return;
+  resetDemo(id);
+  const body = tile.querySelector<HTMLElement>('.sc-body');
+  if (!body) return;
+  const ctrl = new AbortController();
+  demoCtrls.set(id, ctrl);
+  tile.classList.add('playing');
+  try {
+    if (d.kind === 'select') {
+      await sleep(80);
+      demoSel.set(id, true);
+      body.innerHTML = demoBody(d);
+      await sleep(900);
+      return;
+    }
+    if (d.kind === 'lock') {
+      const b = body.querySelector<HTMLElement>('.board');
+      if (b) await playLockStamp(b, animMode(), ctrl.signal);
+      return;
+    }
+    if (d.kind === 'reveal' || d.kind === 'result') {
+      body.innerHTML = demoBody(d);
+      await sleep(animMode() === 'simple' ? 300 : animMode() === 'fast' ? 600 : 1200);
+      return;
+    }
+    const h = demoHost(d);
+    if (h === null) return;
+    const v0 = h.view(0);
+    if (v0.phase !== 'BATTLE') return;
+    const units = presOf(v0.units);
+    const lk = getLoneKingCountdowns(v0, RULES);
+    const seq = h.log(0).at(-1)?.seq ?? 0;
+    for (const a of d.actions?.(h) ?? []) {
+      const r = h.apply(a);
+      if (!r.ok) throw new Error(r.message);
+    }
+    const events = h
+      .log(0)
+      .filter((e) => e.seq > seq)
+      .map((e) => e.event);
+    const board = body.querySelector<HTMLElement>('.board');
+    if (!board) return;
+    const stage = new Stage({
+      board,
+      hudRoot: tile,
+      viewer: 0,
+      units: new Map(units.map((u) => [u.id, { ...u }])),
+      piece: (u) => pieceHTML(u, 0),
+      mode: animMode,
+      signal: ctrl.signal,
+      sideName: (s) => (s === 0 ? '你' : '對手'),
+    });
+    try {
+      await stage.play(events, lkExtras(lk, h.view(0), events));
+    } finally {
+      stage.dispose();
+      body.innerHTML = demoBody(d);
+    }
+  } finally {
+    tile.classList.remove('playing');
+    if (demoCtrls.get(id) === ctrl) demoCtrls.delete(id);
+  }
+}
+
+let demoAll: AbortController | null = null;
+async function playAllDemos() {
+  demoAll?.abort();
+  const ctrl = new AbortController();
+  demoAll = ctrl;
+  for (const d of DEMOS) {
+    if (ctrl.signal.aborted || route() !== '/animations') break;
+    demoTile(d.id)?.scrollIntoView({
+      block: 'center',
+      behavior: animMode() === 'simple' ? 'auto' : 'smooth',
+    });
+    await sleep(animMode() === 'simple' ? 100 : 350);
+    await playDemo(d.id);
+    await sleep(animMode() === 'simple' ? 150 : 450);
+  }
+}
+
 // ============================================================== events
 
 root.addEventListener('click', (ev) => {
@@ -2026,6 +2360,16 @@ root.addEventListener('click', (ev) => {
   if (el === null || el.hasAttribute('disabled')) return;
   const a = el.dataset['act'] ?? '';
   const d = el.dataset;
+  // Input is locked while an animation plays (no double submit); only skip / viewing actions pass.
+  if (S?.anim != null) {
+    if (a === 'anim-skip' || a === 'nav') S.anim.abort();
+    if (a === 'nav') go(d['to'] ?? '/');
+    else if (a === 'speed') {
+      settings.speed = Number(d['n']) as 0 | 1 | 2;
+      saveSettings();
+    }
+    return;
+  }
   switch (a) {
     case 'nav':
       if (d['to'] === '/' || d['to'] === '/review') S = null;
@@ -2056,6 +2400,24 @@ root.addEventListener('click', (ev) => {
       render();
       return;
     case 'noop':
+      return;
+    case 'sc-speed':
+      settings.speed = Number(d['n']) as 0 | 1 | 2;
+      saveSettings();
+      render();
+      return;
+    case 'demo-play':
+      void playDemo(d['id'] ?? '');
+      return;
+    case 'demo-reset':
+      resetDemo(d['id'] ?? '');
+      return;
+    case 'demo-all':
+      void playAllDemos();
+      return;
+    case 'demo-stop':
+      demoAll?.abort();
+      for (const c of demoCtrls.values()) c.abort();
       return;
   }
   if (S === null) return;
@@ -2126,7 +2488,16 @@ root.addEventListener('click', (ev) => {
     case 'dlock':
       if (act({ type: 'LOCK_DEPLOYMENT', seat: s.viewer })) {
         s.deployPick = null;
-        afterAction();
+        render();
+        const board = root.querySelector<HTMLElement>('.deploy-board');
+        const ctrl = new AbortController();
+        s.anim = ctrl;
+        void (board ? playLockStamp(board, animMode(), ctrl.signal) : Promise.resolve()).then(
+          () => {
+            s.anim = null;
+            afterAction();
+          },
+        );
       }
       return;
     // ---------------- battle
@@ -2396,27 +2767,6 @@ function onCell(x: number, y: number) {
   }
   render();
 }
-
-// float numbers after render (damage / shields from projected events)
-const origRender = render;
-void origRender;
-new MutationObserver(() => {
-  if (floatQueue.length === 0 || settings.reduceMotion) return;
-  const q = floatQueue;
-  floatQueue = [];
-  for (const f of q) {
-    const el = document.querySelector<HTMLElement>(
-      `.board .piece[data-unit="${CSS.escape(f.key)}"]`,
-    );
-    const host = el?.closest('.cell');
-    if (!host) continue;
-    const span = document.createElement('span');
-    span.className = `float float-${f.kind}`;
-    span.textContent = f.text;
-    host.appendChild(span);
-    window.setTimeout(() => span.remove(), 1400);
-  }
-}).observe(root, { childList: true });
 
 // boot
 {

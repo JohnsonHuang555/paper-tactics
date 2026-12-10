@@ -1,5 +1,6 @@
 # UI 原型規格與操作說明（UI_PROTOTYPE_SPEC）— Phase 2
 
+> 動畫（Phase 2 Addendum）：[ANIMATION_SPEC.md](ANIMATION_SPEC.md)；Animation Showcase `#/animations`。
 > 設計輸入：[UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)（規則以 [GAME_RULES.md](GAME_RULES.md)、[CARD_CATALOG.md](CARD_CATALOG.md) 為準）。設計系統：[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)。實作交接：[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)。
 > 原型：`design/prototype/dist/paper-tactics-prototype.html`（單一檔案，離線可開）。原始碼：`design/prototype/src/`。PNG：`python3 design/screenshots/capture.py` 產生 81 張（Desktop 57、Mobile 24）。
 > **原型不是產品程式碼**：沒有 React、沒有後端、沒有 Supabase。它直接打包正式引擎（Ruleset v1.3），所有合法操作、預覽與結果都由引擎判定。
@@ -91,16 +92,19 @@
 ### 16 規則與設定（`rules` / `settings`）
 規則：目錄 + 四兵種迷你棋盤（移動圓圈 / 攻擊角框）、相剋、回合與 AP、十種卡牌、護盾、戰術轉換、本陣與勝負、孤王倒數（強調「己方回合不是總回合」）、和局。設定：動畫速度、攻擊前確認、音效（預留）、高對比、大字、減少動態，以及原型專用「暫停計時」。不含新手教學。
 
+### 動畫（Phase 2 Addendum，`anim-*` / `animation-showcase`）
+所有戰鬥畫面的操作（含 AI 回合）都經過事件驅動動畫：快照 → 引擎 → 投影事件 → 動畫佇列 → 正式 PlayerView。播放期間棋盤下方顯示「動畫播放中・輸入暫停」與速度、略過；控制項呈鎖定外觀。佈陣鎖定有「鎖」印章、亮陣有墨暈浮現、結算有印章。Showcase 頁 33 個示範可單獨播放與切換模式。規格見 ANIMATION_SPEC。
+
 ### Developer Balance Sandbox（`dev-sandbox`）
 只從原型導覽進入，主畫面不顯示。所有控制停用；列出 Ruleset、雙方陣型（F06 / F07）、固定 Seed、AI vs AI、Replay 檢視；註明數值編輯需先以 `rulesetIssues()` 等驗證。
 
 ## 4. PNG 清單
 
-`design/screenshots/png/`（ZIP：`paper-tactics-phase2-png.zip`）。Desktop 1440×900（另有 `desktop-battle-1280` 為 1280×720）；Mobile 390×844 @2x（另有 `mobile-battle-360` 為 360×780）。規則、設計系統、流程、導覽為整頁截圖。
+`design/screenshots/png/`（ZIP：`paper-tactics-phase2-png.zip`；88 張）。動畫影片與 GIF：`design/screenshots/video/`（ZIP：`paper-tactics-phase2-animation.zip`）。Desktop 1440×900（另有 `desktop-battle-1280` 為 1280×720）；Mobile 390×844 @2x（另有 `mobile-battle-360` 為 360×780）。規則、設計系統、流程、導覽為整頁截圖。
 
-Desktop：home、setup-ai、setup-hotseat、deployment-empty、deployment、deployment-waiting、reveal、battle、battle-1280、select-king、select-infantry、select-archer、select-cavalry、acted、ap-zero、win-attack、win-base、card-detail、card-selection、card-mode-blocked、pincer、march、reposition、gallop、volley、volley-preview、charge、charge-base、conversion、conversion-done、discard、lone-king、lone-king-self-enter、lone-king-enemy-enter、lone-king-final、lone-king-both、lone-king-discard、lone-king-turn-limit、lone-king-exempt、ai-turn、hotseat-mask、hotseat-p2-deploy、result-win-king、result-win-base、result-lk-counter、result-lk-timeout、result-surrender、result-afk、result-draw-noprogress、result-draw-turnlimit、surrender-dialog、rules、settings、design-system、screen-flow、review-index、dev-sandbox。
+Desktop：home、setup-ai、setup-hotseat、deployment-empty、deployment、deployment-waiting、reveal、battle、battle-1280、select-king、select-infantry、select-archer、select-cavalry、acted、ap-zero、win-attack、win-base、card-detail、card-selection、card-mode-blocked、pincer、march、reposition、gallop、volley、volley-preview、charge、charge-base、conversion、conversion-done、discard、lone-king、lone-king-self-enter、lone-king-enemy-enter、lone-king-final、lone-king-both、lone-king-discard、lone-king-turn-limit、lone-king-exempt、ai-turn、hotseat-mask、hotseat-p2-deploy、result-win-king、result-win-base、result-lk-counter、result-lk-timeout、result-surrender、result-afk、result-draw-noprogress、result-draw-turnlimit、surrender-dialog、rules、settings、design-system、screen-flow、review-index、dev-sandbox、animation-showcase、anim-card-cast、anim-arrow-impact、anim-showcase-lone-king、anim-showcase-finale。
 
-Mobile：home、setup-ai、deployment、reveal、battle、battle-360、select-archer、unit-sheet、card-selection、card-detail、volley、charge-base、conversion、discard、lone-king、lone-king-final、lone-king-both、ai-turn、hotseat-mask、log-sheet、result、result-win、rules、design-system。
+Mobile：home、setup-ai、deployment、reveal、battle、battle-360、select-archer、unit-sheet、card-selection、card-detail、volley、charge-base、conversion、discard、lone-king、lone-king-final、lone-king-both、ai-turn、hotseat-mask、log-sheet、result、result-win、rules、design-system、animation-showcase、anim-card-cast。
 
 ## 5. 需要 Design Review 決定的設計選擇
 

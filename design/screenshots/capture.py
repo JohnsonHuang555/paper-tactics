@@ -83,6 +83,11 @@ SHOTS = [
     ('screen-flow', '/flow', D, []),
     ('review-index', '/review', D, []),
     ('dev-sandbox', '/dev', D, []),
+    ('animation-showcase', '/animations', D, []),
+    ('anim-card-cast', '/s/volley-preview', D, ['eval:localStorage.setItem("pt-proto-settings", JSON.stringify({speed:1, timerPaused:true}))', 'click:[data-act="decl-submit"]', 'wait:380']),
+    ('anim-arrow-impact', '/s/volley-preview', D, ['click:[data-act="decl-submit"]', 'wait:700']),
+    ('anim-showcase-lone-king', '/animations', D, ['eval:document.querySelector(\'[data-demo="lk-trigger"]\').scrollIntoView({block:"center"})', 'wait:200', 'click:[data-demo="lk-trigger"] [data-act="demo-play"]', 'wait:900']),
+    ('anim-showcase-finale', '/animations', D, ['eval:document.querySelector(\'[data-demo="f-king"]\').scrollIntoView({block:"center"})', 'wait:200', 'click:[data-demo="f-king"] [data-act="demo-play"]', 'wait:900']),
     # ---- mobile
     ('home', '/', M, []),
     ('setup-ai', '/setup/ai', M, []),
@@ -108,6 +113,8 @@ SHOTS = [
     ('result-win', '/s/r-king', M, []),
     ('rules', '/rules', M, []),
     ('design-system', '/design-system', M, []),
+    ('animation-showcase', '/animations', M, []),
+    ('anim-card-cast', '/s/volley-preview', M, ['click:.action-bar [data-act="decl-submit"]', 'wait:380']),
 ]
 
 
@@ -136,7 +143,7 @@ async def run(only, out):
                 elif k == 'eval':
                     await pg.evaluate(v)
             await pg.wait_for_timeout(450)
-            full = name in ('rules', 'design-system', 'review-index', 'screen-flow', 'settings') or (prefix == 'mobile' and name in ('deployment', 'setup-ai'))
+            full = name in ('rules', 'design-system', 'review-index', 'screen-flow', 'settings', 'animation-showcase') or (prefix == 'mobile' and name in ('deployment', 'setup-ai'))
             await pg.screenshot(path=str(out / fname), full_page=full)
             # 256-colour palette: ~3x smaller, visually identical for this flat UI
             Image.open(out / fname).convert('RGB').quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out / fname, optimize=True)

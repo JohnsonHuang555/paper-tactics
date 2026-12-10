@@ -15,6 +15,7 @@
 │ AI：chooseAgentAction（BASELINE_1D1B = BALANCED 預設設定）            │
 └────────────────────────────── 訊息 ─────────────────────────────────┘
           ↓ PlayerView + legalActions + 投影事件 + 預覽     ↑ MatchAction
+          （投影事件 → 動畫佇列 → Presentation State → PlayerView；見 ANIMATION_SPEC §1、§9）
 ┌──────────────────────────── 渲染層（React）──────────────────────────┐
 │ 只讀上面的資料；不 import MatchState / GameState / deck / seed          │
 │ 共用純函式：getLoneKingCountdowns、cards.ts 的宣告步驟（declaration）   │
@@ -104,7 +105,11 @@ END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS
 | P2 | 音效 | 設定預留 |
 | P2 | 完整字型與授權聲明 | 原型只內嵌子集 |
 
-## 8. 測試建議
+## 8. 動畫
+
+事件驅動動畫的完整交接（佇列輸入、Presentation reducer、事件覆蓋表、略過 / 重新連線、模式與鎖定、測試）見 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) §9。原型對照：`design/prototype/src/anim.ts`（`Stage`）、`main.ts` 的 `markAnim` / `playPending`。
+
+## 9. 測試建議
 
 - 以 Playwright 重現流程 A–F（原型的 `design/screenshots/capture.py` 與 Phase 2 端對端點擊可作為起點），斷言：0 次引擎拒絕、遮蔽時 DOM 無手牌、對手回合輸入鎖定。
 - 視覺回歸：沿用 81 個畫面 / 情境的 PNG 作為基準。

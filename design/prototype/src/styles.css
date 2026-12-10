@@ -3487,3 +3487,774 @@ a {
     display: none;
   }
 }
+
+/* ================================================================== animation (Phase 2 addendum, ANIMATION_SPEC.md) */
+.board {
+  position: relative;
+}
+.board.hold .cell .piece,
+.board.hold .cell .m-move,
+.board.hold .cell .m-attack,
+.board.hold .cell .m-win,
+.board.hold .cell .m-next,
+.board.hold .cell .m-pick {
+  visibility: hidden;
+}
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+.fx-global {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+}
+.fx-piece {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+.fx-piece .piece {
+  --cell: inherit;
+}
+.fx-piece.fx-speed .piece {
+  box-shadow:
+    -14px 0 0 -6px rgba(31, 29, 26, 0.18),
+    -26px 0 0 -10px rgba(31, 29, 26, 0.1);
+}
+.fx {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.fx svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-slash .stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.8));
+}
+.fx-slash.own .stroke {
+  stroke: var(--own-ink);
+}
+.fx-slash.enemy .stroke {
+  stroke: var(--enemy-ink);
+}
+.fx-slash .s2 {
+  stroke-width: 4;
+  opacity: 0.8;
+}
+.fx-slash.heavy .stroke {
+  stroke-width: 13;
+}
+.fx-slash.charge .stroke {
+  stroke-width: 6;
+}
+.fx-slash .seal-box {
+  fill: var(--enemy);
+  opacity: 0.85;
+}
+.fx-slash.own .seal-box {
+  fill: var(--own);
+}
+.fx-slash text {
+  font: 700 38px var(--serif);
+  fill: #fff8ef;
+}
+.fx-ring {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+}
+.fx-ring.heavy {
+  border: 5px solid var(--enemy-ink);
+}
+.fx-ring.shield {
+  border: 4px double var(--own);
+  background: radial-gradient(circle, rgba(44, 74, 126, 0.15), transparent 70%);
+}
+.fx-ring.shield.enemy {
+  border-color: var(--enemy);
+}
+.fx-ring.lk {
+  border: 3px solid var(--warn);
+  box-shadow: 0 0 0 6px rgba(138, 80, 16, 0.2);
+}
+.fx-ring.lk.final {
+  border-color: var(--enemy-ink);
+  box-shadow: 0 0 0 8px rgba(135, 50, 31, 0.25);
+}
+.fx-shield-hit {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(44, 74, 126, 0.3), rgba(44, 74, 126, 0) 70%);
+}
+.fx-shield-hit span {
+  font: 700 14px var(--serif);
+  color: var(--own-ink);
+  background: var(--card-bg);
+  border: 1.5px solid var(--own);
+  border-radius: 999px;
+  padding: 0 6px;
+  transform: translateY(70%);
+}
+.fx-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  z-index: 3;
+}
+.fx-num b {
+  font: 700 26px/1 var(--serif);
+  color: var(--enemy-ink);
+  text-shadow:
+    0 0 3px var(--paper),
+    0 0 8px var(--paper),
+    0 2px 0 var(--paper);
+}
+.fx-num b.blocked {
+  color: var(--own);
+}
+.fx-num .tag {
+  font: 700 10.5px/16px var(--sans);
+  font-style: normal;
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.fx-num .tag-counter {
+  background: var(--gold);
+  color: #fff;
+}
+.fx-num .tag-card {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fx-blot {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 45% 40%,
+    rgba(31, 29, 26, 0.7),
+    rgba(31, 29, 26, 0.35) 45%,
+    transparent 70%
+  );
+  filter: blur(1px);
+}
+.fx-trail {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 29, 26, 0.25), transparent 65%);
+}
+.fx-zoc span {
+  font: 700 12px var(--sans);
+  color: #fff;
+  background: var(--enemy);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.fx-arrow {
+  position: absolute;
+  width: 34px;
+  height: 4px;
+  margin: -2px 0 0 -17px;
+  background: linear-gradient(90deg, transparent, var(--ink) 30%);
+  border-radius: 2px;
+}
+.fx-arrow::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  border-left: 9px solid var(--ink);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+.fx-arrow.own {
+  background: linear-gradient(90deg, transparent, var(--own-ink) 30%);
+}
+.fx-arrow.own::after {
+  border-left-color: var(--own-ink);
+}
+.fx-arrow.enemy {
+  background: linear-gradient(90deg, transparent, var(--enemy-ink) 30%);
+}
+.fx-arrow.enemy::after {
+  border-left-color: var(--enemy-ink);
+}
+.fx-cast {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: var(--sh-2);
+  white-space: nowrap;
+  z-index: 5;
+}
+.fx-cast.card-atk {
+  border-left-color: var(--enemy);
+}
+.fx-cast.card-mov {
+  border-left-color: var(--own);
+}
+.fx-cast.card-tac {
+  border-left-color: var(--gold);
+}
+.fx-cast b {
+  font: 700 20px var(--serif);
+  letter-spacing: 0.06em;
+}
+.fx-cast small {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.fx-cast-ap {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px var(--serif);
+}
+.fx-turn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 40px;
+  background: rgba(31, 29, 26, 0.86);
+  color: var(--paper);
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 6;
+}
+.fx-turn.own {
+  background: rgba(31, 54, 95, 0.92);
+}
+.fx-turn.enemy {
+  background: rgba(135, 50, 31, 0.92);
+}
+.fx-turn b {
+  font: 700 22px var(--serif);
+  letter-spacing: 0.12em;
+}
+.fx-turn small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.fx-lk {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--warn-wash);
+  border: 2px solid var(--warn);
+  border-radius: 12px;
+  box-shadow: var(--sh-2);
+  white-space: nowrap;
+  z-index: 7;
+}
+.fx-lk.final {
+  background: repeating-linear-gradient(-45deg, #f7dccd 0 10px, #f2cfbe 10px 20px);
+  border-color: var(--enemy-ink);
+}
+.fx-lk-seal {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--warn);
+  color: #fff8ef;
+  font: 700 24px var(--serif);
+}
+.fx-lk.final .fx-lk-seal {
+  background: var(--enemy-ink);
+}
+.fx-lk b {
+  font: 700 16px var(--serif);
+}
+.fx-lk small {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.fx-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 8;
+}
+.fx-stamp span {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--cell) * 2.2);
+  height: calc(var(--cell) * 2.2);
+  padding: 0 calc(var(--cell) * 0.3);
+  border: 6px double #fff8ef;
+  outline: 4px solid var(--enemy);
+  background: var(--enemy);
+  color: #fff8ef;
+  font: 700 calc(var(--cell) * 0.95) / 1 var(--serif);
+  letter-spacing: 0.08em;
+  border-radius: 10px;
+  box-shadow: var(--sh-2);
+  white-space: nowrap;
+}
+.fx-stamp.win span {
+  background: var(--gold);
+  outline-color: var(--gold);
+}
+.fx-stamp.draw span {
+  background: var(--ink-2);
+  outline-color: var(--ink-2);
+}
+.fx-sweep {
+  position: absolute;
+  inset: -4%;
+  z-index: 7;
+}
+.fx-sweep svg {
+  width: 100%;
+  height: 100%;
+}
+.fx-sweep .stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  vector-effect: non-scaling-stroke;
+}
+.fx-sweep .stroke {
+  stroke-width: 14px;
+}
+.fx-sweep.lose .stroke {
+  stroke: var(--enemy-ink);
+}
+.fx-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(31, 29, 26, 0.35), rgba(31, 29, 26, 0.15));
+  z-index: 6;
+}
+.fx-card {
+  position: fixed;
+  width: 54px;
+  height: 74px;
+  border-radius: 6px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--sh-2);
+  text-align: center;
+  padding: 4px;
+}
+.fx-card b {
+  font: 700 12px/1.2 var(--serif);
+}
+.fx-card.back {
+  background: repeating-linear-gradient(45deg, var(--enemy) 0 6px, var(--enemy-ink) 6px 12px);
+  border-color: var(--enemy-ink);
+}
+.fx-float {
+  position: fixed;
+  font: 700 13px var(--sans);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--own);
+  color: #fff;
+  white-space: nowrap;
+}
+.fx-conv {
+  background: var(--gold);
+}
+.fx-lock {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.fx-lock span {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cell) * 1.5);
+  height: calc(var(--cell) * 1.5);
+  border-radius: 8px;
+  background: var(--own);
+  color: #fff8ef;
+  font: 700 calc(var(--cell) * 0.85) var(--serif);
+  border: 5px double #fff8ef;
+  box-shadow: var(--sh-2);
+}
+.fx-lock small {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--own-ink);
+  background: var(--card-bg);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+/* selection & legal hints (all modes; reduced-motion switches off below) */
+.piece.selected {
+  animation: selPop 110ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes selPop {
+  from {
+    transform: translateY(0) scale(0.92);
+  }
+}
+.m-move {
+  animation: hintIn 160ms ease-out both;
+  animation-delay: calc(var(--d, 0) * 25ms);
+}
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.m-attack {
+  animation: hintIn 160ms ease-out both;
+}
+/* reveal */
+.rv {
+  display: contents;
+}
+.reveal .rv > .piece,
+.reveal-play .rv > .piece {
+  animation: inkBloom 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 45ms + 150ms);
+}
+.reveal-play.m-fast .rv > .piece {
+  animation-duration: 260ms;
+  animation-delay: calc(var(--i) * 22ms + 60ms);
+}
+.reveal-play.m-simple .rv > .piece {
+  animation: none;
+}
+@keyframes inkBloom {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(1.3);
+  }
+}
+.sc-stage {
+  position: relative;
+}
+.fx-first {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--own);
+  color: #fff;
+  font: 700 24px var(--serif);
+  animation: stampIn 420ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  animation-delay: 900ms;
+}
+.fx-first.m-fast {
+  animation-delay: 420ms;
+  animation-duration: 210ms;
+}
+.fx-first.m-simple {
+  animation: none;
+}
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: scale(2) rotate(-14deg);
+  }
+}
+/* result entrance */
+.result {
+  animation: riseIn 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.result-seal {
+  animation: stampIn 500ms cubic-bezier(0.2, 0.9, 0.2, 1) 120ms both;
+}
+.result.m-fast,
+.result.m-fast .result-seal {
+  animation-duration: 200ms;
+}
+.result.m-simple,
+.result.m-simple .result-seal {
+  animation: none;
+}
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%);
+  }
+}
+.result.mini {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: 100%;
+  padding: 18px;
+  animation-name: riseInMini;
+}
+@keyframes riseInMini {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.result.mini .result-title {
+  font-size: 26px;
+}
+/* anim chip (input locked) */
+.anim-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.anim-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulse 0.8s infinite;
+}
+.anim-chip .chip.skip {
+  border-color: var(--ink);
+}
+/* showcase */
+.sc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px 0;
+  background: var(--paper);
+}
+.sc-group {
+  margin-bottom: 18px;
+}
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+}
+.sc-tile {
+  --cell: 42px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sc-tile.playing {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-wash);
+}
+.sc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sc-head b {
+  font: 700 15.5px var(--serif);
+}
+.sc-time {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.sc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.sc-board {
+  border-width: 2px;
+  box-shadow: none;
+}
+.sc-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-2);
+  width: 100%;
+}
+.sc-hud > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.sc-hud .ap i {
+  width: 12px;
+  height: 12px;
+}
+.sc-hand {
+  flex-wrap: wrap;
+}
+.sc-hand i {
+  font: 600 10.5px/16px var(--serif);
+  font-style: normal;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  padding: 0 4px;
+  background: var(--paper);
+}
+.sc-opp {
+  margin-left: auto;
+  gap: 6px !important;
+}
+.sc-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin: 0;
+}
+.sc-actions {
+  display: flex;
+  gap: 6px;
+}
+.sc-result {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .sc-grid {
+    grid-template-columns: 1fr;
+  }
+  .sc-tile {
+    --cell: min(calc((100vw - 60px) / 7), 46px);
+  }
+  .fx-cast b {
+    font-size: 16px;
+  }
+  .fx-turn b {
+    font-size: 18px;
+  }
+  .fx-lk {
+    padding: 8px 10px;
+  }
+  .fx-lk b {
+    font-size: 14px;
+  }
+  .fx-lk small {
+    white-space: normal;
+    max-width: 220px;
+  }
+}
+@media (max-width: 760px) {
+  .result:not(.mini) {
+    animation-name: riseInMobile;
+  }
+}
+@keyframes riseInMobile {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece.selected,
+  .m-move,
+  .m-attack,
+  .reveal .rv > .piece,
+  .reveal-play .rv > .piece,
+  .fx-first,
+  .result,
+  .result-seal {
+    animation: none !important;
+  }
+}
+.sc-tile .fx-lk {
+  white-space: normal;
+  width: 92%;
+}
+.sc-tile .fx-cast b {
+  font-size: 16px;
+}
+/* input lock while animating: visible, not just functional */
+.is-animating .hand .card,
+.is-animating .action-bar .btn,
+.is-animating .col-right .panel .btn,
+.is-animating .m-decl .btn {
+  opacity: 0.5;
+  cursor: progress;
+}
+.is-animating .board .cell {
+  cursor: progress;
+}
+.battle.d .board-col {
+  position: relative;
+}
+.battle.d .anim-chip {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 6px 4px 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: var(--sh-2);
+  z-index: 15;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.anim-simple .piece.selected,
+.anim-simple .m-move,
+.anim-simple .m-attack,
+.anim-simple .reveal .rv > .piece {
+  animation: none;
+}
