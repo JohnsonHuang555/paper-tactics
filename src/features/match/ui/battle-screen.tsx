@@ -741,6 +741,7 @@ export function BattleScreen(props: BattleScreenProps) {
         <span
           className={`badge ${myTurn ? 'badge-own' : 'badge-enemy'}`}
           data-turn={myTurn ? 'own' : 'other'}
+          data-seat={seat ?? undefined}
         >
           {battle === null
             ? '亮陣'
@@ -1332,8 +1333,8 @@ function ResultDialog(p: {
           ))}
         </div>
         <div className="actions" style={{ justifyContent: 'center' }}>
-          <button type="button" className="btn" onClick={p.onHome}>
-            回首頁
+          <button type="button" className="btn" data-act="home" onClick={p.onHome}>
+            返回首頁
           </button>
           <button
             type="button"

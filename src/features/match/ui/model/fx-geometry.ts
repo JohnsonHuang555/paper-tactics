@@ -79,3 +79,46 @@ export function flightStillValid(
     Math.abs(saved.sy - now.sy) <= tolerance
   );
 }
+
+/** A WAAPI keyframe (structural, so this module needs no DOM typings). */
+export type FxKeyframe = Record<string, string | number>;
+
+/**
+ * Phase 3D F09: keyframes of a melee / charge lunge. The animation runs with linear timing and
+ * per-segment easing, so the peak (the hit) is exactly at `impact` (fraction of the duration) —
+ * the moment the DAMAGE step starts — whatever easing the segments use.
+ */
+export function lungeKeyframes(
+  dx: number,
+  dy: number,
+  reach: number,
+  impact: number,
+  charge: boolean,
+): FxKeyframe[] {
+  const out = charge ? 'cubic-bezier(.55,0,.6,1)' : 'cubic-bezier(.3,.9,.4,1.15)';
+  return [
+    { transform: 'translate(0, 0)', offset: 0, easing: out },
+    {
+      transform: `translate(${String(dx * reach * 100)}%, ${String(dy * reach * 100)}%)`,
+      offset: impact,
+      easing: 'ease-out',
+    },
+    { transform: 'translate(0, 0)', offset: 1 },
+  ];
+}
+
+/** Arrow: flies in (ease-in) and arrives exactly at `impact`, then fades on the target. */
+export function arrowKeyframes(dx: number, dy: number, impact: number): FxKeyframe[] {
+  const at = `translate(${String(dx * 100)}%, ${String(dy * 100)}%)`;
+  return [
+    { transform: 'translate(0, 0)', opacity: 1, offset: 0, easing: 'ease-in' },
+    { transform: at, opacity: 1, offset: impact },
+    { transform: at, opacity: 0, offset: 1 },
+  ];
+}
+
+/** The slash CSS keyframes are centred at 45 % of the effect; shift them onto the impact. */
+export const SLASH_CENTER = 0.45;
+export function slashDelayMs(impact: number, ms: number): number {
+  return Math.max(0, Math.round((impact - SLASH_CENTER) * ms));
+}

@@ -60,7 +60,7 @@ export function SetupScreen(p: {
           </div>
           <p className="small muted" style={{ margin: '6px 0 0' }}>
             {rulesetId === 'v1.4-playtest'
-              ? '試玩版：騎兵基本移動直線 1~2 格，其餘同 v1.3。'
+              ? '試玩版：騎兵基本移動直線 1~2 格，其餘同 v1.3（尚未完成平衡驗證）。'
               : '正式版：騎兵基本移動 1 格。'}
           </p>
         </div>
@@ -90,6 +90,15 @@ export function SetupScreen(p: {
         <button type="button" className="btn btn-ghost" onClick={p.onBack}>
           返回
         </button>
+        <a
+          className="btn btn-ghost"
+          href="/rules"
+          target="_blank"
+          rel="noreferrer"
+          data-act="rules"
+        >
+          遊戲規則
+        </a>
         <button
           type="button"
           className="btn btn-primary"

@@ -477,3 +477,18 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
   - F06：`flightStillValid`；過期起點不使用。F07：歷史上限；各種情況清除 cast；dispose 後 noteCast 不保留。
 - 瀏覽器 `product-acceptance.py --only rel`：HP 只在傷害步驟改變、騎兵殘影；播放中切 OFF / 略過；OFF 終局結算；WAAPI 丟例外與不存在的錯誤注入（繼續可玩、HP 正確、棋子數正確、無頁面錯誤、結算出現）；AI → 玩家等待 ≤ 約 1 秒；結束回合播放中鎖定；Mobile 飛行中捲動 / 旋轉 → 安全取消、版面正常。其他各組回歸全部通過。
 - 合計：Vitest 1,790 → 1,810（+20）；沒有新增模擬。
+
+
+## 30. Phase 3D 測試（已實作）
+- `tests/features/match/stores.test.ts`：F08 每個播放操作都需要目前 owner 的 Guard（舊 owner、owner 0、錯誤 stream 全部無效）；`reset` 後失去所有權、owner 單調遞增。
+- `tests/features/match/phase3d.test.ts`（6，新增，ManualTimeSource）：F09 `impactFraction` = blockMs / showMs（各攻擊類型、FAST 等比例、SIMPLE 無攻擊特效）；關鍵影格在命中點、刀光延遲；NORMAL / FAST 的萬箭齊發（箭矢）與破軍（近戰）在真實 Runtime 中 DAMAGE 開始時間 = 攻擊開始 + 命中點（±1 ms），HP 在此之前不變；SIMPLE 只在 DAMAGE 改變 HP；首頁版本 = package.json。
+- 瀏覽器 `product-acceptance.py --only mvp --prod <無開發頁的正式建置>`（Chromium / Google Chrome）：
+  - F09：NORMAL / FAST / SIMPLE 近戰到命中特效的實際間隔（160 / 約 80 ms / 無攻擊特效），HP 在命中前保持舊值。
+  - F10：未受干擾的飛行不會被誤取消（Desktop / Mobile）；Desktop 敵方資訊展開、resize；Mobile 敵方資訊、戰況展開、旋轉、resize → 飛行取消、印記 / 攻擊 / 傷害保留、HP 正確、無橫向捲動。手牌捲動：出牌後手牌不再溢出，無法捲動，飛行不受影響。
+  - 正式入口完整單人對局（自動化簡單策略：能攻擊就攻擊，否則前進，再結束回合）打到自然終局 → 結算 → 再來一局：Desktop 1440（v1.4-playtest、45 秒）、Mobile 390（不限時）、Desktop 1280（v1.3、`Worker` 建構失敗 → AI 改用同執行緒並繼續）；確認 AI 在 Web Worker 執行。
+  - 本機雙人完整對局：雙方秘密佈陣開始時沒有對方棋子、每次換手遮罩沒有手牌 / 棋盤 / 戰況 / 情報、換手後沒有舊動畫、遮罩期間計時繼續（政策：不暫停）、自然終局、再來一局從遮罩開始。
+  - OS 減少動態（360 px）：只有簡化回饋、結果正確。
+  - 正式建置（無開發頁）：`/`、`/play?mode=ai`、`/play?mode=hotseat`、`/rules`、`/settings` 載入與重新整理；`/dev/runtime` 與未知網址回 404 玩家頁；`?scenario=` 被忽略；Worker 從正式 bundle 載入；沒有失敗的靜態資源；沒有頁面錯誤。
+- 既有各組（A / B / 十種卡 / 影片 / 其他 / 3B.1 回歸 / 3C.1 可靠性 / 動畫 / 版面）重跑一次全部通過。
+- 未驗證：真實 iPhone / Mobile Safari、WebKit（環境無法下載 Playwright WebKit）、Firefox、實際 Vercel 部署。
+- 合計：Vitest 1,810 → 1,817（+7）；沒有新增模擬。

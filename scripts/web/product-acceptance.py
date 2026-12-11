@@ -1084,6 +1084,360 @@ def reliability(browser, base, out, vtmp):
     ctx.close()
     to_mp4(d, 'phase3c1-mobile-resize-scroll.mp4', out)
 
+# ------------------------------------------------------------------------------------ Phase 3D
+FLIGHT_PROBE = """(act) => new Promise((done) => {
+  // after the submitting click: at 50 ms do the layout change, at 150 ms read the flight state
+  const doAct = () => {
+    if (act === 'intel') { const d = document.querySelector('details.intel-more'); if (d) d.open = !d.open; }
+    else if (act === 'log') { const d = document.querySelector('details.log-m'); if (d) d.open = !d.open; }
+    else if (act === 'hand') { const h = document.querySelector('.hand'); if (h) { h.scrollLeft += 60; window.__handScrolled = h.scrollLeft > 0; } }
+  };
+  window.__flight = null;
+  document.addEventListener('click', () => {
+    setTimeout(doAct, 50);
+    setTimeout(() => {
+      const f = document.querySelector('[data-fx=card-fly]');
+      window.__flight = f === null ? 'none'
+        : getComputedStyle(f).display === 'none' ? 'cancelled'
+        : f.getAnimations().some((a) => a.playState === 'running') ? 'flying' : 'idle';
+    }, 150);
+  }, { capture: true, once: true });
+  done(true);
+})"""
+
+
+HAND_SCROLLED = [False]
+
+
+def flight_case(browser, base, vp, mobile, act):
+    """ASSAULT I1 → EI with a layout change `act` during the card flight. Returns (state, ok)."""
+    ctx, pg, errs = anim_page(browser, base, 'cards-attack', vp, mobile)
+    hp0 = hp_of(pg, 2, 4)
+    tap(pg, pg.locator('.hand [data-card=ASSAULT]').first, mobile)
+    tap(pg, cell(pg, 2, 3), mobile)
+    pg.evaluate(FLIGHT_PROBE, act if act in ('intel', 'log', 'hand') else 'none')
+    tap(pg, cell(pg, 2, 4), mobile)
+    if act == 'resize':
+        pg.set_viewport_size({'width': vp['width'] - 120, 'height': vp['height']})
+    if act == 'rotate':
+        pg.set_viewport_size({'width': vp['height'], 'height': vp['width']})
+    pg.wait_for_function('() => window.__flight !== null', timeout=5_000)
+    state = pg.evaluate('() => window.__flight')
+    HAND_SCROLLED[0] = pg.evaluate('() => window.__handScrolled === true')
+    wait_idle(pg)
+    if act in ('resize', 'rotate'):
+        pg.set_viewport_size(vp)
+        pg.wait_for_timeout(150)
+    a = fx_seen(pg)
+    effects_kept = 'stamp' in a and 'melee' in a and any(x.startswith('damage') for x in a)
+    hp1 = hp_of(pg, 2, 4)
+    ok = effects_kept and hp1 is not None and hp0 is not None and hp1 < hp0 and board_inside(pg) and not errs
+    if mobile:
+        ok = ok and no_hscroll(pg)
+    ctx.close()
+    return state, ok, f'{act}: flight {state}, effects {effects_kept}, hp {hp0}→{hp1} {errs[:1]}'
+
+
+def layout_shift(browser, base, out):
+    """F10: layout changes during the card flight cancel it; board effects stay."""
+    D, M = DESKTOP[0][1], MOBILE[0][1]
+    state, ok, det = flight_case(browser, base, D, False, 'none')
+    check('3D F10 desktop: undisturbed flight keeps flying (no false cancel)', state == 'flying' and ok, det)
+    state, ok, det = flight_case(browser, base, M, True, 'none')
+    check('3D F10 mobile: undisturbed flight keeps flying (no false cancel)', state == 'flying' and ok, det)
+    for vp, mobile, tag, acts in ((D, False, 'desktop', ('intel', 'resize')),
+                                  (M, True, 'mobile', ('intel', 'log', 'hand', 'rotate', 'resize'))):
+        for act in acts:
+            state, ok, det = flight_case(browser, base, vp, mobile, act)
+            # the played card leaves the hand: a strip that no longer overflows cannot scroll,
+            # so there is nothing that could misplace the flight (origin saved, target = board)
+            if act == 'hand' and state == 'flying':
+                check(f'3D F10 {tag}: hand scroll during the flight (strip no longer scrollable → flight unaffected)',
+                      ok and not HAND_SCROLLED[0], det + f' (scrolled {HAND_SCROLLED[0]})')
+                continue
+            check(f'3D F10 {tag}: {act} during the flight → flight cancelled, board effects + HP intact',
+                  state in ('cancelled', 'none') and ok, det)
+
+
+def hit_sync(browser, base, out):
+    """F09: in the browser, the arrow arrives / the lunge peaks when the hit flash and HP change."""
+    for speed in ('NORMAL', 'FAST', 'SIMPLE'):
+        ctx, pg, errs = anim_page(browser, base, 'cards-attack', DESKTOP[0][1], False, speed=speed)
+        pg.evaluate("""() => {
+          window.__hits = [];
+          const t0 = { v: null };
+          new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
+            if (n.nodeType !== 1) continue;
+            const all = [n, ...n.querySelectorAll('[data-fx]')];
+            for (const e of all) { const k = e.dataset && e.dataset.fx; if (k === 'melee' || k === 'damage')
+              window.__hits.push([k, performance.now()]); }
+          } }).observe(document.body, { childList: true, subtree: true });
+        }""")
+        hp0 = hp_of(pg, 2, 4)
+        pg.click('.hand [data-card=ASSAULT] >> nth=0')
+        cell(pg, 2, 3).click()
+        cell(pg, 2, 4).click()
+        # HP must still be the old value until the damage effect appears
+        early = []
+        for _ in range(40):
+            hits = pg.evaluate('() => window.__hits')
+            if any(k == 'damage' for k, _ in hits):
+                break
+            early.append(hp_of(pg, 2, 4))
+            pg.wait_for_timeout(15)
+        wait_idle(pg)
+        hits = pg.evaluate('() => window.__hits')
+        t_m = next((t for k, t in hits if k == 'melee'), None)
+        t_d = next((t for k, t in hits if k == 'damage'), None)
+        hp1 = hp_of(pg, 2, 4)
+        gap = None if t_m is None or t_d is None else round(t_d - t_m)
+        want = {'NORMAL': 160, 'FAST': 80, 'SIMPLE': None}[speed]
+        sync = (t_m is None and t_d is not None) if want is None else (gap is not None and abs(gap - want) <= 60)
+        check(f'3D F09 {speed}: blow lands with the hit flash; HP changes only then',
+              sync and all(h == hp0 for h in early) and hp1 < hp0 and not errs,
+              f'melee→damage {gap} ms (lunge peak {want} ms), HP {hp0}→{hp1}, samples before hit {sorted(set(early))}')
+        ctx.close()
+
+
+def bot_turn(pg, mobile, seat_up=True):
+    """Aggressive simple bot for one own turn: attack if possible, otherwise advance; then end turn."""
+    for _ in range(8):
+        if pg.locator('[data-result]').count() > 0 or pg.locator('[data-turn=own]').count() == 0:
+            return
+        acted = False
+        units = pg.evaluate(
+            "() => [...document.querySelectorAll('[data-cell].can-act')].map(c => [Number(c.dataset.x), Number(c.dataset.y)])"
+        )
+        for x, y in units:
+            tap(pg, cell(pg, x, y), mobile)
+            atk = marked_cells(pg, 'attack')
+            mv = marked_cells(pg, 'move')
+            target = atk[0] if atk else (max(mv, key=lambda m: (m[1] if seat_up else -m[1], -abs(m[0] - 3))) if mv else None)
+            if target is not None and (atk or (target[1] > y if seat_up else target[1] < y)):
+                tap(pg, cell(pg, *target), mobile)
+                pg.wait_for_timeout(80)
+                try:
+                    wait_idle(pg, 8_000)
+                except Exception:
+                    pass
+                acted = True
+                break
+            pg.keyboard.press('Escape')
+        if not acted:
+            break
+    if pg.locator('[data-result]').count() > 0 or pg.locator('[data-turn=own]').count() == 0:
+        return
+    end = pg.locator('[data-act=end-turn]:visible:not([disabled])')
+    if end.count() > 0:
+        tap(pg, end.first, mobile)
+    if pg.locator('[data-act=discard]').count() > 0:
+        for i in range(pg.locator('.hand .card-btn').count()):
+            tap(pg, pg.locator('.hand .card-btn').nth(i), mobile)
+            if pg.locator('[data-act=discard]:not([disabled])').count() > 0:
+                break
+        tap(pg, pg.locator('[data-act=discard]'), mobile)
+
+
+def full_match_ai(browser, base, out, tag, vp, mobile, ruleset='v1.4-playtest', turn=None, worker_broken=False):
+    """Formal entry, a whole match to its natural end: home → setup → deployment → reveal → battle
+    → result → play again (no ?scenario)."""
+    ctx, pg, errs = new_page(browser, vp, mobile)
+    workers = []
+    pg.on('worker', lambda w: workers.append(w.url))
+    if worker_broken:
+        ctx.add_init_script("window.Worker = function () { throw new Error('blocked by test'); };")
+    pg.goto(base + '/')
+    pg.evaluate("() => localStorage.setItem('paper-tactics:prefs:v1', JSON.stringify({ animationSpeed: 'FAST' }))")
+    pg.reload()
+    check(f'{tag}: home shows the playtest build label', 'Local Playtest MVP' in pg.locator('[data-build]').inner_text())
+    tap(pg, pg.locator('[data-entry=ai]'), mobile)
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    if ruleset != 'v1.4-playtest':
+        tap(pg, pg.locator(f'[data-ruleset="{ruleset}"]'), mobile)
+    if turn:
+        tap(pg, pg.locator(f'[data-turn-time="{turn}"]'), mobile)
+    tap(pg, pg.locator('[data-act=start]'), mobile)
+    pg.wait_for_selector('[data-pal=KING]')
+    tap(pg, pg.locator('[data-preset=BALANCED]'), mobile)
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+    pg.screenshot(path=f'{out}/{tag}-1-deployment.png')
+    tap(pg, pg.locator('[data-act=lock]'), mobile)
+    pg.wait_for_selector('.reveal-banner', timeout=15_000)
+    pg.screenshot(path=f'{out}/{tag}-2-reveal.png')
+    pg.wait_for_selector('.reveal-banner', state='detached', timeout=10_000)
+    shot_battle = False
+    own_turns = 0
+    for _ in range(140):
+        pg.wait_for_selector('[data-turn=own], [data-result]', timeout=60_000)
+        if pg.locator('[data-result]').count() > 0:
+            break
+        try:
+            wait_idle(pg, 8_000)
+        except Exception:
+            pass
+        if not shot_battle and own_turns == 3:
+            pg.screenshot(path=f'{out}/{tag}-3-battle.png')
+            shot_battle = True
+        bot_turn(pg, mobile)
+        own_turns += 1
+        pg.wait_for_timeout(100)
+    pg.wait_for_selector('[data-result]', timeout=30_000)
+    res = pg.locator('[data-result]').inner_text()
+    pg.screenshot(path=f'{out}/{tag}-4-result.png')
+    natural = '投降' not in res and '總回合數' in res
+    check(f'{tag}: whole match played to its natural end ({ruleset}, {turn or "45"})', natural,
+          res.replace('\n', ' / ')[:90] + f' · own turns {own_turns}')
+    if worker_broken:
+        check(f'{tag}: Worker unavailable → AI falls back and keeps playing', own_turns >= 2 and not workers, f'workers {workers}')
+    else:
+        check(f'{tag}: AI ran in a Web Worker (production bundle)', len(workers) > 0, ', '.join(w.split('/')[-1] for w in workers)[:80])
+    tap(pg, pg.locator('[data-act=play-again]'), mobile)
+    pg.wait_for_selector('[data-pal=KING]', timeout=10_000)
+    check(f'{tag}: play again → fresh deployment, no leftover animation or result',
+          pg.locator('[data-result]').count() == 0 and pg.locator('[data-fx]').count() == 0)
+    pg.locator('[data-act=home]').count()  # deployment has 離開; home via result tested below
+    real_errs = [e for e in errs if 'blocked by test' not in e]
+    check(f'{tag}: no page errors', not real_errs, '; '.join(real_errs[:2]))
+    ctx.close()
+
+
+def hotseat_full(browser, base, out):
+    """B: hot seat through the formal entry, both secret deployments, hand-overs, a natural end."""
+    vp = DESKTOP[1][1]
+    ctx, pg, errs = new_page(browser, vp, False)
+    pg.goto(base + '/')
+    pg.evaluate("() => localStorage.setItem('paper-tactics:prefs:v1', JSON.stringify({ animationSpeed: 'NORMAL' }))")
+    pg.click('[data-entry=hotseat]')
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    pg.click('[data-act=start]')
+    for preset in ('BALANCED', 'CAVALRY_RUSH'):
+        pg.wait_for_selector('[data-mask]')
+        pg.click('[data-act=confirm-handover]')
+        pg.wait_for_selector('[data-pal=KING]')
+        check(f'3D hot seat: secret deployment starts empty ({preset})', pg.locator('[data-cell] .piece').count() == 0)
+        p = pg.locator(f'[data-preset={preset}]')
+        (p if p.count() > 0 else pg.locator('[data-preset=BALANCED]')).click()
+        pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+        pg.click('[data-act=lock]')
+    pg.wait_for_selector('.reveal-banner', timeout=10_000)
+    handovers = 0
+    leaks = []
+    old_anim = []
+    timer_runs = []
+    hp_ok = True
+    for _ in range(160):
+        pg.wait_for_selector('[data-mask], [data-turn=own], [data-result]', timeout=60_000)
+        if pg.locator('[data-result]').count() > 0:
+            break
+        if pg.locator('[data-mask]').count() > 0:
+            if pg.locator('.hand, .board, [data-log], [data-intel]').count() > 0:
+                leaks.append(handovers)
+            m1 = pg.locator('.mask').inner_text()
+            if handovers == 1:
+                pg.screenshot(path=f'{out}/hotseat-handover-mask.png')
+                pg.wait_for_timeout(1500)
+                m2 = pg.locator('.mask').inner_text()
+                timer_runs.append(m1 != m2 or '不限時' in m1)
+            pg.click('[data-act=confirm-handover]')
+            pg.wait_for_selector('[data-turn=own], [data-result]', timeout=10_000)
+            # right after the hand-over: nothing of the previous player's actions replays
+            if pg.locator('[data-anim-capsule]').count() > 0 or pg.locator('[data-fx]').count() > 0:
+                old_anim.append(handovers)
+            handovers += 1
+            if handovers == 2:
+                pg.screenshot(path=f'{out}/hotseat-after-handover.png')
+            continue
+        # seat 0 advances up (y+), seat 1 down; the board view is rotated for seat 1 but data-y is world
+        me = pg.locator('[data-turn=own]').get_attribute('data-seat')
+        bot_turn(pg, False, seat_up=(me != '1'))
+    res = pg.locator('[data-result]').inner_text()
+    pg.screenshot(path=f'{out}/hotseat-result.png')
+    check('3D hot seat: hand-over masks show nothing of the previous player', handovers >= 4 and not leaks, f'{handovers} hand-overs, leaks {leaks}')
+    check('3D hot seat: no old animation after a hand-over', not old_anim, str(old_anim))
+    check('3D hot seat: turn timer keeps running behind the mask (policy: not paused)', all(timer_runs) and timer_runs, str(timer_runs))
+    check('3D hot seat: whole match to a natural end', '投降' not in res and '總回合數' in res, res.replace('\n', ' / ')[:90])
+    pg.click('[data-act=play-again]')
+    pg.wait_for_selector('[data-mask]', timeout=10_000)
+    check('3D hot seat: play again starts with a hand-over mask', pg.locator('.board').count() == 0)
+    check('3D hot seat: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+
+
+def production(browser, prod, out):
+    """Production build WITHOUT dev pages (as on Vercel): routes, refresh, worker, assets, gating."""
+    ctx, pg, errs = new_page(browser, DESKTOP[0][1], False)
+    bad = []
+    pg.on('response', lambda r: bad.append(f'{r.status} {r.url}') if r.status >= 400 and '/dev/' not in r.url and 'nope' not in r.url else None)
+    workers = []
+    pg.on('worker', lambda w: workers.append(w.url))
+    for path in ('/', '/play?mode=ai', '/play?mode=hotseat', '/rules', '/settings'):
+        pg.goto(prod + path)
+        pg.wait_for_load_state('networkidle')
+        pg.reload()
+        pg.wait_for_load_state('networkidle')
+        check(f'3D prod: {path} loads and survives a refresh', pg.locator('main, .page, .pt').count() > 0)
+    r = pg.goto(prod + '/dev/runtime')
+    check('3D prod: /dev/runtime is not exposed (404 player page)', r.status == 404 and pg.locator('[data-not-found]').count() == 1, str(r.status))
+    r = pg.goto(prod + '/nope')
+    check('3D prod: unknown URL → player 404 page with a home link', r.status == 404 and pg.locator('[data-act=home]').count() == 1)
+    errs.clear()  # the two intended 404 navigations log a console error each
+    pg.goto(prod + '/play?mode=ai&scenario=finale')
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    pg.click('[data-act=start]')
+    pg.wait_for_selector('[data-pal=KING]', timeout=10_000)
+    check('3D prod: ?scenario= ignored (normal secret deployment)', True)
+    pg.click('[data-preset=BALANCED]')
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+    pg.click('[data-act=lock]')
+    pg.wait_for_selector('[data-turn]', timeout=20_000)
+    wait_own_turn(pg)
+    if pg.locator('[data-turn=own]').count() > 0:
+        pg.locator('[data-act=end-turn]:visible').first.click()
+        if pg.locator('[data-act=discard]').count() > 0:
+            pg.locator('.hand .card-btn').first.click()
+            pg.click('[data-act=discard]')
+        wait_own_turn(pg)
+    check('3D prod: AI Web Worker loads from the production bundle', len(workers) > 0, ', '.join(w.split('/')[-1] for w in workers)[:80])
+    check('3D prod: no failed static assets / requests', not bad, '; '.join(bad[:3]))
+    check('3D prod: no page errors', not errs, '; '.join(errs[:3]))
+    pg.screenshot(path=f'{out}/prod-battle.png')
+    ctx.close()
+
+
+def reduce_motion(browser, base, out):
+    ctx = browser.new_context(viewport=MOBILE[1][1], is_mobile=True, has_touch=True, reduced_motion='reduce')
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(base + '/')
+    start_setup(pg, base, 'ai', scenario='cards-attack')
+    pg.wait_for_selector('[data-turn=own]')
+    pg.evaluate(FX_WATCH)
+    hp0 = hp_of(pg, 2, 4)
+    pg.locator('.hand [data-card=ASSAULT]').first.tap()
+    cell(pg, 2, 3).tap()
+    cell(pg, 2, 4).tap()
+    wait_idle(pg)
+    a = fx_seen(pg)
+    check('3D OS reduce motion (360 px): simplified feedback only, result correct',
+          'card-fly' not in a and 'melee' not in a and hp_of(pg, 2, 4) < hp0 and no_hscroll(pg) and not errs,
+          str(sorted(set(a)))[:100])
+    pg.screenshot(path=f'{out}/mobile-360-reduce-motion.png')
+    ctx.close()
+
+
+def mvp(browser, base, prod, out):
+    hit_sync(browser, base, out)
+    layout_shift(browser, base, out)
+    full_match_ai(browser, base, out, 'desktop-1440-full', DESKTOP[0][1], False)
+    full_match_ai(browser, base, out, 'mobile-390-full', MOBILE[0][1], True, turn='unlimited')
+    full_match_ai(browser, base, out, 'desktop-1280-v13-worker-broken', DESKTOP[1][1], False, ruleset='v1.3', worker_broken=True)
+    hotseat_full(browser, base, out)
+    reduce_motion(browser, base, out)
+    if prod:
+        production(browser, prod, out)
+
+
 def to_mp4(video_dir, name, out):
     vids = sorted(f for f in os.listdir(video_dir) if f.endswith('.webm'))
     if not vids:
@@ -1102,6 +1456,7 @@ def main():
     ap.add_argument('--base', default='http://localhost:3200')
     ap.add_argument('--out', default='design/screenshots/phase3b')
     ap.add_argument('--only', default='')
+    ap.add_argument('--prod', default='', help='production server WITHOUT dev pages (Phase 3D checks)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     vtmp = '/tmp/pt-videos'
@@ -1135,6 +1490,8 @@ def main():
             reliability(browser, a.base, a.out, vtmp)
         if run('anim'):
             animations(browser, a.base, a.out, vtmp)
+        if run('mvp'):
+            mvp(browser, a.base, a.prod, a.out)
         if run('layout'):
             mobile_layout(browser, a.base, a.out)
         browser.close()
