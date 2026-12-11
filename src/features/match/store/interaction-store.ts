@@ -8,6 +8,18 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { CardChoice } from '../../../game/cards/legal-card-actions';
 import type { CardMode } from '../../../game/domain/card';
+import type { ViewerKey } from '../runtime/runtime-types';
+
+/**
+ * Phase 3B.1 F01: the view identity + client action id captured when the operation STARTED.
+ * Submissions of this selection use it (never the identity current at submit time).
+ */
+export interface SelectionOrigin {
+  readonly eventStream: string | null;
+  readonly viewer: ViewerKey;
+  readonly viewVersion: string | null;
+  readonly clientActionId: string;
+}
 
 export type InteractionPhase =
   'IDLE' | 'UNIT_SELECTED' | 'CARD_SELECTED' | 'TARGETING' | 'CHOOSING_EFFECT' | 'SUBMITTING';
@@ -23,11 +35,18 @@ export interface InteractionState {
   readonly pendingChoices: readonly CardChoice[];
   readonly legalChoices: readonly CardChoice[];
   readonly canFinish: boolean;
+  /** Identity of the operation in progress (null when nothing is selected). */
+  readonly origin: SelectionOrigin | null;
 }
 
 export interface InteractionActions {
-  selectUnit(unitId: string, viewVersion: string): void;
-  selectCard(cardId: string, mode: CardMode | null, viewVersion: string): void;
+  selectUnit(unitId: string, viewVersion: string, origin?: SelectionOrigin): void;
+  selectCard(
+    cardId: string,
+    mode: CardMode | null,
+    viewVersion: string,
+    origin?: SelectionOrigin,
+  ): void;
   /** Store the runtime's answer for the current prefix. */
   setLegalChoices(choices: readonly CardChoice[], canFinish: boolean): void;
   pushChoice(choice: CardChoice): void;
@@ -49,22 +68,30 @@ const EMPTY = {
   pendingChoices: [],
   legalChoices: [],
   canFinish: false,
+  origin: null,
 };
 
 export function createInteractionStore(): InteractionStore {
   return createStore<InteractionState & InteractionActions>()((set, get) => ({
     ...EMPTY,
     viewVersion: 'none',
-    selectUnit: (unitId, viewVersion) => {
-      set({ ...EMPTY, phase: 'UNIT_SELECTED', selectedUnitId: unitId, viewVersion });
+    selectUnit: (unitId, viewVersion, origin) => {
+      set({
+        ...EMPTY,
+        phase: 'UNIT_SELECTED',
+        selectedUnitId: unitId,
+        viewVersion,
+        origin: origin ?? null,
+      });
     },
-    selectCard: (cardId, mode, viewVersion) => {
+    selectCard: (cardId, mode, viewVersion, origin) => {
       set({
         ...EMPTY,
         phase: 'CARD_SELECTED',
         selectedCardId: cardId,
         selectedMode: mode,
         viewVersion,
+        origin: origin ?? null,
       });
     },
     setLegalChoices: (choices, canFinish) => {

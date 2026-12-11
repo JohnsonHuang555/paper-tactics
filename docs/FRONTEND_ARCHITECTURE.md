@@ -92,8 +92,9 @@ python3 scripts/web/product-acceptance.py --base http://localhost:3200   # 玩�
 
 - **只用 Runtime 的答案**：棋盤高亮、可選棋子、目標、是否能「完成出牌」來自 `getLegalActions` / `getNextCardChoices`；傷害預估與「兩種效果是否相同」來自 `previewAction`（引擎對權威狀態副本試算，只回公開差異：位移、傷害明細、護盾、移除、勝負；拒絕結束回合 / 戰術轉換 / 投降這類會抽牌或有隱藏後果的操作）。React 與 Zustand 裡沒有傷害、移動、AP 或勝負公式。
 - **選擇狀態**：卡牌與棋子的未提交選擇存在 Interaction Store（卡牌 id + 已選 choice）；`flowFrom()` 每次 render 依 Runtime 重新推導模式與下一步。view version 一變（提交、超時、換手、重置）就自動清空，所以舊選擇不會被送進下一回合。
-- **提交**：`createSubmitter` + `makeIntent` 記住 stream、viewer、viewVersion 與 clientActionId；任何一項與目前畫面不同就丟棄（DROPPED），同一 clientActionId 不送第二次，同一個手勢的 pointer / click 不會重複出牌。
+- **提交（3B.1 F01）**：操作在開始時以 `beginOperation` 建立 `OperationOrigin`（stream、viewer、viewVersion、clientActionId）：選棋子 / 選卡存在 Interaction Store 的 `origin`，拖曳存在 drag session，棄牌與投降確認存在元件狀態，一鍵按鈕用該按鈕被畫出時的身分。`createOperationSubmitter` 只在原始身分仍等於目前畫面時送出，並把**原始** view version 交給 Runtime；同一操作只送一次。
+- **拖曳（3B.1 F02）**：`ui/model/drag-session.ts` 的 `DragTracker` 管理 session；`use-pointer-drag.ts` 只負責 DOM 事件與取消時機。
 - **座標**：`board-coords.ts` 只做畫面轉換（座位 1 旋轉 180°），引擎座標不變。
 - **本機雙人**：`match-app.tsx` 以公開 Snapshot 的 `awaiting` 判斷該誰操作；換人時在同一次 render 只畫全螢幕遮罩（不畫棋盤 / 手牌），binding 切到 SPECTATOR，玩家按「我是玩家 X，開始」後才切到該座位的私有投影。
 - **AI 回合**：Snapshot `awaiting = AI` 時顯示「AI 思考中」並停用所有戰鬥操作；AI 的公開事件經 Presentation Store 變成戰況紀錄。
-- **手機**：≤ 760px 單欄；棋盤格寬 = (視窗寬 − 34px) / 7（最大 60px），7×7 完整顯示不需水平捲動；手牌水平捲動（`touch-action: pan-x`）；不依賴 hover；選卡不改變棋盤位置；`viewport-fit=cover` + safe-area。
+- **手機（3B.1 F06 / F07）**：≤ 760px 戰鬥畫面為單欄 flex：頂部（回合 / 上限、AP、時間、投降）→ 敵方摘要（公開資料）→ 棋盤 → 提示 → 手牌（數量、轉換狀態）→ 可展開戰況；主要操作在底部固定操作列（高度以 ResizeObserver 寫入 `--bar-h` 保留空間）；棋盤格寬 = (視窗寬 − 34px) / 7（最大 60px），7×7 完整顯示不需水平捲動；手牌水平捲動（`touch-action: pan-x`）；不依賴 hover；選卡不改變棋盤位置；`viewport-fit=cover` + safe-area。

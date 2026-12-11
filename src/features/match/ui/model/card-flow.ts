@@ -174,8 +174,12 @@ export function finish(
   const [first] = options;
   if (first === undefined) return { kind: 'INVALID' };
   if (options.length === 1) return { kind: 'SUBMIT', action: first.action };
-  const keys = new Set(options.map((o) => previewKey(src.preview(o.action))));
-  if (keys.size === 1) return { kind: 'SUBMIT', action: first.action };
+  // Phase 3B.1 F05: only two SUCCESSFUL, identical engine previews mean "the same effect".
+  // A failed / missing preview never counts as equal (two errors are not two equal effects).
+  const previews = options.map((o) => src.preview(o.action));
+  const allOk = previews.every((p) => p.ok);
+  const keys = new Set(previews.map(previewKey));
+  if (allOk && keys.size === 1) return { kind: 'SUBMIT', action: first.action };
   return { kind: 'CHOOSE_MODE', flow, options };
 }
 
@@ -282,4 +286,23 @@ export function flowFrom(
     return n.canFinish || n.choices.length > 0;
   });
   return modes.length === 0 ? null : { ...start, modes, prefix: [...prefix] };
+}
+
+/**
+ * Phase 3B.1 F04: where the acting unit WILL stand when it acts at the current step — the
+ * destination it was declared to move to (e.g. a cavalry charge), else its current cell.
+ * Derived from the legal declaration only; the official unit position is never changed.
+ */
+export function actingPosition(
+  flow: CardFlow,
+  positionOf: (unitId: string) => Position | undefined,
+): Position | null {
+  for (let i = flow.prefix.length - 1; i >= 0; i -= 1) {
+    const c = flow.prefix[i];
+    if (c?.kind !== 'UNIT') continue;
+    const after = flow.prefix.slice(i + 1).find((x) => x.kind === 'CELL');
+    if (after?.kind === 'CELL') return after.position;
+    return positionOf(c.unitId) ?? null;
+  }
+  return null;
 }

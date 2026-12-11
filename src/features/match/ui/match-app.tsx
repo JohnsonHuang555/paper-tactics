@@ -11,7 +11,7 @@
  * switches to the next player's private view.
  */
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { MatchAction } from '../../../game/domain/action';
 import type { Seat } from '../../../game/domain/unit';
@@ -28,7 +28,12 @@ import {
 import { createPresentationStore } from '../store/presentation-store';
 import { BattleScreen } from './battle-screen';
 import { DeploymentScreen } from './deployment-screen';
-import { createSubmitter, makeIntent, type IntentResult } from './model/intent';
+import {
+  clientIdGenerator,
+  createOperationSubmitter,
+  type IntentResult,
+  type OperationOrigin,
+} from './model/intent';
 import { turnTimeLabel } from './model/preferences';
 import { SetupScreen, type SetupChoice } from './setup-screen';
 import { usePreferences } from './use-preferences';
@@ -90,11 +95,12 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
     if (binding !== null && binding.viewer !== viewer) binding.switchViewer(viewer);
   }, [binding, viewer]);
 
+  // F01: operations carry the identity they started with; the submitter never refreshes it
   const submitter = useMemo(
     () =>
       binding === null
         ? null
-        : createSubmitter(
+        : createOperationSubmitter(
             () => {
               const v = stores.view.getState();
               return { eventStream: v.eventStream, viewer: v.viewer, viewVersion: v.viewVersion };
@@ -103,21 +109,11 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
           ),
     [binding, stores],
   );
-  const seq = useRef(0);
+  const nextId = useMemo(() => clientIdGenerator('ui'), []);
   const submit = useCallback(
-    (action: MatchAction): IntentResult => {
-      if (submitter === null) return { status: 'DROPPED' };
-      const v = stores.view.getState();
-      seq.current += 1;
-      return submitter(
-        makeIntent(
-          { eventStream: v.eventStream, viewer: v.viewer, viewVersion: v.viewVersion },
-          action,
-          `ui-${seq.current}`,
-        ),
-      );
-    },
-    [submitter, stores],
+    (origin: OperationOrigin, action: MatchAction): IntentResult =>
+      submitter === null ? { status: 'DROPPED' } : submitter(origin, action),
+    [submitter],
   );
 
   const start = useCallback(
@@ -228,6 +224,8 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
         <div className="page">載入中…</div>
       ) : phase === 'DEPLOYMENT' ? (
         <DeploymentScreen
+          key={snap.eventStream}
+          nextId={nextId}
           runtime={runtime}
           view={stores.view}
           submit={submit}
@@ -237,6 +235,8 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
         />
       ) : (
         <BattleScreen
+          key={snap.eventStream}
+          nextId={nextId}
           runtime={runtime}
           view={stores.view}
           interaction={stores.interaction}

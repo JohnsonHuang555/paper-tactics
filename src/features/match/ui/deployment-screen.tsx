@@ -5,7 +5,7 @@
  * presets, auto-complete and lock all come from the legal action list. Desktop: click or drag
  * (palette / placed unit → cell). Mobile: tap. No Undo (not a rule).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { MatchAction } from '../../../game/domain/action';
 import type { Position } from '../../../game/domain/position';
@@ -25,7 +25,12 @@ import {
   placeCells,
   presets,
 } from './model/deployment-model';
-import type { IntentResult } from './model/intent';
+import {
+  beginOperation,
+  type IntentResult,
+  type OperationOrigin,
+  type ViewIdentity,
+} from './model/intent';
 import { PRESET_DESC, PRESET_NAME, UNIT_GLYPH, UNIT_NAME } from './model/text';
 import { unitAt } from './model/unit-flow';
 import { usePointerDrag } from './use-pointer-drag';
@@ -33,11 +38,17 @@ import { usePointerDrag } from './use-pointer-drag';
 type Held =
   | { readonly kind: 'TYPE'; readonly unitType: UnitType }
   | { readonly kind: 'UNIT'; readonly unitId: string };
+/** A held item remembers the operation it belongs to (Phase 3B.1 F01). */
+interface Holding {
+  readonly held: Held;
+  readonly origin: OperationOrigin;
+}
 
 export interface DeploymentScreenProps {
   readonly runtime: LocalMatchController;
   readonly view: MatchViewStore;
-  readonly submit: (action: MatchAction) => IntentResult;
+  readonly submit: (origin: OperationOrigin, action: MatchAction) => IntentResult;
+  readonly nextId: () => string;
   readonly seatName: (s: Seat) => string;
   readonly remainingMs: number | null;
   readonly onHome: () => void;
@@ -52,37 +63,45 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
   const s = useStore(p.view);
   const view = s.view as DeploymentView | null;
   const seat: Seat | null = s.viewer === 'SPECTATOR' ? null : s.viewer;
-  const [held, setHeld] = useState<Held | null>(null);
+  const [holding, setHolding] = useState<Holding | null>(null);
+  const held = holding?.held ?? null;
   const [msg, setMsg] = useState<string | null>(null);
   const legal: readonly MatchAction[] = seat === null ? [] : p.runtime.getLegalActions(seat);
+  const identity: ViewIdentity = useMemo(
+    () => ({ eventStream: s.eventStream, viewer: s.viewer, viewVersion: s.viewVersion }),
+    [s.eventStream, s.viewer, s.viewVersion],
+  );
+  const begin = useCallback(() => beginOperation(identity, p.nextId), [identity, p.nextId]);
+  const hold = (h: Held | null) => {
+    setHolding(h === null ? null : { held: h, origin: begin() });
+  };
 
   // any change of the view (edit accepted, timeout, viewer switch) drops the held item
   useEffect(() => {
-    setHeld(null);
+    setHolding(null);
   }, [s.viewVersion, s.eventStream]);
 
-  const send = (a: MatchAction | null) => {
+  const send = (origin: OperationOrigin, a: MatchAction | null) => {
     if (a === null) {
       setMsg('這裡不能放置');
       return;
     }
-    const r = p.submit(a);
-    setHeld(null);
+    const r = p.submit(origin, a);
+    setHolding(null);
     setMsg(r.status === 'ACCEPTED' ? null : '操作未送出（畫面已更新）');
   };
 
-  const drag = usePointerDrag<Held>({
-    onStart: (h) => {
-      setHeld(h);
+  const drag = usePointerDrag<Held>(identity, p.nextId, {
+    onStart: (h, origin) => {
+      setHolding({ held: h, origin });
     },
-    onDrop: (h, cell) => {
-      if (cell === null) {
-        setHeld(null);
-        return;
-      }
-      const a = deployActionAt(legal, h, cell);
-      if (a === null) setHeld(null);
-      else send(a);
+    onDrop: (h, cell, origin) => {
+      const a = cell === null ? null : deployActionAt(legal, h, cell);
+      if (a === null) setHolding(null);
+      else send(origin, a);
+    },
+    onCancel: () => {
+      setHolding(null);
     },
   });
 
@@ -108,22 +127,22 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
   const onCell = (c: Position) => {
     if (locked || seat === null || drag.clickSwallowed()) return;
     const u = own === null ? null : unitAt(own, c);
-    if (held !== null) {
-      const a = deployActionAt(legal, held, c);
+    if (holding !== null) {
+      const a = deployActionAt(legal, holding.held, c);
       if (a !== null) {
-        send(a);
+        send(holding.origin, a);
         return;
       }
-      if (u !== null && held.kind === 'UNIT' && held.unitId === u.id) {
-        setHeld(null);
+      if (u !== null && holding.held.kind === 'UNIT' && holding.held.unitId === u.id) {
+        hold(null);
         return;
       }
     }
     if (u !== null) {
-      setHeld({ kind: 'UNIT', unitId: u.id });
+      hold({ kind: 'UNIT', unitId: u.id });
       return;
     }
-    setHeld(null);
+    hold(null);
   };
 
   const heldUnit =
@@ -167,7 +186,7 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
                   disabled={!ok}
                   onClick={() => {
                     if (drag.clickSwallowed()) return;
-                    setHeld(
+                    hold(
                       held?.kind === 'TYPE' && held.unitType === t
                         ? null
                         : { kind: 'TYPE', unitType: t },
@@ -261,6 +280,7 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
                 disabled={locked}
                 onClick={() => {
                   send(
+                    begin(),
                     legal.find((a) => a.type === 'APPLY_FORMATION_PRESET' && a.presetId === id) ??
                       null,
                   );
@@ -278,7 +298,9 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
               className="btn btn-danger"
               data-act="remove"
               onClick={() => {
+                if (holding === null) return;
                 send(
+                  holding.origin,
                   legal.find(
                     (a) => a.type === 'REMOVE_DEPLOYED_UNIT' && a.unitId === heldUnit.id,
                   ) ?? null,
@@ -294,7 +316,7 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
             data-act="auto"
             disabled={locked || !has(legal, 'AUTO_COMPLETE_DEPLOYMENT')}
             onClick={() => {
-              send(act('AUTO_COMPLETE_DEPLOYMENT'));
+              send(begin(), act('AUTO_COMPLETE_DEPLOYMENT'));
             }}
           >
             自動補齊
@@ -305,7 +327,7 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
             data-act="clear"
             disabled={locked || (own?.unitCount ?? 0) === 0}
             onClick={() => {
-              send(act('CLEAR_DEPLOYMENT'));
+              send(begin(), act('CLEAR_DEPLOYMENT'));
             }}
           >
             清除
@@ -316,7 +338,7 @@ export function DeploymentScreen(p: DeploymentScreenProps) {
             data-act="lock"
             disabled={locked || !has(legal, 'LOCK_DEPLOYMENT')}
             onClick={() => {
-              send(act('LOCK_DEPLOYMENT'));
+              send(begin(), act('LOCK_DEPLOYMENT'));
             }}
           >
             {locked ? '已確認' : '確認佈陣'}

@@ -15,6 +15,8 @@ export interface CellMark {
   readonly attack?: boolean;
   readonly unitPick?: boolean;
   readonly place?: boolean;
+  /** Declared destination of the acting unit (e.g. charge end cell) — not a real move yet. */
+  readonly dest?: boolean;
   readonly win?: boolean;
   readonly pickIndex?: number;
   readonly chips?:
@@ -172,6 +174,7 @@ export function Board(p: BoardProps) {
               ) : null}
               {m?.unitPick === true ? <span className="m-unit" /> : null}
               {m?.place === true ? <span className="m-place" /> : null}
+              {m?.dest === true ? <span className="m-dest" data-dest /> : null}
               {m?.pickIndex !== undefined ? <span className="m-pick">{m.pickIndex}</span> : null}
               {m?.win === true ? <span className="m-win">勝</span> : null}
               {m?.chips !== undefined && m.chips.length > 0 ? (

@@ -450,3 +450,9 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - 覆蓋率：`ui/model` 納入 `src/features/**` 門檻。Features（runtime + store + ui/model）：Statements 96.71 / Branches 92.57 / Functions 99.55 / Lines 99.30。
 - 瀏覽器（`scripts/web/product-acceptance.py`，正式建置 + `PAPER_TACTICS_DEV_PAGES=1`，需 Playwright + Chrome，未進 CI）：Flow A（1440×900、1280×720、390×844、360×780）、Flow B（1440、390）、十種卡（桌面 + 手機）、衝鋒攻陷、0 AP 轉換、桌面拖曳（含非法放下）、手機點擊、騎兵 2 格（v1.4）/ 1 格（v1.3）、棄牌、孤王、不限時、30 秒實際超時；另 `runtime-smoke.py` 20 項照常通過。
 - 合計：Vitest 1,676 → 1,738（+62）；沒有新增模擬；沒有刪除或放寬任何既有測試。
+
+## 27. Phase 3B.1 測試（已實作）
+- `tests/features/match/phase3b1.test.ts`（22，新增）：**F01** 以 MatchApp 相同接線（三個 Store + `bindMatchStores` + `createOperationSubmitter`）驗證：選卡後回合超時、AI 走完回到己方、舊宣告**仍合法**仍被丟棄且 Runtime 未被呼叫、卡牌仍在手上；選棋子後回合來回；舊 callback 在另一個已接受操作後延遲執行；Runtime 收到原始 view version 與 clientActionId；提交前切換 viewer（本機雙人）；重新建立對局；同一操作只送一次；無 view version 不提交。**F02** DragTracker：門檻、只開始一次、只認原 pointer、第二個 pointer 不能開新 session、pointerup 兩次不重複 drop、未移動為 click、view version / stream / viewer 改變 → CANCELLED、cancel 不 drop、取消後可再拖曳。**F03** 正式引擎預覽 A–F（萬箭齊發一死一活、皆存活、不同護盾、同目標兩擊加總、第一擊終局後續取消、夾擊第一擊擊殺第二擊取消）。**F04** 行動起點（單位、終點、第二枚單位）、座位 0 / 1 方向一致、宣告不改正式位置。**F05** 兩個失敗預覽不視為等價（改為選單）。
+- `ui-model.test.ts`：開發局面清單加入 `volley`（仍逐一驗證兩種 ruleset）。
+- 瀏覽器 `product-acceptance.py`（新增 `reg`、`layout` 組）：拖曳中回合超時（ghost 立即消失、之後放開不出牌）、拖曳中 Esc、取消後再拖曳只出一張、過期投降確認被拒、舊選取 / 戰況 / Modal 不進新對局、萬箭齊發逐目標標籤與整張卡合計、衝鋒線段起點 = 終點格中心、Mobile 360 / 390 幾何（無橫向捲動、棋盤完整、棋盤→手牌 68px、操作列貼底、按鈕 ≥ 44px、手牌可橫向捲動、敵方摘要列、選卡棋盤不動、效果選單不遮棋盤、棄牌、孤王）；既有 A / B / 十種卡 / 影片 / 其他組全部通過。
+- 合計：Vitest 1,738 → 1,760（+22）；沒有新增模擬。

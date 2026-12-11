@@ -22,6 +22,7 @@
   - 先修 PR #11 的 P2：F08（Worker 回覆驗證）、F09（過期提交結果）、F10（Presentation stream 隔離、eventStream instance id）。
   - 介面由 Runtime 驅動：合法操作、`getNextCardChoices`、新增的 `previewAction`（引擎副本試算）；UI 沒有規則公式。棋盤優先出牌支援十種卡；本機雙人全螢幕換手遮罩；AI 回合；孤王倒數；結算。
   - 驗收：`scripts/web/product-acceptance.py`（正式建置 + `PAPER_TACTICS_DEV_PAGES=1`）。細節與已知限制：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B。
+  - **Phase 3B.1（同一 PR #12，Code Review 修正）**：操作綁定原始 View Identity（F01）、拖曳 session 生命週期（F02）、逐目標傷害預覽（F03）、衝鋒瞄準起點（F04）、不完整宣告 / 模式等價（F05）、Mobile 版面與資訊（F06 / F07）。細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B.1。
   - 下一步：Phase 3C 動畫系統。**不要**自行進入 Phase 3C。
 - （Phase 2 時的下一步）Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：

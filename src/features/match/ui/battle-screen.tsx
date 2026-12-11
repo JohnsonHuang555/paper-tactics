@@ -1,12 +1,17 @@
 'use client';
 /**
- * Battle screen (Phase 3B §8–§22): board-first card play, basic unit actions, damage preview,
- * tactical conversion, discard, timer, AI turn, lone king and result.
+ * Battle screen (Phase 3B §8–§22; Phase 3B.1 F01–F07).
  *
  * Rule knowledge lives ONLY in the runtime / engine: legal actions, getNextCardChoices and the
- * dry-run preview decide every highlight, chip and submission. This component keeps transient
- * selection in the Interaction Store (cleared by the binding on any view change) and submits
- * through the intent guard (stream + viewer + view version + client action id).
+ * dry-run preview decide every highlight, chip and submission.
+ *
+ * Operations (F01): every operation captures its ORIGIN (event stream, viewer, view version,
+ * client action id) when it starts — unit / card selection (kept in the Interaction Store),
+ * drag start (drag session), first discard pick, opening the surrender dialog, or the click on
+ * a rendered one-click button — and submits with that origin. A changed view drops it.
+ *
+ * The component is keyed by event stream in MatchApp, so a new match or a new viewer starts
+ * from a fresh component: no log, modal, hover, unit-type cache or selection survives.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -27,7 +32,7 @@ import { Board, type CellMark } from './board';
 import { CardFace, Hand } from './hand';
 import { posKey, samePos } from './model/board-coords';
 import {
-  actingUnit,
+  actingPosition,
   actionFor,
   canConvert,
   finish,
@@ -42,7 +47,13 @@ import {
   type CardOutcome,
 } from './model/card-flow';
 import { describeEvent } from './model/event-text';
-import type { IntentResult } from './model/intent';
+import {
+  beginOperation,
+  type IntentResult,
+  type OperationOrigin,
+  type ViewIdentity,
+} from './model/intent';
+import { cardSummary, chipsFor, targetSummary } from './model/preview-summary';
 import { CARDS, cardHint, REASON_TEXT, UNIT_GLYPH, UNIT_NAME } from './model/text';
 import {
   actionableUnits,
@@ -60,7 +71,9 @@ export interface BattleScreenProps {
   readonly view: MatchViewStore;
   readonly interaction: InteractionStore;
   readonly presentation: PresentationStore;
-  readonly submit: (action: MatchAction) => IntentResult;
+  /** Submit `action` for the operation that started with `origin` (F01). */
+  readonly submit: (origin: OperationOrigin, action: MatchAction) => IntentResult;
+  readonly nextId: () => string;
   readonly seatName: (s: Seat) => string;
   readonly hotSeat: boolean;
   readonly remainingMs: number | null;
@@ -73,23 +86,10 @@ const fmt = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-function chipsOf(p: ActionPreview | undefined): CellMark['chips'] {
-  if (p?.ok !== true || p.damage.length === 0) return undefined;
-  const loss = p.damage.reduce((n, d) => n + d.hpLoss, 0);
-  const killed = p.damage.some((d) => d.killed);
-  const ctr = p.damage.reduce((n, d) => n + d.counterBonus, 0);
-  const shd = p.damage.reduce((n, d) => n + d.absorbedDamage, 0);
-  const out: { text: string; kind: 'dmg' | 'kill' | 'ctr' | 'shd' }[] = [];
-  out.push(killed ? { text: '擊殺', kind: 'kill' } : { text: `−${loss}`, kind: 'dmg' });
-  if (ctr > 0) out.push({ text: `剋+${ctr}`, kind: 'ctr' });
-  if (shd > 0) out.push({ text: `盾${shd}`, kind: 'shd' });
-  return out;
-}
-
 const winsFor = (p: ActionPreview | undefined, seat: Seat): boolean =>
   p?.ok === true && p.result?.kind === 'WIN' && p.result.winner === seat;
 
-type ToastKind = string | null;
+const UNIT_ORDER: readonly UnitType[] = ['KING', 'INFANTRY', 'ARCHER', 'CAVALRY'];
 
 export function BattleScreen(props: BattleScreenProps) {
   const { runtime } = props;
@@ -98,13 +98,41 @@ export function BattleScreen(props: BattleScreenProps) {
   const view = s.view as BattleView | RevealView | null;
   const viewer: ViewerKey = s.viewer;
   const seat: Seat | null = viewer === 'SPECTATOR' ? null : viewer;
+  const identity: ViewIdentity = useMemo(
+    () => ({ eventStream: s.eventStream, viewer: s.viewer, viewVersion: s.viewVersion }),
+    [s.eventStream, s.viewer, s.viewVersion],
+  );
+  /** Start an operation now, bound to the view this component rendered. */
+  const begin = useCallback(() => beginOperation(identity, props.nextId), [identity, props.nextId]);
   const [hover, setHover] = useState<Position | null>(null);
-  const [toast, setToast] = useState<ToastKind>(null);
-  const [confirmSurrender, setConfirmSurrender] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [surrenderOrigin, setSurrenderOrigin] = useState<OperationOrigin | null>(null);
   const [detail, setDetail] = useState<CardInstance | null>(null);
-  const [discardSel, setDiscardSel] = useState<ReadonlySet<string>>(new Set());
+  const [discard, setDiscard] = useState<{
+    readonly origin: OperationOrigin;
+    readonly chosen: ReadonlySet<string>;
+  } | null>(null);
   const [log, setLog] = useState<readonly { seq: number; text: string; seat: Seat | null }[]>([]);
   const unitTypes = useRef(new Map<string, UnitType>());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // mobile: the fixed bottom action bar can wrap; reserve exactly its height below the hand
+  useEffect(() => {
+    const bar = barRef.current;
+    const root = rootRef.current;
+    if (bar === null || root === null || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      root.style.setProperty(
+        '--bar-h',
+        `${String(Math.ceil(bar.getBoundingClientRect().height))}px`,
+      );
+    });
+    ro.observe(bar);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
 
   const battle =
     view !== null && (view.phase === 'BATTLE' || view.phase === 'FINISHED') ? view : null;
@@ -125,10 +153,7 @@ export function BattleScreen(props: BattleScreenProps) {
   useEffect(() => {
     const stream = s.eventStream;
     const pres = props.presentation.getState();
-    if (pres.stream !== stream) {
-      setLog([]);
-      return;
-    }
+    if (pres.stream !== stream) return;
     pres.enqueue(runtime.getEvents(viewer, pres.queuedThrough), null, stream);
     const lines: { seq: number; text: string; seat: Seat | null }[] = [];
     for (
@@ -147,11 +172,11 @@ export function BattleScreen(props: BattleScreenProps) {
     if (lines.length > 0) setLog((l) => [...l, ...lines].slice(-40));
   }, [s.eventStream, s.lastEventSeq, viewer, runtime, props.presentation, props.seatName]);
 
-  // a new view version (turn change, timeout, reset, viewer switch) drops the discard selection
+  // a new view version (turn change, timeout, …) ends every operation of the old one
   useEffect(() => {
-    setDiscardSel(new Set());
+    setDiscard(null);
     setHover(null);
-  }, [s.viewVersion, s.eventStream]);
+  }, [s.viewVersion]);
 
   useEffect(() => {
     if (toast === null) return;
@@ -174,20 +199,23 @@ export function BattleScreen(props: BattleScreenProps) {
   const hand = battle?.own?.hand ?? [];
 
   const doSubmit = useCallback(
-    (action: MatchAction) => {
-      props.interaction.getState().setPhase('SUBMITTING');
-      const r = props.submit(action);
-      props.interaction.getState().clear();
+    (origin: OperationOrigin | null, action: MatchAction) => {
+      const st = props.interaction.getState();
+      if (origin === null) return;
+      const r = props.submit(origin, action);
+      // only clear the selection that THIS operation owned
+      if (st.origin?.clientActionId === origin.clientActionId) st.clear();
       if (r.status === 'ACCEPTED') return;
-      const msg =
+      st.clear();
+      setToast(
         r.status === 'DROPPED' || r.status === 'STALE'
           ? '畫面已更新，操作未送出'
           : r.status === 'TIMEOUT'
             ? '時間已到，操作未送出'
             : r.status === 'REJECTED'
               ? '這個操作目前不合法'
-              : '現在不是你的操作時機';
-      setToast(msg);
+              : '現在不是你的操作時機',
+      );
     },
     [props],
   );
@@ -205,7 +233,7 @@ export function BattleScreen(props: BattleScreenProps) {
     [runtime, seat, card?.id, s.viewVersion],
   );
   const flow: CardFlow | null =
-    card === null || src === null || !myTurn
+    card === null || src === null || !myTurn || inter.origin === null
       ? null
       : flowFrom(legal, card.id, card.definitionId, inter.pendingChoices, src);
   const step = flow !== null && src !== null ? stepOf(flow, src) : null;
@@ -213,11 +241,13 @@ export function BattleScreen(props: BattleScreenProps) {
     inter.phase === 'CHOOSING_EFFECT' && flow !== null && src !== null
       ? finish(flow, src, legal)
       : null;
+  /** Origin of the selection that is rendered right now (never a later one). */
+  const selectionOrigin = inter.origin;
 
-  const applyOutcome = (o: CardOutcome, from: CardFlow) => {
+  const applyOutcome = (o: CardOutcome, from: CardFlow, origin: OperationOrigin | null) => {
     const st = props.interaction.getState();
     if (o.kind === 'SUBMIT') {
-      doSubmit(o.action);
+      doSubmit(origin, o.action);
     } else if (o.kind === 'CONTINUE') {
       for (const c of o.flow.prefix.slice(from.prefix.length)) st.pushChoice(c);
     } else if (o.kind === 'CHOOSE_MODE') {
@@ -230,7 +260,7 @@ export function BattleScreen(props: BattleScreenProps) {
     if (flow === null || src === null) return false;
     const o = pick(flow, c, src, legal);
     if (o.kind === 'INVALID') return false;
-    applyOutcome(o, flow);
+    applyOutcome(o, flow, selectionOrigin);
     return true;
   };
 
@@ -242,15 +272,15 @@ export function BattleScreen(props: BattleScreenProps) {
       return;
     }
     if (legalModes(legal, c.id).length === 0) {
-      setToast(canConvert(legal, c.id) ? '此卡目前只能戰術轉換' : '此卡目前沒有可用的效果');
+      setToast(canConvert(legal, c.id) ? '此卡目前只能戰術轉換（⇄）' : '此卡目前沒有可用的效果');
       return;
     }
-    st.selectCard(c.id, null, s.viewVersion);
+    st.selectCard(c.id, null, s.viewVersion, begin());
   };
 
   // ---------------------------------------------------------------- unit selection
   const selectedUnit =
-    inter.selectedUnitId === null || battle === null
+    inter.selectedUnitId === null || battle === null || inter.origin === null
       ? null
       : (battle.units.find((u) => u.id === inter.selectedUnitId) ?? null);
   const options = selectedUnit === null ? null : unitOptions(legal, selectedUnit.id);
@@ -271,6 +301,7 @@ export function BattleScreen(props: BattleScreenProps) {
     return m;
   }, [runtime, seat, inter.selectedUnitId, s.viewVersion]);
 
+  /** Engine preview of finishing the declaration now with target t (only complete plays). */
   const cardTargetPreviews = useMemo(
     () =>
       flow !== null && src !== null
@@ -299,6 +330,36 @@ export function BattleScreen(props: BattleScreenProps) {
     return out;
   }, [src, inter.pendingChoices]);
 
+  // ---------------------------------------------------------------- desktop drag (card → unit)
+  const dragApi = usePointerDrag<CardInstance>(identity, props.nextId, {
+    onStart: (c, origin) => {
+      if (!myTurn || phase !== 'ACTION' || legalModes(legal, c.id).length === 0) return;
+      props.interaction.getState().selectCard(c.id, null, s.viewVersion, origin);
+    },
+    onDrop: (c, cell, origin) => {
+      const st = props.interaction.getState();
+      if (st.selectedCardId !== c.id || st.origin?.clientActionId !== origin.clientActionId) return;
+      if (battle === null || seat === null) return;
+      const u = cell === null ? null : unitAt(battle, cell);
+      const dsrc: CardFlowSource = {
+        next: (m, prefix) => runtime.getNextCardChoices(seat, c.id, m, prefix),
+        preview: (a) => runtime.previewAction(seat, a),
+      };
+      const f = flowFrom(legal, c.id, c.definitionId, [], dsrc);
+      const o =
+        u === null || f === null ? null : pick(f, { kind: 'UNIT', unitId: u.id }, dsrc, legal);
+      if (f === null || o === null || o.kind === 'INVALID') {
+        st.clear(); // illegal drop: nothing consumed, previous state restored
+        return;
+      }
+      applyOutcome(o, f, origin);
+    },
+    onCancel: (c) => {
+      const st = props.interaction.getState();
+      if (st.selectedCardId === c.id) st.clear();
+    },
+  });
+
   // ---------------------------------------------------------------- board clicks
   const onCell = (p: Position) => {
     if (battle === null || !myTurn || phase !== 'ACTION') return;
@@ -319,7 +380,7 @@ export function BattleScreen(props: BattleScreenProps) {
       // anything else cancels the card (nothing was consumed)
       st.clear();
       if (u !== null && actionable.has(u.id) && flow.prefix.length === 0)
-        st.selectUnit(u.id, s.viewVersion);
+        st.selectUnit(u.id, s.viewVersion, begin());
       return;
     }
     if (inter.phase === 'CHOOSING_EFFECT') {
@@ -329,58 +390,23 @@ export function BattleScreen(props: BattleScreenProps) {
     if (selectedUnit !== null && options !== null) {
       const atk = u === null ? null : attackOn(options, u.id);
       if (atk !== null) {
-        doSubmit(atk);
+        doSubmit(selectionOrigin, atk);
         return;
       }
       const mv = moveTo(options, p);
       if (mv !== null) {
-        doSubmit(mv);
+        doSubmit(selectionOrigin, mv);
         return;
       }
     }
     if (u !== null && actionable.has(u.id) && u.id !== selectedUnit?.id) {
-      st.selectUnit(u.id, s.viewVersion);
+      st.selectUnit(u.id, s.viewVersion, begin());
       return;
     }
     st.clear();
   };
 
-  // ---------------------------------------------------------------- desktop drag (card → unit)
-  const dragApi = usePointerDrag<CardInstance>({
-    onStart: (c) => {
-      if (!myTurn || phase !== 'ACTION' || legalModes(legal, c.id).length === 0) return;
-      props.interaction.getState().selectCard(c.id, null, s.viewVersion);
-    },
-    onDrop: (c, cell) => {
-      const st = props.interaction.getState();
-      if (st.selectedCardId !== c.id || battle === null || seat === null) return;
-      const u = cell === null ? null : unitAt(battle, cell);
-      const f = flowFrom(legal, c.id, c.definitionId, [], {
-        next: (m, prefix) => runtime.getNextCardChoices(seat, c.id, m, prefix),
-        preview: (a) => runtime.previewAction(seat, a),
-      });
-      if (u === null || f === null) {
-        st.clear(); // illegal drop: nothing consumed, previous state restored
-        return;
-      }
-      const o = pick(
-        f,
-        { kind: 'UNIT', unitId: u.id },
-        {
-          next: (m, prefix) => runtime.getNextCardChoices(seat, c.id, m, prefix),
-          preview: (a) => runtime.previewAction(seat, a),
-        },
-        legal,
-      );
-      if (o.kind === 'INVALID') {
-        st.clear();
-        return;
-      }
-      applyOutcome(o, f);
-    },
-  });
-
-  // Esc cancels; keyboard users can also back out step by step with Backspace
+  // Esc cancels; Backspace steps back
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = props.interaction.getState();
@@ -401,35 +427,42 @@ export function BattleScreen(props: BattleScreenProps) {
     const k = posKey(p);
     marks.set(k, { ...marks.get(k), ...m });
   };
+  const posOf = (id: string) => view.units.find((x) => x.id === id)?.position;
   let aim: { from: Position; to: Position[] } | null = null;
+  let partialNote = false;
   if (battle !== null && flow !== null && step !== null) {
     pickedUnits(flow).forEach((id, i) => {
-      const u = battle.units.find((x) => x.id === id);
-      if (u !== undefined) setMark(u.position, { pickIndex: i + 1 });
+      const p = posOf(id);
+      if (p !== undefined) setMark(p, { pickIndex: i + 1 });
     });
     if (inter.phase !== 'CHOOSING_EFFECT') {
       for (const id of step.units) {
-        const u = battle.units.find((x) => x.id === id);
-        if (u !== undefined) setMark(u.position, { unitPick: true });
+        const p = posOf(id);
+        if (p !== undefined) setMark(p, { unitPick: true });
       }
       for (const c of step.cells) setMark(c, { move: true, win: cardCellWins.has(posKey(c)) });
       for (const t of step.targets) {
         if (t === null) continue;
-        const u = battle.units.find((x) => x.id === t);
-        if (u === undefined) continue;
+        const p = posOf(t);
+        if (p === undefined) continue;
         const pv = cardTargetPreviews.get(t);
-        setMark(u.position, {
+        if (pv === undefined) partialNote = true; // F05: highlight only, no invented numbers
+        setMark(p, {
           attack: true,
-          chips: chipsOf(pv),
+          chips: chipsFor(targetSummary(pv, t)),
           win: seat !== null && winsFor(pv, seat),
         });
       }
-      const actor = actingUnit(flow);
-      const au = actor === null ? undefined : battle.units.find((x) => x.id === actor);
-      if (au !== undefined && (step.targets.length > 0 || step.cells.length > 0)) {
+      // F04: the aim starts where the acting unit WILL stand (e.g. a charge destination)
+      const from = actingPosition(flow, posOf);
+      const actor = pickedUnits(flow).at(-1);
+      const actorPos = actor === undefined ? undefined : posOf(actor);
+      if (from !== null && actorPos !== undefined && !samePos(from, actorPos))
+        setMark(from, { dest: true });
+      if (from !== null && (step.targets.length > 0 || step.cells.length > 0)) {
         const targets = step.targets.flatMap((t) => {
-          const u = t === null ? undefined : battle.units.find((x) => x.id === t);
-          return u === undefined ? [] : [u.position];
+          const p = t === null ? undefined : posOf(t);
+          return p === undefined ? [] : [p];
         });
         const all = [...targets, ...step.cells];
         const hot =
@@ -438,7 +471,7 @@ export function BattleScreen(props: BattleScreenProps) {
             : all.length <= 4
               ? all
               : [];
-        aim = { from: au.position, to: hot };
+        aim = { from, to: hot };
       }
     }
   } else if (battle !== null && selectedUnit !== null && options !== null) {
@@ -448,20 +481,21 @@ export function BattleScreen(props: BattleScreenProps) {
         win: seat !== null && winsFor(unitPreviews.get(posKey(a.destination)), seat),
       });
     for (const a of options.attacks) {
-      const u = battle.units.find((x) => x.id === a.targetId);
+      const p = posOf(a.targetId);
       const pv = unitPreviews.get(a.targetId);
-      if (u !== undefined)
-        setMark(u.position, {
+      if (p !== undefined)
+        setMark(p, {
           attack: true,
-          chips: chipsOf(pv),
+          chips: chipsFor(targetSummary(pv, a.targetId)),
           win: seat !== null && winsFor(pv, seat),
         });
     }
     if (
       hover !== null &&
-      options.attacks.some((a) =>
-        samePos(battle.units.find((u) => u.id === a.targetId)?.position ?? { x: -1, y: -1 }, hover),
-      )
+      options.attacks.some((a) => {
+        const p = posOf(a.targetId);
+        return p !== undefined && samePos(p, hover);
+      })
     )
       aim = { from: selectedUnit.position, to: [hover] };
   }
@@ -480,24 +514,11 @@ export function BattleScreen(props: BattleScreenProps) {
     }
   }
 
-  // ---------------------------------------------------------------- hint (one line)
+  // ---------------------------------------------------------------- numbers for the panels
   const discardNeed = (() => {
     const d = legal.find((a) => a.type === 'SELECT_DISCARDS');
     return d?.type === 'SELECT_DISCARDS' ? d.cardInstanceIds.length : 0;
   })();
-  let hint: string;
-  if (view.phase === 'REVEAL') hint = '亮陣：雙方佈陣公開';
-  else if (battle?.result != null) hint = '對局結束';
-  else if (s.awaiting.kind === 'AI') hint = 'AI 思考中…';
-  else if (!myTurn) hint = `${props.seatName(battle?.turn.activeSeat ?? 0)}的回合`;
-  else if (phase === 'DISCARD') hint = `手牌超過上限：選擇 ${discardNeed} 張棄掉`;
-  else if (modeOptions?.kind === 'CHOOSE_MODE') hint = '兩種效果都可用：選擇要使用的效果';
-  else if (flow !== null && card !== null)
-    hint = `${CARDS[card.definitionId].name}：${cardHint(card.definitionId, flow.modes, flow.prefix.length)}`;
-  else if (selectedUnit !== null) hint = `${UNIT_NAME[selectedUnit.type]}：點選移動位置或攻擊目標`;
-  else if (battle.turn.actionPoints === 0) hint = 'AP 已用完：可戰術轉換或結束回合';
-  else hint = '選擇己方棋子，或選一張牌';
-
   const playable = new Set(hand.filter((c) => legalModes(legal, c.id).length > 0).map((c) => c.id));
   const convertible = new Set(hand.filter((c) => canConvert(legal, c.id)).map((c) => c.id));
   const canEnd = legal.some((a) => a.type === 'END_TURN');
@@ -507,17 +528,48 @@ export function BattleScreen(props: BattleScreenProps) {
   const countdowns = battle === null ? [] : getLoneKingCountdowns(battle, rules);
   const unlimited = s.settings?.turnTime.kind === 'UNLIMITED';
   const lowTime = props.remainingMs !== null && props.remainingMs < 10_000;
+  const ap = battle?.turn.actionPoints ?? 0;
+  // display only: the AP this turn started with (ruleset values; the engine owns AP)
+  const apMax = Math.max(
+    ap,
+    battle?.turn.turnNumber === 1 ? rules.turn.firstTurnActionPoints : rules.turn.actionPoints,
+  );
+  const turnLimit = rules.draw.totalTurnLimit;
+  const conversionLeft =
+    battle === null ? 0 : battle.turn.tacticalConversionUsed ? 0 : rules.tacticalConversion.perTurn;
+  const enemyPublic = battle?.seats[enemySeat] ?? null;
+  const enemyUnits = view.units.filter((u) => u.owner === enemySeat);
+  const enemyCounts = UNIT_ORDER.map((t) => ({
+    t,
+    n: enemyUnits.filter((u) => u.type === t).length,
+  })).filter((x) => x.n > 0);
 
-  // hovered target breakdown (desktop panel)
+  // ---------------------------------------------------------------- hint (one line)
+  let hint: string;
+  if (view.phase === 'REVEAL') hint = '亮陣：雙方佈陣公開';
+  else if (battle?.result != null) hint = '對局結束';
+  else if (s.awaiting.kind === 'AI') hint = 'AI 思考中…';
+  else if (!myTurn) hint = `${props.seatName(battle?.turn.activeSeat ?? 0)}的回合`;
+  else if (phase === 'DISCARD') hint = `手牌超過上限：選擇 ${discardNeed} 張棄掉`;
+  else if (modeOptions?.kind === 'CHOOSE_MODE') hint = '兩種效果不同：選擇要使用的效果';
+  else if (flow !== null && card !== null)
+    hint = `${CARDS[card.definitionId].name}：${cardHint(card.definitionId, flow.modes, flow.prefix.length)}${partialNote ? '（完成宣告後顯示預估）' : ''}`;
+  else if (selectedUnit !== null) hint = `${UNIT_NAME[selectedUnit.type]}：點選移動位置或攻擊目標`;
+  else if (ap === 0) hint = 'AP 已用完：可戰術轉換或結束回合';
+  else hint = '選擇己方棋子，或選一張牌';
+
+  // hovered target breakdown (desktop panel): that target only, plus the whole card separately
   const hoverUnit = battle !== null && hover !== null ? unitAt(battle, hover) : null;
   const hoverPreview =
     hoverUnit === null
       ? undefined
       : (cardTargetPreviews.get(hoverUnit.id) ?? unitPreviews.get(hoverUnit.id));
+  const hoverTarget = hoverUnit === null ? null : targetSummary(hoverPreview, hoverUnit.id);
+  const hoverCard = cardSummary(hoverPreview);
 
   const armyRows = (owner: Seat) =>
-    (battle ?? view).units
-      .filter((u) => u.owner === owner)
+    view.units
+      .filter((u: ViewUnit) => u.owner === owner)
       .map((u) => (
         <div className="army-row" key={u.id}>
           <span className={`mini ${owner === ownSeat ? '' : 'enemy'}`}>{UNIT_GLYPH[u.type]}</span>
@@ -532,142 +584,49 @@ export function BattleScreen(props: BattleScreenProps) {
         </div>
       ));
 
-  const loneKingInfo = countdowns.map((c) => (
-    <div key={c.seat} className="kv">
-      <span className={`badge ${c.seat === ownSeat ? 'badge-own' : 'badge-enemy'}`}>
-        {c.seat === ownSeat ? '我方孤王' : '敵方孤王'}
-      </span>
-      <span className="small">
-        {c.status === 'COUNTING'
-          ? c.turnLimitFirst
-            ? `回合上限先到（尚有 ${c.ownTurnsBeforeTurnLimit ?? 0} 個己方回合）`
-            : c.isFinalOwnTurn
-              ? '最後反擊回合'
-              : `剩 ${c.remainingOwnTurns ?? 0} 個己方回合`
-          : c.status === 'TIMED_OUT'
-            ? '倒數結束'
-            : '—'}
-      </span>
-    </div>
-  ));
+  const loneKingText = countdowns.map((c) => ({
+    seat: c.seat,
+    label: c.seat === ownSeat ? '我方孤王' : '敵方孤王',
+    text:
+      c.status === 'COUNTING'
+        ? c.turnLimitFirst
+          ? `回合上限先到（尚有 ${c.ownTurnsBeforeTurnLimit ?? 0} 個己方回合）`
+          : c.isFinalOwnTurn
+            ? '最後反擊回合'
+            : `剩 ${c.remainingOwnTurns ?? 0} 個己方回合`
+        : c.status === 'TIMED_OUT'
+          ? '倒數結束'
+          : '—',
+  }));
   const bothLone = countdowns.filter((c) => c.status === 'COUNTING').length === 2;
-  const exemptNote =
-    battle?.loneKing !== undefined && battle.loneKing.exempt.some((e) => e) ? (
-      <p className="small muted" style={{ margin: '4px 0 0' }}>
-        開局僅主帥的一方不計孤王倒數
-      </p>
-    ) : null;
 
   const timerText = unlimited
     ? '∞ 不限時'
     : props.remainingMs === null
       ? '—'
       : fmt(props.remainingMs);
+  const endTurn = () => {
+    if (seat !== null) doSubmit(begin(), { type: 'END_TURN', seat });
+  };
+  const discardPile = enemyPublic?.discardPile ?? [];
 
-  const actionsBar = (
-    <>
-      {modeOptions?.kind === 'CHOOSE_MODE' && card !== null ? (
-        <div className="mode-menu" role="group" aria-label="選擇效果">
-          {modeOptions.options.map((o) => {
-            const t = CARDS[card.definitionId];
-            const pv = runtime.previewAction(ownSeat, o.action);
-            return (
-              <button
-                key={o.mode}
-                type="button"
-                data-mode={o.mode}
-                onClick={() => {
-                  doSubmit(o.action);
-                }}
-              >
-                <b>
-                  {o.mode === 'EXCLUSIVE'
-                    ? `專屬：${t.exclusiveShort}`
-                    : (t.second?.label ?? '通用')}
-                </b>
-                <span>
-                  {pv.ok ? `${pv.apCost} AP` : ''}
-                  {pv.ok && pv.shields.length > 0 ? `・護盾 ${pv.shields[0]?.shield ?? 0}` : ''}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-      <div
-        className="m-bar"
-        style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}
-      >
-        {flow !== null && flow.prefix.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => {
-              props.interaction.getState().popChoice();
-            }}
-          >
-            上一步
-          </button>
-        ) : null}
-        {flow !== null || selectedUnit !== null ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => {
-              props.interaction.getState().clear();
-            }}
-            data-act="cancel"
-          >
-            取消
-          </button>
-        ) : null}
-        {flow !== null &&
-        step?.canFinish === true &&
-        inter.phase !== 'CHOOSING_EFFECT' &&
-        step.units.length + step.cells.length + step.targets.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-gold"
-            data-act="finish-card"
-            onClick={() => {
-              if (src === null) return;
-              const o = finish(flow, src, legal);
-              applyOutcome(o, flow);
-            }}
-          >
-            完成出牌
-          </button>
-        ) : null}
-        {card !== null ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost m-only"
-            onClick={() => {
-              setDetail(card);
-            }}
-          >
-            卡牌說明
-          </button>
-        ) : null}
-        {phase === 'DISCARD' && myTurn ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            data-act="discard"
-            disabled={discardSel.size !== discardNeed}
-            onClick={() => {
-              doSubmit({ type: 'SELECT_DISCARDS', seat, cardInstanceIds: [...discardSel] });
-            }}
-          >
-            確認棄牌（{discardSel.size}/{discardNeed}）
-          </button>
-        ) : null}
-      </div>
-    </>
+  const logList = (
+    <ol className="log" data-log>
+      {log.slice(-12).map((l) => (
+        <li
+          key={l.seq}
+          style={{
+            color: l.seat !== null && l.seat !== ownSeat ? 'var(--enemy-ink)' : undefined,
+          }}
+        >
+          {l.text}
+        </li>
+      ))}
+    </ol>
   );
 
   return (
-    <div className="match">
+    <div className="match battle" ref={rootRef}>
       <header className="topbar">
         <span className="title">紙上談兵</span>
         <span
@@ -676,23 +635,14 @@ export function BattleScreen(props: BattleScreenProps) {
         >
           {battle === null
             ? '亮陣'
-            : `第 ${battle.turn.turnNumber} 回合・${props.seatName(battle.turn.activeSeat)}`}
+            : `第 ${battle.turn.turnNumber}/${turnLimit} 回合・${props.seatName(battle.turn.activeSeat)}`}
         </span>
         {battle !== null ? (
-          <span className="ap-pips m-only" aria-label={`AP ${battle.turn.actionPoints}`}>
-            {Array.from(
-              { length: Math.max(rules.turn.actionPoints, battle.turn.actionPoints) },
-              (_, i) => (
-                <i key={i} className={i < battle.turn.actionPoints ? 'on' : ''} />
-              ),
-            )}
+          <span className="ap-box m-only" data-ap-text>
+            AP {ap}/{apMax}
           </span>
         ) : null}
-        <span
-          className={`timer m-only ${lowTime ? 'low' : ''}`}
-          style={{ fontSize: 16 }}
-          data-timer
-        >
+        <span className={`timer m-only ${lowTime ? 'low' : ''}`} data-timer>
           {timerText}
         </span>
         {s.awaiting.kind === 'AI' ? (
@@ -706,29 +656,55 @@ export function BattleScreen(props: BattleScreenProps) {
           </span>
         ) : null}
         <span className="spacer" />
-        {myTurn && canEnd ? (
-          <button
-            type="button"
-            className="btn btn-sm btn-primary m-only"
-            data-act="end-turn"
-            onClick={() => {
-              doSubmit({ type: 'END_TURN', seat });
-            }}
-          >
-            結束回合
-          </button>
-        ) : null}
         <button
           type="button"
           className="btn btn-sm btn-ghost"
+          data-act="surrender"
           disabled={!canSurrender}
           onClick={() => {
-            setConfirmSurrender(true);
+            setSurrenderOrigin(begin());
           }}
         >
           投降
         </button>
       </header>
+
+      {/* F07: compact mobile intel — public PlayerView data only */}
+      <section className="intel m-only" aria-label="敵方資訊" data-intel>
+        <span className="intel-army">
+          <b className="muted">敵</b>
+          {enemyCounts.map(({ t, n }) => (
+            <span key={t} className="intel-unit">
+              <span className="mini enemy">{UNIT_GLYPH[t]}</span>
+              {n}
+            </span>
+          ))}
+        </span>
+        {enemyPublic !== null ? (
+          <details className="intel-more">
+            <summary>
+              手 {enemyPublic.handCount}・庫 {enemyPublic.deckCount}・棄 {discardPile.length}
+            </summary>
+            <p className="small" style={{ margin: '4px 0 0' }}>
+              {discardPile.length === 0
+                ? '棄牌堆：無'
+                : `棄牌堆：${discardPile.map((d) => CARDS[d].name).join('、')}`}
+            </p>
+          </details>
+        ) : null}
+        {loneKingText.length > 0 ? (
+          <span className="intel-lk" data-lone-king-m>
+            {loneKingText.map((l) => (
+              <span
+                key={l.seat}
+                className={`badge ${l.seat === ownSeat ? 'badge-own' : 'badge-enemy'}`}
+              >
+                {l.label}：{l.text}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </section>
 
       <aside className="side-l">
         <section className="panel">
@@ -740,20 +716,33 @@ export function BattleScreen(props: BattleScreenProps) {
         <section className="panel">
           <h3 style={{ margin: 0, fontSize: 14 }}>敵方（{props.seatName(enemySeat)}）</h3>
           <div className="army-list">{armyRows(enemySeat)}</div>
-          {battle !== null ? (
-            <p className="small muted" style={{ margin: '6px 0 0' }}>
-              手牌 {battle.seats[enemySeat].handCount}・牌庫 {battle.seats[enemySeat].deckCount}
-            </p>
+          {enemyPublic !== null ? (
+            <details className="small muted" style={{ marginTop: 6 }}>
+              <summary>
+                手牌 {enemyPublic.handCount}・牌庫 {enemyPublic.deckCount}・棄牌{' '}
+                {discardPile.length}
+              </summary>
+              {discardPile.length === 0 ? '無' : discardPile.map((d) => CARDS[d].name).join('、')}
+            </details>
           ) : null}
         </section>
         {countdowns.length > 0 ? (
           <section className="panel" data-lone-king>
             <h3 style={{ margin: 0, fontSize: 14 }}>孤王倒數{bothLone ? '（雙方）' : ''}</h3>
-            {loneKingInfo}
+            {loneKingText.map((l) => (
+              <div key={l.seat} className="kv">
+                <span className={`badge ${l.seat === ownSeat ? 'badge-own' : 'badge-enemy'}`}>
+                  {l.label}
+                </span>
+                <span className="small">{l.text}</span>
+              </div>
+            ))}
           </section>
-        ) : (
-          exemptNote
-        )}
+        ) : battle?.loneKing !== undefined && battle.loneKing.exempt.some((e) => e) ? (
+          <p className="small muted" style={{ margin: '4px 0 0' }}>
+            開局僅主帥的一方不計孤王倒數
+          </p>
+        ) : null}
       </aside>
 
       <main className="board-area">
@@ -774,11 +763,6 @@ export function BattleScreen(props: BattleScreenProps) {
           onHover={setHover}
           overlay={view.phase === 'REVEAL' ? <div className="reveal-banner">亮 陣</div> : null}
         />
-        {countdowns.length > 0 ? (
-          <div className="m-only small" style={{ textAlign: 'center' }}>
-            {loneKingInfo}
-          </div>
-        ) : null}
       </main>
 
       <aside className="side-r">
@@ -794,7 +778,9 @@ export function BattleScreen(props: BattleScreenProps) {
             <>
               <div className="kv">
                 <span>回合</span>
-                <b>第 {battle.turn.turnNumber} 回合</b>
+                <b>
+                  第 {battle.turn.turnNumber} / {turnLimit} 回合
+                </b>
               </div>
               <div className="kv">
                 <span>階段</span>
@@ -802,28 +788,30 @@ export function BattleScreen(props: BattleScreenProps) {
               </div>
               <div className="kv">
                 <span>AP</span>
-                <span
-                  className="ap-pips"
-                  aria-label={`AP ${battle.turn.actionPoints}`}
-                  data-ap={battle.turn.actionPoints}
-                >
-                  {Array.from(
-                    { length: Math.max(rules.turn.actionPoints, battle.turn.actionPoints) },
-                    (_, i) => (
-                      <i key={i} className={i < battle.turn.actionPoints ? 'on' : ''} />
-                    ),
-                  )}
+                <span className="ap-pips" aria-label={`AP ${ap}/${apMax}`} data-ap={ap}>
+                  {Array.from({ length: apMax }, (_, i) => (
+                    <i key={i} className={i < ap ? 'on' : ''} />
+                  ))}
+                  <b style={{ marginLeft: 6 }}>
+                    {ap}/{apMax}
+                  </b>
                 </span>
               </div>
               <div className="kv">
-                <span>{s.timer?.kind === 'REVEAL' ? '亮陣' : '回合時間'}</span>
+                <span>回合時間</span>
                 <span className={`timer ${lowTime ? 'low' : ''}`} data-timer>
                   {timerText}
                 </span>
               </div>
               <div className="kv">
+                <span>手牌</span>
+                <b>
+                  {hand.length}/{rules.turn.handLimit}
+                </b>
+              </div>
+              <div className="kv">
                 <span>戰術轉換</span>
-                <b>{battle.turn.tacticalConversionUsed ? '本回合已用' : '可用'}</b>
+                <b>{conversionLeft > 0 ? `可用 ${conversionLeft} 次` : '本回合已用'}</b>
               </div>
             </>
           ) : null}
@@ -833,87 +821,208 @@ export function BattleScreen(props: BattleScreenProps) {
               className="btn btn-primary"
               style={{ width: '100%', marginTop: 10 }}
               data-act="end-turn"
-              onClick={() => {
-                doSubmit({ type: 'END_TURN', seat });
-              }}
+              onClick={endTurn}
             >
               結束回合
             </button>
           ) : null}
         </section>
-        {hoverPreview?.ok === true && hoverPreview.damage.length > 0 ? (
+        {hoverTarget !== null ? (
           <section className="panel preview-box" data-preview>
-            <b>傷害預覽</b>
-            {hoverPreview.damage.map((d, i) => (
-              <dl key={i}>
-                <dt>基礎傷害</dt>
-                <dd>{d.baseDamage}</dd>
-                <dt>兵種相剋</dt>
-                <dd>+{d.counterBonus}</dd>
-                <dt>卡牌加成</dt>
-                <dd>+{d.cardBonus}</dd>
-                <dt>護盾吸收</dt>
-                <dd>−{d.absorbedDamage}</dd>
-                <dt>實際損失</dt>
-                <dd>{d.hpLoss} HP</dd>
-                <dt>結果</dt>
-                <dd>{d.killed ? '擊殺' : `剩 ${d.remainingHp} HP`}</dd>
-              </dl>
-            ))}
+            <b>
+              傷害預覽：{hoverUnit === null ? '' : UNIT_NAME[hoverUnit.type]}
+              {hoverTarget.hits > 1 ? `（${hoverTarget.hits} 次攻擊）` : ''}
+            </b>
+            <dl>
+              <dt>基礎傷害</dt>
+              <dd>{hoverTarget.baseDamage}</dd>
+              <dt>兵種相剋</dt>
+              <dd>+{hoverTarget.counterBonus}</dd>
+              <dt>卡牌加成</dt>
+              <dd>+{hoverTarget.cardBonus}</dd>
+              <dt>護盾吸收</dt>
+              <dd>−{hoverTarget.absorbedDamage}</dd>
+              <dt>實際損失</dt>
+              <dd>{hoverTarget.hpLoss} HP</dd>
+              <dt>結果</dt>
+              <dd>{hoverTarget.killed ? '擊殺' : `剩 ${hoverTarget.remainingHp} HP`}</dd>
+            </dl>
+            {hoverCard !== null && (hoverCard.attacks > 1 || hoverCard.targets > 1) ? (
+              <p className="small muted" style={{ margin: '6px 0 0' }} data-card-total>
+                整張卡：{hoverCard.attacks} 次攻擊・合計 −{hoverCard.totalHpLoss}
+                {hoverCard.kills > 0 ? `・擊殺 ${hoverCard.kills}` : ''}
+              </p>
+            ) : null}
           </section>
         ) : null}
         <section className="panel">
           <b className="small">戰況</b>
-          <ol className="log" data-log>
-            {log.slice(-12).map((l) => (
-              <li
-                key={l.seq}
-                style={{
-                  color: l.seat !== null && l.seat !== ownSeat ? 'var(--enemy-ink)' : undefined,
-                }}
-              >
-                {l.text}
-              </li>
-            ))}
-          </ol>
+          {logList}
         </section>
       </aside>
 
       <footer className="hand-area">
+        {battle !== null ? (
+          <div className="hand-meta m-only" data-hand-meta>
+            <span>
+              手牌 {hand.length}/{rules.turn.handLimit}
+            </span>
+            <span>轉換 {conversionLeft > 0 ? `可用 ${conversionLeft}` : '已用'}</span>
+          </div>
+        ) : null}
         {seat !== null && battle !== null ? (
           <Hand
             cards={hand}
             selectedId={card?.id ?? null}
             playable={myTurn && phase === 'ACTION' ? playable : new Set()}
             convertible={myTurn && phase === 'ACTION' ? convertible : new Set()}
+            showReasons={myTurn && phase === 'ACTION'}
             draggingId={dragApi.drag?.item.id ?? null}
             discard={
-              phase === 'DISCARD' && myTurn ? { chosen: discardSel, need: discardNeed } : null
+              phase === 'DISCARD' && myTurn
+                ? { chosen: discard?.chosen ?? new Set(), need: discardNeed }
+                : null
             }
             disabled={!myTurn || phase !== 'ACTION'}
             onCard={(c) => {
               if (dragApi.clickSwallowed()) return;
               if (phase === 'DISCARD' && myTurn) {
-                setDiscardSel((cur) => {
-                  const n = new Set(cur);
+                setDiscard((cur) => {
+                  const base = cur ?? { origin: begin(), chosen: new Set<string>() };
+                  const n = new Set(base.chosen);
                   if (n.has(c.id)) n.delete(c.id);
                   else if (n.size < discardNeed) n.add(c.id);
-                  return n;
+                  return { origin: base.origin, chosen: n };
                 });
                 return;
               }
               selectCard(c);
             }}
             onConvert={(c) => {
-              doSubmit({ type: 'TACTICAL_CONVERSION', seat, cardInstanceId: c.id });
+              doSubmit(begin(), { type: 'TACTICAL_CONVERSION', seat, cardInstanceId: c.id });
             }}
             onCardPointerDown={(c, ev) => {
               dragApi.begin(c, ev);
             }}
           />
         ) : null}
-        <div className="hand-side">{actionsBar}</div>
+        <details className="log-m m-only">
+          <summary>戰況{log.length > 0 ? `：${log[log.length - 1]?.text ?? ''}` : ''}</summary>
+          {logList}
+        </details>
       </footer>
+
+      <div className="action-bar" data-action-bar ref={barRef}>
+        {modeOptions?.kind === 'CHOOSE_MODE' && card !== null ? (
+          <div className="mode-menu" role="group" aria-label="選擇效果">
+            {modeOptions.options.map((o) => {
+              const t = CARDS[card.definitionId];
+              const pv = runtime.previewAction(ownSeat, o.action);
+              return (
+                <button
+                  key={o.mode}
+                  type="button"
+                  data-mode={o.mode}
+                  onClick={() => {
+                    doSubmit(selectionOrigin, o.action);
+                  }}
+                >
+                  <b>
+                    {o.mode === 'EXCLUSIVE'
+                      ? `專屬：${t.exclusiveShort}`
+                      : (t.second?.label ?? '通用')}
+                  </b>
+                  <span>
+                    {pv.ok ? `${pv.apCost} AP` : '無法預覽'}
+                    {pv.ok && pv.shields.length > 0 ? `・護盾 ${pv.shields[0]?.shield ?? 0}` : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        <div className="bar-row">
+          {flow !== null && flow.prefix.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                props.interaction.getState().popChoice();
+              }}
+            >
+              上一步
+            </button>
+          ) : null}
+          {flow !== null || selectedUnit !== null ? (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-act="cancel"
+              onClick={() => {
+                props.interaction.getState().clear();
+              }}
+            >
+              取消
+            </button>
+          ) : null}
+          {flow !== null &&
+          step?.canFinish === true &&
+          inter.phase !== 'CHOOSING_EFFECT' &&
+          step.units.length + step.cells.length + step.targets.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn-gold"
+              data-act="finish-card"
+              onClick={() => {
+                if (src === null) return;
+                applyOutcome(finish(flow, src, legal), flow, selectionOrigin);
+              }}
+            >
+              完成出牌
+            </button>
+          ) : null}
+          {card !== null ? (
+            <button
+              type="button"
+              className="btn btn-ghost m-only"
+              onClick={() => {
+                setDetail(card);
+              }}
+            >
+              說明
+            </button>
+          ) : null}
+          {phase === 'DISCARD' && myTurn ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-act="discard"
+              disabled={(discard?.chosen.size ?? 0) !== discardNeed}
+              onClick={() => {
+                if (discard === null) return;
+                doSubmit(discard.origin, {
+                  type: 'SELECT_DISCARDS',
+                  seat,
+                  cardInstanceIds: [...discard.chosen],
+                });
+              }}
+            >
+              確認棄牌（{discard?.chosen.size ?? 0}/{discardNeed}）
+            </button>
+          ) : null}
+          <span className="spacer m-only" />
+          {myTurn && canEnd ? (
+            <button
+              type="button"
+              className="btn btn-primary m-only end-turn-m"
+              data-act="end-turn"
+              onClick={endTurn}
+            >
+              結束回合
+            </button>
+          ) : null}
+        </div>
+      </div>
 
       {dragApi.drag !== null ? (
         <div className="drag-ghost" style={{ left: dragApi.drag.x, top: dragApi.drag.y }}>
@@ -922,7 +1031,7 @@ export function BattleScreen(props: BattleScreenProps) {
       ) : null}
 
       {toast !== null ? (
-        <div className="toast" role="alert">
+        <div className="toast" role="alert" data-toast>
           {toast}
         </div>
       ) : null}
@@ -963,7 +1072,7 @@ export function BattleScreen(props: BattleScreenProps) {
         </div>
       ) : null}
 
-      {confirmSurrender ? (
+      {surrenderOrigin !== null ? (
         <div className="overlay" role="dialog" aria-modal>
           <div className="dialog">
             <h2>確定投降？</h2>
@@ -973,7 +1082,7 @@ export function BattleScreen(props: BattleScreenProps) {
                 type="button"
                 className="btn"
                 onClick={() => {
-                  setConfirmSurrender(false);
+                  setSurrenderOrigin(null);
                 }}
               >
                 繼續作戰
@@ -983,8 +1092,9 @@ export function BattleScreen(props: BattleScreenProps) {
                 className="btn btn-danger"
                 data-act="confirm-surrender"
                 onClick={() => {
-                  setConfirmSurrender(false);
-                  if (seat !== null) doSubmit({ type: 'SURRENDER', seat });
+                  const o = surrenderOrigin;
+                  setSurrenderOrigin(null);
+                  if (seat !== null) doSubmit(o, { type: 'SURRENDER', seat });
                 }}
               >
                 投降
@@ -1037,8 +1147,7 @@ function ResultDialog(p: {
     const us = p.battle.units.filter((u: ViewUnit) => u.owner === seat);
     const n = (t: UnitType) => us.filter((u) => u.type === t).length;
     return (
-      (['KING', 'INFANTRY', 'ARCHER', 'CAVALRY'] as const)
-        .filter((t) => n(t) > 0)
+      UNIT_ORDER.filter((t) => n(t) > 0)
         .map((t) => `${UNIT_GLYPH[t]}×${n(t)}`)
         .join('　') || '—'
     );

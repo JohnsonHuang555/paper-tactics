@@ -112,8 +112,8 @@ export const CARDS: Record<CardId, CardText> = {
     count: 3,
     ap: 1,
     units: '任一己方棋子',
-    exclusive: '一枚本回合未移動的己方棋子 Normal Move（騎兵直線 1~3，其餘同基本移動）。',
-    exclusiveShort: '任一枚 Normal Move',
+    exclusive: '一枚本回合未移動的己方棋子一般移動（騎兵直線 1~3，其餘同基本移動）。',
+    exclusiveShort: '任一枚棋子一般移動',
     second: null,
     condition: '該棋子本回合尚未移動。',
   },
@@ -126,7 +126,7 @@ export const CARDS: Record<CardId, CardText> = {
     units: '步兵',
     exclusive: '1~2 枚本回合未移動的步兵，各十字移動 1 格，依宣告順序結算。',
     exclusiveShort: '1~2 枚步兵各十字 1 格',
-    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子 Normal Move。' },
+    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子一般移動。' },
     condition: '專屬需要未移動的步兵。',
   },
   GALLOP: {
@@ -138,7 +138,7 @@ export const CARDS: Record<CardId, CardText> = {
     units: '騎兵',
     exclusive: '一枚本回合未移動的騎兵直線 1~4 格（受阻擋與阻擊）。',
     exclusiveShort: '騎兵直線 1~4 格',
-    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子 Normal Move。' },
+    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子一般移動。' },
     condition: '專屬需要未移動的騎兵。',
   },
   REPOSITION: {
@@ -150,7 +150,7 @@ export const CARDS: Record<CardId, CardText> = {
     units: '弓兵',
     exclusive: '1~2 枚本回合未移動的弓兵，各八方向移動 1 格（唯一能改變弓兵格色的方式）。',
     exclusiveShort: '1~2 枚弓兵各八方向 1 格',
-    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子 Normal Move。' },
+    second: { label: '通用：調兵', ap: 1, text: '任意一枚己方棋子一般移動。' },
     condition: '專屬需要未移動的弓兵。',
   },
   ARROW_VOLLEY: {
@@ -177,7 +177,7 @@ export const CARDS: Record<CardId, CardText> = {
     ap: 1,
     units: '騎兵',
     exclusive:
-      '一枚本回合未移動也未攻擊的騎兵 Normal Move 後立即攻擊。終點為敵方本陣時立即勝利，不需攻擊目標。',
+      '一枚本回合未移動也未攻擊的騎兵一般移動後立即攻擊。終點為敵方本陣時立即勝利，不需攻擊目標。',
     exclusiveShort: '騎兵移動後立即攻擊',
     second: {
       label: '戰術轉換',

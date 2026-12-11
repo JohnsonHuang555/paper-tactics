@@ -57,6 +57,20 @@
 - 10 種卡的瀏覽器驗收使用 `?scenario=`（僅開發頁開啟時有效）載入引擎驗證過的準備局面，在同一個正式戰鬥畫面操作；一般對局隨機手牌無法保證每種卡。
 - 瀏覽器驗收需要 Playwright + Chrome，未進 CI。
 
+## Phase 3B.1 — Interaction Reliability & Mobile UX Refinement（同一 PR #12）
+
+| Finding | 修正 | 檔案 | 回歸測試 |
+|---|---|---|---|
+| F01 原始操作身分 | 操作開始時建立 `OperationOrigin`（stream / viewer / viewVersion / clientActionId），提交只用它 | `ui/model/intent.ts`、`store/interaction-store.ts`（`origin`）、`store/match-view-store.ts`、`ui/match-app.tsx`、`battle-screen.tsx`、`deployment-screen.tsx` | `phase3b1.test.ts` F01（7）；瀏覽器：過期投降確認、跨對局 |
+| F02 拖曳生命週期 | `DragTracker` session；檢視改變 / 超時 / 重置 / Esc / pointercancel / 失焦 / 卸載即取消 | `ui/model/drag-session.ts`、`ui/use-pointer-drag.ts` | `phase3b1.test.ts` F02（4）；瀏覽器：拖曳中超時、Esc、連續拖曳 |
+| F03 逐目標預覽 | `targetSummary` / `cardSummary` / `chipsFor` 只讀引擎預覽 | `ui/model/preview-summary.ts`、`battle-screen.tsx` | A–F（6）；瀏覽器：萬箭齊發雙目標 |
+| F04 衝鋒瞄準 | `actingPosition`：宣告的終點 | `ui/model/card-flow.ts`、`board.tsx`（終點標記） | 3 項；瀏覽器：線段起點座標 |
+| F05 不完整預覽 | 只有完整合法宣告顯示數字；預覽失敗不視為等價 | `card-flow.ts` `finish` | 1 項 |
+| F06 Mobile 版面 | 單欄 + 底部固定操作列 | `ui/game.css`、`battle-screen.tsx` | 瀏覽器幾何：無橫向捲動、棋盤完整、棋盤→手牌 ≤ 90px（實測 68px）、按鈕 ≥ 44px、選卡不移動棋盤、選單不遮棋盤 |
+| F07 Mobile 資訊 | 敵方摘要列、手牌 / 轉換列、可展開戰況 | `battle-screen.tsx`、`game.css` | 瀏覽器：摘要列存在、孤王倒數 |
+
+新增開發局面 `volley`（雙目標預覽驗收）。換手遮罩期間計時不暫停仍是 UX 待觀察項目。
+
 ## Phase 3C — 動畫系統（下一階段，尚未開始）
 
 交接：Phase 3B 已把安全投影事件依 stream 送進 Presentation Store（`enqueue` 只接受目前 stream，舊 stream 不會切換或還原資料），目前直接 `dequeue` 成戰況文字。Phase 3C 改為依 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) 播放（出牌飛行、水墨印記、攻擊 / 箭雨 / 衝鋒、傷害數字、護盾、死亡、結算），播放期間以 `snapshot` 呈現事件前畫面；播放只讀事件，**不得**再次結算。

@@ -63,3 +63,70 @@ export function createSubmitter(
 
 /** Needs a fresh view / legal list after this result (anything but an accepted action). */
 export const needsResync = (r: IntentResult): boolean => r.status !== 'ACCEPTED';
+
+/**
+ * Phase 3B.1 F01 — the identity of an OPERATION is taken when the operation starts (unit /
+ * card selection, drag start, discard selection, opening a confirm dialog, rendering a one-click
+ * button) and travels with it to the submission. It is never refreshed from the store at submit
+ * time, so an old operation can never be re-wrapped into the newest view version.
+ */
+export interface OperationOrigin extends ViewIdentity {
+  readonly clientActionId: string;
+}
+
+export function beginOperation(view: ViewIdentity, nextId: () => string): OperationOrigin {
+  return {
+    eventStream: view.eventStream,
+    viewer: view.viewer,
+    viewVersion: view.viewVersion,
+    clientActionId: nextId(),
+  };
+}
+
+export const intentFrom = (origin: OperationOrigin, action: unknown): Intent =>
+  makeIntent(origin, action, origin.clientActionId);
+
+/** Sequential client action ids (`prefix-1`, `prefix-2`, …) — unique per page / runtime. */
+export function clientIdGenerator(prefix: string): () => string {
+  let n = 0;
+  return () => {
+    n += 1;
+    return `${prefix}-${n}`;
+  };
+}
+
+/**
+ * Submitter for origin-bound operations: dropped unless the origin still matches the shown view;
+ * the runtime receives the ORIGIN's view version as `expectedViewVersion` (never the current
+ * one) and the origin's client action id; one origin submits at most once.
+ */
+export function createOperationSubmitter(
+  current: () => ViewIdentity,
+  submit: (
+    action: unknown,
+    opts: { readonly clientActionId: string; readonly expectedViewVersion: string },
+  ) => SubmitResult,
+): (origin: OperationOrigin, action: unknown) => IntentResult {
+  let inFlight = false;
+  const used = new Set<string>();
+  return (origin, action) => {
+    const i = intentFrom(origin, action);
+    if (
+      inFlight ||
+      used.has(i.clientActionId) ||
+      i.viewVersion === null ||
+      !intentIsCurrent(i, current())
+    )
+      return { status: 'DROPPED' };
+    inFlight = true;
+    used.add(i.clientActionId);
+    try {
+      return submit(action, {
+        clientActionId: i.clientActionId,
+        expectedViewVersion: i.viewVersion,
+      });
+    } finally {
+      inFlight = false;
+    }
+  };
+}

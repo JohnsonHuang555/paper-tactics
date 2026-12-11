@@ -38,6 +38,8 @@ export interface HandProps {
   readonly playable: ReadonlySet<string>;
   readonly convertible: ReadonlySet<string>;
   readonly draggingId: string | null;
+  /** Own ACTION phase: tag cards that are unusable or only usable as tactical conversion. */
+  readonly showReasons: boolean;
   /** DISCARD phase: selection toggles the discard set. */
   readonly discard: { readonly chosen: ReadonlySet<string>; readonly need: number } | null;
   readonly disabled: boolean;
@@ -55,9 +57,13 @@ export function Hand(p: HandProps) {
         const playable = p.playable.has(c.id);
         const inDiscard = p.discard !== null;
         const off = !inDiscard && (p.disabled || !playable);
+        const convOnly = p.showReasons && !playable && p.convertible.has(c.id);
+        const reason =
+          !p.showReasons || playable || inDiscard ? null : convOnly ? '僅可轉換' : '不可用';
         const extra = [
           p.selectedId === c.id ? 'sel' : '',
           off ? 'off' : '',
+          convOnly ? 'conv-only' : '',
           p.discard?.chosen.has(c.id) ? 'disc' : '',
           p.draggingId === c.id ? 'dragging' : '',
         ].join(' ');
@@ -68,7 +74,7 @@ export function Hand(p: HandProps) {
               className="card-btn"
               style={{ padding: 0, border: 0, background: 'none' }}
               aria-pressed={p.selectedId === c.id || p.discard?.chosen.has(c.id) === true}
-              aria-label={`${t.name}，${t.ap} AP，${t.exclusiveShort}${off ? '，目前不可使用' : ''}`}
+              aria-label={`${t.name}，${t.ap} AP，${t.exclusiveShort}${reason === null ? '' : `，${reason}`}`}
               data-card={c.definitionId}
               onClick={() => {
                 p.onCard(c);
@@ -78,6 +84,14 @@ export function Hand(p: HandProps) {
               }}
             >
               <CardFace card={c} extra={extra} />
+              {reason !== null ? (
+                <span
+                  className={`card-reason ${convOnly ? 'conv' : ''}`}
+                  data-reason={convOnly ? 'convert-only' : 'unusable'}
+                >
+                  {reason}
+                </span>
+              ) : null}
             </button>
             {canConvertHere && !inDiscard ? (
               <button

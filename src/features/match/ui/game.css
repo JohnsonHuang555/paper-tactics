@@ -226,13 +226,14 @@ table.rules td {
 .match {
   display: grid;
   grid-template-columns: minmax(200px, 250px) auto minmax(220px, 270px);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
   grid-template-areas:
     'top top top'
     'left board right'
-    'hand hand hand';
+    'hand hand bar';
   gap: 10px 18px;
   justify-content: center;
+  align-content: start;
   min-height: 100dvh;
   padding: 10px 16px calc(10px + var(--safe-b));
 }
@@ -275,10 +276,136 @@ table.rules td {
 .hand-area {
   grid-area: hand;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 12px;
   justify-content: center;
-  min-height: 150px;
+  min-width: 0;
+}
+.intel {
+  grid-area: intel;
+}
+.action-bar {
+  grid-area: bar;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+}
+.bar-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.bar-row .btn {
+  min-height: 44px;
+}
+.card-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.card-reason {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 2;
+  font: 700 10.5px/16px var(--sans);
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+.card-reason.conv {
+  background: var(--own-wash);
+  color: var(--own-ink);
+  border-color: var(--own);
+}
+.card.conv-only {
+  border-style: dashed;
+  border-color: var(--own);
+}
+.ap-box {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--own);
+  color: var(--own-ink);
+  white-space: nowrap;
+}
+.intel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12.5px;
+}
+.intel-army {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.intel-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+}
+.intel-unit .mini {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+.intel-more summary,
+.log-m summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+.intel-more summary::-webkit-details-marker,
+.log-m summary::-webkit-details-marker {
+  display: none;
+}
+.intel-more summary::after,
+.log-m summary::after {
+  content: '▾';
+  margin-left: 4px;
+  color: var(--ink-3);
+}
+.intel-lk {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.hand-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  padding: 0 2px;
+}
+.log-m {
+  font-size: 12.5px;
+}
+.log-m summary {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  line-height: 28px;
+  color: var(--ink-2);
 }
 .status-line {
   min-height: 28px;
@@ -669,6 +796,14 @@ table.rules td {
   to {
     transform: rotate(360deg);
   }
+}
+.m-dest {
+  position: absolute;
+  inset: 8%;
+  border: 3px dashed var(--gold);
+  border-radius: 50%;
+  background: rgba(143, 103, 22, 0.12);
+  pointer-events: none;
 }
 .m-place {
   position: absolute;
@@ -1118,7 +1253,7 @@ table.rules td {
   }
   .match {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto;
     grid-template-areas:
       'top'
       'board'
@@ -1127,6 +1262,58 @@ table.rules td {
     gap: 6px;
     padding: 6px 8px calc(6px + var(--safe-b));
     min-height: 100dvh;
+  }
+  /* Phase 3B.1 F06: battle = one column that hugs the board; the main actions live in a
+     bottom bar under the thumb (fixed, safe-area aware); content never stretches. */
+  .match.battle {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px calc(var(--bar-h, 64px) + 8px);
+  }
+  .match.battle .board-area {
+    gap: 4px;
+  }
+  .match.battle .status-line {
+    order: 2;
+  }
+  .match.battle .hand-area {
+    gap: 2px;
+  }
+  .match.battle .action-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 8px 10px calc(8px + var(--safe-b));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 14px rgba(31, 29, 26, 0.1);
+    gap: 6px;
+  }
+  .match.battle .bar-row {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .match.battle .bar-row .btn {
+    min-height: 44px;
+    padding: 4px 12px;
+    white-space: nowrap;
+  }
+  .match.battle .bar-row .spacer {
+    flex: 1;
+  }
+  .end-turn-m {
+    min-width: 112px;
+  }
+  .match.battle .topbar .btn {
+    min-height: 44px;
+  }
+  .match.battle .convert {
+    min-height: 44px;
   }
   .side-l {
     display: none;
@@ -1141,6 +1328,9 @@ table.rules td {
   }
   .topbar .title {
     display: none;
+  }
+  .topbar .timer {
+    font-size: 17px;
   }
   .board-frame {
     grid-template-columns: 10px auto;
@@ -1159,7 +1349,6 @@ table.rules td {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    min-height: 0;
   }
   .hand {
     padding: 14px 4px 4px;

@@ -17,6 +17,7 @@ export const DEV_SCENARIO_IDS = [
   'charge-base',
   'discard',
   'lone-king',
+  'volley',
 ] as const;
 export type DevScenarioId = (typeof DEV_SCENARIO_IDS)[number];
 
@@ -94,6 +95,20 @@ export function buildDevScenario(id: DevScenarioId, rulesetId: LocalRulesetId): 
         ],
         hands: [['ASSAULT', 'MOBILIZE', 'FORTIFY'], ['ASSAULT']],
         loneKing: { exempt: [false, false], deadline: [null, 12] },
+      });
+    case 'volley':
+      // two archers, two targets: the first dies, the second survives (per-target preview)
+      return createBattleState({
+        ...base,
+        units: [
+          { id: 'K0', owner: 0, type: 'KING', x: 3, y: 0 },
+          { id: 'A1', owner: 0, type: 'ARCHER', x: 1, y: 1 },
+          { id: 'A2', owner: 0, type: 'ARCHER', x: 5, y: 1 },
+          { id: 'K1', owner: 1, type: 'KING', x: 3, y: 6 },
+          { id: 'E1', owner: 1, type: 'INFANTRY', x: 1, y: 3, hp: 1 },
+          { id: 'E2', owner: 1, type: 'INFANTRY', x: 5, y: 3, shield: 1 },
+        ],
+        hands: [['ARROW_VOLLEY', 'ASSAULT'], ['ASSAULT']],
       });
     default: {
       const never: never = id;

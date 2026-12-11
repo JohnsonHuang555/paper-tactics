@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Phase 3B.1 — Interaction Reliability & Mobile UX Refinement（2026-12-11，同一 PR #12）
+沒有修改 Ruleset、兵種、卡牌效果 / AP、孤王、AI；沒有模擬（0 場）。
+- **F01**：操作在「開始時」記住 event stream / viewer / view version / client action id（`beginOperation`、Interaction Store `origin`），提交時用原始身分（`createOperationSubmitter` 把原始 view version 當 `expectedViewVersion`）；適用棋子、卡牌、多步宣告、拖曳、棄牌、效果選單、投降確認、佈陣。舊操作即使在新狀態仍合法也會被丟棄。`bindMatchStores().submit()` 可帶入原始 `expectedViewVersion`。
+- **F02**：`DragTracker` 拖曳 session（pointer id、項目、原始身分、階段）；view version / stream / viewer 改變、超時、重置、Escape、pointercancel、視窗失焦 / 隱藏、卸載都立即取消（移除 ghost、全域監聽、選取，不執行 onDrop）；其他 pointer 與 pointerup 後的 click 不重複提交；佈陣拖曳同樣處理。
+- **F03**：`preview-summary.ts`：目標標籤只用該目標的傷害事件（同目標多次攻擊加總、護盾 / 相剋 / 擊殺各自計算）；整張卡合計另外顯示。
+- **F04**：鐵騎衝鋒選完終點後，瞄準線從宣告的終點出發並標示終點（不移動正式棋子）。
+- **F05**：不完整宣告只高亮、不顯示數字；兩種模式只有在兩個預覽都成功且相同時才自動選擇。
+- **F06**：Mobile 戰鬥改為單欄：頂部（回合 / 上限、AP、時間）→ 敵方摘要 → 棋盤 → 提示 → 手牌（數量、轉換狀態）→ 底部固定操作列（結束回合、取消、完成出牌；≥ 44px；safe area）。棋盤到手牌 68px（原約 140px）。
+- **F07**：Mobile 精簡資訊：敵方各兵種存活數、手牌 / 牌庫 / 棄牌（可展開公開棄牌）、己方手牌 / 上限、戰術轉換、孤王倒數、可展開戰況。
+- 其他：調兵等「Normal Move」改為「一般移動」；AP 顯示「可用 / 本回合上限」（第一回合 1/1）；「僅可轉換」與「不可用」卡牌分開標示；桌面手牌緊貼棋盤；重開對局或換 viewer 時戰況、Modal、Hover、單位快取、選取全部重置（畫面以 event stream 為 key）。
+- 測試 1,738 → 1,760（+22）；`product-acceptance.py` 新增拖曳超時 / Escape、過期操作、跨對局、多目標預覽、衝鋒方向、Mobile 版面幾何檢查。
+
 ## Phase 3B — Core Battle Interaction & Player UI（2026-12-11，`feat/phase-3b-core-battle-interaction`）
 沒有修改任何 Ruleset、兵種數值、卡牌效果 / AP、孤王規則、AI；沒有執行模擬；沒有重構 Runtime。細節：`docs/PHASE3_IMPLEMENTATION_PLAN.md` Phase 3B。
 - PR #11 P2 修正：**F08** AI 回覆完整驗證（`isAiDecisionResponse`：requestId、ok、`nextRandomState` 用 `isAgentRandomState`、成功需 action、失敗需 reason），WorkerAiRunner 與 Controller 都檢查，格式錯誤不碰 Agent RNG、走既有復原 / fallback；**F09** `bindMatchStores().submit()` 只在提交前後 stream 與 viewer 相同時更新 `lastSubmit`；**F10** Presentation Store 需由 `reset(stream)` 設定目前 stream，舊 stream 的 `enqueue` 被忽略（不切換、不還原），eventStream 加上 Controller instance id（重建 Runtime 不再撞名）。
