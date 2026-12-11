@@ -1,4 +1,5 @@
 import { getUnitById } from '../board/occupancy';
+import type { CoreRules } from '../config/core-rules';
 import type { Ruleset } from '../config/ruleset';
 import type { GameState } from '../domain/game-state';
 import type { Unit, UnitType } from '../domain/unit';
@@ -17,7 +18,11 @@ export interface DamageResult {
   readonly killed: boolean;
 }
 
-export function getCounterBonus(rules: Ruleset, attacker: UnitType, target: UnitType): number {
+export function getCounterBonus(
+  rules: Pick<CoreRules, 'counters'>,
+  attacker: UnitType,
+  target: UnitType,
+): number {
   if (attacker === 'KING' || target === 'KING') return 0;
   return rules.counters[attacker]?.[target] ?? 0;
 }
@@ -32,7 +37,7 @@ function assertNonNegativeInt(name: string, v: number): void {
  * card effect (Phase 1B). Not exported from the public index.
  */
 export function computeDamage(
-  rules: Ruleset,
+  rules: Pick<CoreRules, 'counters' | 'units'>,
   attacker: Unit,
   target: Unit,
   cardBonus: number,

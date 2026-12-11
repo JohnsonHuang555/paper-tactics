@@ -1,6 +1,7 @@
 import { isInsideBoard, isSamePosition, isWellFormedPosition } from '../board/coordinates';
 import { getUnitAt, getUnitById } from '../board/occupancy';
 import { getStraightLinePath } from '../board/path';
+import type { CoreRules } from '../config/core-rules';
 import type { MovementProfile, Ruleset } from '../config/ruleset';
 import { gameError, type GameError } from '../domain/error';
 import type { GameState } from '../domain/game-state';
@@ -40,7 +41,7 @@ function directionAllowed(profile: MovementProfile, dx: number, dy: number): boo
 /** Core geometric/tactical path check for a unit + profile. Ignores turn, AP and ownership. */
 export function planMovement(
   state: Pick<GameState, 'units'>,
-  rules: Ruleset,
+  rules: Pick<CoreRules, 'board'>,
   unit: Unit,
   destination: unknown,
   profile: MovementProfile,

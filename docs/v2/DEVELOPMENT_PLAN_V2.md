@@ -15,7 +15,15 @@
 | V2-F | Playable MVP 與真人試玩 | V2-D、V2-E | 部署、試玩指南 V2、驗收 |
 | V2.1 | 牌組編輯器 | V2-F 試玩回饋 | 牌組規則、編輯 UI、牌組驗證 |
 
-## V2-B：AP、抽牌、牌庫與卡牌核心引擎
+## V2-B：AP、抽牌、牌庫與卡牌核心引擎（已實作，分支 `feat/v2-b-core-card-engine`，等待 Code Review）
+
+**實作結果（2026-12-12）**
+- 程式：`src/game/v2/`（config、domain、deck、engine、cards、legal）與 `src/game/engine-adapter.ts`；共用純函式只做型別放寬（`config/core-rules.ts`）。
+- 12 種核心卡全部實作；其餘 24 種沒有定義（`getCardDefinitionV2` 回 null、牌組驗證拒絕、列舉不產生、執行回 `CARD_NOT_IMPLEMENTED`）。
+- 合法行動列舉（完整）、`NextChoicesQueryV2`、確定性 / 隱藏資訊 Preview、`expectedStateVersion`（F12）。
+- 測試：`tests/game/v2/`（5 個測試檔、52 個測試）；V1 1,817 個測試不變。
+- 尚未做：V2 Replay 紀錄、PlayerView V2、Runtime / UI 串接、AI（依計畫屬於 V2-C 以後）。
+
 
 **範圍**
 - `RulesetV2`（`v2.0` 資料）、`GameStateV2`、`PlayerStateV2`、`ActionV2`、事件 V2。
