@@ -252,3 +252,8 @@ Game Engine ─▶ LocalMatchController ─▶ 投影事件（per viewer；seq +
 - **F06 響應式卡牌飛行**：提交時保存起點矩形與 viewport（寬高、捲動）；飛行開始時才讀目標。起點超過 `CAST_ORIGIN_TTL_MS = 4000` 或 viewport 改變（尺寸變化、捲動超過 24px）→ 不飛行，直接出現印章；飛行中 resize / scroll / orientationchange → 取消飛行。印章與戰鬥效果照常。
 - **F07 清理**：`played` 紀錄在正式環境限制為 64 筆（`historyLimit`）。出牌被拒時移除 cast 起點；OFF、略過、dispose、失敗時清除全部 cast。效果、freshCards、計時器、WAAPI 動畫在 unmount / 略過時取消。不保存本機雙人的私有資料。
 - **手感**：卡牌施放改為 彈出 → 飛行 → 落定；HP 只在 DAMAGE 步驟才變；騎兵移動加入加速曲線與殘影（`.fx-ghost` / `data-fx="trail"`），步兵 / 主帥改用帶回彈的步伐，兩者明顯不同。
+
+## 13. Phase 3D 補充（F08–F10）
+- **F08**：Presentation Store 的播放操作（`markThrough` / `setBoard` / `dequeue` / `skip`）的 Guard 改為必填；只有 `claim` 取得的目前 owner 能使用。`reset(stream)` 只給 `bindMatchStores`（新對局 / 換 viewer）。
+- **F09**：命中點 `impactFraction(style) = blockMs / showMs`（箭 300/420、騎兵 240/460、近戰 / 主帥 160/320）。攻擊特效用線性時間與分段 easing，箭矢抵達與近戰最遠點正好在 DAMAGE 步驟開始；刀光 CSS 以 `--slash-delay` 對齊。FAST 兩者同比例縮短；SIMPLE / OFF 不畫攻擊特效。
+- **F10**：卡牌飛行期間，`<details>` toggle 與棋盤 / 頁面尺寸變化（ResizeObserver）也會取消飛行，印記與後續棋盤效果保留；無逐幀量測。

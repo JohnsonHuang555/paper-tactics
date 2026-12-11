@@ -49,6 +49,7 @@ import {
   reduceAll,
   reduceStep,
   type AnimStep,
+  type AttackStyle,
   type TimedStep,
 } from './animation-timeline';
 
@@ -61,6 +62,15 @@ export interface StepTiming {
 
 const NONE: StepTiming = { blockMs: 0, showMs: 0 };
 
+/** NORMAL ATTACK timing: blockMs = when the blow lands and the DAMAGE step starts. */
+function attackTiming(style: AttackStyle): StepTiming {
+  return style === 'ARROW'
+    ? { blockMs: 300, showMs: 420 }
+    : style === 'CHARGE'
+      ? { blockMs: 240, showMs: 460 }
+      : { blockMs: 160, showMs: 320 };
+}
+
 /** NORMAL timings (ms) — Gameplay UX V2.1 / ANIMATION_SPEC §3. */
 export function normalTiming(step: AnimStep): StepTiming {
   switch (step.kind) {
@@ -71,11 +81,7 @@ export function normalTiming(step: AnimStep): StepTiming {
       return { blockMs: ms, showMs: ms };
     }
     case 'ATTACK':
-      return step.style === 'ARROW'
-        ? { blockMs: 300, showMs: 420 }
-        : step.style === 'CHARGE'
-          ? { blockMs: 240, showMs: 460 }
-          : { blockMs: 160, showMs: 320 };
+      return attackTiming(step.style);
     case 'DAMAGE':
       return { blockMs: step.killed ? 120 : 280, showMs: 720 };
     case 'DEATH':
@@ -95,6 +101,17 @@ export function normalTiming(step: AnimStep): StepTiming {
     case 'FINISH':
       return { blockMs: 1200, showMs: 1400 };
   }
+}
+
+/**
+ * Phase 3D F09: the moment (fraction of the ATTACK effect's `showMs`) the blow lands — the arrow
+ * arrives / the lunge peaks. It equals blockMs / showMs, i.e. exactly when the DAMAGE step (HP
+ * change, hit flash) starts. FAST halves both values, so the fraction is speed-independent;
+ * SIMPLE / OFF draw no ATTACK effect.
+ */
+export function impactFraction(style: AttackStyle): number {
+  const t = attackTiming(style);
+  return t.blockMs / t.showMs;
 }
 
 /** Timing for a speed. SIMPLE keeps only essential feedback; OFF plays nothing. */
@@ -216,7 +233,7 @@ export class AnimationDirector {
     const pres = deps.presentation.getState();
     this.owner = pres.claim(this.stream);
     // history up to now is never animated (no replay on (re)subscribe / Strict Mode remount)
-    pres.markThrough(this.stream, s.lastEventSeq, this.owner);
+    pres.markThrough(this.guard(), s.lastEventSeq);
     this.unsubscribe = deps.view.subscribe(() => {
       this.ingest();
     });
@@ -479,13 +496,12 @@ export class AnimationDirector {
     const now = this.deps.time.now();
     this.effects = this.effects.filter((e) => e.startedAt + e.durationMs > now);
     const hidden = this.effects.map(hiddenBy).filter((x): x is string => x !== null);
-    this.deps.presentation
-      .getState()
-      .setBoard(
-        this.stream,
-        { units: this.shown, hidden, effects: [...this.effects], freshCards: this.fresh },
-        this.owner,
-      );
+    this.deps.presentation.getState().setBoard(this.guard(), {
+      units: this.shown,
+      hidden,
+      effects: [...this.effects],
+      freshCards: this.fresh,
+    });
   }
 
   private after(ms: number, token: number, fn: () => void): void {
@@ -508,7 +524,7 @@ export class AnimationDirector {
     this.clearBudget();
     if (!this.owns) return;
     this.tail = unitsOf(this.deps.view.getState().view);
-    this.deps.presentation.getState().setBoard(this.stream, null, this.owner);
+    this.deps.presentation.getState().setBoard(this.guard(), null);
   }
 
   /** Any error while playing: never block the game — drop the animation, show the truth. */

@@ -24,12 +24,16 @@ import { CardFace } from './hand';
 import type { AnimStep } from './model/animation-timeline';
 import {
   angleDeg,
+  arrowKeyframes,
   cellDelta,
   cellPercent,
   flightStillValid,
   flyVector,
+  lungeKeyframes,
+  slashDelayMs,
   toScreenRect,
 } from './model/fx-geometry';
+import { impactFraction } from './model/animation-director';
 import { CARDS, REASON_TEXT } from './model/text';
 
 const SIZE_PCT = 100 / 7;
@@ -179,44 +183,18 @@ function Attack(p: {
 }) {
   const d = cellDelta(p.step.from, p.step.to, p.viewer);
   const reach = p.step.style === 'CHARGE' ? 0.78 : 0.34;
-  const lunge =
-    p.step.style === 'ARROW'
-      ? null
-      : [
-          { transform: 'translate(0, 0)' },
-          {
-            transform: `translate(${String(d.dx * reach * 100)}%, ${String(d.dy * reach * 100)}%)`,
-            offset: 0.45,
-          },
-          { transform: 'translate(0, 0)' },
-        ];
-  const lungeRef = useAnimate(lunge, {
-    duration: p.ms,
-    // cavalry: explosive start; infantry / king: a short, springy stab
-    easing: p.step.style === 'CHARGE' ? 'cubic-bezier(.55,0,.1,1)' : 'cubic-bezier(.3,1.4,.5,1)',
-  });
-  const trailRef = useAnimate(p.step.style === 'CHARGE' ? lunge : null, {
+  const charge = p.step.style === 'CHARGE';
+  // F09: the blow lands exactly when the DAMAGE step starts (linear timing, eased segments)
+  const impact = impactFraction(p.step.style);
+  const lunge = p.step.style === 'ARROW' ? null : lungeKeyframes(d.dx, d.dy, reach, impact, charge);
+  const lungeRef = useAnimate(lunge, { duration: p.ms, easing: 'linear' });
+  const trailRef = useAnimate(charge ? lunge : null, {
     duration: p.ms,
     delay: 45,
-    easing: 'cubic-bezier(.55,0,.1,1)',
+    easing: 'linear',
   });
-  const arrow =
-    p.step.style === 'ARROW'
-      ? [
-          { transform: 'translate(0, 0)', opacity: 1 },
-          {
-            transform: `translate(${String(d.dx * 100)}%, ${String(d.dy * 100)}%)`,
-            opacity: 1,
-            offset: 0.85,
-          },
-          { transform: `translate(${String(d.dx * 100)}%, ${String(d.dy * 100)}%)`, opacity: 0 },
-        ]
-      : null;
-  const arrowRef = useAnimate(arrow, {
-    duration: Math.round(p.ms * 0.75),
-    easing: 'ease-in',
-    fill: 'forwards',
-  });
+  const arrow = p.step.style === 'ARROW' ? arrowKeyframes(d.dx, d.dy, impact) : null;
+  const arrowRef = useAnimate(arrow, { duration: p.ms, easing: 'linear', fill: 'forwards' });
   const own = p.unit?.owner === p.ownSeat;
   return (
     <>
@@ -258,7 +236,10 @@ function Attack(p: {
       ) : null}
       <div
         className={`fx-cell fx-slash ${own ? 'own' : 'enemy'} ${p.step.style === 'KING' ? 'king' : ''}`}
-        style={cellStyle(p.step.to, p.viewer, p.ms)}
+        style={{
+          ...cellStyle(p.step.to, p.viewer, p.ms),
+          ['--slash-delay' as string]: `${String(slashDelayMs(impact, p.ms))}ms`,
+        }}
         data-fx="slash"
       />
     </>
@@ -363,7 +344,10 @@ function CardCast(p: {
       hide();
       return;
     }
-    // F06: a resize / scroll / rotation during the flight cancels it (no per-frame DOM reads)
+    // F06 / Phase 3D F10: any layout change during the flight cancels it (the stamp and the
+    // board effects stay). Event driven, no per-frame DOM reads: window resize / rotation, any
+    // scroll (capture: hand strip, page), a <details> toggle (discard intel, battle log), and a
+    // size change of the board or the page (ResizeObserver, first report ignored).
     const cancel = () => {
       a.cancel();
       hide();
@@ -371,10 +355,28 @@ function CardCast(p: {
     window.addEventListener('resize', cancel);
     window.addEventListener('scroll', cancel, true);
     window.addEventListener('orientationchange', cancel);
+    window.addEventListener('toggle', cancel, true);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver === 'function') {
+      const seen = new Set<Element>();
+      ro = new ResizeObserver((entries) => {
+        for (const e of entries) {
+          if (seen.has(e.target)) {
+            cancel();
+            return;
+          }
+          seen.add(e.target);
+        }
+      });
+      ro.observe(board);
+      ro.observe(document.body);
+    }
     return () => {
       window.removeEventListener('resize', cancel);
       window.removeEventListener('scroll', cancel, true);
       window.removeEventListener('orientationchange', cancel);
+      window.removeEventListener('toggle', cancel, true);
+      ro?.disconnect();
       a.cancel();
     };
   }, []);

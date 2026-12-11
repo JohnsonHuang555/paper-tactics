@@ -71,7 +71,7 @@
 
 新增開發局面 `volley`（雙目標預覽驗收）。換手遮罩期間計時不暫停仍是 UX 待觀察項目。
 
-## Phase 3C — Animation & Combat Feedback（本 PR，完成，等待 Code Review）
+## Phase 3C — Animation & Combat Feedback（PR #13，已合併；含 Phase 3C.1）
 
 實作與政策見 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) §11。十種卡牌、四種攻擊、傷害 / 護盾 / 陣亡、抽棄牌與戰術轉換、AI 回合、終局、速度設定與略過皆已完成；同時修正 PR #12 P2 F08–F10。
 
@@ -79,9 +79,31 @@
 
 交接：Phase 3B 已把安全投影事件依 stream 送進 Presentation Store（`enqueue` 只接受目前 stream，舊 stream 不會切換或還原資料），目前直接 `dequeue` 成戰況文字。Phase 3C 改為依 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) 播放（出牌飛行、水墨印記、攻擊 / 箭雨 / 衝鋒、傷害數字、護盾、死亡、結算），播放期間以 `snapshot` 呈現事件前畫面；播放只讀事件，**不得**再次結算。
 
-## Phase 3D（下一階段，尚未開始）
+## Phase 3D — Playable MVP & Deployment Readiness（分支 `feat/phase-3d-playable-mvp`，等待 Code Review）
 
-依 DEVELOPMENT_PLAN 決定範圍；動畫可沿用 `AnimationDirector` / `buildSteps` / `FxLayer`。**不要**自行進入。
+定位：**Paper Tactics — Local Playtest MVP**（v0.1.0）。以驗收、修正、部署準備為主，沒有新增大型功能；規則、數值、AI、計時政策、AnimationDirector 架構都沒有修改；沒有模擬（0 場）。
+
+### PR #13 P2 後續
+- **F08 強制動畫所有權**：Presentation Store 的 `markThrough` / `setBoard` / `dequeue` / `skip` 一律需要 `PlaybackGuard {stream, owner}`（只有目前 owner 可用），沒有無 Guard 的播放 API；`reset(stream)` 是 Runtime / Store Binding（`bindMatchStores`）專用的正式重置。
+- **F09 命中同步**：攻擊特效改為線性時間 + 分段 easing，箭矢抵達 / 近戰最遠點正好在 `blockMs / showMs`（= DAMAGE 步驟開始、HP 改變、命中特效出現的時間）；刀光依同一時間點平移。FAST 等比例縮短；SIMPLE / OFF 不畫攻擊特效，HP 仍只在 DAMAGE 步驟改變。正式結算從不等待 `Animation.finished`。
+- **F10 卡牌飛行期間的版面變動**：除了 3C.1 的 resize / scroll / 旋轉，`<details>` 展開收合（敵方棄牌資訊、手機戰況）與棋盤 / 頁面尺寸變化（ResizeObserver，忽略首次回報）也會取消飛行；印記與棋盤效果保留。全為事件驅動，沒有逐幀 DOM 量測。出牌後手牌不再溢出時，手牌捲動不會發生，飛行不受影響。
+
+### 小幅玩家介面改善
+- 首頁顯示 `Local Playtest MVP v0.1.0` 與本機試玩說明；對局設定 v1.4-playtest 說明加上「尚未完成平衡驗證」；對局設定新增「遊戲規則」入口（另開分頁）。
+- 新增玩家用錯誤頁（`src/app/error.tsx`：重試 / 返回首頁，不顯示開發訊息）與 404 頁（`src/app/not-found.tsx`，`/dev/*` 在正式環境也顯示此頁）；對局無法開始時顯示「無法開始對局」恢復畫面（不再丟出未處理的例外）。
+- 用詞統一：結算「返回首頁」。
+
+### 部署（Vercel Playtest）
+- 現況：沒有 `vercel.json`、沒有 Vercel 專案設定；`package.json` `engines.node` 為 `>=22.13.0 <23`（Vercel 會用 Node 22）；`package-lock.json`；`npm run build` = `next build`；不需要任何環境變數。
+- 正式環境不設定 `PAPER_TACTICS_DEV_PAGES` → `/dev/runtime` 回 404、`?scenario=` 被忽略。
+- 步驟見 [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md)「Vercel 部署」。
+
+### 已完成驗收 / 尚未完成
+- 瀏覽器（Chromium / Google Chrome）：正式入口完整單人對局（Desktop 1440、Mobile 390 不限時、Desktop 1280 v1.3 + Worker 無法建立）打到自然終局 → 再來一局；本機雙人完整對局（雙方秘密佈陣、21 次換手、遮罩無資訊、換手後無舊動畫、遮罩期間計時不暫停）；F09 / F10；OS 減少動態（360 px）；正式建置（無開發頁）的路由、重新整理、Worker、靜態資源、開發頁封鎖。其他既有各組回歸。細節：[TESTING_SPEC.md](TESTING_SPEC.md) §30。
+- **未驗證**：真實 iPhone / Mobile Safari、WebKit（環境無法下載 Playwright WebKit）、Firefox、實際 Vercel 部署。iOS Safe Area / `dvh` 只做了 CSS 檢查與 Chromium 行動裝置模擬，不代表真機通過。
+
+## Phase 3.1（下一階段，尚未開始）— 真人測試與平衡調整
+依 [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) 進行 5～10 場真人試玩 → 彙整 `PLAYTEST_REPORT.md` → 依回饋修正 P0 / P1 操作問題，平衡觀察只作為假說，需另行驗證後才可調整數值。**不要**自行進入。
 
 ## 不在 Phase 3 範圍
 

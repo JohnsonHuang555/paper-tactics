@@ -1471,6 +1471,8 @@ table.rules td {
   transform: rotate(-35deg) scaleX(0.2);
   opacity: 0;
   animation: fx-slash var(--d) ease-out forwards;
+  /* Phase 3D F09: the slash peaks when the blow lands (set per attack style) */
+  animation-delay: var(--slash-delay, 0ms);
 }
 .fx-slash.own::after {
   border-top-color: var(--own);
@@ -1938,4 +1940,16 @@ table.rules td {
   z-index: 2;
   opacity: 0.32;
   filter: blur(1.5px);
+}
+
+/* Phase 3D: build label on the home page, recovery pages */
+.build-info {
+  margin-top: 28px;
+  line-height: 1.6;
+}
+.recover {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }

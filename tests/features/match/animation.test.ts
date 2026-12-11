@@ -567,8 +567,10 @@ describe('director: playback, isolation and lifecycle', () => {
   it('old-stream board writes are refused by the store', () => {
     const p = createPresentationStore();
     p.getState().reset('new');
-    p.getState().setBoard('old', { units: [], hidden: [], effects: [], freshCards: [] });
-    p.getState().markThrough('old', 50);
+    const owner = p.getState().claim('new');
+    const old = { stream: 'old', owner };
+    p.getState().setBoard(old, { units: [], hidden: [], effects: [], freshCards: [] });
+    p.getState().markThrough(old, 50);
     expect(p.getState()).toMatchObject({ board: null, queuedThrough: 0 });
   });
 

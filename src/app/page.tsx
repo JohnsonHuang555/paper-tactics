@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BUILD_LABEL, BUILD_NOTE, BUILD_VERSION } from '../features/match/ui/model/build-info';
 import '../features/match/ui/game.css';
 
 /** Player entry (Phase 3B §6). Online and ranked play are not available yet. */
@@ -33,6 +34,9 @@ export default function Home() {
             積分賽 <small>尚未開放</small>
           </span>
         </nav>
+        <p className="small muted build-info" data-build>
+          {BUILD_LABEL} v{BUILD_VERSION}・{BUILD_NOTE}
+        </p>
       </main>
     </div>
   );

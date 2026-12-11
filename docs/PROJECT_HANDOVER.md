@@ -1,8 +1,27 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 3B（2026-12-11）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 3D（2026-12-11）。
 
-## 目前狀態
+## 目前狀態（Phase 3D：Local Playtest MVP）
+- **Paper Tactics — Local Playtest MVP v0.1.0**（分支 `feat/phase-3d-playable-mvp`，等待 Code Review）。完整單人對戰與本機雙人對戰可從正式入口玩到結算；本機預設 `v1.4-playtest`（未完成平衡驗證），保留 `v1.3` 對照；預設 45 秒；AI `BASELINE_1D1B`。
+- 正式玩家入口：`/`（單人對戰 `/play?mode=ai`、本機雙人 `/play?mode=hotseat`、規則 `/rules`、設定 `/settings`）。開發頁 `/dev/runtime` 與 `?scenario=` 只有 `next dev` 或設定 `PAPER_TACTICS_DEV_PAGES=1` 時開放。
+- 本機啟動：`npm ci` → `npm run dev`（開發，`http://localhost:3000/`）；正式建置 `npm run build && npx next start`。
+- 真人試玩：[PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md)（5～10 場、每場回饋表、Bug 格式）。
+- 細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3D；驗收：[TESTING_SPEC.md](TESTING_SPEC.md) §30。
+- **未完成**：真實 iPhone / Mobile Safari、WebKit、Firefox 驗收；實際 Vercel 部署（由 Johnson 依下方步驟操作）。
+- 下一步：等待 Review → Johnson 部署並試玩 → Phase 3.1（真人測試與平衡調整）。**不要**自行進入 Phase 3.1 或 Phase 4。
+
+## Vercel 部署（Playtest）
+目前沒有 Vercel 專案設定，也不需要 `vercel.json`、資料庫或環境變數。
+1. 登入 Vercel → **Add New… → Project** → Import Git Repository → 選 `JohnsonHuang555/paper-tactics`（第一次需授權 Vercel GitHub App 讀取此 repo）。
+2. Framework Preset：**Next.js**（自動偵測）。Root Directory：`./`。Build Command：預設（`npm run build`）。Install Command：預設（偵測到 `package-lock.json` → `npm install`／`npm ci`）。Output：預設。
+3. Node.js 版本：Vercel 會依 `package.json` `engines.node`（`>=22.13.0 <23`）使用 22.x；若專案設定顯示其他版本，在 Settings → Build & Deployment → Node.js Version 選 22.x。
+4. Environment Variables：**不要設定任何變數**。特別是不要設定 `PAPER_TACTICS_DEV_PAGES`（設定後會開放開發頁與測試局面）。
+5. Deploy。Production Branch 預設 `main`；其他分支 / PR 會得到 Preview 網址（可用來在合併前試玩）。
+6. 部署後檢查：首頁底部顯示 `Local Playtest MVP v0.1.0`；`/dev/runtime` 回 404；單人對戰能打完一局（AI 會在 Web Worker 執行）。
+免費（Hobby）方案即可，不需要購買任何服務。
+
+## 先前狀態
 - 規則 / 數值：**正式 Ruleset `v1.3`**（Phase 1E）= `v1.2-baseline` + 孤王倒數 5 個己方回合（[GAME_RULES.md §7.6](GAME_RULES.md)、[DECISION_LOG.md §5.12](DECISION_LOG.md)）。新對局預設 `DEFAULT_RULESET = V1_3`。`v1.2-baseline` 保留為歷史版本（所有 1D 實驗、7,200 場基準、測試 fixture 預設），可照常驗證與 replay；replay 拒絕跨版本。
 - **v1.3 沒有做正式 7,200 場平衡驗證**；v1.3 與 A3（`exp-lk-5`）行為等價由測試證明（`tests/game/regression/ruleset-v1.3.test.ts`、`tests/simulator/ruleset-v1.3-sim.test.ts`）。
 - 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` 1D.3a、預設 AI `BASELINE_1D1B`（皆未變）。

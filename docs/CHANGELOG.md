@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Phase 3D — Playable MVP & Deployment Readiness（2026-12-11，`feat/phase-3d-playable-mvp`）
+定位為 **Local Playtest MVP v0.1.0**。沒有修改規則、兵種 / 卡牌數值與 AP、孤王、騎兵正式設定、AI、回合時間政策；沒有重構 Engine 或 AnimationDirector；沒有模擬（0 場）。
+- F08 Presentation Store 播放操作（`markThrough` / `setBoard` / `dequeue` / `skip`）強制需要 stream + owner Guard；`reset(stream)` 為 Binding 專用正式重置。
+- F09 命中同步：箭矢抵達 / 近戰最遠點 = DAMAGE 步驟開始（`impactFraction`、`lungeKeyframes`、`arrowKeyframes`、刀光延遲）。
+- F10 卡牌飛行期間 `<details>` 展開收合、棋盤 / 頁面尺寸變化也會取消飛行（事件驅動、無逐幀量測）。
+- 玩家介面：首頁版本標示、v1.4-playtest「尚未完成平衡驗證」、設定畫面規則入口、錯誤頁 / 404 頁 / 對局無法開始恢復畫面、「返回首頁」。
+- 文件：新增 `docs/PLAYTEST_GUIDE.md`；README、PROJECT_HANDOVER（含 Vercel 部署步驟）、PHASE3_IMPLEMENTATION_PLAN、TESTING_SPEC §30。
+- 測試 1,810 → 1,817（+7）；`product-acceptance.py` 新增 `mvp` 組（`--prod` 指向無開發頁的正式建置）。
+
 ## Phase 3C.1 — Animation Reliability & Combat Polish（2026-12-11，同一 PR #13）
 沒有修改 Engine 規則、兵種 / 卡牌數值、孤王、AI、正式計時政策；沒有模擬（0 場）。細節：`docs/ANIMATION_SPEC.md` §12。
 - F01 Presentation Store owner 世代，所有破壞性操作驗證 stream + owner；舊 Director dispose 只清自己。

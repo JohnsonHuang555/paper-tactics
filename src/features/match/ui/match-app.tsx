@@ -54,6 +54,8 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
   const [prefs, savePrefs, prefsLoaded] = usePreferences();
   const runtime = useMatchRuntime({ ai: 'WORKER', devDiagnostics: devScenario !== null });
   const [started, setStarted] = useState<SetupChoice | null>(null);
+  /** Phase 3D: a match that could not start shows a recovery screen, never a raw error. */
+  const [startFailed, setStartFailed] = useState(false);
   const stores = useMemo(
     () => ({
       view: createMatchViewStore(),
@@ -126,18 +128,25 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
         ...(mode === 'PLAYER_VS_AI' ? { ai: { seat: 1, profileId: 'BASELINE_1D1B' } } : {}),
       };
       setConfirmed(null);
-      if (devScenario !== null) {
-        const { buildDevScenario } = await import('../runtime/dev-scenarios');
-        const r = runtime.startDevScenario(
-          settings,
-          buildDevScenario(devScenario, choice.rulesetId),
-        );
-        if (!r.ok) throw new Error(r.issues.join('; '));
-        if (hotSeat) setConfirmed(0);
-      } else {
-        const r = runtime.startMatch(settings);
-        if (!r.ok) throw new Error(r.issues.join('; '));
+      try {
+        if (devScenario !== null) {
+          const { buildDevScenario } = await import('../runtime/dev-scenarios');
+          const r = runtime.startDevScenario(
+            settings,
+            buildDevScenario(devScenario, choice.rulesetId),
+          );
+          if (!r.ok) throw new Error(r.issues.join('; '));
+          if (hotSeat) setConfirmed(0);
+        } else {
+          const r = runtime.startMatch(settings);
+          if (!r.ok) throw new Error(r.issues.join('; '));
+        }
+      } catch (e) {
+        console.error('match start failed', e); // details for bug reports, not for players
+        setStartFailed(true);
+        return;
       }
+      setStartFailed(false);
       setStarted(choice);
     },
     [runtime, mode, devScenario, hotSeat],
@@ -157,6 +166,32 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
     if (runtime === null || started === null) return;
     void start(started);
   }, [runtime, started, start]);
+
+  if (startFailed)
+    return (
+      <div className="pt">
+        <main className="page" data-start-failed>
+          <h2>無法開始對局</h2>
+          <p className="muted">對局設定無法套用。請回到設定重新開始，或返回首頁。</p>
+          <div className="recover">
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-act="back-to-setup"
+              onClick={() => {
+                setStartFailed(false);
+                setStarted(null);
+              }}
+            >
+              回到對局設定
+            </button>
+            <button type="button" className="btn" data-act="home" onClick={goHome}>
+              返回首頁
+            </button>
+          </div>
+        </main>
+      </div>
+    );
 
   if (started === null)
     return (

@@ -188,19 +188,52 @@ describe('Presentation Store (contract)', () => {
     p.getState().enqueue([ev(2), ev(3)], null, 'g1:0'); // seq 2 not queued twice
     expect(p.getState().queue.map((e) => e.seq)).toEqual([1, 2, 3]);
     expect(p.getState().playback).toBe('PLAYING');
-    expect(p.getState().dequeue()?.seq).toBe(1);
+    const g0 = { stream: 'g1:0', owner: p.getState().claim('g1:0') };
+    expect(p.getState().dequeue(g0)?.seq).toBe(1);
     // a new stream starts only through reset (bindMatchStores); its seq 1 is new
     p.getState().reset('g1:1');
     p.getState().enqueue([ev(1)], null, 'g1:1');
     expect(p.getState()).toMatchObject({ stream: 'g1:1', queuedThrough: 1 });
     expect(p.getState().queue.map((e) => e.seq)).toEqual([1]);
-    p.getState().skip();
+    p.getState().skip(g0); // the old stream's owner cannot touch the new stream
+    expect(p.getState().queue.map((e) => e.seq)).toEqual([1]);
+    const g1 = { stream: 'g1:1', owner: p.getState().claim('g1:1') };
+    p.getState().skip(g1);
     expect(p.getState()).toMatchObject({ queue: [], playback: 'IDLE', snapshot: null });
-    expect(p.getState().dequeue()).toBeNull();
+    expect(p.getState().dequeue(g1)).toBeNull();
     p.getState().enqueue([ev(1)], null, 'g1:1');
     expect(p.getState().queue).toEqual([]); // already handed over in this stream
     p.getState().setSpeed('SIMPLE');
     p.getState().reset();
     expect(p.getState()).toMatchObject({ queuedThrough: 0, speed: 'SIMPLE', stream: null });
+  });
+
+  it('F08: every playback operation needs the current owner guard; reset is the only free reset', () => {
+    const p = createPresentationStore();
+    p.getState().reset('s');
+    expect(p.getState().claim('other')).toBe(0); // only the active stream can be claimed
+    const a = { stream: 's', owner: p.getState().claim('s') };
+    const b = { stream: 's', owner: p.getState().claim('s') }; // same-stream successor
+    const board = { units: [], hidden: [], effects: [], freshCards: [] };
+    p.getState().enqueue([ev(1), ev(2)], null, 's');
+    for (const bad of [a, { stream: 's', owner: 0 }, { stream: 'x', owner: b.owner }]) {
+      expect(p.getState().owns(bad)).toBe(false);
+      expect(p.getState().dequeue(bad)).toBeNull();
+      p.getState().skip(bad);
+      p.getState().setBoard(bad, board);
+      p.getState().markThrough(bad, 99);
+    }
+    expect(p.getState()).toMatchObject({ board: null, queuedThrough: 2 });
+    expect(p.getState().queue).toHaveLength(2);
+    p.getState().setBoard(b, board);
+    expect(p.getState().board).toBe(board);
+    expect(p.getState().dequeue(b)?.seq).toBe(1);
+    p.getState().skip(b);
+    expect(p.getState()).toMatchObject({ queue: [], board: null, playback: 'IDLE' });
+    // formal reset (binding): ownership is lost with the stream change, owner stays monotonic
+    p.getState().enqueue([ev(3)], null, 's');
+    p.getState().reset('t');
+    expect(p.getState().owns(b)).toBe(false);
+    expect(p.getState().claim('t')).toBeGreaterThan(b.owner);
   });
 });
