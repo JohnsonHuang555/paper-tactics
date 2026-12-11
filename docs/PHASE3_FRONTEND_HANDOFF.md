@@ -133,3 +133,9 @@ END_TURN → (手牌 > 6) discarding ──選滿──▶ apply(SELECT_DISCARDS
 - 視覺回歸：沿用 Phase 2 畫面 PNG；V2.1 受影響畫面以 `design/screenshots/v21_deliver.py` 產生的版本為準（舊版設計稿已被取代）。
 - V2 / V2.1 行為：`design/screenshots/v2_acceptance.py`（28 項，含 390 / 360px 版面穩定）可直接改寫為 Phase 3 E2E。
 - 單元測試：宣告步驟（`declaration`）對每張卡的 `next` / `complete`；`getLoneKingCountdowns` 已有引擎測試，UI 只測顯示文字。
+
+## 10. Phase 3B 實作狀態（2026-12-11）
+
+§0 的 H2–H8 與 §2–§6 的畫面已在正式產品實作（不是原型）：首頁、設定、秘密佈陣、亮陣、戰鬥（棋盤優先出牌、拖曳 / 點擊、預估、⇄ 0 AP、完成出牌、效果選單）、本機雙人遮罩、AI 回合、孤王倒數、結算、規則與設定頁。對照與差異見 [PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B。§1 的「預覽」已實作為 Runtime `previewAction`。原型的狀態管理沒有被沿用；只沿用文案（`ui/model/text.ts`）與視覺 token / 元件樣式（`ui/game.css`）。
+
+Phase 3C（動畫）交接：Presentation Store 的契約（stream 隔離、seq 去重、`snapshot` = 事件前畫面）保持不變；播放器只讀投影事件，不得再次結算或查詢隱藏資料。

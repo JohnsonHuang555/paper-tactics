@@ -98,8 +98,11 @@ export interface MatchStores {
 export interface MatchStoreBinding {
   /** Hot-seat hand-over: atomically switch every store to `viewer`. */
   switchViewer(viewer: ViewerKey): void;
-  /** Submit for the current viewer with its current viewVersion; records lastSubmit. */
-  submit(action: unknown, options?: Omit<SubmitOptions, 'expectedViewVersion'>): SubmitResult;
+  /**
+   * Submit for the current viewer. `expectedViewVersion` defaults to the current view version;
+   * an operation started earlier passes its ORIGIN version (Phase 3B.1 F01).
+   */
+  submit(action: unknown, options?: SubmitOptions): SubmitResult;
   readonly viewer: ViewerKey;
   /** Unbind (idempotent; safe under React Strict Mode double cleanup). */
   unbind(): void;
@@ -151,11 +154,20 @@ export function bindMatchStores(
     submit(action, options = {}) {
       const s = stores.view.getState();
       const seat = s.viewer;
+      // F09: remember the stream this submission belongs to. submitAction notifies listeners
+      // synchronously, and one of them may switch the viewer (hot-seat hand-over) or reset the
+      // match; the result then belongs to a stream that is no longer shown and must not land
+      // in the new viewer's store.
+      const stream = s.eventStream;
       const r: SubmitResult =
         seat === 'SPECTATOR'
           ? { status: 'WRONG_SEAT', message: 'a spectator view cannot submit actions' }
-          : runtime.submitAction(seat, action, { ...options, expectedViewVersion: s.viewVersion });
-      if (active) stores.view.getState().setLastSubmit(r);
+          : runtime.submitAction(seat, action, {
+              ...options,
+              expectedViewVersion: options.expectedViewVersion ?? s.viewVersion,
+            });
+      const now = stores.view.getState();
+      if (active && now.eventStream === stream && now.viewer === seat) now.setLastSubmit(r);
       return r;
     },
     unbind() {

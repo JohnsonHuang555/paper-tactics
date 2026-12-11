@@ -8,7 +8,7 @@
  * runtime drops any answer whose generation / version is no longer current.
  */
 import type { AgentContext } from '../../../game/ai/agent-context';
-import type { AgentRandomState } from '../../../game/ai/agent-random';
+import { isAgentRandomState, type AgentRandomState } from '../../../game/ai/agent-random';
 import type { StrategyConfig } from '../../../game/ai/ai-config';
 import { chooseAgentAction } from '../../../game/ai/strategy';
 import { getShippedRuleset } from '../../../game/config';
@@ -39,6 +39,26 @@ export type AiDecisionResponse =
       readonly reason: string;
       readonly nextRandomState: AgentRandomState;
     };
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Structural validation of an AI answer (Phase 3B F08). Untrusted input (a worker message):
+ * requestId (integer), ok (boolean), nextRandomState (a valid AgentRandomState), and either a
+ * well-formed action object (type string, seat 0 / 1) or a failure reason string. Rule legality
+ * of the action is still the engine's job; ownership (seat) is checked by the controller.
+ */
+export function isAiDecisionResponse(v: unknown): v is AiDecisionResponse {
+  if (!isObj(v)) return false;
+  if (!Number.isInteger(v['requestId']) || typeof v['ok'] !== 'boolean') return false;
+  if (!isAgentRandomState(v['nextRandomState'])) return false;
+  if (v['ok']) {
+    const a = v['action'];
+    return isObj(a) && typeof a['type'] === 'string' && (a['seat'] === 0 || a['seat'] === 1);
+  }
+  return typeof v['reason'] === 'string';
+}
 
 export interface AiRunner {
   /** Start a decision; `onResult` is called at most once, never after `cancel` / `dispose`. */

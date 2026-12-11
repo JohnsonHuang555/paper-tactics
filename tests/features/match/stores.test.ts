@@ -180,14 +180,16 @@ describe('Presentation Store (contract)', () => {
     event: { type: 'AP_SPENT', seat: 0, amount: 1, remaining: 1 },
   });
 
-  it('queues each event once per stream; another stream restarts the cursor', () => {
+  it('queues each event once per stream; reset(stream) starts a new cursor', () => {
     const p = createPresentationStore();
+    p.getState().reset('g1:0');
     p.getState().enqueue([ev(1), ev(2)], null, 'g1:0');
     p.getState().enqueue([ev(2), ev(3)], null, 'g1:0'); // seq 2 not queued twice
     expect(p.getState().queue.map((e) => e.seq)).toEqual([1, 2, 3]);
     expect(p.getState().playback).toBe('PLAYING');
     expect(p.getState().dequeue()?.seq).toBe(1);
-    // seq 1 of ANOTHER stream (other viewer / new match) is new: the old cursor is not reused
+    // a new stream starts only through reset (bindMatchStores); its seq 1 is new
+    p.getState().reset('g1:1');
     p.getState().enqueue([ev(1)], null, 'g1:1');
     expect(p.getState()).toMatchObject({ stream: 'g1:1', queuedThrough: 1 });
     expect(p.getState().queue.map((e) => e.seq)).toEqual([1]);

@@ -441,3 +441,18 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - CI 逾時：只對三個完整對局整合測試設 `{ timeout: 30_000 }`（`FULL_MATCH`），其餘維持預設；Coverage 門檻不變。
 - 瀏覽器：`scripts/web/runtime-smoke.py` 17 → 20 項（AI 座位查詢為公開視角；真實 Worker 收到請求後崩潰 → AI 繼續行動、不限時不卡住；崩潰 Worker 已終止），dev 與 production build 皆通過。
 - 合計：Vitest 1,638 → 1,676（+38）；沒有新增模擬；沒有刪除或放寬任何既有測試。
+
+## 26. Phase 3B 測試（已實作）
+- `tests/features/match/phase3b-fixes.test.ts`（28，新增）：**F08** `isAiDecisionResponse` 接受真實回覆、拒絕非物件 / 陣列 / 缺 `nextRandomState` / `null` / 錯誤 RNG kind / 錯誤 RNG state / 成功無 action / action 缺 type / seat 非 0、1 / 失敗無 reason / 非整數 requestId / ok 非布林；WorkerAiRunner 對五種格式錯誤回覆 → `MALFORMED` → Inline 重算（回覆等於真實決策）；**不限時 + 永遠回傳格式錯誤的 Worker** 與 Inline Runner 走出完全相同的對局（RNG 未被污染、不卡住）；Controller 防線：任何 Runner 的格式錯誤回覆不更新 RNG、走 AI 座位 fallback、下一個請求沿用同一 RNG。**F09** 提交途中（同步通知）換視角 → 結果不寫入新視角的 Store、新 Store 等於新視角 Snapshot、不含前一玩家抽到的卡；提交途中重置 → 丟棄；同 stream 照常記錄。**F10** 沒有目前 stream 時拒絕 enqueue；舊 stream 的 enqueue 不切換 stream、不動佇列 / 游標 / snapshot；seq 只在同一 stream 比較；本機雙人換手後舊視角回呼無法還原舊資料；兩個（甚至 entropy 相同的）Controller 的 eventStream 不相同。
+- `tests/features/match/ui-model.test.ts`（32，新增；經真實 Runtime + Engine）：座標轉換（兩個座位全格往返、己方在下方、座位 1 為 180° 旋轉、軸標籤）；開發局面兩種 ruleset 皆有效、正式 Runtime 拒絕、無效局面拒絕；**十種卡**：破軍（單一效果無模式步驟）、重擊（預覽卡牌加成 +2、2 AP）、夾擊（兩枚不同棋子、不能提前完成）、調兵、行軍（兩模式同效果 → 不出選單、提前完成、兩枚、非步兵只剩通用）、疾行（4 格只專屬、共用格提交專屬）、轉陣、萬箭齊發（逐目標預覽、提前完成、兩枚）、鐵騎衝鋒（棋子 → 格 → 目標）、**衝鋒進敵方本陣不問目標且勝利**（v1.4 / v1.3）、堅守陣地（步兵兩效果不同 → 選單；主帥 → 直接通用）；選取 / 選擇 / 上一步 / 取消 / 非法選擇 / 預覽都不改對局；只能戰術轉換的卡不能開始出牌；`flowFrom` 重建；單行提示。預覽安全：不改狀態 / RNG / AP / 手牌，拒絕結束回合 / 戰術轉換 / 格式錯誤 / 錯誤座位 / AI 座位 / 非法目標，無隱藏欄位。基本操作：合法移動 / 攻擊、狀態標記；騎兵基本移動 v1.4 2 格、v1.3 1 格；阻擊停下（預覽 `stoppedByZoneOfControl`）；AP 0 時「AP 不足」、0 AP 戰術轉換（先抽再棄、每回合一次、觀戰投影看不到抽到的卡）；AP 0 不結束回合、DISCARD 選 1 張。佈陣：合法格 / 兵種 / 預設陣型、非法放下為 null、移動、恰好一個主帥。提交安全：同 id 不送第二次、超時前的選擇在下一回合被丟棄、拋例外後解除鎖定。
+- `tests/features/match/ui-text.test.ts`（2，新增）：戰況文字只描述公開投影事件；設定解析容錯（壞 JSON / 未知值 → 預設）。
+- `tests/features/match/stores.test.ts`：Presentation 契約測試改為「stream 只能由 `reset(stream)` 開始」（F10 的新契約；斷言沒有放寬）。`runtime-boundary.test.ts`：跨 Controller 比較時去掉 eventStream 的 instance 前綴（F10）。
+- 覆蓋率：`ui/model` 納入 `src/features/**` 門檻。Features（runtime + store + ui/model）：Statements 96.71 / Branches 92.57 / Functions 99.55 / Lines 99.30。
+- 瀏覽器（`scripts/web/product-acceptance.py`，正式建置 + `PAPER_TACTICS_DEV_PAGES=1`，需 Playwright + Chrome，未進 CI）：Flow A（1440×900、1280×720、390×844、360×780）、Flow B（1440、390）、十種卡（桌面 + 手機）、衝鋒攻陷、0 AP 轉換、桌面拖曳（含非法放下）、手機點擊、騎兵 2 格（v1.4）/ 1 格（v1.3）、棄牌、孤王、不限時、30 秒實際超時；另 `runtime-smoke.py` 20 項照常通過。
+- 合計：Vitest 1,676 → 1,738（+62）；沒有新增模擬；沒有刪除或放寬任何既有測試。
+
+## 27. Phase 3B.1 測試（已實作）
+- `tests/features/match/phase3b1.test.ts`（22，新增）：**F01** 以 MatchApp 相同接線（三個 Store + `bindMatchStores` + `createOperationSubmitter`）驗證：選卡後回合超時、AI 走完回到己方、舊宣告**仍合法**仍被丟棄且 Runtime 未被呼叫、卡牌仍在手上；選棋子後回合來回；舊 callback 在另一個已接受操作後延遲執行；Runtime 收到原始 view version 與 clientActionId；提交前切換 viewer（本機雙人）；重新建立對局；同一操作只送一次；無 view version 不提交。**F02** DragTracker：門檻、只開始一次、只認原 pointer、第二個 pointer 不能開新 session、pointerup 兩次不重複 drop、未移動為 click、view version / stream / viewer 改變 → CANCELLED、cancel 不 drop、取消後可再拖曳。**F03** 正式引擎預覽 A–F（萬箭齊發一死一活、皆存活、不同護盾、同目標兩擊加總、第一擊終局後續取消、夾擊第一擊擊殺第二擊取消）。**F04** 行動起點（單位、終點、第二枚單位）、座位 0 / 1 方向一致、宣告不改正式位置。**F05** 兩個失敗預覽不視為等價（改為選單）。
+- `ui-model.test.ts`：開發局面清單加入 `volley`（仍逐一驗證兩種 ruleset）。
+- 瀏覽器 `product-acceptance.py`（新增 `reg`、`layout` 組）：拖曳中回合超時（ghost 立即消失、之後放開不出牌）、拖曳中 Esc、取消後再拖曳只出一張、過期投降確認被拒、舊選取 / 戰況 / Modal 不進新對局、萬箭齊發逐目標標籤與整張卡合計、衝鋒線段起點 = 終點格中心、Mobile 360 / 390 幾何（無橫向捲動、棋盤完整、棋盤→手牌 68px、操作列貼底、按鈕 ≥ 44px、手牌可橫向捲動、敵方摘要列、選卡棋盤不動、效果選單不遮棋盤、棄牌、孤王）；既有 A / B / 十種卡 / 影片 / 其他組全部通過。
+- 合計：Vitest 1,738 → 1,760（+22）；沒有新增模擬。

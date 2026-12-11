@@ -4,8 +4,10 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: '紙上談兵 Paper Tactics',
-  description: 'Paper Tactics — local match runtime (Phase 3A)',
+  description: '紙上談兵 Paper Tactics — 回合制兵棋',
 };
+
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' } as const;
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (

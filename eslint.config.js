@@ -91,6 +91,7 @@ export default tseslint.config(
       'src/app/**/*.{ts,tsx}',
       'src/features/**/browser/**/*.ts',
       'src/features/**/dev/**/*.tsx',
+      'src/features/**/ui/**/*.{ts,tsx}',
     ],
     languageOptions: {
       parserOptions: {
@@ -103,7 +104,11 @@ export default tseslint.config(
   {
     // Phase 3A runtime + stores: platform-free like the engine (time / entropy are injected),
     // and never React / Next / DOM (so they run in tests, workers and a future server host).
-    files: ['src/features/**/runtime/**/*.ts', 'src/features/**/store/**/*.ts'],
+    files: [
+      'src/features/**/runtime/**/*.ts',
+      'src/features/**/store/**/*.ts',
+      'src/features/**/ui/model/**/*.ts',
+    ],
     rules: {
       'no-restricted-globals': ['error', ...engineRestrictedGlobals],
       'no-restricted-properties': [

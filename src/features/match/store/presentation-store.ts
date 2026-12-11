@@ -1,5 +1,6 @@
 /**
- * Presentation Store (Phase 3A: contract only; the animation system is Phase 3B).
+ * Presentation Store (Phase 3A contract; Phase 3B F10 stream isolation; the animation player
+ * itself is Phase 3C).
  *
  * Pipeline (Gameplay UX V2.1, docs/ANIMATION_SPEC.md):
  *   Engine → projected events (runtime.getEvents) → Animation Queue → Presentation State.
@@ -32,13 +33,15 @@ export interface PresentationState {
 export interface PresentationActions {
   /**
    * Queue events of `stream` with seq > queuedThrough, keeping `snapshot` as the pre-event view.
-   * Events of another stream (other viewer / new match) first drop the old queue and cursor.
+   * F10: only the ACTIVE stream (set by `reset(stream)`, i.e. by bindMatchStores when the viewer
+   * or match changes) is accepted. Events of any other stream — a late callback of the previous
+   * viewer or match — are ignored and never switch the active stream. Returns whether accepted.
    */
   enqueue(
     events: readonly ProjectedEventEntry[],
     snapshot: PlayerView | null,
     stream: string,
-  ): void;
+  ): boolean;
   /** Remove and return the next item (null when empty; playback becomes IDLE). */
   dequeue(): ProjectedEventEntry | null;
   /** Drop everything queued (skip / reconnect): the live PlayerView is shown at once. */
@@ -59,16 +62,17 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
     stream: null,
     queuedThrough: 0,
     enqueue: (events, snapshot, stream) => {
-      if (get().stream !== stream) get().reset(stream);
       const s = get();
+      if (s.stream === null || s.stream !== stream) return false;
       const fresh = events.filter((e) => e.seq > s.queuedThrough);
-      if (fresh.length === 0) return;
+      if (fresh.length === 0) return true;
       set({
         queue: [...s.queue, ...fresh],
         queuedThrough: fresh.at(-1)?.seq ?? s.queuedThrough,
         snapshot: s.queue.length === 0 ? snapshot : s.snapshot,
         playback: 'PLAYING',
       });
+      return true;
     },
     dequeue: () => {
       const [head, ...rest] = get().queue;

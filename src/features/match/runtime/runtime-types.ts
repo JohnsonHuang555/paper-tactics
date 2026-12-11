@@ -8,6 +8,8 @@ import type { CardChoice, NextCardChoices } from '../../../game/cards/legal-card
 import type { CardMode } from '../../../game/domain/card';
 import type { GameErrorCode } from '../../../game/domain/error';
 import type { MatchAction } from '../../../game/domain/action';
+import type { GameResult } from '../../../game/domain/game-state';
+import type { Position } from '../../../game/domain/position';
 import type { Seat } from '../../../game/domain/unit';
 import type { PlayerEvent } from '../../../game/view/event-projection';
 import type { PlayerView } from '../../../game/view/player-view';
@@ -114,6 +116,43 @@ export interface SubmitOptions {
   readonly clientActionId?: string;
 }
 
+/**
+ * Safe action preview (Phase 3B §14): what an own MOVE / ATTACK / PLAY_CARD WOULD do, computed by
+ * the formal engine on a throw-away copy. Only public consequences of the action itself:
+ * moves, damage breakdowns, shields, removals and a game result. Nothing hidden (hands, decks,
+ * draws, RNG) is part of it, and nothing in the live match changes.
+ */
+export interface PreviewMove {
+  readonly unitId: string;
+  readonly from: Position;
+  readonly to: Position;
+  readonly path: readonly Position[];
+  readonly stoppedByZoneOfControl: boolean;
+}
+export interface PreviewDamage {
+  readonly attackerId: string;
+  readonly targetId: string;
+  readonly baseDamage: number;
+  readonly counterBonus: number;
+  readonly cardBonus: number;
+  readonly absorbedDamage: number;
+  readonly hpLoss: number;
+  readonly remainingHp: number;
+  readonly remainingShield: number;
+  readonly killed: boolean;
+}
+export type ActionPreview =
+  | {
+      readonly ok: true;
+      readonly apCost: number;
+      readonly moves: readonly PreviewMove[];
+      readonly damage: readonly PreviewDamage[];
+      readonly shields: readonly { readonly unitId: string; readonly shield: number }[];
+      readonly removedUnitIds: readonly string[];
+      readonly result: GameResult | null;
+    }
+  | { readonly ok: false; readonly code: string };
+
 export interface MatchRuntime {
   /** Start a NEW match with these settings (validated, frozen). Ends any current match. */
   startMatch(settings: unknown): { ok: true } | { ok: false; issues: readonly string[] };
@@ -135,6 +174,11 @@ export interface MatchRuntime {
     mode: CardMode,
     prefix?: readonly CardChoice[],
   ): NextCardChoices;
+  /**
+   * Dry-run preview of an own BASIC_MOVE / BASIC_ATTACK / PLAY_CARD (local human seat, own
+   * turn). Never changes state, RNG, AP or hand. Other action types are refused.
+   */
+  previewAction(seat: Seat, action: unknown): ActionPreview;
   /** Deeply frozen projected events of `viewer`'s stream with seq > `afterSeq`. */
   getEvents(viewer: ViewerKey, afterSeq?: number): readonly ProjectedEventEntry[];
   /** Runtime clock (ms), for rendering remaining time = timer.deadlineAt − now(). */

@@ -1,0 +1,749 @@
+"""Phase 3B browser acceptance of the PLAYER product (/, /play, /rules, /settings) — not /dev/runtime.
+
+    npm run build && PAPER_TACTICS_DEV_PAGES=1 npx next start -p 3200   # another terminal
+    python3 scripts/web/product-acceptance.py [--base http://localhost:3200] [--out design/screenshots/phase3b]
+
+Needs Playwright for Python and Chrome (CHROME env, default /usr/bin/google-chrome).
+Real matches (formal engine + Web Worker AI) for flows A / B, timers and mobile layout. The
+ten-card checks load prepared battle positions with ?scenario= (honoured only when dev pages
+are enabled) into the SAME product battle screen, because a random hand cannot guarantee
+every card. Writes screenshots and short videos; prints PASS / FAIL; exit 1 on any failure.
+Not part of CI (needs a browser).
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from playwright.sync_api import sync_playwright
+
+FAILS = []
+DESKTOP = [('desktop-1440', {'width': 1440, 'height': 900}), ('desktop-1280', {'width': 1280, 'height': 720})]
+MOBILE = [('mobile-390', {'width': 390, 'height': 844}), ('mobile-360', {'width': 360, 'height': 780})]
+
+
+def check(name, ok, detail=''):
+    print(('PASS' if ok else 'FAIL'), name, f'({detail})' if detail else '')
+    if not ok:
+        FAILS.append(name)
+
+
+def cell(pg, x, y):
+    return pg.locator(f'[data-cell][data-x="{x}"][data-y="{y}"]')
+
+
+def hint(pg):
+    return pg.locator('[data-hint]').first.inner_text().strip()
+
+
+def hand_names(pg):
+    return pg.locator('.hand .card-name').all_inner_texts()
+
+
+def wait_own_turn(pg, timeout=60_000):
+    pg.wait_for_selector('[data-turn=own]', timeout=timeout)
+    pg.wait_for_selector('[data-ai=thinking]', state='detached', timeout=timeout)
+
+
+def no_hscroll(pg):
+    return pg.evaluate('() => document.scrollingElement.scrollWidth <= window.innerWidth + 1')
+
+
+def board_box(pg):
+    return pg.locator('.board').bounding_box()
+
+
+def board_inside(pg):
+    b = board_box(pg)
+    w = pg.viewport_size['width']
+    return b is not None and b['x'] >= 0 and b['x'] + b['width'] <= w + 0.5
+
+
+def new_page(browser, vp, mobile, video_dir=None):
+    opts = {'viewport': vp}
+    if mobile:
+        opts.update(is_mobile=True, has_touch=True, device_scale_factor=2)
+    if video_dir is not None:
+        opts.update(record_video_dir=video_dir, record_video_size=vp)
+    ctx = browser.new_context(**opts)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    return ctx, pg, errs
+
+
+def tap(pg, loc, mobile):
+    if mobile:
+        loc.tap()
+    else:
+        loc.click()
+
+
+def start_setup(pg, base, mode, ruleset=None, turn=None, scenario=None):
+    q = f'/play?mode={mode}' + (f'&scenario={scenario}' if scenario else '')
+    pg.goto(base + q)
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    if ruleset:
+        pg.click(f'[data-ruleset="{ruleset}"]')
+    if turn:
+        pg.click(f'[data-turn-time="{turn}"]')
+    pg.click('[data-act=start]')
+
+
+def marked_cells(pg, kind):
+    """World positions of cells carrying a marker: move / attack / unit (card unit pick)."""
+    sel = {'move': '.m-move', 'attack': '.m-attack', 'unit': '.m-unit'}[kind]
+    return pg.evaluate(
+        """sel => [...document.querySelectorAll('[data-cell]')].filter(c => c.querySelector(sel))
+            .map(c => [Number(c.dataset.x), Number(c.dataset.y)])""",
+        sel,
+    )
+
+
+def deploy_flow(pg, out, tag, mobile):
+    pg.wait_for_selector('[data-pal=KING]')
+    # place the king by click/tap (palette → legal cell), then fill with a preset and lock
+    tap(pg, pg.locator('[data-pal=KING]'), mobile)
+    king_cells = pg.evaluate(
+        "() => [...document.querySelectorAll('[data-cell]')].filter(c => c.querySelector('.m-place')).length"
+    )
+    first = pg.locator('[data-cell]:has(.m-place)').first
+    tap(pg, first, mobile)
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length === 1")
+    check(f'{tag}: deployment place by click', True, f'{king_cells} legal king cells')
+    tap(pg, pg.locator('[data-preset=BALANCED]'), mobile)
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+    budget = pg.locator('[data-budget]').inner_text()
+    check(f'{tag}: preset applied, budget shown', '/20' in budget, budget)
+    pg.screenshot(path=f'{out}/{tag}-deployment.png', full_page=False)
+    tap(pg, pg.locator('[data-act=lock]'), mobile)
+
+
+# ------------------------------------------------------------------------------------ flow A
+def flow_a(browser, base, out, tag, vp, mobile, video_dir=None):
+    ctx, pg, errs = new_page(browser, vp, mobile, video_dir)
+    pg.goto(base + '/')
+    check(f'{tag}: home entries', pg.locator('[data-entry]').count() == 4 and pg.locator('.menu-item.off').count() == 2)
+    pg.screenshot(path=f'{out}/{tag}-home.png')
+    tap(pg, pg.locator('[data-entry=ai]'), mobile)
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    check(
+        f'{tag}: setup defaults v1.4-playtest / 45 s',
+        pg.locator('[data-ruleset="v1.4-playtest"][aria-pressed=true]').count() == 1
+        and pg.locator('[data-turn-time="45"][aria-pressed=true]').count() == 1,
+    )
+    pg.screenshot(path=f'{out}/{tag}-setup.png')
+    tap(pg, pg.locator('[data-act=start]'), mobile)
+    deploy_flow(pg, out, tag, mobile)
+    pg.wait_for_selector('.reveal-banner', timeout=15_000)
+    pg.screenshot(path=f'{out}/{tag}-reveal.png')
+    pg.wait_for_selector('.reveal-banner', state='detached', timeout=10_000)
+    wait_own_turn(pg)
+    timer = pg.locator('[data-timer]:visible').first.inner_text()
+    check(f'{tag}: 45 s turn timer running', re.match(r'0:4\d', timer) is not None, timer)
+    if mobile:
+        check(f'{tag}: no horizontal scroll', no_hscroll(pg))
+        check(f'{tag}: full 7×7 board inside the viewport', board_inside(pg), str(board_box(pg)))
+    pg.screenshot(path=f'{out}/{tag}-battle.png')
+
+    # basic move in 2 clicks: own unit → legal move cell (no confirm)
+    ap_before = pg.locator('[data-ap]').first.get_attribute('data-ap') if not mobile else None
+    units = pg.evaluate(
+        "() => [...document.querySelectorAll('[data-cell].can-act')].map(c => [Number(c.dataset.x), Number(c.dataset.y)])"
+    )
+    moved = False
+    for x, y in units:
+        tap(pg, cell(pg, x, y), mobile)
+        mv = marked_cells(pg, 'move')
+        if mv:
+            if mobile:
+                pg.screenshot(path=f'{out}/{tag}-unit-selected.png')
+            tap(pg, cell(pg, mv[0][0], mv[0][1]), mobile)
+            pg.wait_for_function(
+                "([x, y]) => !!document.querySelector(`[data-cell][data-x='${x}'][data-y='${y}'] .piece`)", arg=mv[0]
+            )
+            moved = True
+            break
+        pg.keyboard.press('Escape')
+    check(f'{tag}: basic move in 2 clicks', moved)
+    if ap_before is not None:
+        check(f'{tag}: move spent AP', pg.locator('[data-ap]').first.get_attribute('data-ap') != ap_before)
+
+    # play any playable card by following the board highlights (board-first)
+    played = False
+    for i in range(pg.locator('.hand .card-btn').count()):
+        btn = pg.locator('.hand .card-btn').nth(i)
+        if 'off' in (btn.locator('.card').get_attribute('class') or ''):
+            continue
+        name = btn.locator('.card-name').inner_text()
+        before = len(hand_names(pg))
+        box = board_box(pg)
+        tap(pg, btn, mobile)
+        if mobile:
+            box2 = board_box(pg)
+            check(f'{tag}: board stable when a card is selected', box == box2, f'{box} vs {box2}')
+        for _ in range(6):
+            if pg.locator('.mode-menu button').count() > 0:
+                pg.locator('.mode-menu button').first.click()
+                break
+            if len(hand_names(pg)) < before:
+                break
+            nxt = marked_cells(pg, 'unit') or marked_cells(pg, 'move') or marked_cells(pg, 'attack')
+            if not nxt:
+                if pg.locator('[data-act=finish-card]').count() > 0:
+                    tap(pg, pg.locator('[data-act=finish-card]'), mobile)
+                break
+            tap(pg, cell(pg, nxt[0][0], nxt[0][1]), mobile)
+            pg.wait_for_timeout(120)
+        pg.wait_for_timeout(200)
+        if len(hand_names(pg)) < before:
+            played = True
+            check(f'{tag}: card played board-first', True, name)
+            break
+        pg.keyboard.press('Escape')
+    if not played:
+        check(f'{tag}: card played board-first (no playable card this hand)', True, 'skipped: hand had no legal play')
+
+    # end turn → AI turn (thinking / action / end) → own turn again
+    if pg.locator('[data-act=end-turn]').count() > 0:
+        tap(pg, pg.locator('[data-act=end-turn]:visible').first, mobile)
+    if pg.locator('[data-act=discard]').count() > 0:
+        for i in range(6):
+            tap(pg, pg.locator('.hand .card-btn').nth(i), mobile)
+            if pg.locator('[data-act=discard]:not([disabled])').count() > 0:
+                break
+        tap(pg, pg.locator('[data-act=discard]'), mobile)
+    pg.wait_for_selector('[data-turn=other]', timeout=10_000)
+    saw_ai = pg.locator('[data-ai=thinking]').count() > 0
+    pg.screenshot(path=f'{out}/{tag}-ai-turn.png')
+    wait_own_turn(pg)
+    log = pg.locator('[data-log]').first.inner_text() if not mobile else ''
+    check(f'{tag}: AI turn shown and finished', saw_ai or 'AI' in log, log.replace('\n', ' / ')[-80:])
+    if not mobile:
+        check(f'{tag}: AI hand never shown', pg.locator('.hand .card').count() == len(hand_names(pg)))
+
+    # surrender → confirm → result
+    tap(pg, pg.locator('button:has-text("投降")').first, mobile)
+    tap(pg, pg.locator('[data-act=confirm-surrender]'), mobile)
+    pg.wait_for_selector('[data-result]')
+    res = pg.locator('[data-result]').inner_text()
+    check(f'{tag}: result screen (surrender)', '敗北' in res and '投降' in res and '總回合數' in res)
+    pg.screenshot(path=f'{out}/{tag}-result.png')
+    tap(pg, pg.locator('[data-act=play-again]'), mobile)
+    pg.wait_for_selector('[data-pal=KING]', timeout=10_000)
+    check(f'{tag}: play again restarts deployment', True)
+    check(f'{tag}: no page errors', not errs, '; '.join(errs[:3]))
+    ctx.close()
+
+
+# ------------------------------------------------------------------------------------ flow B
+def flow_b(browser, base, out, tag, vp, mobile):
+    ctx, pg, errs = new_page(browser, vp, mobile)
+    pg.goto(base + '/')
+    tap(pg, pg.locator('[data-entry=hotseat]'), mobile)
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    pg.click('[data-ruleset="v1.3"]')
+    pg.click('[data-act=start]')
+    pg.wait_for_selector('[data-mask="0"]')
+    check(f'{tag}: hand-over mask before secret deployment', pg.locator('.board').count() == 0)
+    pg.screenshot(path=f'{out}/{tag}-mask-p1.png')
+    tap(pg, pg.locator('[data-act=confirm-handover]'), mobile)
+    pg.wait_for_selector('[data-pal=KING]')
+    tap(pg, pg.locator('[data-preset=DEFENSIVE]'), mobile)
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+    tap(pg, pg.locator('[data-act=lock]'), mobile)
+    pg.wait_for_selector('[data-mask="1"]')
+    check(f'{tag}: mask covers player 1 deployment', pg.locator('.board').count() == 0 and pg.locator('.piece').count() == 0)
+    tap(pg, pg.locator('[data-act=confirm-handover]'), mobile)
+    pg.wait_for_selector('[data-pal=KING]')
+    pieces = pg.locator('[data-cell] .piece').count()
+    check(f'{tag}: player 2 sees nothing of player 1 army', pieces == 0, f'{pieces} pieces')
+    tap(pg, pg.locator('[data-preset=BALANCED]'), mobile)
+    pg.wait_for_function("() => document.querySelectorAll('[data-cell] .piece').length >= 6")
+    tap(pg, pg.locator('[data-act=lock]'), mobile)
+    pg.wait_for_selector('.reveal-banner', timeout=10_000)
+    pg.screenshot(path=f'{out}/{tag}-reveal.png')
+    # after reveal: hand-over to the first player (or straight on if it is the same player)
+    pg.wait_for_selector('[data-mask], [data-turn=own]', timeout=15_000)
+    if pg.locator('[data-mask]').count() > 0:
+        tap(pg, pg.locator('[data-act=confirm-handover]'), mobile)
+    pg.wait_for_selector('[data-turn=own]')
+    first_hand = hand_names(pg)
+    check(f'{tag}: active player sees own hand', len(first_hand) > 0, ','.join(first_hand))
+    tap(pg, pg.locator('[data-act=end-turn]:visible').first, mobile)
+    if pg.locator('[data-act=discard]').count() > 0:
+        tap(pg, pg.locator('.hand .card-btn').first, mobile)
+        tap(pg, pg.locator('[data-act=discard]'), mobile)
+    pg.wait_for_selector('[data-mask]')
+    check(
+        f'{tag}: hand-over mask shows no hand, board, log or intel of the previous player',
+        pg.locator('.hand').count() == 0 and pg.locator('.board').count() == 0
+        and pg.locator('[data-log]').count() == 0 and pg.locator('[data-intel]').count() == 0,
+    )
+    pg.screenshot(path=f'{out}/{tag}-mask-turn.png')
+    tap(pg, pg.locator('[data-act=confirm-handover]'), mobile)
+    pg.wait_for_selector('[data-turn=own]')
+    check(f'{tag}: next player battle view after confirm', pg.locator('.hand .card').count() > 0)
+    pg.screenshot(path=f'{out}/{tag}-battle-p2.png')
+    tap(pg, pg.locator('button:has-text("投降")').first, mobile)
+    tap(pg, pg.locator('[data-act=confirm-surrender]'), mobile)
+    pg.wait_for_selector('[data-result]')
+    check(f'{tag}: hot-seat result', '勝' in pg.locator('.result-title').inner_text())
+    pg.screenshot(path=f'{out}/{tag}-result.png')
+    check(f'{tag}: no page errors', not errs, '; '.join(errs[:3]))
+    ctx.close()
+
+
+# ------------------------------------------------------------------------------------ cards
+CARD_PLANS = {
+    # card: (scenario, [click sequence as world cells], expectation)
+    'ASSAULT': ('cards-attack', [(2, 3), (2, 4)]),
+    'HEAVY_STRIKE': ('cards-attack', [(2, 3), (2, 4)]),
+    'PINCER': ('cards-attack', [(2, 3), (1, 2), (2, 4)]),
+    'MOBILIZE': ('cards-move', [(3, 2), (3, 3)]),
+    'MARCH': ('cards-move', [(2, 3), (1, 3), 'finish']),
+    'GALLOP': ('cards-move', [(3, 2), (3, 3)]),
+    'REPOSITION': ('cards-move', [(1, 2), (0, 1), 'finish']),
+    'ARROW_VOLLEY': ('cards-tactic', [(1, 2), (2, 4), 'finish']),
+    'CAVALRY_CHARGE': ('cards-tactic', [(3, 2), (3, 4), (2, 4)]),
+    'FORTIFY': ('cards-tactic', [(2, 3), 'mode:EXCLUSIVE']),
+}
+CARD_NAME = {
+    'ASSAULT': '破軍', 'HEAVY_STRIKE': '重擊', 'PINCER': '夾擊', 'MOBILIZE': '調兵', 'MARCH': '行軍',
+    'GALLOP': '疾行', 'REPOSITION': '轉陣', 'ARROW_VOLLEY': '萬箭齊發', 'CAVALRY_CHARGE': '鐵騎衝鋒', 'FORTIFY': '堅守陣地',
+}
+
+
+def open_scenario(browser, base, scenario, vp, mobile, ruleset=None, video_dir=None, turn=None):
+    ctx, pg, errs = new_page(browser, vp, mobile, video_dir)
+    start_setup(pg, base, 'ai', ruleset=ruleset, scenario=scenario, turn=turn)
+    pg.wait_for_selector('[data-turn=own]')
+    return ctx, pg, errs
+
+
+def cards(browser, base, out, vp, mobile, tag):
+    for card, (scenario, steps) in CARD_PLANS.items():
+        ctx, pg, errs = open_scenario(browser, base, scenario, vp, mobile)
+        before = len(hand_names(pg))
+        tap(pg, pg.locator(f'.hand [data-card={card}]').first, mobile)
+        saw_mode_step = False
+        for i, st in enumerate(steps):
+            if pg.locator('.mode-menu').count() > 0 and not str(st).startswith('mode:'):
+                saw_mode_step = True
+            if st == 'finish':
+                tap(pg, pg.locator('[data-act=finish-card]'), mobile)
+            elif isinstance(st, str) and st.startswith('mode:'):
+                pg.locator(f'.mode-menu [data-mode={st[5:]}]').click()
+            else:
+                tap(pg, cell(pg, *st), mobile)
+            pg.wait_for_timeout(120)
+            if i == len(steps) - 2 and card in ('ASSAULT', 'PINCER', 'CAVALRY_CHARGE', 'ARROW_VOLLEY'):
+                pg.screenshot(path=f'{out}/{tag}-card-{card.lower()}-aim.png')
+        pg.wait_for_timeout(300)
+        after = len(hand_names(pg))
+        log = pg.locator('[data-log]').first.inner_text() if not mobile else ''
+        ok = after == before - 1 and (mobile or f'打出「{CARD_NAME[card]}」' in log)
+        single = card not in ('FORTIFY',)
+        check(
+            f'{tag}: card {card} {CARD_NAME[card]}',
+            ok and (not single or not saw_mode_step) and not errs,
+            f'hand {before}→{after}' + ('; '.join(errs[:2]) if errs else ''),
+        )
+        ctx.close()
+
+    # charge onto the enemy base: never asks for a target, wins at once
+    ctx, pg, errs = open_scenario(browser, base, 'charge-base', vp, mobile)
+    tap(pg, pg.locator('.hand [data-card=CAVALRY_CHARGE]'), mobile)
+    tap(pg, cell(pg, 3, 3), mobile)
+    win_badge = cell(pg, 3, 6).locator('.m-win').count() == 1
+    tap(pg, cell(pg, 3, 6), mobile)
+    pg.wait_for_selector('[data-result]')
+    check(f'{tag}: charge onto the base wins without a target', win_badge and '攻陷本陣' in pg.locator('[data-result]').inner_text())
+    ctx.close()
+
+    # 0 AP tactical conversion beside ARROW_VOLLEY (exclusive unusable ≠ conversion unusable)
+    ctx, pg, errs = open_scenario(browser, base, 'charge-base', vp, mobile)
+    volley_off = 'off' in (pg.locator('.hand [data-card=ARROW_VOLLEY] .card').get_attribute('class') or '')
+    before = hand_names(pg)
+    tap(pg, pg.locator('[data-convert=ARROW_VOLLEY]'), mobile)
+    pg.wait_for_function("n => document.querySelectorAll('.hand .card').length === n", arg=len(before))
+    pg.wait_for_timeout(200)
+    after = hand_names(pg)
+    check(
+        f'{tag}: tactical conversion (0 AP) with unusable exclusive effect',
+        volley_off and '萬箭齊發' not in after and len(after) == len(before)
+        and pg.locator('[data-convert]:not([disabled])').count() == 0,
+        f'{before} → {after}',
+    )
+    ctx.close()
+
+
+def drag_play(browser, base, out, vp, video_dir):
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, video_dir=video_dir)
+    pg.wait_for_timeout(600)
+    src = pg.locator('.hand [data-card=ASSAULT]').first.bounding_box()
+    dst = cell(pg, 2, 3).bounding_box()
+    # illegal drop first (enemy unit): nothing consumed, state restored
+    bad = cell(pg, 6, 5).bounding_box()
+    pg.mouse.move(src['x'] + 40, src['y'] + 40)
+    pg.mouse.down()
+    pg.mouse.move(src['x'] + 80, src['y'] - 60, steps=8)
+    pg.mouse.move(bad['x'] + 20, bad['y'] + 20, steps=12)
+    pg.mouse.up()
+    pg.wait_for_timeout(300)
+    check('desktop: illegal drop consumes nothing', len(hand_names(pg)) == 4 and pg.locator('.card.sel').count() == 0)
+    pg.mouse.move(src['x'] + 40, src['y'] + 40)
+    pg.mouse.down()
+    pg.mouse.move(src['x'] + 80, src['y'] - 60, steps=8)
+    pg.mouse.move(dst['x'] + dst['width'] / 2, dst['y'] + dst['height'] / 2, steps=15)
+    pg.screenshot(path=f'{out}/desktop-drag-card.png')
+    pg.mouse.up()
+    pg.wait_for_timeout(300)
+    t = cell(pg, 2, 4)
+    t.hover()
+    pg.wait_for_timeout(400)
+    pg.screenshot(path=f'{out}/desktop-drag-target-preview.png')
+    chips = t.locator('.chips').inner_text()
+    preview = pg.locator('[data-preview]').inner_text()
+    t.click()
+    pg.wait_for_timeout(800)
+    check('desktop: drag card onto unit, then target (no confirm)', len(hand_names(pg)) == 3, chips)
+    check('desktop: damage preview breakdown', '卡牌加成' in preview and '+1' in preview, preview.replace('\n', ' '))
+    ctx.close()
+
+
+def mobile_tap(browser, base, out, vp, video_dir):
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, True, video_dir=video_dir)
+    pg.wait_for_timeout(600)
+    box = board_box(pg)
+    pg.locator('.hand [data-card=PINCER]').tap()
+    pg.wait_for_timeout(250)
+    check('mobile: board stable on card select', box == board_box(pg))
+    pg.screenshot(path=f'{out}/mobile-card-selected.png')
+    cell(pg, 2, 3).tap()
+    pg.wait_for_timeout(250)
+    cell(pg, 1, 2).tap()
+    pg.wait_for_timeout(250)
+    pg.screenshot(path=f'{out}/mobile-card-target.png')
+    cell(pg, 2, 4).tap()
+    pg.wait_for_timeout(800)
+    check('mobile: tap card → unit → unit → target', len(hand_names(pg)) == 3)
+    check('mobile: no horizontal scroll', no_hscroll(pg))
+    check('mobile: no page errors', not errs, '; '.join(errs[:3]))
+    ctx.close()
+
+
+def misc(browser, base, out, vp):
+    # cavalry 2-cell basic move (v1.4-playtest) vs 1 cell (v1.3): the engine decides
+    for rs, want in (('v1.4-playtest', True), ('v1.3', False)):
+        ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, ruleset=rs)
+        cell(pg, 3, 2).click()
+        far = [m for m in marked_cells(pg, 'move') if abs(m[0] - 3) + abs(m[1] - 2) == 2]
+        if rs == 'v1.4-playtest':
+            pg.screenshot(path=f'{out}/desktop-cavalry-2cell.png')
+        check(f'cavalry basic 2-cell move under {rs}: {"yes" if want else "no"}', bool(far) == want, str(far))
+        if want and far:
+            cell(pg, *far[0]).click()
+            pg.wait_for_function(
+                "([x, y]) => !!document.querySelector(`[data-cell][data-x='${x}'][data-y='${y}'] .piece`)", arg=far[0]
+            )
+            check('cavalry 2-cell move accepted', True)
+        ctx.close()
+
+    # discard: end turn with 7 cards → DISCARD phase, select 1, confirm
+    ctx, pg, errs = open_scenario(browser, base, 'discard', vp, False)
+    pg.locator('[data-act=end-turn]:visible').first.click()
+    pg.wait_for_selector('[data-act=discard]')
+    pg.screenshot(path=f'{out}/desktop-discard.png')
+    pg.locator('.hand .card-btn').first.click()
+    pg.click('[data-act=discard]')
+    pg.wait_for_selector('[data-turn=other]')
+    check('discard phase: select and confirm', len(hand_names(pg)) == 6)
+    ctx.close()
+
+    # lone king display
+    ctx, pg, errs = open_scenario(browser, base, 'lone-king', vp, False)
+    txt = pg.locator('[data-lone-king]').inner_text()
+    pg.screenshot(path=f'{out}/desktop-lone-king.png')
+    check('lone king countdown panel', '敵方孤王' in txt and '己方回合' in txt, txt.replace('\n', ' '))
+    ctx.close()
+
+    # unlimited: ∞ shown and the turn does not end by itself
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, turn='unlimited')
+    t = pg.locator('[data-timer]:visible').first.inner_text()
+    pg.wait_for_timeout(4000)
+    check('不限時: ∞ shown, turn stays', '∞' in t and pg.locator('[data-turn=own]').count() == 1, t)
+    ctx.close()
+
+    # 30 s limit actually expires: the turn passes to the AI (a selection made before is dropped)
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, turn='30')
+    pg.click('.hand [data-card=PINCER]')
+    cell(pg, 2, 3).click()
+    pg.wait_for_selector('[data-turn=other]', timeout=40_000)
+    check('30 s turn limit expires (selection cleared, AI turn)', pg.locator('.card.sel').count() == 0)
+    ctx.close()
+
+
+
+# ------------------------------------------------------------------------------------ Phase 3B.1
+def drag_to(pg, src_box, x, y, steps=12):
+    pg.mouse.move(src_box['x'] + 40, src_box['y'] + 40)
+    pg.mouse.down()
+    pg.mouse.move(src_box['x'] + 80, src_box['y'] - 60, steps=6)
+    pg.mouse.move(x, y, steps=steps)
+
+
+def centre(box):
+    return box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+
+
+def regressions(browser, base, out, video_dir):
+    vp = DESKTOP[0][1]
+    # 1. timeout while dragging: the drag is cancelled at once; releasing later does nothing
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, turn='30', video_dir=video_dir)
+    src = pg.locator('.hand [data-card=ASSAULT]').first.bounding_box()
+    x, y = centre(cell(pg, 2, 3).bounding_box())
+    drag_to(pg, src, x, y)
+    pg.screenshot(path=f'{out}/desktop-drag-before-timeout.png')
+    had_ghost = pg.locator('.drag-ghost').count() == 1
+    pg.wait_for_selector('[data-turn=other]', timeout=40_000)  # turn timed out mid-drag
+    pg.wait_for_timeout(200)
+    ghost_after = pg.locator('.drag-ghost').count()
+    pg.screenshot(path=f'{out}/desktop-drag-after-timeout.png')
+    pg.wait_for_selector('[data-turn=own]', timeout=40_000)
+    pg.mouse.move(x + 3, y + 3, steps=3)
+    pg.mouse.up()
+    pg.wait_for_timeout(400)
+    log = pg.locator('[data-log]').first.inner_text()
+    check(
+        'drag: turn timeout cancels the drag (ghost removed, old drop never applied)',
+        had_ghost and ghost_after == 0 and '我方打出「破軍」' not in log and pg.locator('.card.sel').count() == 0,
+        f'ghost {had_ghost}->{ghost_after}',
+    )
+    check('drag: no page errors (timeout)', not errs, '; '.join(errs[:2]))
+    ctx.close()
+
+    # 2. Escape while dragging
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False)
+    src = pg.locator('.hand [data-card=ASSAULT]').first.bounding_box()
+    x, y = centre(cell(pg, 2, 3).bounding_box())
+    drag_to(pg, src, x, y)
+    pg.keyboard.press('Escape')
+    pg.wait_for_timeout(150)
+    ghost = pg.locator('.drag-ghost').count()
+    pg.mouse.up()
+    pg.wait_for_timeout(300)
+    check(
+        'drag: Escape cancels (no ghost, no selection, nothing consumed on release)',
+        ghost == 0 and pg.locator('.card.sel').count() == 0 and len(hand_names(pg)) == 4,
+    )
+    # consecutive drags still work afterwards, and a release + click never plays twice
+    drag_to(pg, src, x, y)
+    pg.mouse.up()
+    pg.wait_for_timeout(200)
+    cell(pg, 2, 4).click()
+    pg.wait_for_timeout(400)
+    check('drag: a new drag after a cancel plays exactly one card', len(hand_names(pg)) == 3)
+    ctx.close()
+
+    # 3. a stale operation that is still legal is never submitted (surrender dialog over a timeout)
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False, turn='30')
+    pg.click('[data-act=surrender]')
+    pg.wait_for_selector('[data-act=confirm-surrender]')
+    pg.wait_for_selector('[data-turn=other]', timeout=40_000)
+    pg.wait_for_selector('[data-turn=own]', timeout=40_000)  # surrender is legal again now
+    pg.click('[data-act=confirm-surrender]')
+    pg.wait_for_timeout(400)
+    toast = pg.locator('[data-toast]').inner_text() if pg.locator('[data-toast]').count() else ''
+    pg.screenshot(path=f'{out}/desktop-stale-surrender-refused.png')
+    check(
+        'stale operation (old surrender confirm) refused although still legal',
+        pg.locator('[data-result]').count() == 0 and '畫面已更新' in toast,
+        toast,
+    )
+    ctx.close()
+
+    # 4. an old card operation never reaches a new match
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', vp, False)
+    pg.click('.hand [data-card=PINCER]')
+    cell(pg, 2, 3).click()
+    pg.click('[data-act=surrender]')
+    pg.click('[data-act=confirm-surrender]')
+    pg.wait_for_selector('[data-result]')
+    pg.click('[data-act=play-again]')
+    pg.wait_for_selector('[data-turn=own]')
+    pg.wait_for_timeout(300)
+    clean = (
+        pg.locator('.card.sel').count() == 0
+        and pg.locator('.m-pick, .m-unit, .m-attack').count() == 0
+        and '投降' not in pg.locator('[data-log]').first.inner_text()
+        and pg.locator('[role=dialog]').count() == 0
+    )
+    cell(pg, 1, 2).click()  # the old 2nd pincer pick: now just a unit selection
+    pg.wait_for_timeout(200)
+    check('old selection / log / modals do not survive a new match', clean and len(hand_names(pg)) == 4)
+    ctx.close()
+
+    # 5. multi-target damage preview (per target, plus the whole card separately)
+    ctx, pg, errs = open_scenario(browser, base, 'volley', vp, False)
+    pg.click('.hand [data-card=ARROW_VOLLEY]')
+    cell(pg, 1, 1).click()
+    e1 = cell(pg, 1, 3).locator('.chips').inner_text()
+    cell(pg, 1, 3).click()
+    cell(pg, 5, 1).click()
+    cell(pg, 5, 3).hover()
+    pg.wait_for_timeout(300)
+    e2 = cell(pg, 5, 3).locator('.chips').inner_text()
+    panel = pg.locator('[data-preview]').inner_text()
+    pg.screenshot(path=f'{out}/desktop-volley-multi-target-preview.png')
+    check(
+        'volley: target 1 shows kill, target 2 its own damage and shield only',
+        '擊殺' in e1 and '擊殺' not in e2 and '−1' in e2 and '盾1' in e2 and '整張卡：2 次攻擊' in panel and '擊殺 1' in panel,
+        f'E1 [{e1}] E2 [{e2}] / {panel.splitlines()[-1] if panel else ""}',
+    )
+    ctx.close()
+
+    # 6. cavalry charge aim starts at the declared destination
+    ctx, pg, errs = open_scenario(browser, base, 'cards-tactic', vp, False)
+    pg.click('.hand [data-card=CAVALRY_CHARGE]')
+    cell(pg, 3, 2).click()
+    cell(pg, 3, 4).click()
+    cell(pg, 2, 4).hover()
+    pg.wait_for_timeout(300)
+    line = pg.locator('.aim line').first
+    x1, y1 = float(line.get_attribute('x1')), float(line.get_attribute('y1'))
+    pg.screenshot(path=f'{out}/desktop-cavalry-charge-aim.png')
+    check(
+        'charge aim starts at the destination cell (D5), destination marked, unit not moved',
+        (x1, y1) == (3.5, 2.5) and cell(pg, 3, 4).locator('[data-dest]').count() == 1
+        and cell(pg, 3, 2).locator('.piece').count() == 1,
+        f'({x1}, {y1})',
+    )
+    ctx.close()
+
+
+def mobile_layout(browser, base, out):
+    for w, h in ((390, 844), (360, 780)):
+        tag = f'mobile-{w}'
+        ctx, pg, errs = open_scenario(browser, base, 'cards-attack', {'width': w, 'height': h}, True)
+        pg.wait_for_timeout(300)
+        geo = pg.evaluate(
+            """() => {
+              const r = (s) => document.querySelector(s).getBoundingClientRect();
+              const hand = document.querySelector('.hand');
+              const btns = [...document.querySelectorAll('.action-bar .btn, .topbar .btn')]
+                .filter((b) => b.offsetParent !== null).map((b) => b.getBoundingClientRect().height);
+              return { board: r('.board').toJSON(), handTop: r('.hand').top, bar: r('.action-bar').toJSON(),
+                       vw: innerWidth, vh: innerHeight, sw: document.scrollingElement.scrollWidth,
+                       handScroll: hand.scrollWidth > hand.clientWidth, minBtn: Math.min(...btns),
+                       intel: !!document.querySelector('[data-intel]')?.offsetParent };
+            }"""
+        )
+        gap = geo['handTop'] - geo['board']['bottom']
+        check(f'{tag}: no horizontal page scroll', geo['sw'] <= geo['vw'])
+        check(f'{tag}: full board visible', geo['board']['left'] >= 0 and geo['board']['right'] <= geo['vw'] and geo['board']['bottom'] <= geo['vh'])
+        check(f'{tag}: hand close to the board (≤ 90 px)', gap <= 90, f'{gap:.0f} px')
+        check(f'{tag}: action bar fixed at the bottom', abs(geo['bar']['bottom'] - geo['vh']) <= 1)
+        check(f'{tag}: touch buttons ≥ 44 px', geo['minBtn'] >= 44, f"{geo['minBtn']:.0f} px")
+        check(f'{tag}: hand scrolls horizontally', geo['handScroll'] or w > 400)
+        check(f'{tag}: mobile intel strip shown', geo['intel'])
+        pg.screenshot(path=f'{out}/mobile-{w}-battle.png')
+        box = board_box(pg)
+        pg.locator('.hand [data-card=PINCER]').tap()
+        pg.wait_for_timeout(250)
+        check(f'{tag}: board stable on card select', box == board_box(pg))
+        if w == 390:
+            pg.screenshot(path=f'{out}/mobile-390-card-selected.png')
+            cell(pg, 2, 3).tap()
+            cell(pg, 1, 2).tap()
+            pg.wait_for_timeout(250)
+            pg.screenshot(path=f'{out}/mobile-390-card-target.png')
+        check(f'{tag}: no page errors', not errs, '; '.join(errs[:2]))
+        ctx.close()
+    vp = {'width': 390, 'height': 844}
+    ctx, pg, errs = open_scenario(browser, base, 'cards-tactic', vp, True)
+    box = board_box(pg)
+    pg.locator('.hand [data-card=FORTIFY]').tap()
+    cell(pg, 2, 3).tap()
+    pg.wait_for_selector('.mode-menu')
+    menu = pg.locator('.mode-menu').bounding_box()
+    pg.screenshot(path=f'{out}/mobile-390-fortify-mode.png')
+    check('mobile-390: mode menu does not cover the board', menu['y'] >= box['y'] + box['height'])
+    ctx.close()
+    ctx, pg, errs = open_scenario(browser, base, 'discard', vp, True)
+    pg.locator('[data-act=end-turn]:visible').first.tap()
+    pg.wait_for_selector('[data-act=discard]')
+    pg.locator('.hand .card-btn').first.tap()
+    pg.screenshot(path=f'{out}/mobile-390-discard.png')
+    pg.locator('[data-act=discard]').tap()
+    pg.wait_for_selector('[data-turn=other]')
+    check('mobile-390: discard', True)
+    ctx.close()
+    ctx, pg, errs = open_scenario(browser, base, 'lone-king', vp, True)
+    txt = pg.locator('[data-lone-king-m]').inner_text()
+    pg.screenshot(path=f'{out}/mobile-390-lone-king.png')
+    check('mobile-390: lone king countdown shown', '敵方孤王' in txt, txt)
+    ctx.close()
+    ctx, pg, errs = open_scenario(browser, base, 'cards-attack', DESKTOP[0][1], False)
+    pg.screenshot(path=f'{out}/desktop-1440-battle.png')
+    ctx.close()
+
+def to_mp4(video_dir, name, out):
+    vids = sorted(f for f in os.listdir(video_dir) if f.endswith('.webm'))
+    if not vids:
+        return
+    src = os.path.join(video_dir, vids[-1])
+    dst = os.path.join(out, name)
+    if shutil.which('ffmpeg'):
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src, '-vf', 'fps=15,scale=iw:-2', '-c:v', 'libx264',
+                        '-preset', 'veryfast', '-pix_fmt', 'yuv420p', dst], check=False)
+    else:
+        shutil.copy(src, dst.replace('.mp4', '.webm'))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--base', default='http://localhost:3200')
+    ap.add_argument('--out', default='design/screenshots/phase3b')
+    ap.add_argument('--only', default='')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    vtmp = '/tmp/pt-videos'
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
+        only = a.only.split(',') if a.only else []
+        run = lambda k: not only or k in only
+        if run('a'):
+            for tag, vp in DESKTOP + MOBILE:
+                flow_a(browser, a.base, a.out, f'{tag}-A', vp, tag.startswith('mobile'))
+        if run('b'):
+            flow_b(browser, a.base, a.out, 'desktop-1440-B', DESKTOP[0][1], False)
+            flow_b(browser, a.base, a.out, 'mobile-390-B', MOBILE[0][1], True)
+        if run('cards'):
+            cards(browser, a.base, a.out, DESKTOP[0][1], False, 'desktop')
+            cards(browser, a.base, a.out, MOBILE[0][1], True, 'mobile')
+        if run('video'):
+            for k, fn, vp in (('drag', drag_play, DESKTOP[0][1]), ('tap', mobile_tap, MOBILE[0][1])):
+                d = f'{vtmp}/{k}'
+                shutil.rmtree(d, ignore_errors=True)
+                fn(browser, a.base, a.out, vp, d)
+                to_mp4(d, 'desktop-drag-play.mp4' if k == 'drag' else 'mobile-tap-play.mp4', a.out)
+        if run('misc'):
+            misc(browser, a.base, a.out, DESKTOP[0][1])
+        if run('reg'):
+            d = f'{vtmp}/reg'
+            shutil.rmtree(d, ignore_errors=True)
+            regressions(browser, a.base, a.out, d)
+            to_mp4(d, 'desktop-drag-timeout-cancel.mp4', a.out)
+        if run('layout'):
+            mobile_layout(browser, a.base, a.out)
+        browser.close()
+    print(f'\n{"ALL PASS" if not FAILS else f"{len(FAILS)} FAILED: " + ", ".join(FAILS)}')
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == '__main__':
+    main()

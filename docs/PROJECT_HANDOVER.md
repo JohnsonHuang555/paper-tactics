@@ -1,6 +1,6 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 3A（2026-12-11）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 3B（2026-12-11）。
 
 ## 目前狀態
 - 規則 / 數值：**正式 Ruleset `v1.3`**（Phase 1E）= `v1.2-baseline` + 孤王倒數 5 個己方回合（[GAME_RULES.md §7.6](GAME_RULES.md)、[DECISION_LOG.md §5.12](DECISION_LOG.md)）。新對局預設 `DEFAULT_RULESET = V1_3`。`v1.2-baseline` 保留為歷史版本（所有 1D 實驗、7,200 場基準、測試 fixture 預設），可照常驗證與 replay；replay 拒絕跨版本。
@@ -16,7 +16,14 @@
   - Local Match Runtime（[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md)）：`LocalMatchController`（唯一持有 MatchState）、MatchRuntime 介面、deadline 制計時器（45 秒預設、不限時）、PlayerView / 合法操作 / 事件投影、Web Worker AI、三個 Zustand store；開發頁 `/dev/runtime`（只在 `next dev`）。
   - **Phase 3A.1（同一 PR #11，Code Review 修正）**：AI 遵守 deadline（過期結果不改狀態 / RNG）、Worker 崩潰 / 無回應復原（10 秒 Watchdog、fallback、不重複 RNG / 提交）、AI 座位與非法 viewer 只得公開投影、AI 操作座位驗證、本機雙人 Store 原子換手、AI 計時器生命週期、Snapshot / 事件深度凍結、CI 逾時（只對完整對局測試設 30 秒）與 Next build 獨立 job。細節：[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md) §9。
   - PR #11 疊在 PR #10 上（base `design/phase-2-ui-prototype`）；#10 合併後再把 #11 的 base 改為 main（需確認 rebase、無重複設計檔、無衝突、最新 CI）。
-  - 下一步：Phase 3B 正式戰鬥 UI（[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md)）。**不要**自行進入 Phase 3B。
+  - PR #10、#11 已合併到 main。
+- **Phase 3B — Core Battle Interaction & Player UI**（分支 `feat/phase-3b-core-battle-interaction`，等待 Code Review）。
+  - 正式入口：`npm run dev` → `http://localhost:3000/`（單人對戰 / 本機雙人 / 遊戲規則 / 設定）。
+  - 先修 PR #11 的 P2：F08（Worker 回覆驗證）、F09（過期提交結果）、F10（Presentation stream 隔離、eventStream instance id）。
+  - 介面由 Runtime 驅動：合法操作、`getNextCardChoices`、新增的 `previewAction`（引擎副本試算）；UI 沒有規則公式。棋盤優先出牌支援十種卡；本機雙人全螢幕換手遮罩；AI 回合；孤王倒數；結算。
+  - 驗收：`scripts/web/product-acceptance.py`（正式建置 + `PAPER_TACTICS_DEV_PAGES=1`）。細節與已知限制：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B。
+  - **Phase 3B.1（同一 PR #12，Code Review 修正）**：操作綁定原始 View Identity（F01）、拖曳 session 生命週期（F02）、逐目標傷害預覽（F03）、衝鋒瞄準起點（F04）、不完整宣告 / 模式等價（F05）、Mobile 版面與資訊（F06 / F07）。細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B.1。
+  - 下一步：Phase 3C 動畫系統。**不要**自行進入 Phase 3C。
 - （Phase 2 時的下一步）Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：
   - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。
@@ -53,7 +60,7 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 | 決策與變更 | [DECISION_LOG.md](DECISION_LOG.md)、[CHANGELOG.md](CHANGELOG.md) |
 
 ## 常用指令
-- 前端：`npm run dev`（Debug：`/dev/runtime`）、`npm run build`、瀏覽器檢查 `python3 scripts/web/runtime-smoke.py`。
+- 前端：`npm run dev`（玩家入口 `/`；Debug：`/dev/runtime`）、`npm run build`、瀏覽器檢查 `python3 scripts/web/runtime-smoke.py`、玩家介面驗收 `python3 scripts/web/product-acceptance.py`。
 - 檢查：`npm run format:check && npm run lint && npm run typecheck && npm test`；覆蓋率 `npm run test:coverage`（門檻 90 / 85 / 90 / 90）；`npm run smoke:ai`。
 - 模擬：`npm run sim:validate|manifest|run|resume|report -- --config <file>`；大型 manifest 需要 `--allow-large`。
 - 校準設定：`npx tsx scripts/simulator/calibration-configs.ts [--selected CANDIDATE_X]`；比較：`npx tsx scripts/simulator/calibration-report.ts --base L=dir --variant L=dir`；單場重跑分析：`scripts/simulator/case-study.ts`。
@@ -67,7 +74,7 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 
 ## 剩餘問題（細節見 AI_CALIBRATION_REPORT §10、§12）
 - P0：無。P1：無（1D.3a.1 的 F01–F03 已修正）。
-- Phase 3A 已知限制：本機資訊隔離只是架構邊界，不是防作弊；`v1.4-playtest` 未平衡驗證；正式戰鬥 UI / 動畫播放 / 預覽查詢在 Phase 3B；瀏覽器端到端檢查需 Playwright + Chrome，未進 CI。
+- Phase 3 已知限制：本機資訊隔離只是架構邊界，不是防作弊；`v1.4-playtest` 未平衡驗證；動畫播放在 Phase 3C；本機雙人遮罩期間計時不暫停（UX 待觀察）；結算無歷史統計；瀏覽器驗收需 Playwright + Chrome，未進 CI。
 - P2：卡牌攻擊機會沒有獨立指標；watchdog 逾時無法決定性重現；分層 bootstrap 只依陣型對戰分層（1D.3b 已加入分層與 Holm）。
 - 規則（v1.3 後仍未解決）：和局仍約 29 %（雙方仍有軍隊的僵局）；主帥 HP 3 未經獨立確認（不採用）；**陣容失衡**：F06 弓騎混合分勝負勝率 93.4 %、F07 步騎混合 1.8 %（正式 7,200 場，v1.2-baseline）——交給真人遊玩；初始 King-only 豁免需真人驗證；v1.3 正式基準延後。
 - baseline AI 和局率約 56 %；主要假說為一步視野與殘局攻擊力不足（需 1D.3b 驗證）。
