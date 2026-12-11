@@ -456,3 +456,24 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `ui-model.test.ts`：開發局面清單加入 `volley`（仍逐一驗證兩種 ruleset）。
 - 瀏覽器 `product-acceptance.py`（新增 `reg`、`layout` 組）：拖曳中回合超時（ghost 立即消失、之後放開不出牌）、拖曳中 Esc、取消後再拖曳只出一張、過期投降確認被拒、舊選取 / 戰況 / Modal 不進新對局、萬箭齊發逐目標標籤與整張卡合計、衝鋒線段起點 = 終點格中心、Mobile 360 / 390 幾何（無橫向捲動、棋盤完整、棋盤→手牌 68px、操作列貼底、按鈕 ≥ 44px、手牌可橫向捲動、敵方摘要列、選卡棋盤不動、效果選單不遮棋盤、棄牌、孤王）；既有 A / B / 十種卡 / 影片 / 其他組全部通過。
 - 合計：Vitest 1,738 → 1,760（+22）；沒有新增模擬。
+
+## 28. Phase 3C 測試（已實作）
+- `tests/features/match/animation.test.ts`（30，新增；ManualTimeSource 驅動，沒有真實等待）：
+  - Timeline：十種卡牌各一（CAST 在最前、引擎事件順序、reducer 結果 = 新 PlayerView、行軍 / 疾行 / 轉陣有 MOVE、鐵騎衝鋒 MOVE 在 ATTACK 前）；基本移動（騎兵 2 格高速）與弓兵攻擊；同目標兩擊 + 護盾完全吸收（hpLoss 0）+ 破裂；夾擊第一擊擊殺只播一擊 + 陣亡；萬箭齊發第一箭終局後無後續；衝鋒攻陷本陣 = CAST → MOVE → FINISH；戰術轉換持有者看得到替換卡、觀戰投影看不到；時間表（正常出牌 0.5–0.8 秒、快速減半、簡化、關閉、reduce motion）。
+  - Director：不重播歷史、提交後同步顯示播放前狀態、每個事件只播一次且依序、重新 ingest 不重播；Strict Mode 重掛不重播；略過、關閉（從未出現 board）、簡化（無攻擊 / 出牌效果）；動畫期間 Deadline 不變且照常 Timeout；AI 多批依序且己方回合追趕；積壓上限；本機雙人換手與對局重置期間舊計時器不碰新 stream；Store 拒絕舊 stream 寫入；計時器失敗 → 略過、恢復；終局：正式結果已確定但結算等 FINISH 播完。
+  - F08 戰術轉換額度與可用狀態分開；F09 `clearIfOwner` 不清除較新的選取；F10 棋盤百分比座標、座位 1 旋轉、飛行向量隨當下矩形改變。
+- `ui-text.test.ts`：設定解析加入 `animationSpeed`。`stores.test.ts` / `phase3b-fixes.test.ts`：投影事件測試資料加入 `batch`。
+- 瀏覽器 `product-acceptance.py` 新增 `anim` 組（MutationObserver 記錄實際出現的效果）：Desktop 破軍、弓兵箭矢、鐵騎衝鋒（先移動後衝鋒）、萬箭齊發雙目標（兩支箭、陣亡、護盾吸收 擋 1 / −1、護盾破裂）、堅守陣地護盾、Mobile 破軍（不橫向捲動、棋盤不位移、動畫後可操作）、AI 完整回合、主帥擊殺終局（結算在最後一擊之後）、略過、快速 / 關閉。既有各組（A / B / 十種卡 / 影片 / 其他 / 3B.1 回歸 / 版面）全部通過；等待自己回合時會等動畫結束。
+- 合計：Vitest 1,760 → 1,790（+30）；沒有新增模擬。
+
+
+## 29. Phase 3C.1 測試（已實作）
+- `tests/features/match/animation-reliability.test.ts`（20，新增；ManualTimeSource，沒有真實等待）：
+  - F01：A–C 舊 Director 播放中切換 stream（本機雙人換手），新 Director 已有真實佇列與 board；舊計時器觸發、舊 skip / renderFailed / dispose 都不影響新 stream，新 Director 之後正常播放；D 同一 stream 重建（owner 較大）；E 對局重置與 Runtime 重建。
+  - F02：CAST / ATTACK / DAMAGE / MOVE / FINISH 期間切到 OFF；AI 積壓後 OFF → 正常不重播；略過與 OFF 同時。
+  - F03：錯誤 stream / owner 的 renderFailed 被忽略；正確者 → 立即回到正式畫面、之後即時套用。
+  - F04：隱藏分頁不累積、`queuedThrough` 追上、回來不重播。
+  - F05：多批佇列 + 己方回合 → 約 1 秒略過；無限時間；Deadline 不變；AI → 玩家等待 ≤ 上限；己方攻擊不計。
+  - F06：`flightStillValid`；過期起點不使用。F07：歷史上限；各種情況清除 cast；dispose 後 noteCast 不保留。
+- 瀏覽器 `product-acceptance.py --only rel`：HP 只在傷害步驟改變、騎兵殘影；播放中切 OFF / 略過；OFF 終局結算；WAAPI 丟例外與不存在的錯誤注入（繼續可玩、HP 正確、棋子數正確、無頁面錯誤、結算出現）；AI → 玩家等待 ≤ 約 1 秒；結束回合播放中鎖定；Mobile 飛行中捲動 / 旋轉 → 安全取消、版面正常。其他各組回歸全部通過。
+- 合計：Vitest 1,790 → 1,810（+20）；沒有新增模擬。

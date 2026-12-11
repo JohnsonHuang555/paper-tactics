@@ -23,7 +23,10 @@
   - 介面由 Runtime 驅動：合法操作、`getNextCardChoices`、新增的 `previewAction`（引擎副本試算）；UI 沒有規則公式。棋盤優先出牌支援十種卡；本機雙人全螢幕換手遮罩；AI 回合；孤王倒數；結算。
   - 驗收：`scripts/web/product-acceptance.py`（正式建置 + `PAPER_TACTICS_DEV_PAGES=1`）。細節與已知限制：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B。
   - **Phase 3B.1（同一 PR #12，Code Review 修正）**：操作綁定原始 View Identity（F01）、拖曳 session 生命週期（F02）、逐目標傷害預覽（F03）、衝鋒瞄準起點（F04）、不完整宣告 / 模式等價（F05）、Mobile 版面與資訊（F06 / F07）。細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B.1。
-  - 下一步：Phase 3C 動畫系統。**不要**自行進入 Phase 3C。
+  - PR #12 已合併。
+- **Phase 3C — Animation & Combat Feedback**（分支 `feat/phase-3c-animation-combat-feedback`，等待 Code Review）：事件驅動動畫（Action Batch → AnimationDirector → Presentation board → FxLayer）、十種卡牌與四種攻擊、傷害 / 護盾 / 陣亡、抽棄牌、戰術轉換、AI 回合演出、終局、速度設定（正常 / 快速 / 簡化 / 關閉）與略過；修正 PR #12 P2 F08–F10。細節：[ANIMATION_SPEC.md](ANIMATION_SPEC.md) §11。
+  - **Phase 3C.1（同一 PR #13，Code Review 修正）**：Director stream + owner 隔離（F01）、播放中改速度（F02）、Render 層失敗恢復（F03）、隱藏分頁（F04）、輪到玩家 1 秒等待上限與播放中輸入政策（F05）、響應式卡牌飛行（F06）、清理（F07）；出牌 / 受擊 / 騎兵手感。細節：[ANIMATION_SPEC.md](ANIMATION_SPEC.md) §12。
+  - 下一步：等待 Review；**不要**自行進入 Phase 3D。
 - （Phase 2 時的下一步）Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：
   - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。

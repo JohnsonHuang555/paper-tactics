@@ -43,6 +43,8 @@ export interface HandProps {
   /** DISCARD phase: selection toggles the discard set. */
   readonly discard: { readonly chosen: ReadonlySet<string>; readonly need: number } | null;
   readonly disabled: boolean;
+  /** Phase 3C: own cards that just entered the hand (draw animation). */
+  readonly fresh?: readonly string[];
   readonly onCard: (c: CardInstance) => void;
   readonly onConvert: (c: CardInstance) => void;
   readonly onCardPointerDown: (c: CardInstance, ev: React.PointerEvent) => void;
@@ -66,6 +68,7 @@ export function Hand(p: HandProps) {
           convOnly ? 'conv-only' : '',
           p.discard?.chosen.has(c.id) ? 'disc' : '',
           p.draggingId === c.id ? 'dragging' : '',
+          p.fresh?.includes(c.id) === true ? 'fresh-in' : '',
         ].join(' ');
         return (
           <div className="card-wrap" role="listitem" key={c.id}>
@@ -76,6 +79,7 @@ export function Hand(p: HandProps) {
               aria-pressed={p.selectedId === c.id || p.discard?.chosen.has(c.id) === true}
               aria-label={`${t.name}，${t.ap} AP，${t.exclusiveShort}${reason === null ? '' : `，${reason}`}`}
               data-card={c.definitionId}
+              data-card-id={c.id}
               onClick={() => {
                 p.onCard(c);
               }}

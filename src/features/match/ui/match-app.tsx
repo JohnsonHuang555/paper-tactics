@@ -51,7 +51,7 @@ const fmt = (ms: number) => {
 
 export function MatchApp({ mode, devScenario }: MatchAppProps) {
   const router = useRouter();
-  const [prefs, , prefsLoaded] = usePreferences();
+  const [prefs, savePrefs, prefsLoaded] = usePreferences();
   const runtime = useMatchRuntime({ ai: 'WORKER', devDiagnostics: devScenario !== null });
   const [started, setStarted] = useState<SetupChoice | null>(null);
   const stores = useMemo(
@@ -247,6 +247,11 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
           remainingMs={ownRemaining}
           onRestart={restart}
           onHome={goHome}
+          animationSpeed={prefs.animationSpeed}
+          reduceMotion={prefs.reduceMotion}
+          onAnimationSpeed={(sp) => {
+            savePrefs({ ...prefs, animationSpeed: sp });
+          }}
         />
       )}
     </div>

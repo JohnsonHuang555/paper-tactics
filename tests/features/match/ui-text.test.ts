@@ -157,7 +157,12 @@ describe('preferences', () => {
       parsePreferences(
         JSON.stringify({ rulesetId: 'v1.3', turnTime: { kind: 'UNLIMITED' }, reduceMotion: true }),
       ),
-    ).toEqual({ rulesetId: 'v1.3', turnTime: { kind: 'UNLIMITED' }, reduceMotion: true });
+    ).toEqual({
+      rulesetId: 'v1.3',
+      turnTime: { kind: 'UNLIMITED' },
+      reduceMotion: true,
+      animationSpeed: 'NORMAL',
+    });
     expect(
       parsePreferences(
         JSON.stringify({ rulesetId: 'v9', turnTime: { kind: 'SECONDS', seconds: 40 } }),

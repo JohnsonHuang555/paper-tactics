@@ -306,3 +306,19 @@ export function actingPosition(
   }
   return null;
 }
+
+/**
+ * Phase 3C F08 — tactical conversion: the remaining quota this turn (display) is NOT the same
+ * as "a conversion can be done now" (needs a source card in hand, ACTION phase, a card to
+ * draw, …). `available` comes only from the runtime's legal actions.
+ */
+export function conversionStatus(
+  legal: readonly MatchAction[],
+  usedThisTurn: boolean,
+  perTurn: number,
+): { readonly quota: number; readonly available: boolean } {
+  return {
+    quota: usedThisTurn ? 0 : perTurn,
+    available: legal.some((a) => a.type === 'TACTICAL_CONVERSION'),
+  };
+}

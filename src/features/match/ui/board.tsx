@@ -35,13 +35,17 @@ export interface BoardProps {
   readonly marks?: ReadonlyMap<string, CellMark>;
   readonly selectedUnitId?: string | null;
   readonly canAct?: ReadonlySet<string> | undefined;
-  readonly unitTags?: ReadonlyMap<string, readonly { text: string; kind?: 'ap' }[]>;
+  readonly unitTags?: ReadonlyMap<string, readonly { text: string; kind?: 'ap' }[]> | undefined;
   readonly hot?: Position | null;
   readonly aim?: { readonly from: Position; readonly to: readonly Position[] } | null;
   readonly onCell?: (p: Position) => void;
   readonly onHover?: (p: Position | null) => void;
   readonly onUnitPointerDown?: (u: ViewUnit, ev: React.PointerEvent) => void;
   readonly overlay?: ReactNode;
+  /** Phase 3C: units drawn by an animation effect instead (mover, lunging attacker). */
+  readonly hiddenUnits?: ReadonlySet<string> | undefined;
+  /** Phase 3C: input paused while an animation plays. */
+  readonly busy?: boolean;
 }
 
 const SIZE = { width: 7, height: 7 } as const;
@@ -76,7 +80,9 @@ export function Piece({
 
 export function Board(p: BoardProps) {
   const ownSeat = ownSeatOf(p.viewer);
-  const byPos = new Map(p.units.map((u) => [posKey(u.position), u]));
+  const byPos = new Map(
+    p.units.filter((u) => p.hiddenUnits?.has(u.id) !== true).map((u) => [posKey(u.position), u]),
+  );
   const zone = new Set((p.zone ?? []).map(posKey));
   const labels = axisLabels(p.viewer, SIZE);
   const centre = (w: Position) => {
@@ -90,7 +96,13 @@ export function Board(p: BoardProps) {
           <span key={r}>{r}</span>
         ))}
       </div>
-      <div className="board" role="grid" aria-label="棋盤" onPointerLeave={() => p.onHover?.(null)}>
+      <div
+        className={`board ${p.busy === true ? 'busy' : ''}`}
+        role="grid"
+        aria-label="棋盤"
+        aria-busy={p.busy === true}
+        onPointerLeave={() => p.onHover?.(null)}
+      >
         {screenCells(p.viewer, SIZE).map(({ screen, world }) => {
           const k = posKey(world);
           const u = byPos.get(k);

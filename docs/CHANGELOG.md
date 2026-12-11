@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## Phase 3C.1 — Animation Reliability & Combat Polish（2026-12-11，同一 PR #13）
+沒有修改 Engine 規則、兵種 / 卡牌數值、孤王、AI、正式計時政策；沒有模擬（0 場）。細節：`docs/ANIMATION_SPEC.md` §12。
+- F01 Presentation Store owner 世代，所有破壞性操作驗證 stream + owner；舊 Director dispose 只清自己。
+- F02 播放中切 OFF 立即略過；其他速度下一步生效；OFF → 正常不重播。
+- F03 WAAPI 不存在 / 丟例外、Render 例外 → 安全略過並改為即時套用。
+- F04 隱藏分頁即時套用、不累積、不重播。
+- F05 輪到玩家時最多等 1 秒；播放中提交一律拒絕（投降先略過）。
+- F06 卡牌飛行保存起點 + viewport，版面改變時取消飛行。
+- F07 歷史上限、cast 起點清理。
+- 手感：出牌 彈出 → 飛行 → 落定；HP 在傷害步驟才變；騎兵殘影。
+- 測試 1,790 → 1,810（+20）；`product-acceptance.py` 新增 `rel` 組與 4 支影片。
+
+## Phase 3C — Animation & Combat Feedback（2026-12-11，`feat/phase-3c-animation-combat-feedback`）
+沒有修改 Ruleset、兵種、卡牌效果 / AP、孤王、AI、計時政策；沒有模擬（0 場）。細節：`docs/ANIMATION_SPEC.md` §11。
+- 事件驅動動畫：投影事件加入公開 `batch`；`animation-timeline.ts`（事件 → 步驟、Presentation reducer）；`AnimationDirector`（可注入時間、stream / token 隔離、不重播歷史、略過、失敗恢復、追趕播放、積壓上限）；Presentation Store 加入 `board`、`setBoard`、`markThrough`、速度 `OFF`。
+- 十種卡牌、基本移動、四種攻擊、傷害 / 護盾吸收 / 破裂 / 取得、陣亡、抽牌、棄牌、戰術轉換、回合橫幅、終局印章；結算等最後一擊播完（或略過）才出現。
+- 設定：動畫速度 正常 / 快速 / 簡化 / 關閉（存入 Preferences；減少動態與系統設定 → 簡化）；播放中「略過 ⏭」與速度切換。
+- PR #12 P2：**F08** 戰術轉換「剩餘額度」與「目前是否可轉換（合法操作）」分開顯示；**F09** 提交被拒時以 `clearIfOwner` 重新讀取 Store，只清除同一操作的選取；**F10** 效果用棋盤相對百分比定位，卡牌飛行在開始時才讀取矩形，不快取座標。
+- 戰況紀錄改用自己的事件游標（不再與動畫共用破壞性佇列）。
+- 開發局面新增 `finale`（主帥擊殺終局驗收）。
+- 測試 1,760 → 1,790（+30）；`product-acceptance.py` 新增 `anim` 組與 6 支正式產品影片。
+
 ## Phase 3B.1 — Interaction Reliability & Mobile UX Refinement（2026-12-11，同一 PR #12）
 沒有修改 Ruleset、兵種、卡牌效果 / AP、孤王、AI；沒有模擬（0 場）。
 - **F01**：操作在「開始時」記住 event stream / viewer / view version / client action id（`beginOperation`、Interaction Store `origin`），提交時用原始身分（`createOperationSubmitter` 把原始 view version 當 `expectedViewVersion`）；適用棋子、卡牌、多步宣告、拖曳、棄牌、效果選單、投降確認、佈陣。舊操作即使在新狀態仍合法也會被丟棄。`bindMatchStores().submit()` 可帶入原始 `expectedViewVersion`。

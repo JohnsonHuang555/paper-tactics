@@ -177,6 +177,7 @@ describe('Interaction Store', () => {
 describe('Presentation Store (contract)', () => {
   const ev = (seq: number): ProjectedEventEntry => ({
     seq,
+    batch: seq,
     event: { type: 'AP_SPENT', seat: 0, amount: 1, remaining: 1 },
   });
 
