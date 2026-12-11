@@ -17,6 +17,22 @@
  * Catch-up: with several batches waiting (AI turn, own turn already started) playback speeds
  * up; past MAX_BACKLOG batches the oldest are applied without animation. The runtime never
  * waits for the director (no presentation barrier), so a stuck animation cannot stall the game.
+ *
+ * Phase 3C.1:
+ *  F01 ownership — the director CLAIMS the active stream in the Presentation Store (owner
+ *      generation). Every destructive store call (dequeue, skip, setBoard, markThrough) and
+ *      every timer callback is guarded by (stream, owner): an old director (other stream, or
+ *      the same stream after a newer director claimed it) can neither consume, skip nor clear
+ *      the new playback; its dispose only cleans its own timers, subscriptions and data.
+ *  F02 speed — switching to OFF while playing skips at once (official view, result dialog);
+ *      NORMAL / FAST / SIMPLE take effect from the next step. Nothing played while OFF replays.
+ *  F03 render failures — `renderFailed()` (WAAPI missing / throwing, FX error boundary) skips
+ *      and disables rendering for this director (remaining batches apply instantly).
+ *  F04 hidden tab — while `isHidden()` the queue is applied instantly (no board, no replay).
+ *  F05 human-turn budget — when the viewer's own turn begins while old animations still play,
+ *      the rest is skipped after HUMAN_TURN_BUDGET_MS (UX setting, not a rule).
+ *  F07 bounded diagnostics — `played` keeps the last `historyLimit` steps; card origins are
+ *      dropped on refusal, skip, OFF, failure and dispose.
  */
 import type { PlayerView, ViewUnit } from '../../../../game/view/player-view';
 import type { ProjectedEventEntry, ViewerKey } from '../../runtime/runtime-types';
@@ -118,12 +134,36 @@ export function effectiveSpeed(chosen: AnimationSpeed, reduceMotion: boolean): A
 /** Above this many waiting batches the oldest are applied without animation. */
 export const MAX_BACKLOG = 6;
 
+/**
+ * Phase 3C.1 F05 (UX configuration, not a ruleset value): the longest a player waits, after
+ * their own turn started, for animations of earlier actions before the rest is skipped.
+ */
+export const HUMAN_TURN_BUDGET_MS = 1000;
+
+/** Card origins older than this are not used for a flight (stale layout). */
+export const CAST_ORIGIN_TTL_MS = 4000;
+
 export interface DirectorDeps {
   readonly time: Clock & Scheduler;
   readonly view: MatchViewStore;
   readonly presentation: PresentationStore;
   /** runtime.getEvents for the bound viewer (projected events only). */
   readonly events: (viewer: ViewerKey, afterSeq: number) => readonly ProjectedEventEntry[];
+  /** F04: true while the page is hidden (background tab). Default: never hidden. */
+  readonly isHidden?: () => boolean;
+  /** F07: steps kept in `played` (diagnostics / tests). Default 64. */
+  readonly historyLimit?: number;
+}
+
+/** A card's hand slot captured right before submission (+ the viewport it belongs to). */
+export interface CastOrigin {
+  readonly rect: ScreenRect;
+  readonly viewport: {
+    readonly w: number;
+    readonly h: number;
+    readonly sx: number;
+    readonly sy: number;
+  };
 }
 
 const unitsOf = (v: PlayerView | null): readonly ViewUnit[] =>
@@ -140,10 +180,15 @@ function hiddenBy(e: ActiveEffect): string | null {
 export class AnimationDirector {
   readonly stream: string;
   readonly viewer: ViewerKey;
+  /** F01: owner generation claimed in the Presentation Store (0 = never owned). */
+  readonly owner: number;
   private token = 0;
   private disposed = false;
   private running = false;
+  private renderDisabled = false;
   private timer: TimerHandle | null = null;
+  private budgetTimer: TimerHandle | null = null;
+  private wasOwnTurn: boolean;
   /** Units at the end of everything queued so far (start of the next batch). */
   private tail: readonly ViewUnit[];
   /** Units currently shown by the playing batch. */
@@ -151,42 +196,93 @@ export class AnimationDirector {
   private effects: ActiveEffect[] = [];
   private fresh: string[] = [];
   private effectSeq = 0;
-  private readonly casts = new Map<string, ScreenRect>();
+  private readonly casts = new Map<string, CastOrigin & { readonly at: number }>();
   private readonly unsubscribe: () => void;
-  /** Steps played (tests / diagnostics). */
+  private readonly unsubscribeSpeed: () => void;
+  private readonly historyLimit: number;
+  /** Last steps played (bounded; diagnostics / tests). */
   readonly played: TimedStep[] = [];
   failures = 0;
+  /** Times the F05 budget skipped the rest of an earlier turn's animation. */
+  budgetSkips = 0;
 
   constructor(private readonly deps: DirectorDeps) {
     const s = deps.view.getState();
     this.stream = s.eventStream;
     this.viewer = s.viewer;
     this.tail = unitsOf(s.view);
+    this.historyLimit = deps.historyLimit ?? 64;
+    this.wasOwnTurn = this.ownTurn();
+    const pres = deps.presentation.getState();
+    this.owner = pres.claim(this.stream);
     // history up to now is never animated (no replay on (re)subscribe / Strict Mode remount)
-    deps.presentation.getState().markThrough(this.stream, s.lastEventSeq);
+    pres.markThrough(this.stream, s.lastEventSeq, this.owner);
     this.unsubscribe = deps.view.subscribe(() => {
       this.ingest();
     });
+    // F02: OFF while playing skips at once; other speeds apply from the next step
+    this.unsubscribeSpeed = deps.presentation.subscribe((n, p) => {
+      if (n.speed !== p.speed && n.speed === 'OFF') this.skip();
+    });
+  }
+
+  private guard() {
+    return { stream: this.stream, owner: this.owner };
+  }
+
+  /** F01: still the live owner of the active stream (and not disposed). */
+  get owns(): boolean {
+    return (
+      !this.disposed &&
+      this.owner !== 0 &&
+      this.deps.presentation.getState().owns(this.guard()) &&
+      this.deps.view.getState().eventStream === this.stream
+    );
   }
 
   /** Remember where an own card was in the hand right before it is submitted. */
-  noteCast(cardInstanceId: string, rect: ScreenRect | null): void {
-    if (rect !== null) this.casts.set(cardInstanceId, rect);
+  noteCast(cardInstanceId: string, origin: CastOrigin | null): void {
+    if (origin !== null && this.owns)
+      this.casts.set(cardInstanceId, { ...origin, at: this.deps.time.now() });
+  }
+
+  /** F07: the submission was refused — forget the unused card origin. */
+  dropCast(cardInstanceId: string): void {
+    this.casts.delete(cardInstanceId);
+  }
+
+  /** Number of remembered card origins (diagnostics / tests). */
+  get pendingCasts(): number {
+    return this.casts.size;
   }
 
   get idle(): boolean {
     return !this.running && this.deps.presentation.getState().queue.length === 0;
   }
 
+  private ownTurn(): boolean {
+    const v = this.deps.view.getState();
+    return (
+      v.awaiting.kind === 'HUMAN' &&
+      this.viewer !== 'SPECTATOR' &&
+      v.awaiting.seats.includes(this.viewer)
+    );
+  }
+
+  /** Play nothing right now (OFF, hidden tab, rendering disabled). */
+  private instant(): boolean {
+    return this.speed() === 'OFF' || this.renderDisabled || (this.deps.isHidden?.() ?? false);
+  }
+
   /** A new snapshot of the bound stream: queue its new events (exactly once) and play. */
   ingest(): void {
-    if (this.disposed) return;
+    if (!this.owns) return;
     const s = this.deps.view.getState();
-    if (s.eventStream !== this.stream || s.viewer !== this.viewer) return; // old stream: ignore
+    if (s.viewer !== this.viewer) return; // old viewer: ignore
     const pres = this.deps.presentation.getState();
-    if (pres.stream !== this.stream) return;
     const fresh = this.deps.events(this.viewer, pres.queuedThrough);
     if (fresh.length > 0) pres.enqueue(fresh, null, this.stream);
+    this.checkBudget();
     if (this.running) return;
     if (this.deps.presentation.getState().queue.length === 0) {
       this.tail = unitsOf(s.view);
@@ -195,23 +291,67 @@ export class AnimationDirector {
     this.pump();
   }
 
-  /** Skip everything: drop the queue and show the official view at once. */
+  /** F05: own turn began while earlier animations still play → bounded wait, then skip. */
+  private checkBudget(): void {
+    const own = this.ownTurn();
+    const began = own && !this.wasOwnTurn;
+    this.wasOwnTurn = own;
+    if (!own) {
+      this.clearBudget();
+      return;
+    }
+    if (!began || this.idle || this.budgetTimer !== null) return;
+    const token = this.token;
+    this.budgetTimer = this.deps.time.setTimer(() => {
+      this.budgetTimer = null;
+      if (token !== this.token || !this.owns || this.idle) return;
+      this.budgetSkips += 1;
+      this.skip();
+    }, HUMAN_TURN_BUDGET_MS);
+  }
+
+  /** Skip everything: drop the queue and show the official view at once (owner only). */
   skip(): void {
     if (this.disposed) return;
     this.token += 1;
     this.clearTimer();
+    this.clearBudget();
     this.running = false;
     this.effects = [];
     this.fresh = [];
-    this.deps.presentation.getState().skip();
-    this.tail = unitsOf(this.deps.view.getState().view);
+    this.casts.clear();
+    if (this.owns) {
+      this.deps.presentation.getState().skip(this.guard());
+      this.tail = unitsOf(this.deps.view.getState().view);
+    }
   }
 
+  /**
+   * F03: the rendering layer could not animate (WAAPI missing or throwing, FX error). Only for
+   * this director's stream and owner: skip and apply the rest without animation.
+   */
+  renderFailed(stream: string, owner: number): void {
+    if (stream !== this.stream || owner !== this.owner || !this.owns) return;
+    this.failures += 1;
+    this.renderDisabled = true;
+    this.skip();
+  }
+
+  /** Clean only this director's own timers, subscriptions and private data. */
   dispose(): void {
     if (this.disposed) return;
-    this.skip();
+    const owned = this.owns;
+    this.token += 1;
+    this.clearTimer();
+    this.clearBudget();
+    this.effects = [];
+    this.fresh = [];
+    this.casts.clear();
+    this.running = false;
+    if (owned) this.deps.presentation.getState().skip(this.guard());
     this.disposed = true;
     this.unsubscribe();
+    this.unsubscribeSpeed();
   }
 
   // ------------------------------------------------------------------ playback
@@ -224,31 +364,32 @@ export class AnimationDirector {
   private catchUp(): number {
     const q = this.deps.presentation.getState().queue;
     const batches = new Set(q.map((e) => e.batch)).size;
-    const v = this.deps.view.getState();
-    const ownTurn =
-      v.awaiting.kind === 'HUMAN' &&
-      this.viewer !== 'SPECTATOR' &&
-      v.awaiting.seats.includes(this.viewer);
-    if (batches > 0 && ownTurn) return 0.35;
+    if (batches > 0 && this.ownTurn()) return 0.35;
     if (batches > 2) return 0.5;
     return 1;
   }
 
   private takeBatch(): ProjectedEventEntry[] {
-    const st = this.deps.presentation.getState();
-    const first = st.queue[0];
+    const pres = this.deps.presentation;
+    const first = pres.getState().queue[0];
     if (first === undefined) return [];
     const out: ProjectedEventEntry[] = [];
-    while (this.deps.presentation.getState().queue[0]?.batch === first.batch) {
-      const e = this.deps.presentation.getState().dequeue();
+    while (pres.getState().queue[0]?.batch === first.batch) {
+      const e = pres.getState().dequeue(this.guard());
       if (e === null) break;
       out.push(e);
     }
     return out;
   }
 
+  private record(steps: readonly TimedStep[]): void {
+    this.played.push(...steps);
+    const extra = this.played.length - this.historyLimit;
+    if (extra > 0) this.played.splice(0, extra);
+  }
+
   private pump(): void {
-    if (this.disposed) return;
+    if (!this.owns) return;
     const token = this.token;
     try {
       // bound the backlog: the oldest batches are applied instantly (no animation)
@@ -256,6 +397,7 @@ export class AnimationDirector {
         const q = this.deps.presentation.getState().queue;
         if (new Set(q.map((e) => e.batch)).size <= MAX_BACKLOG) break;
         const batch = this.takeBatch();
+        if (batch.length === 0) break;
         this.tail = reduceAll(this.tail, buildSteps(batch, this.tail, this.viewer));
       }
       const batch = this.takeBatch();
@@ -266,8 +408,9 @@ export class AnimationDirector {
       const steps = buildSteps(batch, this.tail, this.viewer);
       this.shown = this.tail;
       this.tail = reduceAll(this.tail, steps);
-      if (this.speed() === 'OFF') {
-        this.played.push(...steps);
+      if (this.instant()) {
+        this.record(steps);
+        this.casts.clear();
         this.pump();
         return;
       }
@@ -279,8 +422,16 @@ export class AnimationDirector {
   }
 
   private runStep(steps: readonly TimedStep[], i: number, token: number): void {
-    if (token !== this.token || this.disposed) return;
+    if (token !== this.token || !this.owns) return;
     try {
+      if (this.instant()) {
+        // OFF / hidden / rendering disabled while this batch was playing: finish it at once
+        this.record(steps.slice(i));
+        this.running = false;
+        this.effects = [];
+        this.pump();
+        return;
+      }
       const ts = steps[i];
       if (ts === undefined) {
         // batch done: let the last effects finish (bounded), then the next batch
@@ -295,22 +446,24 @@ export class AnimationDirector {
       const t = stepTiming(ts.step, this.speed());
       const k = this.catchUp();
       this.shown = reduceStep(this.shown, ts.step);
-      this.played.push(ts);
+      this.record([ts]);
       if (ts.step.kind === 'DRAW' && ts.step.cardIds.length > 0) this.fresh = [...ts.step.cardIds];
       if (t.showMs > 0) {
         this.effectSeq += 1;
-        const fromRect =
-          ts.step.kind === 'CAST' && ts.step.cardInstanceId !== null
-            ? (this.casts.get(ts.step.cardInstanceId) ?? null)
-            : null;
-        if (ts.step.kind === 'CAST' && ts.step.cardInstanceId !== null)
+        const now = this.deps.time.now();
+        let origin: CastOrigin | null = null;
+        if (ts.step.kind === 'CAST' && ts.step.cardInstanceId !== null) {
+          const c = this.casts.get(ts.step.cardInstanceId);
           this.casts.delete(ts.step.cardInstanceId);
+          if (c !== undefined && now - c.at <= CAST_ORIGIN_TTL_MS) origin = c;
+        }
         this.effects.push({
           id: this.effectSeq,
           step: ts.step,
-          startedAt: this.deps.time.now(),
+          startedAt: now,
           durationMs: Math.max(1, Math.round(t.showMs * k)),
-          fromRect,
+          fromRect: origin?.rect ?? null,
+          fromViewport: origin?.viewport ?? null,
         });
       }
       this.publish();
@@ -326,12 +479,13 @@ export class AnimationDirector {
     const now = this.deps.time.now();
     this.effects = this.effects.filter((e) => e.startedAt + e.durationMs > now);
     const hidden = this.effects.map(hiddenBy).filter((x): x is string => x !== null);
-    this.deps.presentation.getState().setBoard(this.stream, {
-      units: this.shown,
-      hidden,
-      effects: [...this.effects],
-      freshCards: this.fresh,
-    });
+    this.deps.presentation
+      .getState()
+      .setBoard(
+        this.stream,
+        { units: this.shown, hidden, effects: [...this.effects], freshCards: this.fresh },
+        this.owner,
+      );
   }
 
   private after(ms: number, token: number, fn: () => void): void {
@@ -342,7 +496,7 @@ export class AnimationDirector {
     }
     this.timer = this.deps.time.setTimer(() => {
       this.timer = null;
-      if (token !== this.token || this.disposed) return;
+      if (token !== this.token || !this.owns) return;
       fn();
     }, ms);
   }
@@ -351,8 +505,10 @@ export class AnimationDirector {
     this.running = false;
     this.effects = [];
     this.fresh = [];
+    this.clearBudget();
+    if (!this.owns) return;
     this.tail = unitsOf(this.deps.view.getState().view);
-    this.deps.presentation.getState().setBoard(this.stream, null);
+    this.deps.presentation.getState().setBoard(this.stream, null, this.owner);
   }
 
   /** Any error while playing: never block the game — drop the animation, show the truth. */
@@ -364,5 +520,10 @@ export class AnimationDirector {
   private clearTimer(): void {
     if (this.timer !== null) this.deps.time.clearTimer(this.timer);
     this.timer = null;
+  }
+
+  private clearBudget(): void {
+    if (this.budgetTimer !== null) this.deps.time.clearTimer(this.budgetTimer);
+    this.budgetTimer = null;
   }
 }

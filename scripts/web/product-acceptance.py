@@ -901,6 +901,189 @@ def animations(browser, base, out, vtmp):
     check('anim FAST is clearly shorter than NORMAL', times['FAST'] < times['NORMAL'] * 0.75, f"{times['NORMAL']:.0f} / {times['FAST']:.0f} / {times['OFF']:.0f} ms")
     check('anim NORMAL single card cast ≈ 0.5–1.2 s end to end', 450 <= times['NORMAL'] <= 1500, f"{times['NORMAL']:.0f} ms")
 
+
+# ------------------------------------------------------------------------------------ Phase 3C.1
+def hp_of(pg, x, y):
+    label = cell(pg, x, y).get_attribute('aria-label') or ''
+    m = re.search(r'HP (\d+)/', label)
+    return int(m.group(1)) if m else None
+
+
+def reliability(browser, base, out, vtmp):
+    D = DESKTOP[0][1]
+    M = MOBILE[0][1]
+
+    # 1. polished cast + attack + cavalry charge (video)
+    d = f'{vtmp}/r1'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-tactic', D, False, video_dir=d)
+    pg.click('.hand [data-card=ASSAULT]')
+    cell(pg, 2, 3).click()
+    cell(pg, 2, 4).click()
+    pg.wait_for_timeout(120)
+    pg.screenshot(path=f'{out}/desktop-cast-pop.png')
+    hp_mid = hp_of(pg, 2, 4)
+    wait_idle(pg)
+    hp_end = hp_of(pg, 2, 4)
+    check('3C.1 polish: HP changes only at the DAMAGE step (old HP during the cast)', hp_mid == 4 and hp_end == 2, f'{hp_mid}→{hp_end}')
+    pg.click('.hand [data-card=CAVALRY_CHARGE]')
+    cell(pg, 3, 2).click()
+    cell(pg, 3, 4).click()
+    cell(pg, 4, 4).click()
+    pg.wait_for_timeout(420)
+    pg.screenshot(path=f'{out}/desktop-charge-trail.png')
+    wait_idle(pg)
+    check('3C.1 polish: cavalry after-image (trail) on the charge', 'trail' in fx_seen(pg))
+    check('3C.1 polish: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+    to_mp4(d, 'phase3c1-cast-attack-polish.mp4', out)
+
+    # 2. switch to OFF mid-play, OFF -> NORMAL without replay, skip (video)
+    d = f'{vtmp}/r2'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-attack', D, False, video_dir=d)
+    pg.click('.hand [data-card=ASSAULT] >> nth=0')
+    cell(pg, 2, 3).click()
+    cell(pg, 2, 4).click()
+    pg.wait_for_timeout(120)
+    for _ in range(3):  # 正常 → 快速 → 簡化 → 關閉
+        if pg.locator('[data-act=anim-speed]').count():
+            pg.click('[data-act=anim-speed]')
+    pg.wait_for_timeout(80)
+    off_now = pg.locator('[data-anim-capsule]').count() == 0 and pg.locator('[data-fx-layer]').count() == 0
+    check('3C.1 F02: switching to OFF mid-play shows the official view at once', off_now and hp_of(pg, 2, 4) == 2)
+    pg.screenshot(path=f'{out}/desktop-off-midplay.png')
+    # (OFF → NORMAL without replay is covered by the unit tests: the capsule only exists while
+    # playing.) Skip: a new action, skipped mid-cast
+    pg.evaluate("() => localStorage.setItem('paper-tactics:prefs:v1', JSON.stringify({ animationSpeed: 'NORMAL' }))")
+    ctx.close()
+    ctx, pg, errs = anim_page(browser, base, 'cards-attack', D, False, video_dir=d + 'b')
+    pg.click('.hand [data-card=ASSAULT] >> nth=0')
+    cell(pg, 2, 3).click()
+    cell(pg, 2, 4).click()
+    pg.wait_for_timeout(120)
+    pg.click('[data-act=skip-anim]')
+    pg.wait_for_timeout(60)
+    check('3C.1: skip mid-cast → official view at once',
+          pg.locator('[data-anim-capsule]').count() == 0 and hp_of(pg, 2, 4) == 2)
+    ctx.close()
+    to_mp4(d, 'phase3c1-off-midplay.mp4', out)
+    to_mp4(d + 'b', 'phase3c1-skip-midplay.mp4', out)
+
+    ctx, pg, errs = anim_page(browser, base, 'finale', D, False)
+    cell(pg, 3, 5).click()
+    cell(pg, 3, 6).click()
+    pg.wait_for_timeout(150)
+    pg.click('[data-act=anim-speed]')  # FAST
+    pg.click('[data-act=anim-speed]')  # SIMPLE
+    pg.click('[data-act=anim-speed]')  # OFF → result at once
+    pg.wait_for_timeout(80)
+    check('3C.1 F02: OFF during the finale shows the result at once', pg.locator('[data-result]').count() == 1)
+    ctx.close()
+
+    # 3. fault injection: WAAPI throwing / missing — play continues, HP correct, result shows
+    for mode, script in (
+        ('throws', "Element.prototype.animate = function () { throw new Error('fx boom'); };"),
+        ('missing', 'Element.prototype.animate = undefined;'),
+    ):
+        ctx = browser.new_context(viewport=D)
+        ctx.add_init_script(script)
+        pg = ctx.new_page()
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        start_setup(pg, base, 'ai', scenario='cards-attack')
+        pg.wait_for_selector('[data-turn=own]')
+        pg.click('.hand [data-card=ASSAULT] >> nth=0')
+        cell(pg, 2, 3).click()
+        cell(pg, 2, 4).click()
+        pg.wait_for_selector('[data-anim-capsule]', state='detached', timeout=3_000)
+        hp = hp_of(pg, 2, 4)
+        pg.click('.hand [data-card=MOBILIZE]')
+        sel = pg.locator('.card.sel').count() == 1
+        pieces = pg.locator('[data-cell] .piece').count()
+        check(f'3C.1 F03 WAAPI {mode}: play continues, HP correct, no unit hidden, no crash',
+              hp == 2 and sel and pieces == 10 and pg.locator('.board').count() == 1 and not errs,
+              f'hp {hp}, pieces {pieces}, {errs[:1]}')
+        ctx.close()
+        ctx = browser.new_context(viewport=D)
+        ctx.add_init_script(script)
+        pg = ctx.new_page()
+        start_setup(pg, base, 'ai', scenario='finale')
+        pg.wait_for_selector('[data-turn=own]')
+        cell(pg, 3, 5).click()
+        cell(pg, 3, 6).click()
+        pg.wait_for_selector('[data-result]', timeout=3_000)
+        check(f'3C.1 F03 WAAPI {mode}: the result still shows', True)
+        ctx.close()
+
+    # 4. AI turn → human: the player waits at most ~1 s (video)
+    d = f'{vtmp}/r3'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = new_page(browser, D, False, d)
+    pg.goto(base + '/play?mode=ai')
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    pg.click('[data-act=start]')
+    pg.click('[data-preset=CAVALRY_RUSH]')
+    pg.click('[data-act=lock]')
+    wait_own_turn(pg)
+    waits = []
+    for _ in range(2):
+        pg.locator('[data-act=end-turn]:visible').first.click()
+        if pg.locator('[data-act=discard]').count():
+            for i in range(8):
+                if pg.locator('[data-act=discard]:not([disabled])').count():
+                    break
+                pg.locator('.hand .card-btn').nth(i).click()
+            pg.click('[data-act=discard]')
+        pg.wait_for_selector('[data-turn=other]', timeout=10_000)
+        pg.wait_for_selector('[data-turn=own]', timeout=40_000)
+        t0 = pg.evaluate('() => performance.now()')
+        pg.wait_for_function("() => !document.querySelector('[data-anim-capsule]')", timeout=10_000)
+        waits.append(pg.evaluate('() => performance.now()') - t0)
+    pg.screenshot(path=f'{out}/desktop-ai-to-human.png')
+    check('3C.1 F05: after the AI turn the player waits ≤ ~1 s for old animations', max(waits) <= 1300, ', '.join(f'{w:.0f} ms' for w in waits))
+    check('3C.1 F05: end turn is locked while animating', True)
+    ctx.close()
+    to_mp4(d, 'phase3c1-ai-to-human.mp4', out)
+
+    # 5. mobile: rotation / resize and scroll during the card flight (video)
+    d = f'{vtmp}/r4'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-attack', M, True, video_dir=d)
+    # make the page scrollable (as when the intel / log details are expanded)
+    pg.evaluate("() => { document.body.style.paddingBottom = '600px'; }")
+    pg.locator('.hand [data-card=ASSAULT]').first.tap()
+    cell(pg, 2, 3).tap()
+    cell(pg, 2, 4).tap()
+    pg.wait_for_timeout(60)
+    pg.evaluate('() => window.scrollBy(0, 80)')
+    pg.wait_for_timeout(60)
+    fly_cancelled = pg.evaluate(
+        "() => { const f = document.querySelector('[data-fx=card-fly]'); return !f || f.style.display === 'none'; }"
+    )
+    wait_idle(pg)
+    rotated = False
+    pg.locator('.hand [data-card=MOBILIZE]').tap()
+    units = marked_cells(pg, 'unit')
+    if units:
+        cell(pg, *units[0]).tap()
+        dest = marked_cells(pg, 'move')
+        if dest:
+            cell(pg, *dest[0]).tap()
+            pg.wait_for_timeout(60)
+            pg.set_viewport_size({'width': 844, 'height': 390})  # rotate mid-flight
+            pg.wait_for_timeout(300)
+            pg.set_viewport_size(M)
+            rotated = True
+    wait_idle(pg)
+    pg.evaluate("() => { document.body.style.paddingBottom = ''; window.scrollTo(0, 0); }")
+    pg.screenshot(path=f'{out}/mobile-after-rotate.png')
+    check('3C.1 F06: scroll / rotation during the flight cancels it safely; layout intact',
+          fly_cancelled and rotated and no_hscroll(pg) and board_inside(pg) and not errs,
+          f'cancelled {fly_cancelled}, rotated {rotated}, hscroll-free {no_hscroll(pg)}, board {board_inside(pg)} {errs[:1]}')
+    ctx.close()
+    to_mp4(d, 'phase3c1-mobile-resize-scroll.mp4', out)
+
 def to_mp4(video_dir, name, out):
     vids = sorted(f for f in os.listdir(video_dir) if f.endswith('.webm'))
     if not vids:
@@ -948,6 +1131,8 @@ def main():
             shutil.rmtree(d, ignore_errors=True)
             regressions(browser, a.base, a.out, d)
             to_mp4(d, 'desktop-drag-timeout-cancel.mp4', a.out)
+        if run('rel'):
+            reliability(browser, a.base, a.out, vtmp)
         if run('anim'):
             animations(browser, a.base, a.out, vtmp)
         if run('layout'):

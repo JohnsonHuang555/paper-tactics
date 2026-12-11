@@ -239,3 +239,16 @@ Game Engine ─▶ LocalMatchController ─▶ 投影事件（per viewer；seq +
 - 卡牌飛行的起點是提交前的手牌位置；若之後版面大幅位移，飛行只是起點略偏，不影響結果。
 - 沒有逐裝置 FPS 量測；只使用 transform / opacity、每步一次 store 更新、效果數量有上限。
 - Phase 3D 可直接沿用：`AnimationDirector`（可注入時間）、`buildSteps` / `reduceStep`、Presentation board 契約與 `FxLayer`。
+
+
+## 12. Phase 3C.1 動畫可靠性與戰鬥手感（2026-12-11，同一 PR #13）
+沒有修改 Engine 規則、兵種 / 卡牌數值、孤王、AI、正式計時政策；沒有模擬（0 場）。
+
+- **F01 Director 隔離（stream + owner）**：Presentation Store 新增 `owner` 世代與 `claim(stream)` / `owns({stream, owner})`。Director 建立時取得 owner；`dequeue` / `skip` / `setBoard` / `markThrough` 都必須帶相符的 stream 與 owner，否則不做任何事。同一 stream 重建 Director 時新的 owner 較大，舊 Director 自動失去所有權。舊 Director 的 `dispose` 只清自己的計時器、訂閱與資料；只有仍是擁有者時才清 Store。計時器回呼檢查 token、disposed 與所有權。`reset` 不歸零 owner（單調遞增）。
+- **F02 播放中改速度**：切到「關閉」立即略過（清計時器、效果、殘影、佇列，顯示正式畫面；若已終局則顯示結算）。正常 / 快速 / 簡化從下一個步驟生效。關閉 → 正常不會重播關閉期間的任何事件。
+- **F03 Render 層失敗**：`FxLayer` 以 `safeAnimate()` 包住 WAAPI（不存在 → `WAAPI_UNSUPPORTED`、丟例外 → `WAAPI_THREW`），並以 `FxBoundary` 錯誤邊界接住 Render 例外（`FX_RENDER_ERROR`）。錯誤透過 `onError` → `director.renderFailed(stream, owner)`；驗證 stream / owner 後略過並設 `renderDisabled`，該局後續一律即時套用。不等待 `Animation.finished`；棋子不會被永久隱藏。
+- **F04 隱藏分頁**：Director 可注入 `isHidden`。隱藏期間事件即時套用（不累積佇列、`queuedThrough` 追上正式狀態），回到分頁不重播；終局結算照常出現。
+- **F05 輪到玩家的等待上限**：`HUMAN_TURN_BUDGET_MS = 1000`（UX 設定，不是規則）。輪到己方時若還在演出，最多 1 秒後安全略過；手動略過保留。己方攻擊不算積壓。輸入政策：動畫播放中，所有提交（棋盤、手牌、戰術轉換、結束回合、棄牌確認、終局卡）都被拒並提示「動畫播放中，請稍候或略過」；**投降** 例外，先略過再提交。結束回合與棄牌確認按鈕在播放中停用。
+- **F06 響應式卡牌飛行**：提交時保存起點矩形與 viewport（寬高、捲動）；飛行開始時才讀目標。起點超過 `CAST_ORIGIN_TTL_MS = 4000` 或 viewport 改變（尺寸變化、捲動超過 24px）→ 不飛行，直接出現印章；飛行中 resize / scroll / orientationchange → 取消飛行。印章與戰鬥效果照常。
+- **F07 清理**：`played` 紀錄在正式環境限制為 64 筆（`historyLimit`）。出牌被拒時移除 cast 起點；OFF、略過、dispose、失敗時清除全部 cast。效果、freshCards、計時器、WAAPI 動畫在 unmount / 略過時取消。不保存本機雙人的私有資料。
+- **手感**：卡牌施放改為 彈出 → 飛行 → 落定；HP 只在 DAMAGE 步驟才變；騎兵移動加入加速曲線與殘影（`.fx-ghost` / `data-fx="trail"`），步兵 / 主帥改用帶回彈的步伐，兩者明顯不同。

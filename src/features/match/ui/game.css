@@ -1932,3 +1932,10 @@ table.rules td {
     transform: none;
   }
 }
+
+/* Phase 3C.1 polish: cavalry after-image (moves and charges); infantry has none */
+.fx-ghost {
+  z-index: 2;
+  opacity: 0.32;
+  filter: blur(1.5px);
+}

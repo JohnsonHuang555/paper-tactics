@@ -465,3 +465,15 @@ Vitest 1362 → 1380（+18：result-validation +2、lock-and-writes +17、reliab
 - `ui-text.test.ts`：設定解析加入 `animationSpeed`。`stores.test.ts` / `phase3b-fixes.test.ts`：投影事件測試資料加入 `batch`。
 - 瀏覽器 `product-acceptance.py` 新增 `anim` 組（MutationObserver 記錄實際出現的效果）：Desktop 破軍、弓兵箭矢、鐵騎衝鋒（先移動後衝鋒）、萬箭齊發雙目標（兩支箭、陣亡、護盾吸收 擋 1 / −1、護盾破裂）、堅守陣地護盾、Mobile 破軍（不橫向捲動、棋盤不位移、動畫後可操作）、AI 完整回合、主帥擊殺終局（結算在最後一擊之後）、略過、快速 / 關閉。既有各組（A / B / 十種卡 / 影片 / 其他 / 3B.1 回歸 / 版面）全部通過；等待自己回合時會等動畫結束。
 - 合計：Vitest 1,760 → 1,790（+30）；沒有新增模擬。
+
+
+## 29. Phase 3C.1 測試（已實作）
+- `tests/features/match/animation-reliability.test.ts`（20，新增；ManualTimeSource，沒有真實等待）：
+  - F01：A–C 舊 Director 播放中切換 stream（本機雙人換手），新 Director 已有真實佇列與 board；舊計時器觸發、舊 skip / renderFailed / dispose 都不影響新 stream，新 Director 之後正常播放；D 同一 stream 重建（owner 較大）；E 對局重置與 Runtime 重建。
+  - F02：CAST / ATTACK / DAMAGE / MOVE / FINISH 期間切到 OFF；AI 積壓後 OFF → 正常不重播；略過與 OFF 同時。
+  - F03：錯誤 stream / owner 的 renderFailed 被忽略；正確者 → 立即回到正式畫面、之後即時套用。
+  - F04：隱藏分頁不累積、`queuedThrough` 追上、回來不重播。
+  - F05：多批佇列 + 己方回合 → 約 1 秒略過；無限時間；Deadline 不變；AI → 玩家等待 ≤ 上限；己方攻擊不計。
+  - F06：`flightStillValid`；過期起點不使用。F07：歷史上限；各種情況清除 cast；dispose 後 noteCast 不保留。
+- 瀏覽器 `product-acceptance.py --only rel`：HP 只在傷害步驟改變、騎兵殘影；播放中切 OFF / 略過；OFF 終局結算；WAAPI 丟例外與不存在的錯誤注入（繼續可玩、HP 正確、棋子數正確、無頁面錯誤、結算出現）；AI → 玩家等待 ≤ 約 1 秒；結束回合播放中鎖定；Mobile 飛行中捲動 / 旋轉 → 安全取消、版面正常。其他各組回歸全部通過。
+- 合計：Vitest 1,790 → 1,810（+20）；沒有新增模擬。

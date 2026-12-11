@@ -33,6 +33,13 @@ export interface ActiveEffect {
   readonly durationMs: number;
   /** CAST of an own card: where the card was in the hand when it was submitted. */
   readonly fromRect: ScreenRect | null;
+  /** Phase 3C.1 F06: viewport size / scroll when `fromRect` was captured. */
+  readonly fromViewport: {
+    readonly w: number;
+    readonly h: number;
+    readonly sx: number;
+    readonly sy: number;
+  } | null;
 }
 
 /**
@@ -63,6 +70,18 @@ export interface PresentationState {
   readonly queuedThrough: number;
   /** Presentation board of the playing batch (null = idle, official view shown). */
   readonly board: AnimationBoard | null;
+  /**
+   * Phase 3C.1 F01: owner generation of the active stream's playback. `claim` hands out a new
+   * one (a new director); guarded calls of an older owner — even on the same stream — are no-ops.
+   * 0 = nobody has claimed this stream.
+   */
+  readonly owner: number;
+}
+
+/** Guard for destructive calls: only the current owner of the active stream may act. */
+export interface PlaybackGuard {
+  readonly stream: string;
+  readonly owner: number;
 }
 
 export interface PresentationActions {
@@ -81,13 +100,20 @@ export interface PresentationActions {
    * Phase 3C: start playing `stream` from `seq` (history up to it is never animated — a new
    * subscription does not replay the match). Ignored for a non-active stream.
    */
-  markThrough(stream: string, seq: number): void;
-  /** Publish the presentation board (only for the active stream; null = idle). */
-  setBoard(stream: string, board: AnimationBoard | null): void;
-  /** Remove and return the next item (null when empty; playback becomes IDLE). */
-  dequeue(): ProjectedEventEntry | null;
-  /** Drop everything queued (skip / reconnect): the live PlayerView is shown at once. */
-  skip(): void;
+  markThrough(stream: string, seq: number, owner?: number): void;
+  /** Publish the presentation board (only for the active stream [and owner]; null = idle). */
+  setBoard(stream: string, board: AnimationBoard | null, owner?: number): void;
+  /**
+   * Remove and return the next item (null when empty; playback becomes IDLE). With a guard,
+   * only the current owner of the active stream may consume (otherwise null, nothing removed).
+   */
+  dequeue(guard?: PlaybackGuard): ProjectedEventEntry | null;
+  /** Drop everything queued (skip / reconnect). With a guard: only for its current owner. */
+  skip(guard?: PlaybackGuard): void;
+  /** Phase 3C.1 F01: become the playback owner of the active `stream` (0 if not active). */
+  claim(stream: string): number;
+  /** True when `guard` is the current owner of the active stream. */
+  owns(guard: PlaybackGuard): boolean;
   setSpeed(speed: AnimationSpeed): void;
   /** New match or viewer: forget queue, snapshot and cursor (optionally starting `stream`). */
   reset(stream?: string | null): void;
@@ -104,9 +130,21 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
     stream: null,
     queuedThrough: 0,
     board: null,
-    markThrough: (stream, seq) => {
+    owner: 0,
+    claim: (stream) => {
       const s = get();
-      if (s.stream !== stream) return;
+      if (s.stream !== stream) return 0;
+      const owner = s.owner + 1;
+      set({ owner });
+      return owner;
+    },
+    owns: (g) => {
+      const s = get();
+      return g.owner !== 0 && s.stream === g.stream && s.owner === g.owner;
+    },
+    markThrough: (stream, seq, owner) => {
+      const s = get();
+      if (s.stream !== stream || (owner !== undefined && owner !== s.owner)) return;
       set({
         queue: [],
         queuedThrough: Math.max(s.queuedThrough, seq),
@@ -114,8 +152,9 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
         board: null,
       });
     },
-    setBoard: (stream, board) => {
-      if (get().stream !== stream) return;
+    setBoard: (stream, board, owner) => {
+      const s = get();
+      if (s.stream !== stream || (owner !== undefined && owner !== s.owner)) return;
       set({ board, playback: board === null && get().queue.length === 0 ? 'IDLE' : 'PLAYING' });
     },
     enqueue: (events, snapshot, stream) => {
@@ -131,7 +170,8 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
       });
       return true;
     },
-    dequeue: () => {
+    dequeue: (guard) => {
+      if (guard !== undefined && !get().owns(guard)) return null;
       const [head, ...rest] = get().queue;
       if (head === undefined) {
         set({ playback: 'IDLE', snapshot: null });
@@ -140,7 +180,8 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
       set({ queue: rest });
       return head;
     },
-    skip: () => {
+    skip: (guard) => {
+      if (guard !== undefined && !get().owns(guard)) return;
       set({ queue: [], playback: 'IDLE', snapshot: null, board: null });
     },
     setSpeed: (sp) => {

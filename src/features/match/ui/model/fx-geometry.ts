@@ -53,3 +53,29 @@ export const toScreenRect = (r: {
   width: r.width,
   height: r.height,
 });
+
+export interface ViewportState {
+  readonly w: number;
+  readonly h: number;
+  readonly sx: number;
+  readonly sy: number;
+}
+
+/**
+ * Phase 3C.1 F06: is a hand rect captured under `saved` still meaningful in `now`? A resize,
+ * rotation or scroll beyond `tolerance` px since the capture means the start point moved: the
+ * flight is skipped (the stamp and the combat effects stay — they are board-relative).
+ */
+export function flightStillValid(
+  saved: ViewportState | null,
+  now: ViewportState,
+  tolerance = 24,
+): boolean {
+  if (saved === null) return true;
+  return (
+    saved.w === now.w &&
+    saved.h === now.h &&
+    Math.abs(saved.sx - now.sx) <= tolerance &&
+    Math.abs(saved.sy - now.sy) <= tolerance
+  );
+}

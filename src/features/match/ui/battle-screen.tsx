@@ -202,9 +202,11 @@ export function BattleScreen(props: BattleScreenProps) {
       view: props.view,
       presentation: props.presentation,
       events: (v, after) => runtime.getEvents(v, after),
+      // F04: while the tab is hidden every new batch is applied at once (no queue, no replay)
+      isHidden: () => document.visibilityState === 'hidden',
     });
     directorRef.current = d;
-    // a hidden tab never queues a long replay: catch up at once
+    // entering the background also ends what is playing right now
     const vis = () => {
       if (document.visibilityState === 'hidden') d.skip();
     };
@@ -232,6 +234,11 @@ export function BattleScreen(props: BattleScreenProps) {
   useEffect(() => {
     props.presentation.getState().setSpeed(speed);
   }, [speed, props.presentation]);
+  /** F03: a render failure is reported to the director that owns the board being shown. */
+  const fxError = useCallback(() => {
+    const d = directorRef.current;
+    if (d !== null) d.renderFailed(d.stream, d.owner);
+  }, []);
   /** An animation is playing or waiting: board input pauses (skip is always available). */
   const animating = pres.board !== null || pres.queue.length > 0;
   const boardAreaRef = useRef<HTMLElement>(null);
@@ -265,6 +272,15 @@ export function BattleScreen(props: BattleScreenProps) {
   const doSubmit = useCallback(
     (origin: OperationOrigin | null, action: MatchAction) => {
       if (origin === null) return;
+      // F05 input policy: while animations play every game submission is locked, except
+      // SURRENDER, which first skips the animation (the result then shows at once)
+      const p = props.presentation.getState();
+      const playing = p.board !== null || p.queue.length > 0;
+      if (playing && action.type !== 'SURRENDER') {
+        setToast('動畫播放中，請稍候或略過');
+        return;
+      }
+      if (playing) directorRef.current?.skip();
       // Phase 3C: remember the card's hand slot before it leaves the hand (cast flight start)
       if (action.type === 'PLAY_CARD') {
         const el = document.querySelector<HTMLElement>(
@@ -272,10 +288,23 @@ export function BattleScreen(props: BattleScreenProps) {
         );
         directorRef.current?.noteCast(
           action.cardInstanceId,
-          el === null ? null : toScreenRect(el.getBoundingClientRect()),
+          el === null
+            ? null
+            : {
+                rect: toScreenRect(el.getBoundingClientRect()),
+                viewport: {
+                  w: window.innerWidth,
+                  h: window.innerHeight,
+                  sx: window.scrollX,
+                  sy: window.scrollY,
+                },
+              },
         );
       }
       const r = props.submit(origin, action);
+      // F07: a refused card play leaves no unused origin behind
+      if (r.status !== 'ACCEPTED' && action.type === 'PLAY_CARD')
+        directorRef.current?.dropCast(action.cardInstanceId);
       // F09: re-read the store; only the selection THIS operation owned is cleared — an old
       // (refused) callback never clears a selection made in the meantime
       clearIfOwner(props.interaction, origin);
@@ -853,6 +882,7 @@ export function BattleScreen(props: BattleScreenProps) {
                 boardRef={boardAreaRef}
                 seatName={props.seatName}
                 unitById={(id) => pres.board?.units.find((u) => u.id === id)}
+                onError={fxError}
               />
             ) : null
           }
@@ -915,6 +945,7 @@ export function BattleScreen(props: BattleScreenProps) {
               className="btn btn-primary"
               style={{ width: '100%', marginTop: 10 }}
               data-act="end-turn"
+              disabled={animating}
               onClick={endTurn}
             >
               結束回合
@@ -1119,7 +1150,7 @@ export function BattleScreen(props: BattleScreenProps) {
               type="button"
               className="btn btn-primary"
               data-act="discard"
-              disabled={(discard?.chosen.size ?? 0) !== discardNeed}
+              disabled={animating || (discard?.chosen.size ?? 0) !== discardNeed}
               onClick={() => {
                 if (discard === null) return;
                 doSubmit(discard.origin, {
@@ -1138,6 +1169,7 @@ export function BattleScreen(props: BattleScreenProps) {
               type="button"
               className="btn btn-primary m-only end-turn-m"
               data-act="end-turn"
+              disabled={animating}
               onClick={endTurn}
             >
               結束回合

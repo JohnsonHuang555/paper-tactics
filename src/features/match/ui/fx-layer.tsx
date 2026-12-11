@@ -7,7 +7,14 @@
  * opacity only; the store is updated per step, never per frame. Every number shown is a field
  * of an engine event (see model/animation-timeline.ts).
  */
-import { useLayoutEffect, useRef } from 'react';
+import {
+  Component,
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react';
 import type { Seat } from '../../../game/domain/unit';
 import type { ViewUnit } from '../../../game/view/player-view';
 import type { ViewerKey } from '../runtime/runtime-types';
@@ -15,7 +22,14 @@ import type { ActiveEffect, AnimationBoard } from '../store/presentation-store';
 import { Piece } from './board';
 import { CardFace } from './hand';
 import type { AnimStep } from './model/animation-timeline';
-import { angleDeg, cellDelta, cellPercent, flyVector, toScreenRect } from './model/fx-geometry';
+import {
+  angleDeg,
+  cellDelta,
+  cellPercent,
+  flightStillValid,
+  flyVector,
+  toScreenRect,
+} from './model/fx-geometry';
 import { CARDS, REASON_TEXT } from './model/text';
 
 const SIZE_PCT = 100 / 7;
@@ -42,22 +56,66 @@ function cellStyle(at: { x: number; y: number }, viewer: ViewerKey, ms: number) 
   };
 }
 
+/**
+ * Phase 3C.1 F03: render-layer failures (WAAPI missing or throwing, an FX component crashing)
+ * are reported here; BattleScreen forwards them to the owning director (stream + owner checked
+ * there), which skips to the official view. Nothing waits for `Animation.finished`.
+ */
+const FxErrorContext = createContext<(reason: string) => void>(() => undefined);
+
+/** Start a WAAPI animation safely: null when unsupported or throwing (reported). */
+function safeAnimate(
+  el: HTMLElement,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+  report: (reason: string) => void,
+): Animation | null {
+  if (typeof el.animate !== 'function') {
+    report('WAAPI_UNSUPPORTED');
+    return null;
+  }
+  try {
+    return el.animate(keyframes, options);
+  } catch {
+    report('WAAPI_THREW');
+    return null;
+  }
+}
+
 /** Run a WAAPI animation on mount; cancelled on unmount (no stray animation objects). */
 function useAnimate(
   keyframes: Keyframe[] | null,
   options: KeyframeAnimationOptions,
 ): React.RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement>(null);
+  const report = useContext(FxErrorContext);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el === null || keyframes === null || typeof el.animate !== 'function') return;
-    const a = el.animate(keyframes, options);
+    if (el === null || keyframes === null) return;
+    const a = safeAnimate(el, keyframes, options, report);
     return () => {
-      a.cancel();
+      a?.cancel();
     };
     // the effect object is immutable for its lifetime: animate once per mount
   }, []);
   return ref;
+}
+
+/** Local error boundary: an FX crash never takes the BattleScreen down. */
+class FxBoundary extends Component<
+  { readonly onError: (reason: string) => void; readonly children: ReactNode },
+  { readonly failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  override componentDidCatch(): void {
+    this.props.onError('FX_RENDER_ERROR');
+  }
+  override render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 function Moving(p: {
@@ -75,18 +133,40 @@ function Moving(p: {
       offset: cells.length === 1 ? 0 : i / (cells.length - 1),
     };
   });
-  const ref = useAnimate(frames, { duration: p.ms, easing: 'ease-in-out', fill: 'forwards' });
+  const ref = useAnimate(frames, {
+    duration: p.ms,
+    easing: p.step.fast ? 'cubic-bezier(.6,0,.2,1)' : 'ease-in-out',
+    fill: 'forwards',
+  });
+  const trailRef = useAnimate(p.step.fast ? frames : null, {
+    duration: p.ms,
+    delay: 50,
+    easing: 'cubic-bezier(.6,0,.2,1)',
+    fill: 'forwards',
+  });
   if (p.unit === undefined) return null;
   return (
-    <div
-      ref={ref}
-      className={`fx-cell fx-move ${p.step.fast ? 'fx-fast' : ''}`}
-      style={cellStyle(p.step.from, p.viewer, p.ms)}
-      data-fx="move"
-    >
-      <Piece unit={p.unit} own={p.unit.owner === p.ownSeat} />
-      {p.step.zoc ? <span className="fx-tag fx-zoc">阻擊</span> : null}
-    </div>
+    <>
+      {p.step.fast ? (
+        <div
+          ref={trailRef}
+          className="fx-cell fx-ghost"
+          style={cellStyle(p.step.from, p.viewer, p.ms)}
+          data-fx="trail"
+        >
+          <Piece unit={p.unit} own={p.unit.owner === p.ownSeat} />
+        </div>
+      ) : null}
+      <div
+        ref={ref}
+        className={`fx-cell fx-move ${p.step.fast ? 'fx-fast' : ''}`}
+        style={cellStyle(p.step.from, p.viewer, p.ms)}
+        data-fx="move"
+      >
+        <Piece unit={p.unit} own={p.unit.owner === p.ownSeat} />
+        {p.step.zoc ? <span className="fx-tag fx-zoc">阻擊</span> : null}
+      </div>
+    </>
   );
 }
 
@@ -98,7 +178,7 @@ function Attack(p: {
   readonly ms: number;
 }) {
   const d = cellDelta(p.step.from, p.step.to, p.viewer);
-  const reach = p.step.style === 'CHARGE' ? 0.62 : 0.34;
+  const reach = p.step.style === 'CHARGE' ? 0.78 : 0.34;
   const lunge =
     p.step.style === 'ARROW'
       ? null
@@ -110,7 +190,16 @@ function Attack(p: {
           },
           { transform: 'translate(0, 0)' },
         ];
-  const lungeRef = useAnimate(lunge, { duration: p.ms, easing: 'ease-out' });
+  const lungeRef = useAnimate(lunge, {
+    duration: p.ms,
+    // cavalry: explosive start; infantry / king: a short, springy stab
+    easing: p.step.style === 'CHARGE' ? 'cubic-bezier(.55,0,.1,1)' : 'cubic-bezier(.3,1.4,.5,1)',
+  });
+  const trailRef = useAnimate(p.step.style === 'CHARGE' ? lunge : null, {
+    duration: p.ms,
+    delay: 45,
+    easing: 'cubic-bezier(.55,0,.1,1)',
+  });
   const arrow =
     p.step.style === 'ARROW'
       ? [
@@ -146,14 +235,26 @@ function Attack(p: {
           />
         </div>
       ) : p.unit !== undefined ? (
-        <div
-          ref={lungeRef}
-          className={`fx-cell fx-lunge ${p.step.style === 'CHARGE' ? 'fx-fast' : ''}`}
-          style={cellStyle(p.step.from, p.viewer, p.ms)}
-          data-fx={p.step.style === 'CHARGE' ? 'charge' : 'melee'}
-        >
-          <Piece unit={p.unit} own={own} />
-        </div>
+        <>
+          {p.step.style === 'CHARGE' ? (
+            <div
+              ref={trailRef}
+              className="fx-cell fx-ghost"
+              style={cellStyle(p.step.from, p.viewer, p.ms)}
+              data-fx="trail"
+            >
+              <Piece unit={p.unit} own={own} />
+            </div>
+          ) : null}
+          <div
+            ref={lungeRef}
+            className={`fx-cell fx-lunge ${p.step.style === 'CHARGE' ? 'fx-fast' : ''}`}
+            style={cellStyle(p.step.from, p.viewer, p.ms)}
+            data-fx={p.step.style === 'CHARGE' ? 'charge' : 'melee'}
+          >
+            <Piece unit={p.unit} own={own} />
+          </div>
+        </>
       ) : null}
       <div
         className={`fx-cell fx-slash ${own ? 'own' : 'enemy'} ${p.step.style === 'KING' ? 'king' : ''}`}
@@ -209,11 +310,25 @@ function CardCast(p: {
   readonly ms: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const report = useContext(FxErrorContext);
   // the flight reads BOTH rectangles now (F10): hand slot (saved at submit) → anchor cell
   useLayoutEffect(() => {
     const el = ref.current;
     const board = p.boardRef.current?.querySelector<HTMLElement>('.board') ?? null;
-    if (el === null || board === null || typeof el.animate !== 'function') return;
+    const hide = () => {
+      if (el !== null) el.style.display = 'none';
+    };
+    // F06: no board / changed layout since the card was submitted → no flight (stamp stays)
+    const vpNow = {
+      w: window.innerWidth,
+      h: window.innerHeight,
+      sx: window.scrollX,
+      sy: window.scrollY,
+    };
+    if (el === null || board === null || !flightStillValid(p.fx.fromViewport, vpNow)) {
+      hide();
+      return;
+    }
     const br = toScreenRect(board.getBoundingClientRect());
     const cellEl =
       p.step.anchor === null
@@ -228,23 +343,38 @@ function CardCast(p: {
     const v = flyVector(from, to);
     el.style.left = `${String(v.startX)}px`;
     el.style.top = `${String(v.startY)}px`;
-    const fly = Math.round(p.ms * 0.45);
-    const a = el.animate(
+    const fly = Math.round(p.ms * 0.5);
+    const at = (k: number, scale: number, lift = 0) =>
+      `translate(calc(-50% + ${String(v.dx * k)}px), calc(-50% + ${String(v.dy * k - lift)}px)) scale(${String(scale)})`;
+    // polish: a short pop (readable card face), the flight, a brief settle on the target
+    const a = safeAnimate(
+      el,
       [
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        {
-          transform: `translate(calc(-50% + ${String(v.dx)}px), calc(-50% + ${String(v.dy)}px)) scale(0.55)`,
-          opacity: 1,
-          offset: 0.8,
-        },
-        {
-          transform: `translate(calc(-50% + ${String(v.dx)}px), calc(-50% + ${String(v.dy)}px)) scale(0.4)`,
-          opacity: 0,
-        },
+        { transform: at(0, 1), opacity: 1 },
+        { transform: at(0, 1.12, 14), opacity: 1, offset: 0.18 },
+        { transform: at(1, 0.62), opacity: 1, offset: 0.72 },
+        { transform: at(1, 0.58), opacity: 1, offset: 0.86 },
+        { transform: at(1, 0.4), opacity: 0 },
       ],
       { duration: fly, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
+      report,
     );
+    if (a === null) {
+      hide();
+      return;
+    }
+    // F06: a resize / scroll / rotation during the flight cancels it (no per-frame DOM reads)
+    const cancel = () => {
+      a.cancel();
+      hide();
+    };
+    window.addEventListener('resize', cancel);
+    window.addEventListener('scroll', cancel, true);
+    window.addEventListener('orientationchange', cancel);
     return () => {
+      window.removeEventListener('resize', cancel);
+      window.removeEventListener('scroll', cancel, true);
+      window.removeEventListener('orientationchange', cancel);
       a.cancel();
     };
   }, []);
@@ -283,7 +413,19 @@ export function FxLayer(p: {
   readonly seatName: (s: Seat) => string;
   /** Units before the batch (for ghosts of units that are already gone). */
   readonly unitById: (id: string) => ViewUnit | undefined;
+  /** F03: render failure of this layer (forwarded to the owning director). */
+  readonly onError: (reason: string) => void;
 }) {
+  return (
+    <FxErrorContext.Provider value={p.onError}>
+      <FxBoundary onError={p.onError}>
+        <FxEffects {...p} />
+      </FxBoundary>
+    </FxErrorContext.Provider>
+  );
+}
+
+function FxEffects(p: Parameters<typeof FxLayer>[0]) {
   const ownSeat: Seat = p.viewer === 1 ? 1 : 0;
   return (
     <div className="fx-layer" aria-hidden data-fx-layer>

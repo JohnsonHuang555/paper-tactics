@@ -431,7 +431,10 @@ describe('director: playback, isolation and lifecycle', () => {
     });
     const hpBefore = t.view().units.find((u) => u.id === 'EI')?.hp;
     const card = cardOf(t.ctrl, 'ASSAULT');
-    d.noteCast(card, { left: 10, top: 700, width: 100, height: 140 });
+    d.noteCast(card, {
+      rect: { left: 10, top: 700, width: 100, height: 140 },
+      viewport: { w: 1440, h: 900, sx: 0, sy: 0 },
+    });
     t.binding.submit(assault(t));
     // synchronously: the board shows the cast with the target still at its old HP
     const b0 = t.stores.presentation.getState().board;

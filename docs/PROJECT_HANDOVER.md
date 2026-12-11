@@ -25,6 +25,7 @@
   - **Phase 3B.1（同一 PR #12，Code Review 修正）**：操作綁定原始 View Identity（F01）、拖曳 session 生命週期（F02）、逐目標傷害預覽（F03）、衝鋒瞄準起點（F04）、不完整宣告 / 模式等價（F05）、Mobile 版面與資訊（F06 / F07）。細節：[PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md) Phase 3B.1。
   - PR #12 已合併。
 - **Phase 3C — Animation & Combat Feedback**（分支 `feat/phase-3c-animation-combat-feedback`，等待 Code Review）：事件驅動動畫（Action Batch → AnimationDirector → Presentation board → FxLayer）、十種卡牌與四種攻擊、傷害 / 護盾 / 陣亡、抽棄牌、戰術轉換、AI 回合演出、終局、速度設定（正常 / 快速 / 簡化 / 關閉）與略過；修正 PR #12 P2 F08–F10。細節：[ANIMATION_SPEC.md](ANIMATION_SPEC.md) §11。
+  - **Phase 3C.1（同一 PR #13，Code Review 修正）**：Director stream + owner 隔離（F01）、播放中改速度（F02）、Render 層失敗恢復（F03）、隱藏分頁（F04）、輪到玩家 1 秒等待上限與播放中輸入政策（F05）、響應式卡牌飛行（F06）、清理（F07）；出牌 / 受擊 / 騎兵手感。細節：[ANIMATION_SPEC.md](ANIMATION_SPEC.md) §12。
   - 下一步：等待 Review；**不要**自行進入 Phase 3D。
 - （Phase 2 時的下一步）Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：
