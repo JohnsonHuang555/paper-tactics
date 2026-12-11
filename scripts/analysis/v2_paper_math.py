@@ -1,9 +1,11 @@
-"""V2-A light paper math for Ruleset v2.0 (docs/v2/BALANCE_HYPOTHESES_V2.md).
+"""V2-A / V2-A.1 light paper math for Ruleset v2.0 (docs/v2/BALANCE_HYPOTHESES_V2.md).
 
 Standard library only. NOT an AI simulation: no board, no opponent, no legality beyond the
-"required own unit type exists" check. Card draws follow docs/v2/AP_AND_DECK_SPEC_V2.md
+"required own unit type exists" check. Card draws follow docs/v2/AP_AND_DECK_SPEC_V2.md §3
 (5 opening cards after both deployments lock, +1 at the start of every own turn including the
-first, hand limit 8 with the new card burned, invalid cards auto-discarded and redrawn).
+first, hand limit 8 with the new card burned, invalid cards auto-discarded and redrawn, and the
+V2-A.1 draw-batch isolation: auto-discarded, burned, REGROUP-discarded and the resolving source
+card never take part in the batch's reshuffle and enter the discard pile only when it ends).
 
     python3 scripts/analysis/v2_paper_math.py            # markdown report to stdout
     python3 scripts/analysis/v2_paper_math.py --n 20000 --seed 20261212
@@ -34,7 +36,7 @@ CARDS = {
     "PROTECT_KING": ("護駕", "DEFENSE", 2, None),
     "RESCUE": ("救援", "DEFENSE", 2, None),
     "IRON_WALL": ("鐵壁", "DEFENSE", 4, None),
-    "STRONGHOLD": ("固若金湯", "DEFENSE", 3, None),
+    "STRONGHOLD": ("固若金湯", "DEFENSE", 3, {"INFANTRY", "ARCHER", "CAVALRY"}),
     "FIRST_STRIKE": ("先發制人", "TACTIC", 2, None),
     "HIT_AND_RUN": ("邊打邊退", "TACTIC", 2, None),
     "VALOR": ("奮勇", "TACTIC", 2, None),
@@ -62,7 +64,18 @@ DEFAULT_DECK = {
 }
 
 # Functional test decks (DEFAULT_DECKS_V2 §2): coverage only, not balance proposals.
+# V2-B core cards (DEVELOPMENT_PLAN_V2): the only definitions implemented in V2-B.
+CORE_CARDS = (
+    "MOBILIZE", "GALLOP", "RETREAT", "ATTACK", "ASSAULT", "PINCER", "FIRST_STRIKE", "FORTIFY",
+    "PROTECT_KING", "MILITARY_ORDER", "SUPPLY", "LAST_STAND",
+)
+
 TEST_DECKS = {
+    "V2_CORE_TEST": {
+        "MOBILIZE": 4, "GALLOP": 3, "RETREAT": 2, "ATTACK": 4, "ASSAULT": 3, "PINCER": 2,
+        "FIRST_STRIKE": 2, "FORTIFY": 2, "PROTECT_KING": 2, "MILITARY_ORDER": 2, "SUPPLY": 2,
+        "LAST_STAND": 2,
+    },
     "V2_TEST_TACTICS": {
         "FORCED_MARCH": 2, "SWAP_POSITIONS": 2, "FULL_ADVANCE": 2, "HEAVY_STRIKE": 2, "SWEEP": 2,
         "DECISIVE_BATTLE": 2, "VALOR": 2, "CHAIN_ATTACK": 2, "LAST_STAND": 2,
@@ -99,40 +112,87 @@ def deck_list(deck):
 
 
 class Player:
-    """Draw engine (spec §3): auto-redraw of invalid cards, batch set-aside, hand limit burn."""
+    """Card zones of one seat (spec §3). deck[0] = top. `isolated` is the current draw batch's
+    isolation area (never reshuffled during the batch)."""
 
-    def __init__(self, deck, army, rng):
+    def __init__(self, deck, army, rng, order=None):
         self.rng = rng
         self.army = army
-        self.deck = deck_list(deck)
-        rng.shuffle(self.deck)
+        if order is None:
+            self.deck = deck_list(deck)
+            rng.shuffle(self.deck)
+        else:
+            self.deck = list(order)
         self.discard = []
         self.hand = []
         self.redraws = 0
         self.burned = 0
+        self.checked = []  # card positions examined in the last batch (test hook)
 
-    def draw(self, k):
-        aside = []  # this batch's auto-discarded cards: not reshuffled until the batch ends
+    def total(self):
+        return len(self.deck) + len(self.hand) + len(self.discard)
+
+    def draw(self, k, isolate=()):
+        """One draw batch of k valid cards. `isolate` = cards already moved out of the hand for
+        this batch (REGROUP discards, the resolving source card): they join the isolation area
+        first and reach the discard pile only after the batch (spec §3.2 order)."""
+        isolated = list(isolate)
+        self.checked = []
         got = 0
+        reshuffled = False
         while got < k:
             if not self.deck:
-                if not self.discard:
+                if not self.discard or reshuffled:
                     break
                 self.deck = self.discard
                 self.discard = []
                 self.rng.shuffle(self.deck)
-            c = self.deck.pop()
+                reshuffled = True
+            c = self.deck.pop(0)
+            self.checked.append(c)
             if not valid(c, self.army):
-                aside.append(c)
+                isolated.append(c)
                 self.redraws += 1
                 continue
-            got += 1
+            got += 1  # a burned valid card still counts as a draw
             if len(self.hand) >= 8:
-                self.discard.append(c)
+                isolated.append(c)
                 self.burned += 1
             else:
                 self.hand.append(c)
-        self.discard.extend(aside)
+        self.discard.extend(isolated)
+        return got
+
+    def play_draw_card(self, card, n):
+        """Play a resource card that draws n: the card is resolving (isolated) during its draw."""
+        self.hand.remove(card)
+        return self.draw(n, isolate=[card])
+
+    def regroup(self, discards):
+        """REGROUP: discard 1–2 other hand cards (isolated with the source), draw as many."""
+        self.hand.remove("REGROUP")
+        for c in discards:
+            self.hand.remove(c)
+        return self.draw(len(discards), isolate=list(discards) + ["REGROUP"])
+
+    def scout(self):
+        """SCOUT (simplified, OD-04/OD-05 recommendations): look at up to 3 top cards without
+        reshuffling unless the deck is empty; take the most expensive valid card; the rest go to
+        the bottom in their original order. The source card is resolving until the end."""
+        self.hand.remove("SCOUT")
+        if not self.deck and self.discard:
+            self.deck = self.discard
+            self.discard = []
+            self.rng.shuffle(self.deck)
+        look = self.deck[:3]
+        self.deck = self.deck[3:]
+        ok = [c for c in look if valid(c, self.army)]
+        pick = max(ok, key=lambda c: (CARDS[c][2], c)) if ok else None
+        if pick is not None:
+            look.remove(pick)
+            self.hand.append(pick)
+        self.deck.extend(look)
+        self.discard.append("SCOUT")
 
 
 def opening(deck, army, n, seed):
@@ -168,9 +228,11 @@ def opening(deck, army, n, seed):
 
 
 def ap_curve(deck, army, n, seed, turns=30):
-    """Greedy upper bound: play the most expensive affordable card first, every card is assumed
-    legal. Resource cards are played like any other (their draws added). Returns per own turn:
-    mean AP used, mean hand size at turn end, mean cards burned (cumulative)."""
+    """IDEALISED GREEDY play model (not a strict theoretical bound): every card is assumed
+    legal and is played as soon as it is affordable, most expensive first. Simplifications:
+    SCOUT takes the most expensive valid card it sees; REGROUP discards the cheapest other hand
+    card (if any) and draws one; LAST_STAND is not in the balanced deck. Returns per own turn:
+    mean AP used, hand size at turn end, P(empty hand), cumulative burned cards."""
     rng = random.Random(seed)
     used = [0.0] * turns
     hand = [0.0] * turns
@@ -185,19 +247,24 @@ def ap_curve(deck, army, n, seed, turns=30):
             spent = 0
             while True:
                 options = [c for c in p.hand if CARDS[c][2] <= ap - spent and c != "LAST_STAND"]
+                if "REGROUP" in options and len(p.hand) < 2:
+                    options.remove("REGROUP")
                 if not options:
                     break
                 c = max(options, key=lambda x: (CARDS[x][2], x))
-                p.hand.remove(c)
                 spent += CARDS[c][2]
-                draws = {"MILITARY_ORDER": 2, "SUPPLY": 3}.get(c, 0)
-                if c == "SCOUT":
-                    draws = 1
-                if c == "REGROUP":
-                    draws = 0  # neutral exchange; ignored
-                p.discard.append(c)
-                if draws:
-                    p.draw(draws)
+                if c == "MILITARY_ORDER":
+                    p.play_draw_card(c, 2)
+                elif c == "SUPPLY":
+                    p.play_draw_card(c, 3)
+                elif c == "SCOUT":
+                    p.scout()
+                elif c == "REGROUP":
+                    rest = [x for x in p.hand if x != "REGROUP"]
+                    p.regroup([min(rest, key=lambda x: (CARDS[x][2], x))])
+                else:
+                    p.hand.remove(c)
+                    p.discard.append(c)
             used[t] += spent
             hand[t] += len(p.hand)
             burned[t] += p.burned
@@ -206,9 +273,60 @@ def ap_curve(deck, army, n, seed, turns=30):
             for t in range(turns)]
 
 
-def king_burst(deck, army, n, seed, t_own):
-    """P(holding cards for >= 4 damage on an unshielded king within own turn t's AP), counting
-    every card seen by turn t (none spent before; one attacker already adjacent)."""
+# King burst (V2-A.1): damage per card against an UNSHIELDED king (no counter bonus vs king).
+# Each scenario states which attackers are already in range; cards that need attackers the
+# scenario lacks are unusable. FIRST_STRIKE / HIT_AND_RUN assume a legal move cell exists.
+BURST_SCENARIOS = {
+    "A：一枚步兵或騎兵貼近": {
+        "ATTACK": (1, 1), "ASSAULT": (2, 2), "HEAVY_STRIKE": (4, 3), "CHAIN_ATTACK": (3, 2),
+        "FIRST_STRIKE": (2, 1), "HIT_AND_RUN": (2, 1), "DECISIVE_BATTLE": (6, 1),
+    },
+    "B：一枚步兵貼近 + 一枚弓兵在射程": {
+        "ATTACK": (1, 1), "ASSAULT": (2, 2), "HEAVY_STRIKE": (4, 3), "CHAIN_ATTACK": (3, 2),
+        "FIRST_STRIKE": (2, 1), "HIT_AND_RUN": (2, 1), "DECISIVE_BATTLE": (6, 2),
+        "PINCER": (3, 2), "PRECISE_SHOT": (2, 1), "ARROW_VOLLEY": (3, 1),
+    },
+    "C：兩枚弓兵在射程": {
+        "ATTACK": (1, 1), "ASSAULT": (2, 2), "CHAIN_ATTACK": (3, 2), "HIT_AND_RUN": (2, 1),
+        "DECISIVE_BATTLE": (6, 2), "PINCER": (3, 2), "PRECISE_SHOT": (2, 1),
+        "ARROW_VOLLEY": (3, 2),
+    },
+}
+
+
+def best_damage(hand, ap, table):
+    """0/1 knapsack over the actual hand (each card once)."""
+    best = [0] * (ap + 1)
+    for c in hand:
+        if c not in table:
+            continue
+        cost, dmg = table[c]
+        if cost > ap:
+            continue
+        for a in range(ap, cost - 1, -1):
+            best[a] = max(best[a], best[a - cost] + dmg)
+    return best[ap]
+
+
+def min_ap_for(target, table, limits=None):
+    """Least AP for >= target damage with ARBITRARY cards (limits=None) or the deck's copies."""
+    items = []
+    for c, (cost, dmg) in table.items():
+        k = 6 if limits is None else limits.get(c, 0)
+        items += [(cost, dmg)] * k
+    best = {0: 0}
+    for cost, dmg in items:
+        for a, d in list(best.items()):
+            na = a + cost
+            if best.get(na, -1) < d + dmg:
+                best[na] = d + dmg
+    ok = [a for a, d in best.items() if d >= target]
+    return min(ok) if ok else None
+
+
+def king_burst(deck, army, n, seed, t_own, table):
+    """P(the cards SEEN by own turn t can deal >= 4 to an unshielded king within that turn's AP).
+    Holding model: no card is spent before turn t (an upper-side estimate)."""
     rng = random.Random(seed)
     hits = 0
     for _ in range(n):
@@ -216,22 +334,7 @@ def king_burst(deck, army, n, seed, t_own):
         p.draw(5)
         for _ in range(t_own):
             p.draw(1)
-        ap = min(t_own, 10)
-        # damage options vs KING (no counters): (AP, damage)
-        opts = sorted(
-            [{"ATTACK": (1, 1), "ASSAULT": (2, 2), "HEAVY_STRIKE": (4, 3), "PINCER": (3, 2),
-              "CHAIN_ATTACK": (3, 2), "DECISIVE_BATTLE": (6, 3), "FIRST_STRIKE": (2, 1),
-              "HIT_AND_RUN": (2, 1), "CAVALRY_CHARGE": (3, 1)}.get(c, (99, 0)) for c in p.hand],
-            key=lambda x: (-(x[1] / x[0]), x[0]),
-        )
-        # small knapsack over the hand
-        best = [0] * (ap + 1)
-        for cost, dmg in opts:
-            if cost > ap:
-                continue
-            for a in range(ap, cost - 1, -1):
-                best[a] = max(best[a], best[a - cost] + dmg)
-        if best[ap] >= 4:
+        if best_damage(p.hand, min(t_own, 10), table) >= 4:
             hits += 1
     return hits / n
 
@@ -268,17 +371,21 @@ def main():
     for name, army in ARMIES.items():
         t, dead, eff, res, mv = thinning(d, army)
         print(f"| {name} | {dead} | {eff} | {res:.1%} | {mv:.1%} |")
-    print("\n## 3. AP 使用上限（均衡陣容；貪婪出最貴的可負擔牌，假設每張都合法）\n")
+    print("\n## 3. 理想化貪婪出牌模型（均衡陣容；每張牌都假設合法、能用就用）\n")
     print("| 己方回合 | maxAP | 平均使用 AP | 閒置率 | 回合末手牌 | 手牌全空機率 | 累計滿手燒牌 |")
     print("|---:|---:|---:|---:|---:|---:|---:|")
     for t, mx, u, h, e, b in ap_curve(d, ARMIES["均衡（王+步2+弓2+馬2）"], a.n // 4, a.seed):
         if t in (1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30):
             print(f"| {t} | {mx} | {u:.2f} | {1 - u / mx:.0%} | {h:.2f} | {e:.0%} | {b:.2f} |")
-    print("\n## 4. 主帥爆發（手上有可在當回合 AP 內打出 ≥ 4 傷的牌；已有攻擊者相鄰、無護盾）\n")
-    print("| 己方回合 | AP | 機率 |")
-    print("|---:|---:|---:|")
-    for t in (2, 3, 4, 5, 6, 8):
-        print(f"| {t} | {min(t, 10)} | {king_burst(d, ARMIES['均衡（王+步2+弓2+馬2）'], a.n, a.seed, t):.1%} |")
+    print("\n## 4. 主帥爆發（無護盾主帥 HP 4；持有模型：第 t 回合前不扣牌）\n")
+    print("| 情境 | 任意卡牌組合最少 AP | 均衡牌組張數限制下最少 AP | 第 4 回合 | 第 5 回合 | 第 6 回合 | 第 8 回合 |")
+    print("|---|---:|---:|---:|---:|---:|---:|")
+    army = ARMIES["均衡（王+步2+弓2+馬2）"]
+    for name, table in BURST_SCENARIOS.items():
+        free = min_ap_for(4, table)
+        fixed = min_ap_for(4, table, d)
+        probs = [king_burst(d, army, a.n, a.seed, t, table) for t in (4, 5, 6, 8)]
+        print(f"| {name} | {free} | {fixed} | " + " | ".join(f"{x:.1%}" for x in probs) + " |")
 
 
 if __name__ == "__main__":

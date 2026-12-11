@@ -1,6 +1,6 @@
 # AI 遷移計畫 V2（AI_MIGRATION_PLAN_V2）
 
-> **狀態：V2-A 計畫（2026-12-12）。** 不實作、不執行任何 AI 模擬。V1 AI（`BASELINE_1D1B` 等）完全保留，只服務 V1 Ruleset。
+> **狀態：V2-A 計畫（2026-12-12；V2-A.1 補充資訊邊界與決定性預算）。** 不實作、不執行任何 AI 模擬。V1 AI（`BASELINE_1D1B` 等）完全保留，只服務 V1 Ruleset。
 
 ## 1. 為什麼不能直接沿用 V1 AI
 
@@ -29,7 +29,10 @@
 
 V2 玩家行動 = `PLAY_CARD`（含參數）| `CHOOSE_CARD` | `END_TURN` | `SURRENDER`。
 
-- 列舉：`legal/enumerate.ts` 對每張手牌產生所有合法參數，依序模擬過濾；以**預算**限制（例如每次查詢最多 N 個候選），並把等價宣告去重（同一卡種、同一參數只保留一張實體）。
+- 列舉：`legal/enumerate.ts` 對每張手牌產生所有合法**正規宣告**（終端前綴規則，CARD_CATALOG_V2 §2.6），依序模擬過濾；把等價宣告去重（同一卡種、同一參數只保留一張實體）。
+- 兩種列舉介面分開（V2-A.1 F06）：
+  - **完整列舉**：UI 的合法目標 / 終點查詢使用，不截斷。
+  - **預算列舉**：AI 使用，依決定性順序產生，達到候選上限即停止。UI **不得**使用預算列舉的結果。
 - 每次出牌後重新列舉（狀態改變），因此 AI 的一個回合是「出牌 → 重新查詢 → 出牌 …→ END_TURN」。
 - 偵察的 CHOOSE_CARD 由 AI 依評估選擇；超時時由引擎決定性預設處理（AP_AND_DECK_SPEC_V2 §6.4）。
 
@@ -48,10 +51,28 @@ V2 玩家行動 = `PLAY_CARD`（含參數）| `CHOOSE_CARD` | `END_TURN` | `SURR
 | 階段 | 方法 | 預算 |
 |---|---|---|
 | V2-D.1 Greedy | 每一步選 preview 後評估最高的行動；評估不再提升就 END_TURN | 每步最多 K 個候選 |
-| V2-D.2 回合內 beam | 對回合內出牌序列做 beam search（寬度 W、深度至 AP 用完或手牌空） | 每回合時間上限（Worker 內，與 Phase 3 的 AI 延遲設定一致） |
-| V2-D.3（選擇性） | 一步對手回應（使用 belief 取樣） | 只在時間允許時 |
+| V2-D.2 回合內 beam | 對回合內出牌序列做 beam search（寬度 W、深度至 AP 用完或手牌空） | 展開節點上限 |
+| V2-D.3（選擇性） | 一步對手回應（使用 belief 取樣，取樣用 AI 自己的 seed） | 同上 |
 
-必須維持：決定性（同 seed 同結果）、只用 PlayerView、Worker 失敗時同執行緒 fallback。
+### 5.1 資訊邊界與 chance boundary（V2-A.1 F06）
+- AI 只拿到自己的 PlayerView 與自己的私有資訊（手牌、自己的 pendingChoice）。**不得**取得完整 Authority State、對手手牌、任何牌庫順序、正式 RNG 狀態。
+- 搜尋中的試算只使用**確定性 Preview**（移動、攻擊、護盾、治療、固定傷害、公開狀態、背水一戰），在由 PlayerView 重建的公開盤面上執行。
+- 遇到**隱藏資訊效果**（軍令、補給、整軍、偵察、任何可能洗牌的效果）＝ chance boundary：
+  - 預設：停止這條確定性搜尋，把「打出此卡」的結果以評估函式估值（使用隱藏資訊預覽的安全摘要：抽牌數、手牌變化範圍）。
+  - 選擇性：使用**獨立且資訊安全的機率模型**——只依公開的牌組組成、公開棄牌堆、公開張數推估抽到各卡種的機率；使用 AI 自己的 seed 取樣；不讀權威牌庫、不使用正式 RNG。
+- 偵察的 CHOOSE_CARD 決策只依自己 PlayerView 中的選項（正式結算後才看得到）。
+- Noninterference：兩個只在隱藏資訊不同的權威狀態，AI 的決策必須相同（TESTING_SPEC_V2 §3）。
+
+### 5.2 決定性預算契約（V2-A.1 F06）
+- 正常決策的上限**只**用可數量：
+  | 上限 | 意義 |
+  |---|---|
+  | `maxCandidatesPerStep` | 每一步考慮的候選行動數（決定性排序後取前 K） |
+  | `maxExpandedNodes` | 一次決策最多展開的搜尋節點數 |
+  | `maxDepth` | 回合內出牌序列的最大長度 |
+- 同 seed、同 PlayerView、同預算 → 同決策，與機器速度、Worker 排程、`TimeSource` 無關。
+- **真實時間只作為 Host watchdog**：超過 Host 設定時間（例如 Phase 3 的 AI 延遲上限）時，Host 中止 AI，改用決定性 fallback（例如「預算 = 0 的 greedy」或 END_TURN），並記錄為 watchdog 事件；這是異常路徑，不是正常決策的一部分。
+- V1 AI 的既有時間設定不變；本契約只適用 V2 AI。
 
 ## 6. 驗收（V2-D）
 

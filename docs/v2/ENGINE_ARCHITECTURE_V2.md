@@ -1,6 +1,6 @@
 # V2 引擎架構（ENGINE_ARCHITECTURE_V2）
 
-> **狀態：V2-A 架構評估（2026-12-12），不含實作。** 依據 main `7f5d8b6`（PR #14 已合併）的 V1 程式碼。
+> **狀態：V2-A 架構評估（2026-12-12；V2-A.1 修正），不含實作。** 依據 main `7f5d8b6`（PR #14 已合併）的 V1 程式碼。
 > 目標：在**不修改任何 V1 規則、數值、Ruleset 內容雜湊或 Replay 語意**的前提下加入 v2.0，並避免以大量 `if (ruleset === 'v2.0')` 讓兩套邏輯互相污染。
 
 ## 1. V1 現況（相關部分）
@@ -38,12 +38,12 @@
 | 模組 | 重用方式 | 必要調整 |
 |---|---|---|
 | Geometry：`board/coordinates`、`board/distance`、`board/path`、`board/occupancy` | 直接重用 | 無 |
-| Movement：`movement/legal-moves.planMovement`、`getMovementPath`、`movement/zone-of-control` | 直接重用：V2 把卡牌指定的 `MovementProfile`（標準 / 疾行 1~4 / 衝鋒 1~3 / 弓兵八方向）傳進 `planMovement` | `rules: Ruleset` 參數改成結構子集 `CoreRules`（§5.2，純型別變更） |
+| Movement：`movement/legal-moves.planMovement`、`getMovementPath`、`movement/zone-of-control` | 直接重用：V2 把卡牌指定的 `MovementProfile`（標準 / 疾行 1~4 / 衝鋒 1~3 / 弓兵八方向）傳進 `planMovement` | `rules: Ruleset` 參數改成結構子集 `CoreRules`（§5.2，純型別變更）。**`movement-profile.resolveMovementProfile` 不重用**：它的 `MoveMode`（BASIC / NORMAL / REPOSITION / GALLOP）是 V1 概念 |
 | Deployment：`deployment/*`、`match/deployment-actions`、超時補足、預設陣型 | 直接重用（軍備規則相同） | 參數改 `CoreRules` |
 | Unit：`domain/unit`（`Unit`、`Seat`、`UnitType`） | 重用；V2 的狀態欄位放在 V2 專屬的 `UnitV2 = Unit & { valor; frozenForTurn }` | 無 |
-| Damage：`combat/damage`（相剋、`computeDamage`）、`combat/shield.absorbWithShield` | 重用攻擊傷害；新增**加法式**純函式 `applyFixedDamage`、`ignoreShield` 選項放在 `v2/combat` | V1 函式不改 |
+| Damage：`combat/damage`（相剋、`computeDamage`）、`combat/shield.absorbWithShield` | 重用攻擊傷害與 `absorbWithShield`；固定傷害、精準射擊放在 `v2/combat` | V1 函式不改。**`combat/shield.grantShield` 不可重用**：它透過 `config/limits` 讀 V1 的 `rules.shields`（堅守陣地 2 / 1），V2 有 3 護盾（固若金湯）→ V2 自己的 `grantShieldV2` |
 | ZoC | 同 Movement | 無 |
-| Lone King：`engine/lone-king`、`view/lone-king-countdown` | 重用公式與 PlayerView 計算；V2 回合結束順序呼叫同一函式 | 參數改 `CoreRules & { loneKing }`；OD-20 決定是否需要擴充 |
+| Lone King：`engine/lone-king`（`isLoneKing`、截止回合公式）、`view/lone-king-countdown` | 重用純判定與公式；`settleLoneKing` / `loneKingTimeoutAtTurnEnd` 的參數型別是 V1 `GameState`，V2 以 `Pick<…, 'units' \| 'turn' \| 'loneKing'>` 形狀呼叫或寫薄包裝 | 參數改 `CoreRules & { loneKing }` 與結構子集；OD-20 決定是否需要擴充 |
 | Runtime：`LocalMatchController`、`TimerController`、`TimeSource`、Worker AI runner | 重用骨架（stream、版本、Deadline、換手、AI 排程）；引擎呼叫改經 `MatchEngineAdapter`（§5.4） | 抽出 adapter 介面 |
 | PlayerView | 重用 `projectPlayerState` 的資訊隔離原則與測試方法；V2 另寫 `projectPlayerStateV2`（AP、狀態、pendingChoice） | 新檔，不改 V1 |
 | Timer | 重用（回合時間是 Host 設定，不在 Ruleset） | CARD_CHOICE 與 ACTION 共用 Deadline |
@@ -104,7 +104,7 @@ export interface RulesetV2 extends CoreRules {
 export type AnyRuleset = Ruleset /* V1, 沒有 family 欄位 */ | RulesetV2;
 export const isV2 = (r: AnyRuleset): r is RulesetV2 => 'family' in r && r.family === 'V2';
 ```
-- `CardIdV2` 是獨立的字串聯集（36 個），與 V1 `CardId`（10 個）分開；同名 ID 不會被誤用到另一個家族的 registry（OD-19）。
+- `CardIdV2` 是 36 個字串的聯集，與 V1 `CardId`（10 個）**重疊**（例如 `'MOBILIZE'`）；型別名稱不能防止誤用，隔離靠執行期的家族 registry 與 `BoundMatch`（§5.4、§5.6、OD-19）。
 - `getShippedRuleset(version)` 仍只回傳 V1；新增 `getRulesetAny(version): AnyRuleset | null` 與 `V2_RULESETS` registry。V1 既有呼叫端不變。
 
 ### 5.3 狀態
@@ -130,26 +130,60 @@ export interface GameStateV2 {
 
 ### 5.4 分派點（只有這幾處）
 ```ts
-interface MatchEngineAdapter<S, A> {
-  createBattle(rules, setup): S;
-  applyAction(state: S, input: unknown): Result<S>;
-  applySystem(state: S, command: TimeoutCommand): Result<S>;
-  project(state: S, viewer: Seat | 'SPECTATOR'): PlayerView;
-  legalActions(state: S, seat: Seat, budget): A[];
-  preview(state: S, action: A): Preview;
+// 家族 → 型別對應（V2-A.1：保留 state / action / ruleset / view 之間的對應，不用聯集）
+interface FamilyTypes {
+  V1: { rules: Ruleset;   state: GameState;   action: GameAction;   view: PlayerView;   };
+  V2: { rules: RulesetV2; state: GameStateV2; action: GameActionV2; view: PlayerViewV2; };
 }
-const adapterFor = (r: AnyRuleset) => (isV2(r) ? V2_ADAPTER : V1_ADAPTER);
+type Family = keyof FamilyTypes;
+
+interface MatchEngineAdapter<F extends Family> {
+  readonly family: F;
+  createBattle(rules: FamilyTypes[F]['rules'], setup: BattleSetup): FamilyTypes[F]['state'];
+  parseAction(rules: FamilyTypes[F]['rules'], input: unknown): FamilyTypes[F]['action'] | GameError;
+  applyAction(rules: FamilyTypes[F]['rules'], state: FamilyTypes[F]['state'], input: unknown): Result<FamilyTypes[F]['state']>;
+  applySystem(rules: FamilyTypes[F]['rules'], state: FamilyTypes[F]['state'], cmd: TimeoutCommand): Result<FamilyTypes[F]['state']>;
+  project(state: FamilyTypes[F]['state'], viewer: Seat | 'SPECTATOR'): FamilyTypes[F]['view'];
+  legalActions(state: FamilyTypes[F]['state'], seat: Seat): FamilyTypes[F]['action'][];          // 完整
+  legalActionsBudgeted(state: FamilyTypes[F]['state'], seat: Seat, budget: SearchBudget): FamilyTypes[F]['action'][]; // AI
+  preview(state: FamilyTypes[F]['state'], action: FamilyTypes[F]['action']): Preview;
+}
+
+// 執行期配對：rules、state、adapter 一起保存，不能分開傳遞
+type BoundMatch =
+  | { family: 'V1'; rules: Ruleset;   state: GameState;   adapter: MatchEngineAdapter<'V1'> }
+  | { family: 'V2'; rules: RulesetV2; state: GameStateV2; adapter: MatchEngineAdapter<'V2'> };
+function bindMatch(rules: AnyRuleset, state: GameState | GameStateV2): BoundMatch // 家族不符 → 拋錯
 ```
+- Runtime、Replay、AI runner 只持有 `BoundMatch`；以 `family` 收窄後才呼叫 adapter，因此不會把 V2 state 交給 V1 adapter。
 - `match-engine` 的 REVEAL_COMPLETE → 建立戰鬥：呼叫 `adapterFor(rules).createBattle`。
 - Runtime（LocalMatchController）、Replay、AI runner、模擬器各自只在建立時選一次 adapter。
 - UI 依 `view.family` 選擇 V1 或 V2 的戰鬥畫面元件；共用元件（棋盤、卡牌、動畫）不分家族。
 
-### 5.5 Replay 相容
-- V1 紀錄：`rulesetVersion` 為 v1.x → V1 adapter，結果與 stateDigest 與今天完全相同（既有 Replay 測試與 fixture 原樣通過）。
-- V2 紀錄：新 `engine` 字串（例如 `paper-tactics-engine-v2`），`schemaVersion` 不變；新增 `CHOOSE_CARD` 輸入。
-- `engineRandomVersion` 照舊記錄；V2 若改變洗牌用法（例如批次暫置後才洗）必須在 V2 自己的版本號下，不影響 V1。
+### 5.5 Replay 相容（V2-A.1 修正：明確隔離）
+| 欄位 | V1 紀錄（不變） | V2 紀錄（新） |
+|---|---|---|
+| `schemaVersion` | 1 | 1（共用外層格式），但由 `engine` 決定內容解讀 |
+| `engine` | `paper-tactics-engine` | `paper-tactics-engine-v2` |
+| `engineVersion` | `phase-1c` | V2 自己的版本序列（例如 `v2-b`） |
+| `rulesetVersion` | v1.x | `v2.0` |
+| 輸入 | V1 `MatchAction` | V2 `MatchActionV2`（含 `CHOOSE_CARD`） |
+- 載入時先依 `engine` 選家族，再檢查 `rulesetVersion` 是否屬於同一家族；任何交叉（V1 engine + v2.0、V2 engine + v1.x）→ `REPLAY_VERSION_MISMATCH`。
+- 現有 V1 `replayMatch` 已檢查 `engine === 'paper-tactics-engine'`，因此 V2 紀錄送進 V1 重播會被拒絕；V1 程式不需修改。
+- `engineRandomVersion` 照舊記錄；V2 的洗牌用法（批次隔離後才進棄牌堆）屬於 V2 自己的版本號，不影響 V1。
+- V1 既有 Replay fixture 與 stateDigest 在每個 V2 PR 都要原樣通過。
 
-### 5.6 不採用的方案
+### 5.6 V2-A.1 架構檢查（Review §9）
+| 檢查 | 結論 |
+|---|---|
+| `CardIdV2` 與 V1 `CardId` 是重疊字串聯集 | 型別名稱**無法**防止跨家族誤用（`'MOBILIZE'` 同時屬於兩者）。執行期隔離：每個家族有自己的 registry 物件與 parser；卡牌查詢一律經由 `BoundMatch.rules` 的家族 registry；`GameStateV2.family = 'V2'` 判別；ESLint 禁止 V1 `cards/` 與 `v2/cards/` 互相 import。可選：模組邊界使用 branded type（OD-19）。 |
+| Runtime parser 依家族使用正確 registry | `adapter.parseAction(rules, input)` 是唯一入口；Runtime 不直接 import 任一家族的 parser。V1 的 `PLAY_CARD` 有 `mode` 欄位，V2 沒有：同一份 JSON 只會被一個家族接受。 |
+| V1 / V2 Replay schema 與 engine version 隔離 | 見 §5.5：以 `engine` 字串分家族，交叉組合一律拒絕。 |
+| 共用純函式不依賴 V1 AP、行動次數或手牌規則 | 稽核結果（main `7f5d8b6`）：`board/*`、`movement/legal-moves`、`movement/zone-of-control`、`combat/attack`（`isTargetInAttackRange`、`getAttackProfile`）、`combat/damage`、`combat/shield.absorbWithShield`、`deployment/*`、`random/*`、`lone-king.isLoneKing` 只讀 `board`、`units`、`counters`、`army`、`deployment`、`loneKing`、回合號，不讀 AP、`movedUnitIds` / `attackedUnitIds` 或手牌 → 可共用。**不可共用**：`combat/shield.grantShield`（讀 V1 `shields`）、`movement-profile.resolveMovementProfile`（V1 `MoveMode`）、`engine/atomic`（寫入每回合次數）、`engine/eligibility`、`turn/*`、`cards/*`。V2-B 以 ESLint 規則把「可共用清單」固定下來。 |
+| `MatchEngineAdapter` 保留家族型別對應 | 見 §5.4：`FamilyTypes` 對應表 + `BoundMatch` 判別聯集；不提供接受 `GameState \| GameStateV2` 聯集的 adapter 方法。 |
+| V1 Ruleset 雜湊與既有 Replay 不變 | V1 Ruleset 物件不加欄位；`CoreRules` 只是型別；家族判別用 `'family' in r`。每個 V2 PR 比對 V1 Ruleset fixture、模擬器內容雜湊、Replay fixture（TESTING_SPEC_V2 §6）。 |
+
+### 5.7 不採用的方案
 | 方案 | 不採用原因 |
 |---|---|
 | 在 V1 `Ruleset` 加 `family`、`apGrowth` 等欄位，在 `turn-manager` / `card-resolution` 內分支 | 改變 V1 內容雜湊；每個分支都要在兩套規則下測試；DISCARD、戰術轉換、每回合次數等 V1 概念會滲入 V2 |

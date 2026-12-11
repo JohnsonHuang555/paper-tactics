@@ -5,6 +5,7 @@
 - 新增 `docs/v2/`：Ruleset v2.0 規則、36 種卡牌形式化規格、AP 與牌庫、狀態效果、預設與測試牌組、引擎架構與版本隔離、AI 遷移、平衡假說、測試規格、開發計畫、待決事項（OD-01 ~ OD-24）。
 - 新增紙面計算 `scripts/analysis/v2_paper_math.py` 與測試（Python unittest 39 → 45）。
 - PROJECT_HANDOVER 標示 V1（凍結）/ V2（規格中）狀態。
+- **V2-A.1（同一 PR #15，Review 修正）**：F01 固若金湯需要步 / 弓 / 馬任一（只剩主帥時自動重抽）＋ 36 種「抽牌有效性 vs 出牌合法性」對照；F02 統一抽牌批次隔離（自動重抽、燒牌、整軍棄置、來源卡）；F03 換防推薦語意（仍待決 OD-18）；F04 多段卡 A / B / C 三類與終端前綴宣告；F05 V2-B 核心 12 種與 `V2_CORE_TEST` 牌組、未實作卡牌規則；F06 確定性 / 隱藏資訊 Preview、AI chance boundary 與決定性預算、noninterference 測試；F07 紙面模型修正並重新計算；架構檢查（重疊 CardId、家族 parser、Replay engine 隔離、共用函式稽核、`FamilyTypes` / `BoundMatch`）。Python unittest 45 → 54。OD-01 ~ OD-24 全部仍待決。
 
 ## Phase 3D — Playable MVP & Deployment Readiness（2026-12-11，`feat/phase-3d-playable-mvp`）
 定位為 **Local Playtest MVP v0.1.0**。沒有修改規則、兵種 / 卡牌數值與 AP、孤王、騎兵正式設定、AI、回合時間政策；沒有重構 Engine 或 AnimationDirector；沒有模擬（0 場）。

@@ -1,6 +1,6 @@
 # V2 開發計畫（DEVELOPMENT_PLAN_V2）
 
-> **狀態：V2-A 計畫（2026-12-12）。** 每個階段一個 PR、獨立驗收；完成後停止等待 Review，不自行 Merge、不自行進入下一階段。
+> **狀態：V2-A 計畫（2026-12-12；V2-A.1 統一 V2-B 範圍）。** 每個階段一個 PR、獨立驗收；完成後停止等待 Review，不自行 Merge、不自行進入下一階段。
 > 每個階段都必須通過 TESTING_SPEC_V2 §6 的 V1 回歸。
 
 ## 總覽
@@ -24,14 +24,36 @@
 - 抽牌批次（無效重抽、暫置、燒牌、洗回、結算區）、守恆驗證。
 - V2 原子效果：MOVE（無次數記錄）、ATTACK（含 CardBonus）、SHIELD、HEAL、FIXED_DAMAGE、SWAP、DRAW、GAIN_TEMP_AP。
 - 交易式 resolver 與嚴格參數解析。
-- 核心卡牌（建議 12 種）：調兵、疾行、撤軍、進擊、破軍、夾擊、先發制人、堅守陣地、護駕、軍令、補給、背水一戰。
-- 合法行動列舉（預算化）與 Preview（同一 resolver）。
-- 版本隔離：`AnyRuleset`、`MatchEngineAdapter`（僅引擎層，Runtime 尚不接）。
+- **核心卡牌：恰好 12 種（唯一清單）**
+  | # | 代碼 | 卡牌 | AP |
+  |---:|---|---|---:|
+  | 1 | M01 | 調兵 MOBILIZE | 1 |
+  | 2 | M03 | 疾行 GALLOP | 1 |
+  | 3 | M05 | 撤軍 RETREAT | 1 |
+  | 4 | A01 | 進擊 ATTACK | 1 |
+  | 5 | A02 | 破軍 ASSAULT | 2 |
+  | 6 | A04 | 夾擊 PINCER | 3 |
+  | 7 | T01 | 先發制人 FIRST_STRIKE | 2 |
+  | 8 | D01 | 堅守陣地 FORTIFY | 1 |
+  | 9 | D02 | 護駕 PROTECT_KING | 2 |
+  | 10 | R01 | 軍令 MILITARY_ORDER | 2 |
+  | 11 | R04 | 補給 SUPPLY | 4 |
+  | 12 | R05 | 背水一戰 LAST_STAND | 0 |
+- 測試牌組 `V2_CORE_TEST`（30 張，只含上表 12 種，DEFAULT_DECKS_V2 §2.0）。
+- 合法行動列舉（完整列舉供 UI；預算列舉供 AI，兩者分開）與 Preview（確定性 / 隱藏資訊兩類，CARD_CATALOG_V2 §2.12）。
+- 版本隔離：`AnyRuleset`、家族型別對應的 `MatchEngineAdapter`、家族 registry 與 parser（僅引擎層，Runtime 尚不接）。
+
+**未實作卡牌（V2-B 的明確規則）**
+- V2-B 的 V2 registry **只包含**上表 12 種 `CardDefinitionV2`。其餘 24 種的 ID 可以出現在型別與文件中，但沒有定義。
+- 牌組驗證：含任何未實作卡牌的牌組 → 建立對局被拒絕（`DECK_HAS_UNIMPLEMENTED_CARD`）。因此 `V2_BALANCED`（21 種）在 V2-B **不能**建立對局；V2-B 只能用 `V2_CORE_TEST`。
+- 合法行動列舉**永遠不會**產生未實作卡牌；`PLAY_CARD` 指向未實作卡牌 → `CARD_NOT_IMPLEMENTED`（不消耗資源）。
+- 正式玩家設定不出現 v2.0；V2-B **不**開放完整 v2.0 遊玩（只有引擎測試與開發用建構函式）。
 
 **不做**：其餘 24 種卡、奮勇 / 迷霧 / 寒霜、偵察選牌、AI、UI。
 
 **驗收**
-- TESTING_SPEC_V2 §2.1、§2.2，以及上述 12 張卡的 §2.3。
+- TESTING_SPEC_V2 §2.1、§2.2、§2.6，以及上述 12 張卡的 §2.3。
+- 未實作卡牌：列舉不產生、執行回 `CARD_NOT_IMPLEMENTED`、含未實作卡牌的牌組無法建立對局。
 - 列舉 = 可執行、Preview = 執行（核心卡）。
 - V1 回歸 §6 全部不變；ESLint 的 import 邊界規則生效（V1 ↔ V2 不互相 import 引擎模組）。
 - 覆蓋率門檻維持。
@@ -39,7 +61,7 @@
 ## V2-C：完整 36 種卡牌、狀態效果與選牌
 
 **範圍**
-- 其餘 24 種卡（含天災同時結算、橫掃千軍、連環計、換防、全軍出擊、決戰…）。
+- 其餘 24 種卡（含天災同時結算、橫掃千軍、連環計、換防、全軍出擊、決戰…）；`V2_BALANCED` 從此可以建立對局（仍只在開發 / 測試入口）。
 - VALOR、FOG、FROST 與時序；SHIELD 完整規則（精準射擊）。
 - CARD_CHOICE 契約（偵察）：pendingChoice、CHOOSE_CARD、超時預設、投影、Replay。
 - PlayerView V2 與事件投影；V2 Replay 紀錄與重播。

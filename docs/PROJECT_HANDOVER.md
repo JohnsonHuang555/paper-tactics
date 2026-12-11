@@ -7,7 +7,7 @@
 | 線 | 狀態 | 文件 |
 |---|---|---|
 | **V1**（`v1.2-baseline` / `v1.3` 正式 / `v1.4-playtest`） | **已完成並凍結**：Phase 3D Local Playtest MVP（PR #14 已合併）。V1 Engine、Ruleset、Replay、7,200 場紀錄全部保留；V1 只做必要修正，不再加功能。 | 本文件以下各節、[GAME_RULES.md](GAME_RULES.md)、[CARD_CATALOG.md](CARD_CATALOG.md) |
-| **V2**（Ruleset `v2.0`「卡牌驅動戰棋」） | **V2-A 規格與架構**（分支 `docs/v2-a-card-driven-warfare-spec`，等待 Code Review）。尚未實作任何 V2 程式；下一步 V2-B 需等待 Review 與 [OPEN_DECISIONS_V2.md](v2/OPEN_DECISIONS_V2.md) 的 ★ 項目決議。 | [v2/](v2/)：GAME_RULES_V2、CARD_CATALOG_V2、AP_AND_DECK_SPEC_V2、STATUS_EFFECTS_V2、DEFAULT_DECKS_V2、ENGINE_ARCHITECTURE_V2、AI_MIGRATION_PLAN_V2、BALANCE_HYPOTHESES_V2、TESTING_SPEC_V2、DEVELOPMENT_PLAN_V2、OPEN_DECISIONS_V2 |
+| **V2**（Ruleset `v2.0`「卡牌驅動戰棋」） | **V2-A 規格與架構 + V2-A.1 一致性修正**（分支 `docs/v2-a-card-driven-warfare-spec`，PR #15，等待重新 Review 與使用者對 OD-01 ~ OD-24 的正式決策）。尚未實作任何 V2 程式；下一步 V2-B 需等待 Review 與 [OPEN_DECISIONS_V2.md](v2/OPEN_DECISIONS_V2.md) 的 ★ 項目決議。 | [v2/](v2/)：GAME_RULES_V2、CARD_CATALOG_V2、AP_AND_DECK_SPEC_V2、STATUS_EFFECTS_V2、DEFAULT_DECKS_V2、ENGINE_ARCHITECTURE_V2、AI_MIGRATION_PLAN_V2、BALANCE_HYPOTHESES_V2、TESTING_SPEC_V2、DEVELOPMENT_PLAN_V2、OPEN_DECISIONS_V2 |
 
 - 使用者在 V1 真人試玩後，決定把遊戲重新定位為卡牌驅動的策略戰棋（玩家不能直接移動 / 攻擊，所有行為由卡牌觸發；AP 1→10 成長；36 種卡牌）。
 - V1 與 V2 以「規則家族」隔離（ENGINE_ARCHITECTURE_V2 §5）：V1 Ruleset 物件與內容雜湊不變；V2 程式放在 `src/game/v2/`，只共用純函式（幾何、移動、ZoC、傷害、佈陣、孤王公式、PRNG）。

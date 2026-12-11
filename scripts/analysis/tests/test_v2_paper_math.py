@@ -46,8 +46,13 @@ class V2DeckTests(unittest.TestCase):
         self.assertEqual(
             invalid,
             {"MARCH", "SWEEP", "FORTIFY", "REPOSITION", "ARROW_VOLLEY", "PRECISE_SHOT", "GALLOP",
-             "CAVALRY_CHARGE"},
+             "CAVALRY_CHARGE", "STRONGHOLD"},
         )
+        # F01: STRONGHOLD needs any non-king type; one archer is enough
+        self.assertTrue(m.valid("STRONGHOLD", {"KING", "ARCHER"}))
+        # draw validity never depends on AP, position, range, full HP or targets: only types
+        for c in ("PINCER", "SWAP_POSITIONS", "LIGHTNING", "FROST", "RESCUE", "HEAVENLY_FIRE"):
+            self.assertTrue(m.valid(c, army), c)
 
     def test_draw_batch_terminates_and_conserves(self):
         import random
@@ -57,6 +62,98 @@ class V2DeckTests(unittest.TestCase):
             p.draw(3)
         self.assertEqual(len(p.deck) + len(p.hand) + len(p.discard), 30)
         self.assertLessEqual(len(p.hand), 8)
+
+    # ---------------------------------------------------------------- F02 draw-batch isolation
+    def player(self, deck, discard=(), hand=(), army=frozenset({"KING", "INFANTRY"})):
+        import random
+
+        p = m.Player({}, set(army), random.Random(7), order=deck)
+        p.discard = list(discard)
+        p.hand = list(hand)
+        return p
+
+    def test_hand7_draw3_only_two_valid(self):
+        p = self.player(["ATTACK", "GALLOP", "MOBILIZE", "GALLOP"], hand=["RETREAT"] * 7)
+        got = p.draw(3)
+        self.assertEqual(got, 2)  # deck exhausted after two valid cards, discard was empty
+        self.assertEqual(p.hand, ["RETREAT"] * 7 + ["ATTACK"])  # 8th card
+        self.assertEqual(p.burned, 1)  # MOBILIZE burned but counted
+        self.assertEqual(p.discard, ["GALLOP", "MOBILIZE", "GALLOP"])  # isolation order
+        self.assertEqual(p.total(), 11)
+
+    def test_full_hand_and_deck_exhausted(self):
+        p = self.player([], discard=["ATTACK", "ASSAULT"], hand=["RETREAT"] * 8)
+        got = p.draw(3)
+        # one reshuffle; both valid cards are burned (counted) and isolated; no second reshuffle
+        self.assertEqual(got, 2)
+        self.assertEqual(sorted(p.discard), ["ASSAULT", "ATTACK"])
+        self.assertEqual(sorted(p.checked), ["ASSAULT", "ATTACK"])
+        self.assertEqual(p.deck, [])
+
+    def test_invalid_and_burned_mixed_never_rechecked(self):
+        p = self.player(["GALLOP", "ATTACK"], discard=["GALLOP", "ASSAULT"], hand=["RETREAT"] * 8)
+        got = p.draw(5)
+        self.assertEqual(got, 2)
+        # 2 in the deck + 2 reshuffled from the discard pile: every instance examined once;
+        # the batch's own isolated cards never come back (no second reshuffle)
+        self.assertEqual(len(p.checked), 4)
+        self.assertEqual(p.total(), 12)
+
+    def test_discard_all_invalid(self):
+        p = self.player([], discard=["GALLOP", "REPOSITION", "ARROW_VOLLEY"])
+        self.assertEqual(p.draw(2), 0)
+        self.assertEqual(p.hand, [])
+        self.assertEqual(sorted(p.discard), ["ARROW_VOLLEY", "GALLOP", "REPOSITION"])
+
+    def test_regroup_cannot_redraw_its_discards(self):
+        p = self.player([], discard=[], hand=["REGROUP", "ATTACK", "ASSAULT"])
+        got = p.regroup(["ATTACK", "ASSAULT"])
+        self.assertEqual(got, 0)  # the discards and REGROUP itself are isolated
+        self.assertEqual(p.hand, [])
+        self.assertEqual(p.discard, ["ATTACK", "ASSAULT", "REGROUP"])
+
+    def test_resource_card_cannot_draw_itself(self):
+        p = self.player([], discard=[], hand=["MILITARY_ORDER"])
+        self.assertEqual(p.play_draw_card("MILITARY_ORDER", 2), 0)
+        self.assertEqual(p.discard, ["MILITARY_ORDER"])
+        p = self.player([], discard=["ATTACK"], hand=["SUPPLY"])
+        self.assertEqual(p.play_draw_card("SUPPLY", 3), 1)
+        self.assertEqual(p.hand, ["ATTACK"])
+        self.assertEqual(p.discard, ["SUPPLY"])
+
+    def test_conservation_random(self):
+        import random
+
+        rng = random.Random(3)
+        for army in ({"KING"}, {"KING", "CAVALRY"}, {"KING", "INFANTRY", "ARCHER", "CAVALRY"}):
+            p = m.Player(m.DEFAULT_DECK, army, rng)
+            p.draw(5)
+            for _ in range(60):
+                p.draw(rng.choice([1, 2, 3]))
+                self.assertEqual(p.total(), 30)
+                self.assertLessEqual(len(p.hand), 8)
+                if p.hand and rng.random() < 0.6:
+                    c = rng.choice(p.hand)
+                    p.hand.remove(c)
+                    p.discard.append(c)
+
+    def test_core_test_deck(self):
+        d = m.TEST_DECKS["V2_CORE_TEST"]
+        self.assertEqual(sum(d.values()), 30)
+        self.assertEqual(set(d), set(m.CORE_CARDS))
+        self.assertEqual(len(m.CORE_CARDS), 12)
+        # covers AP growth (0..3 AP), resource draws and invalid redraws (INFANTRY / CAVALRY)
+        self.assertEqual({m.CARDS[c][2] for c in d}, {0, 1, 2, 3, 4})
+        self.assertIn("MILITARY_ORDER", d)
+        self.assertTrue(any(m.CARDS[c][3] for c in d))
+
+    def test_burst_models(self):
+        a = m.BURST_SCENARIOS["A：一枚步兵或騎兵貼近"]
+        self.assertNotIn("PRECISE_SHOT", a)  # needs an archer
+        self.assertNotIn("PINCER", a)  # needs two attackers
+        self.assertEqual(m.min_ap_for(4, a), 4)
+        self.assertEqual(m.best_damage(["ATTACK", "ATTACK", "ASSAULT"], 4, a), 4)
+        self.assertEqual(m.best_damage(["ATTACK"] * 3, 4, a), 3)  # copies limited by the hand
 
     def test_report_runs(self):
         buf = io.StringIO()
