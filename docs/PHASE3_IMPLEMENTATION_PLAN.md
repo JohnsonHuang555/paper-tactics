@@ -71,9 +71,17 @@
 
 新增開發局面 `volley`（雙目標預覽驗收）。換手遮罩期間計時不暫停仍是 UX 待觀察項目。
 
-## Phase 3C — 動畫系統（下一階段，尚未開始）
+## Phase 3C — Animation & Combat Feedback（本 PR，完成，等待 Code Review）
+
+實作與政策見 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) §11。十種卡牌、四種攻擊、傷害 / 護盾 / 陣亡、抽棄牌與戰術轉換、AI 回合、終局、速度設定與略過皆已完成；同時修正 PR #12 P2 F08–F10。
+
+## Phase 3C 原始交接（已完成）
 
 交接：Phase 3B 已把安全投影事件依 stream 送進 Presentation Store（`enqueue` 只接受目前 stream，舊 stream 不會切換或還原資料），目前直接 `dequeue` 成戰況文字。Phase 3C 改為依 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) 播放（出牌飛行、水墨印記、攻擊 / 箭雨 / 衝鋒、傷害數字、護盾、死亡、結算），播放期間以 `snapshot` 呈現事件前畫面；播放只讀事件，**不得**再次結算。
+
+## Phase 3D（下一階段，尚未開始）
+
+依 DEVELOPMENT_PLAN 決定範圍；動畫可沿用 `AnimationDirector` / `buildSteps` / `FxLayer`。**不要**自行進入。
 
 ## 不在 Phase 3 範圍
 

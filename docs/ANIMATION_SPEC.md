@@ -170,3 +170,72 @@ Game Engine ── applyMatchAction ──▶ Projected Events（projectEventsFo
 | A2 | 簡化模式保留孤王橫幅與終局印章（屬於資訊） | 簡化模式全部略過 |
 | A3 | 萬箭齊發每枚弓兵 3 支箭（純視覺，傷害仍是一次攻擊） | 1 支箭 |
 | A4 | 本機雙人換手時不播放對手最後的動作 | 遮蔽前先播完 |
+
+## 11. Phase 3C 正式產品實作（2026-12-11）
+
+> 正式產品的動畫系統。上面 §1–§9 是 Phase 2 原型的設計；本節說明實際程式碼與它的差異。
+
+### 11.1 架構與資料流
+
+```
+Game Engine ─▶ LocalMatchController ─▶ 投影事件（per viewer；seq + action batch）
+                                         │ Match View Store（正式 PlayerView，立即更新）
+                                         ▼
+                         AnimationDirector（ui/model/animation-director.ts，訂閱 View Store）
+                                         │ Presentation Store queue（enqueue 一次；director 獨占 dequeue）
+                                         ▼
+                         buildSteps（ui/model/animation-timeline.ts：事件 → 步驟；reduceStep = Presentation reducer）
+                                         ▼
+                         Presentation board（顯示用單位、隱藏單位、作用中效果、新抽到的牌）
+                                         ▼
+                         Board + FxLayer（React；CSS / Web Animations API，只動 transform / opacity）
+```
+
+- **Action Batch**：Runtime 每次記錄一個引擎結果（一個操作或一個系統命令）就遞增 `batch`，同批事件共用；投影事件 `ProjectedEventEntry` 多了這個公開欄位（不含遊戲資料）。Director 一次播放一批。
+- **Authoritative vs Presentation**：面板（AP、手牌、回合、計時、結果）一律是正式 PlayerView。棋盤在播放時顯示 Presentation board（播放前的單位，逐步套用 reducer）；佇列清空、略過、失敗或卸載時改回正式 PlayerView。Presentation 永不寫回 View / Interaction Store，也不計算任何傷害、AP 或勝負。
+- **Pre / Post 狀態**：Director 保存「已排入事件結尾的單位」（tail）。新事件到達時，從 tail（前一個畫面的單位）開始建立步驟，所以已被正式移除的棋子仍能播放陣亡。
+- **戰況紀錄**：自己的游標讀 `runtime.getEvents`，不和動畫搶同一個破壞性佇列。
+
+### 11.2 步驟（全部數值來自事件欄位）
+
+| 事件 | 步驟 | 效果 |
+|---|---|---|
+| `CARD_PLAYED` | CAST | 卡牌從手牌位置（提交前保存的 DOM 矩形；對手從棋盤敵方邊緣）飛向第一個行動單位，水墨印記、卡名小橫幅 |
+| `UNIT_MOVED` | MOVE | 沿 `path` 逐格（WAAPI）；騎兵 ≥ 2 格或疾行有速度殘影；`stoppedByZoneOfControl` 顯示「阻擊」 |
+| `UNIT_ATTACKED` | ATTACK | 主帥 / 步兵前撲 34% + 墨刃；騎兵 62% + 殘影；弓兵箭矢從攻擊者飛向目標 |
+| `DAMAGE_RESOLVED` | DAMAGE | 受擊環；`−hpLoss`；`擋 absorbed`；全部被吸收時只顯示護盾、不顯示 HP 損失；相剋 / 卡牌加成標籤；護盾破裂 |
+| `UNIT_REMOVED` | DEATH | 墨暈 + 棋子傾斜淡出 |
+| `SHIELD_GRANTED` / `SHIELD_EXPIRED` | SHIELD / SHIELD_OFF | 護盾環 + 「盾 N」/ 直接移除 |
+| `CARDS_DRAWN` / `CARDS_DRAWN_COUNT` | DRAW | 己方新牌在手牌中淡入；對手只顯示張數與牌背 |
+| `TACTICAL_CONVERTED` | CONVERT | 「⇄ 戰術轉換 0 AP：來源 → 替換」（替換卡只在持有者視角） |
+| `CARDS_DISCARDED` | DISCARD | 公開的卡名 |
+| `TURN_STARTED` | TURN | 棋盤中央回合橫幅 |
+| `GAME_FINISHED` | FINISH | 終局印章（斬首 / 攻陷 / 孤王 / 降 / 逾時 / 和），之後才顯示結算 |
+
+引擎在終局後不產生事件、被取消的攻擊沒有事件，所以「夾擊第一擊擊殺」「萬箭齊發第一箭終局」「衝鋒攻陷本陣不攻擊」都自然不會播放多餘動畫（皆有測試）。
+
+### 11.3 生命週期與隔離
+
+- 每個 Director 綁定一個 event stream（runtime instance + generation + viewer），建立時 `markThrough` 目前 seq：**不重播歷史**（重新訂閱、Strict Mode 重掛、換手後新玩家都從最新畫面開始）。
+- 每個計時 callback 檢查 token；`skip` / `dispose` 會遞增 token。不同 stream 的快照被忽略；Presentation Store 的 `setBoard` / `markThrough` 只接受目前 stream。舊 callback 因此無法更新新對局、還原上一位玩家的資料或清除新的選取。
+- 失敗（任何例外）→ 計數並略過 → 顯示正式畫面；結算一定會出現。
+- 背景分頁（hidden）→ 立即略過。
+- BattleScreen 以 stream 為 key，對局重置或換手時元件與 Director 一併重建。
+
+### 11.4 速度、略過、輸入
+
+- 設定：正常（預設）、快速（約 2×）、簡化（只保留移動 120ms、傷害數字、陣亡、護盾、終局）、關閉；存在 Preferences。設定頁「減少動態」或系統 `prefers-reduced-motion` → 簡化（關閉仍是關閉）。
+- 播放中棋盤、手牌與拖曳暫停（`aria-busy`）；操作列出現「動畫播放中・速度・略過 ⏭」；略過立即顯示正式 PlayerView。
+- 時間（正常）：CAST 等待 300 / 顯示 560；移動 150 + 60 ×（格數 − 1）上限 350，高速 260；近戰 160 / 320；箭矢 300 / 420；衝鋒 240 / 460；傷害 280（擊殺 120）/ 720；陣亡 200 / 440；護盾 300 / 480；回合 420 / 720；終局 1200 / 1400。一般出牌 + 攻擊實測 ≈ 1.0 秒（正常）、0.6 秒（快速），包含批次結尾最多 160ms 的收尾。
+
+### 11.5 計時與 AI 播放政策
+
+- 沒有 Presentation Barrier：Runtime 與 AI 從不等待動畫。動畫不暫停、不延長正式計時，也不阻止 Timeout；Timeout 發生時 Runtime 先結算，Director 接著播放（或追上）新事件，舊操作因 F01 身分檢查不會進入新回合。
+- AI 每個正式操作是一批，依序播放。輪到玩家但仍有待播批次時，速度 ×0.35；待播 > 2 批時 ×0.5；超過 6 批時最舊的批次直接套用、不播放（不跳過正式結算，只跳過演出）。
+
+### 11.6 已知限制 / Phase 3D 交接
+
+- 孤王觸發、佈陣鎖定、亮陣、AP 浮字未在本階段播放動畫（AP 等面板依 A1 立即顯示正式值）。
+- 卡牌飛行的起點是提交前的手牌位置；若之後版面大幅位移，飛行只是起點略偏，不影響結果。
+- 沒有逐裝置 FPS 量測；只使用 transform / opacity、每步一次 store 更新、效果數量有上限。
+- Phase 3D 可直接沿用：`AnimationDirector`（可注入時間）、`buildSteps` / `reduceStep`、Presentation board 契約與 `FxLayer`。

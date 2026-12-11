@@ -18,6 +18,7 @@ export const DEV_SCENARIO_IDS = [
   'discard',
   'lone-king',
   'volley',
+  'finale',
 ] as const;
 export type DevScenarioId = (typeof DEV_SCENARIO_IDS)[number];
 
@@ -109,6 +110,19 @@ export function buildDevScenario(id: DevScenarioId, rulesetId: LocalRulesetId): 
           { id: 'E2', owner: 1, type: 'INFANTRY', x: 5, y: 3, shield: 1 },
         ],
         hands: [['ARROW_VOLLEY', 'ASSAULT'], ['ASSAULT']],
+      });
+    case 'finale':
+      // the enemy king is one blow from defeat (king-kill finale)
+      return createBattleState({
+        ...base,
+        units: [
+          { id: 'K0', owner: 0, type: 'KING', x: 3, y: 0 },
+          { id: 'I1', owner: 0, type: 'INFANTRY', x: 3, y: 5 },
+          { id: 'C1', owner: 0, type: 'CAVALRY', x: 1, y: 2 },
+          { id: 'K1', owner: 1, type: 'KING', x: 3, y: 6, hp: 1 },
+          { id: 'EI', owner: 1, type: 'INFANTRY', x: 5, y: 5 },
+        ],
+        hands: [['ASSAULT', 'MOBILIZE'], ['ASSAULT']],
       });
     default: {
       const never: never = id;

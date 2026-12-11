@@ -98,3 +98,13 @@ python3 scripts/web/product-acceptance.py --base http://localhost:3200   # 玩�
 - **本機雙人**：`match-app.tsx` 以公開 Snapshot 的 `awaiting` 判斷該誰操作；換人時在同一次 render 只畫全螢幕遮罩（不畫棋盤 / 手牌），binding 切到 SPECTATOR，玩家按「我是玩家 X，開始」後才切到該座位的私有投影。
 - **AI 回合**：Snapshot `awaiting = AI` 時顯示「AI 思考中」並停用所有戰鬥操作；AI 的公開事件經 Presentation Store 變成戰況紀錄。
 - **手機（3B.1 F06 / F07）**：≤ 760px 戰鬥畫面為單欄 flex：頂部（回合 / 上限、AP、時間、投降）→ 敵方摘要（公開資料）→ 棋盤 → 提示 → 手牌（數量、轉換狀態）→ 可展開戰況；主要操作在底部固定操作列（高度以 ResizeObserver 寫入 `--bar-h` 保留空間）；棋盤格寬 = (視窗寬 − 34px) / 7（最大 60px），7×7 完整顯示不需水平捲動；手牌水平捲動（`touch-action: pan-x`）；不依賴 hover；選卡不改變棋盤位置；`viewport-fit=cover` + safe-area。
+
+## 8. Phase 3C 動畫
+
+- `ui/model/animation-timeline.ts`：投影事件（一個 action batch）→ 動畫步驟；`reduceStep` 為 Presentation reducer。
+- `ui/model/animation-director.ts`：`AnimationDirector`，訂閱 Match View Store，消費 Presentation Store 佇列，發布 Presentation board；可注入 Clock + Scheduler（測試用 ManualTimeSource）。
+- `ui/fx-layer.tsx`：在 `.board` 內以棋盤百分比繪製效果；卡牌飛行為 `position: fixed`，開始時讀取矩形。
+- `ui/model/fx-geometry.ts`：座標轉換（不快取）。
+- Presentation Store 新增 `board`、`setBoard(stream, …)`、`markThrough(stream, seq)`、速度 `OFF`；仍只接受目前 stream。
+- 戰況紀錄使用自己的事件游標；Director 是 Presentation 佇列唯一的消費者。
+- 動畫政策（計時、AI、略過、速度）：[ANIMATION_SPEC.md](ANIMATION_SPEC.md) §11。

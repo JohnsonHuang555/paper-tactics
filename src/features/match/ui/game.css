@@ -1416,3 +1416,519 @@ table.rules td {
       'hand';
   }
 }
+
+/* ------------------------------------------------------------------ Phase 3C animation layer */
+/* Effects live inside .board in board-relative % (layout shift / scroll / resize safe) and
+   never take pointer events. Only transform / opacity are animated. */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: visible;
+}
+.fx-cell {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.fx-move,
+.fx-lunge {
+  z-index: 3;
+}
+.fx-fast::before {
+  content: '';
+  position: absolute;
+  inset: 30% 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(31, 29, 26, 0), rgba(31, 29, 26, 0.18));
+  filter: blur(3px);
+  animation: fx-fade var(--d) ease-out forwards;
+}
+.fx-tag {
+  font: 700 10px/14px var(--sans);
+  font-style: normal;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--card-bg);
+  border: 1px solid var(--ink-2);
+  white-space: nowrap;
+}
+.fx-zoc {
+  position: absolute;
+  bottom: -6px;
+  color: var(--enemy-ink);
+  border-color: var(--enemy);
+}
+.fx-slash::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-top: 4px solid var(--ink);
+  border-radius: 50%;
+  transform: rotate(-35deg) scaleX(0.2);
+  opacity: 0;
+  animation: fx-slash var(--d) ease-out forwards;
+}
+.fx-slash.own::after {
+  border-top-color: var(--own);
+}
+.fx-slash.enemy::after {
+  border-top-color: var(--enemy);
+}
+.fx-slash.king::after {
+  border-top-width: 6px;
+}
+@keyframes fx-slash {
+  0%,
+  35% {
+    opacity: 0;
+    transform: rotate(-35deg) scaleX(0.2);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-35deg) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-35deg) scaleX(1.2);
+  }
+}
+.fx-arrow {
+  position: relative;
+  width: 70%;
+  height: 3px;
+  background: var(--ink);
+  border-radius: 2px;
+  transform-origin: 50% 50%;
+}
+.fx-arrow::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -4px;
+  border-left: 8px solid var(--ink);
+  border-top: 5.5px solid transparent;
+  border-bottom: 5.5px solid transparent;
+}
+.fx-damage {
+  z-index: 6;
+}
+.fx-hit {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 3px solid var(--enemy);
+  opacity: 0;
+  animation: fx-hit var(--d) ease-out forwards;
+}
+.fx-damage.kill .fx-hit {
+  border-color: var(--ink);
+  border-width: 5px;
+}
+@keyframes fx-hit {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  40% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+.fx-nums {
+  position: absolute;
+  top: -8%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  width: 180%;
+  animation: fx-float var(--d) ease-out forwards;
+}
+.fx-num {
+  font: 700 clamp(14px, calc(var(--cell) * 0.32), 22px) / 1 var(--serif);
+  color: var(--enemy-ink);
+  text-shadow:
+    0 0 3px var(--paper),
+    0 0 6px var(--paper);
+}
+.fx-num.shd {
+  color: var(--own);
+  font-size: clamp(12px, calc(var(--cell) * 0.24), 16px);
+}
+.fx-tag.ctr {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.fx-tag.cardb {
+  color: var(--enemy-ink);
+  border-color: var(--enemy);
+}
+.fx-tag.cardb.heavy {
+  background: var(--enemy);
+  color: #fff;
+}
+.fx-tag.kill {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+@keyframes fx-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  15% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+.fx-shield-break {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 3px dashed var(--own);
+  animation: fx-break var(--d) ease-out forwards;
+}
+@keyframes fx-break {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4) rotate(25deg);
+  }
+}
+.fx-death {
+  z-index: 4;
+}
+.fx-death .piece {
+  animation: fx-death var(--d) ease-in forwards;
+}
+.fx-ink {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 29, 26, 0.45), rgba(31, 29, 26, 0) 70%);
+  animation: fx-ink var(--d) ease-out forwards;
+}
+@keyframes fx-death {
+  0% {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-18deg) scale(0.85);
+    filter: blur(2px);
+  }
+}
+@keyframes fx-ink {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.fx-shield .fx-ring {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 3px double var(--own);
+  box-shadow: 0 0 0 3px rgba(44, 74, 126, 0.18);
+  animation: fx-ring var(--d) ease-out forwards;
+}
+.fx-shield .fx-num {
+  position: absolute;
+  top: -12%;
+  animation: fx-float var(--d) ease-out forwards;
+}
+@keyframes fx-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+.fx-fly {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(31, 29, 26, 0.25));
+}
+.fx-stamp {
+  z-index: 7;
+}
+.fx-stamp span {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  height: 78%;
+  border-radius: 8px;
+  border: 3px solid var(--enemy);
+  color: var(--enemy);
+  font: 700 clamp(12px, calc(var(--cell) * 0.26), 18px) / 1 var(--serif);
+  background: rgba(251, 248, 241, 0.75);
+  opacity: 0;
+  animation: fx-stamp var(--d) ease-out forwards;
+}
+.fx-stamp.own span {
+  border-color: var(--own);
+  color: var(--own);
+}
+@keyframes fx-stamp {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-4deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+.fx-banner {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px/20px var(--sans);
+  white-space: nowrap;
+  animation: fx-banner var(--d) ease-out forwards;
+}
+.fx-banner.own {
+  background: var(--own);
+}
+.fx-banner.enemy {
+  background: var(--enemy);
+}
+.fx-banner.small {
+  top: auto;
+  bottom: 6px;
+  font-size: 12px;
+  background: rgba(31, 29, 26, 0.82);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.fx-banner.convert {
+  top: 34px;
+  background: var(--own-ink);
+}
+.fx-backs {
+  display: inline-flex;
+  gap: 2px;
+}
+.fx-backs i {
+  width: 9px;
+  height: 13px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--paper-3),
+    var(--paper-3) 2px,
+    var(--ink-2) 2px,
+    var(--ink-2) 3px
+  );
+  border: 1px solid var(--paper);
+}
+@keyframes fx-banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-turn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  z-index: 9;
+  text-align: center;
+  padding: 8px 0;
+  font: 700 clamp(15px, calc(var(--cell) * 0.34), 22px) / 1.2 var(--serif);
+  letter-spacing: 0.2em;
+  color: var(--paper);
+  background: rgba(31, 29, 26, 0.78);
+  animation: fx-turn var(--d) ease-in-out forwards;
+}
+.fx-turn.own {
+  background: rgba(44, 74, 126, 0.85);
+}
+.fx-turn.enemy {
+  background: rgba(135, 50, 31, 0.85);
+}
+@keyframes fx-turn {
+  0% {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+  20%,
+  75% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(12%);
+  }
+}
+.fx-finish {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  background: rgba(31, 29, 26, 0.18);
+  animation: fx-fade-in var(--d) ease-out forwards;
+}
+.fx-finish.draw {
+  background: rgba(93, 87, 77, 0.22);
+}
+.fx-finish-seal {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cell) * 2);
+  height: calc(var(--cell) * 2);
+  border: 6px solid var(--enemy);
+  border-radius: 14px;
+  color: var(--enemy);
+  background: rgba(251, 248, 241, 0.9);
+  font: 700 calc(var(--cell) * 0.6) / 1 var(--serif);
+  animation: fx-seal var(--d) cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.fx-finish.draw .fx-finish-seal {
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+}
+.fx-finish-text {
+  font: 700 16px/1 var(--serif);
+  color: var(--ink);
+  background: rgba(251, 248, 241, 0.9);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+@keyframes fx-seal {
+  0% {
+    opacity: 0;
+    transform: scale(2) rotate(-12deg);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+@keyframes fx-fade-in {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes fx-fade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.board.busy .cell {
+  cursor: progress;
+}
+.anim-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.anim-capsule .btn {
+  min-height: 44px;
+}
+.anim-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: blink 1s infinite;
+}
+.card.fresh-in {
+  animation: card-in 420ms ease-out;
+}
+@keyframes card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

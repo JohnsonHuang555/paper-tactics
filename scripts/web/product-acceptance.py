@@ -45,6 +45,8 @@ def hand_names(pg):
 def wait_own_turn(pg, timeout=60_000):
     pg.wait_for_selector('[data-turn=own]', timeout=timeout)
     pg.wait_for_selector('[data-ai=thinking]', state='detached', timeout=timeout)
+    # Phase 3C: board input resumes when the turn's animations are done (or skipped)
+    pg.wait_for_selector('[data-anim-capsule]', state='detached', timeout=timeout)
 
 
 def no_hscroll(pg):
@@ -166,6 +168,7 @@ def flow_a(browser, base, out, tag, vp, mobile, video_dir=None):
                 "([x, y]) => !!document.querySelector(`[data-cell][data-x='${x}'][data-y='${y}'] .piece`)", arg=mv[0]
             )
             moved = True
+            pg.wait_for_selector('[data-anim-capsule]', state='detached', timeout=10_000)
             break
         pg.keyboard.press('Escape')
     check(f'{tag}: basic move in 2 clicks', moved)
@@ -691,6 +694,213 @@ def mobile_layout(browser, base, out):
     pg.screenshot(path=f'{out}/desktop-1440-battle.png')
     ctx.close()
 
+
+# ------------------------------------------------------------------------------------ Phase 3C
+FX_WATCH = """() => {
+  window.__fx = [];
+  const seen = (el) => { if (!el.dataset) return;
+    if (el.dataset.fx) window.__fx.push(el.dataset.fx);
+    if (el.dataset.fxHp !== undefined) window.__fx.push('hp' + el.dataset.fxHp);
+    if (el.dataset.fxAbsorbed !== undefined) window.__fx.push('abs' + el.dataset.fxAbsorbed); };
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue; seen(n); n.querySelectorAll('[data-fx],[data-fx-hp],[data-fx-absorbed]').forEach(seen);
+  } }).observe(document.body, { childList: true, subtree: true });
+}"""
+
+
+def fx_seen(pg):
+    return pg.evaluate('() => window.__fx || []')
+
+
+def wait_idle(pg, timeout=15_000):
+    pg.wait_for_selector('[data-anim-capsule]', state='detached', timeout=timeout)
+
+
+def anim_page(browser, base, scenario, vp, mobile, speed='NORMAL', video_dir=None, ruleset=None):
+    ctx, pg, errs = new_page(browser, vp, mobile, video_dir)
+    pg.goto(base + '/')
+    pg.evaluate(
+        "s => localStorage.setItem('paper-tactics:prefs:v1', JSON.stringify({ animationSpeed: s }))", speed
+    )
+    start_setup(pg, base, 'ai', ruleset=ruleset, scenario=scenario)
+    pg.wait_for_selector('[data-turn=own]')
+    pg.evaluate(FX_WATCH)
+    pg.wait_for_timeout(300)
+    return ctx, pg, errs
+
+
+def animations(browser, base, out, vtmp):
+    D = DESKTOP[0][1]
+    M = MOBILE[0][1]
+    results = {}
+
+    # 1 + 3 + 4: desktop ASSAULT cast & melee; archer arrow; cavalry charge (video)
+    d = f'{vtmp}/a1'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-tactic', D, False, video_dir=d)
+    pg.click('.hand [data-card=ASSAULT]')
+    cell(pg, 2, 3).click()
+    cell(pg, 2, 4).click()
+    pg.wait_for_timeout(260)
+    pg.screenshot(path=f'{out}/desktop-assault-cast.png')
+    wait_idle(pg)
+    a = fx_seen(pg)
+    check('anim desktop: ASSAULT card flies, stamp, melee, damage numbers',
+          all(k in a for k in ('card-fly', 'stamp', 'cast-banner', 'melee', 'slash')) and any(x.startswith('damage') for x in a), str(sorted(set(a)))[:160])
+    pg.evaluate('() => { window.__fx = []; }')
+    cell(pg, 5, 2).click()  # archer A2 basic attack on EC
+    atk = marked_cells(pg, 'attack')
+    if atk:
+        cell(pg, *atk[0]).click()
+        pg.wait_for_timeout(200)
+        pg.screenshot(path=f'{out}/desktop-arrow.png')
+        wait_idle(pg)
+    check('anim: archer arrow flies from the archer to the target', 'arrow' in fx_seen(pg), str(atk))
+    ctx.close()
+    to_mp4(d, 'phase3c-desktop-cast-arrow.mp4', out)
+    d = f'{vtmp}/a1b'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-tactic', D, False, video_dir=d)
+    pg.click('.hand [data-card=CAVALRY_CHARGE]')
+    cell(pg, 3, 2).click()
+    cell(pg, 3, 4).click()
+    cell(pg, 2, 4).click() if cell(pg, 2, 4).locator('.m-attack').count() else cell(pg, 4, 4).click()
+    pg.wait_for_timeout(450)
+    pg.screenshot(path=f'{out}/desktop-charge.png')
+    wait_idle(pg)
+    c = fx_seen(pg)
+    check('anim: CAVALRY_CHARGE moves first, then charges from the destination',
+          'move' in c and 'charge' in c and c.index('move') < c.index('charge'), str(c)[:160])
+    check('anim desktop: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+    to_mp4(d, 'phase3c-desktop-charge.mp4', out)
+
+    # 5 + 7 + 8: volley on two targets: arrows, shield absorbed, death; then FORTIFY shield (video)
+    d = f'{vtmp}/a2'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'volley', D, False, video_dir=d)
+    pg.click('.hand [data-card=ARROW_VOLLEY]')
+    cell(pg, 1, 1).click()
+    cell(pg, 1, 3).click()
+    cell(pg, 5, 1).click()
+    cell(pg, 5, 3).click()
+    pg.wait_for_timeout(900)
+    pg.screenshot(path=f'{out}/desktop-volley-anim.png')
+    wait_idle(pg)
+    v = fx_seen(pg)
+    check('anim: ARROW_VOLLEY two arrows in order, death of target 1', v.count('arrow') == 2 and 'death' in v, str(v)[:200])
+    check('anim: shield absorption shown (擋 1 and HP −1 on the shielded target)', 'abs1' in v and 'hp1' in v and 'shield-break' in v, str([x for x in v if x[:2] in ('hp', 'ab')]))
+    check('anim volley: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+    to_mp4(d, 'phase3c-desktop-volley-shield-death.mp4', out)
+
+    ctx, pg, errs = anim_page(browser, base, 'cards-tactic', D, False)
+    pg.click('.hand [data-card=FORTIFY]')
+    cell(pg, 2, 3).click()
+    pg.locator('.mode-menu [data-mode=EXCLUSIVE]').click()
+    pg.wait_for_timeout(450)
+    pg.screenshot(path=f'{out}/desktop-fortify-shield.png')
+    wait_idle(pg)
+    check('anim: FORTIFY shield forms', 'shield' in fx_seen(pg))
+    ctx.close()
+
+    # 2: mobile ASSAULT (video)
+    d = f'{vtmp}/a3'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'cards-attack', M, True, video_dir=d)
+    box = board_box(pg)
+    pg.locator('.hand [data-card=ASSAULT]').first.tap()
+    cell(pg, 2, 3).tap()
+    cell(pg, 2, 4).tap()
+    pg.wait_for_timeout(250)
+    pg.screenshot(path=f'{out}/mobile-assault-cast.png')
+    mid_scroll = no_hscroll(pg)
+    same_board = box == board_box(pg)
+    wait_idle(pg)
+    m = fx_seen(pg)
+    check('anim mobile: ASSAULT cast + attack; no page scroll, board did not move',
+          'card-fly' in m and 'melee' in m and mid_scroll and same_board, str(sorted(set(m)))[:120])
+    pg.locator('.hand [data-card=MOBILIZE]').tap()
+    pg.wait_for_timeout(200)
+    check('anim mobile: input works again after the animation', pg.locator('.card.sel').count() == 1)
+    check('anim mobile: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+    to_mp4(d, 'phase3c-mobile-cast-attack.mp4', out)
+
+    # 9: AI turn playback in a real match (video)
+    d = f'{vtmp}/a4'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = new_page(browser, D, False, d)
+    pg.goto(base + '/play?mode=ai')
+    pg.wait_for_selector('[data-act=start]:not([disabled])')
+    pg.click('[data-act=start]')
+    pg.click('[data-preset=CAVALRY_RUSH]')
+    pg.click('[data-act=lock]')
+    pg.wait_for_selector('[data-turn=own]', timeout=30_000)
+    wait_idle(pg)
+    pg.evaluate(FX_WATCH)
+    for _ in range(2):  # two AI turns
+        pg.locator('[data-act=end-turn]:visible').first.click()
+        if pg.locator('[data-act=discard]').count():
+            for i in range(8):
+                if pg.locator('[data-act=discard]:not([disabled])').count():
+                    break
+                pg.locator('.hand .card-btn').nth(i).click()
+            pg.click('[data-act=discard]')
+        pg.wait_for_selector('[data-turn=other]', timeout=10_000)
+        pg.wait_for_timeout(700)
+        pg.screenshot(path=f'{out}/desktop-ai-turn.png')
+        pg.wait_for_selector('[data-turn=own]', timeout=40_000)
+        wait_idle(pg, 20_000)
+    ai = fx_seen(pg)
+    check('anim: AI turn played step by step (turn banner + AI moves / cards)',
+          'turn' in ai and ('move' in ai or 'card-fly' in ai), str(sorted(set(ai))))
+    check('anim AI: no page errors', not errs, '; '.join(errs[:2]))
+    ctx.close()
+    to_mp4(d, 'phase3c-ai-turn.mp4', out)
+
+    # 10 + 11: king-kill finale before the result dialog; skip shows the result at once (video)
+    d = f'{vtmp}/a5'
+    shutil.rmtree(d, ignore_errors=True)
+    ctx, pg, errs = anim_page(browser, base, 'finale', D, False, video_dir=d)
+    cell(pg, 3, 5).click()
+    cell(pg, 3, 6).click()
+    pg.wait_for_timeout(500)
+    no_dialog_yet = pg.locator('[data-result]').count() == 0
+    pg.screenshot(path=f'{out}/desktop-finale.png')
+    pg.wait_for_selector('[data-result]', timeout=10_000)
+    f = fx_seen(pg)
+    check('anim: king kill → finale stamp first, result dialog after the last blow',
+          no_dialog_yet and 'finish' in f and 'death' in f and '斬首' in pg.locator('[data-result]').inner_text())
+    ctx.close()
+    to_mp4(d, 'phase3c-finale.mp4', out)
+
+    ctx, pg, errs = anim_page(browser, base, 'finale', D, False)
+    cell(pg, 3, 5).click()
+    cell(pg, 3, 6).click()
+    pg.wait_for_selector('[data-act=skip-anim]')
+    pg.click('[data-act=skip-anim]')
+    pg.wait_for_timeout(100)
+    check('anim: skip → official view + result at once',
+          pg.locator('[data-fx-layer]').count() == 0 and pg.locator('[data-result]').count() == 1)
+    ctx.close()
+
+    # 12: FAST and OFF
+    times = {}
+    for sp in ('NORMAL', 'FAST', 'OFF'):
+        ctx, pg, errs = anim_page(browser, base, 'cards-attack', D, False, speed=sp)
+        pg.click('.hand [data-card=ASSAULT] >> nth=0')
+        cell(pg, 2, 3).click()
+        t0 = pg.evaluate('() => performance.now()')
+        cell(pg, 2, 4).click()
+        pg.wait_for_function("() => !document.querySelector('[data-anim-capsule]')", timeout=10_000)
+        times[sp] = pg.evaluate('() => performance.now()') - t0
+        if sp == 'OFF':
+            check('anim OFF: no effect rendered at all', len(fx_seen(pg)) == 0, str(fx_seen(pg)))
+        ctx.close()
+    check('anim FAST is clearly shorter than NORMAL', times['FAST'] < times['NORMAL'] * 0.75, f"{times['NORMAL']:.0f} / {times['FAST']:.0f} / {times['OFF']:.0f} ms")
+    check('anim NORMAL single card cast ≈ 0.5–1.2 s end to end', 450 <= times['NORMAL'] <= 1500, f"{times['NORMAL']:.0f} ms")
+
 def to_mp4(video_dir, name, out):
     vids = sorted(f for f in os.listdir(video_dir) if f.endswith('.webm'))
     if not vids:
@@ -738,6 +948,8 @@ def main():
             shutil.rmtree(d, ignore_errors=True)
             regressions(browser, a.base, a.out, d)
             to_mp4(d, 'desktop-drag-timeout-cancel.mp4', a.out)
+        if run('anim'):
+            animations(browser, a.base, a.out, vtmp)
         if run('layout'):
             mobile_layout(browser, a.base, a.out)
         browser.close()

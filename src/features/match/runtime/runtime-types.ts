@@ -43,6 +43,11 @@ export type Awaiting =
 export interface ProjectedEventEntry {
   /** Per-viewer sequence number (1, 2, …), restarts with every match. */
   readonly seq: number;
+  /**
+   * Phase 3C: action batch — all events of one engine result (one action / system command)
+   * share it; increasing within a match. Used to group animation steps; no game data.
+   */
+  readonly batch: number;
   readonly event: PlayerEvent;
 }
 

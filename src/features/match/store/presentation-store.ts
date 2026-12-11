@@ -10,10 +10,43 @@
  * returns to the live PlayerView.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { PlayerView } from '../../../game/view/player-view';
+import type { PlayerView, ViewUnit } from '../../../game/view/player-view';
+import type { AnimStep } from '../ui/model/animation-timeline';
 import type { ProjectedEventEntry } from '../runtime/runtime-types';
 
-export type AnimationSpeed = 'NORMAL' | 'FAST' | 'SIMPLE';
+/** NORMAL 1× (default), FAST ≈ 2×, SIMPLE = essential feedback only, OFF = no animation. */
+export type AnimationSpeed = 'NORMAL' | 'FAST' | 'SIMPLE' | 'OFF';
+
+/** Viewport rectangle (CSS px) captured at the moment it is needed — never cached long-term. */
+export interface ScreenRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** One visual effect of a playing step (CSS / WAAPI animate it; the store is not per frame). */
+export interface ActiveEffect {
+  readonly id: number;
+  readonly step: AnimStep;
+  readonly startedAt: number;
+  readonly durationMs: number;
+  /** CAST of an own card: where the card was in the hand when it was submitted. */
+  readonly fromRect: ScreenRect | null;
+}
+
+/**
+ * Phase 3C Presentation State: what the board shows WHILE a batch plays (positions, HP and
+ * shields before / during the step, units hidden behind an effect, active effects). null =
+ * show the official PlayerView. It never feeds back into the authoritative state.
+ */
+export interface AnimationBoard {
+  readonly units: readonly ViewUnit[];
+  readonly hidden: readonly string[];
+  readonly effects: readonly ActiveEffect[];
+  /** Own cards that just entered the hand (draw animation). */
+  readonly freshCards: readonly string[];
+}
 export type PlaybackStatus = 'IDLE' | 'PLAYING' | 'SKIPPING';
 
 export interface PresentationState {
@@ -28,6 +61,8 @@ export interface PresentationState {
   readonly stream: string | null;
   /** Highest event seq of `stream` already handed to the queue (so nothing is queued twice). */
   readonly queuedThrough: number;
+  /** Presentation board of the playing batch (null = idle, official view shown). */
+  readonly board: AnimationBoard | null;
 }
 
 export interface PresentationActions {
@@ -42,6 +77,13 @@ export interface PresentationActions {
     snapshot: PlayerView | null,
     stream: string,
   ): boolean;
+  /**
+   * Phase 3C: start playing `stream` from `seq` (history up to it is never animated — a new
+   * subscription does not replay the match). Ignored for a non-active stream.
+   */
+  markThrough(stream: string, seq: number): void;
+  /** Publish the presentation board (only for the active stream; null = idle). */
+  setBoard(stream: string, board: AnimationBoard | null): void;
   /** Remove and return the next item (null when empty; playback becomes IDLE). */
   dequeue(): ProjectedEventEntry | null;
   /** Drop everything queued (skip / reconnect): the live PlayerView is shown at once. */
@@ -61,6 +103,21 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
     snapshot: null,
     stream: null,
     queuedThrough: 0,
+    board: null,
+    markThrough: (stream, seq) => {
+      const s = get();
+      if (s.stream !== stream) return;
+      set({
+        queue: [],
+        queuedThrough: Math.max(s.queuedThrough, seq),
+        snapshot: null,
+        board: null,
+      });
+    },
+    setBoard: (stream, board) => {
+      if (get().stream !== stream) return;
+      set({ board, playback: board === null && get().queue.length === 0 ? 'IDLE' : 'PLAYING' });
+    },
     enqueue: (events, snapshot, stream) => {
       const s = get();
       if (s.stream === null || s.stream !== stream) return false;
@@ -84,13 +141,13 @@ export function createPresentationStore(speed: AnimationSpeed = 'NORMAL'): Prese
       return head;
     },
     skip: () => {
-      set({ queue: [], playback: 'IDLE', snapshot: null });
+      set({ queue: [], playback: 'IDLE', snapshot: null, board: null });
     },
     setSpeed: (sp) => {
       set({ speed: sp });
     },
     reset: (stream = null) => {
-      set({ queue: [], playback: 'IDLE', snapshot: null, queuedThrough: 0, stream });
+      set({ queue: [], playback: 'IDLE', snapshot: null, queuedThrough: 0, stream, board: null });
     },
   }));
 }

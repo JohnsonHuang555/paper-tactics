@@ -2,7 +2,12 @@
 /** 設定: defaults for new matches + display. A running match keeps its own settings. */
 import Link from 'next/link';
 import { LOCAL_RULESET_IDS, TURN_TIME_OPTIONS } from '../runtime/match-settings';
-import { RULESET_LABEL, turnTimeLabel } from './model/preferences';
+import {
+  ANIMATION_SPEED_LABEL,
+  ANIMATION_SPEEDS,
+  RULESET_LABEL,
+  turnTimeLabel,
+} from './model/preferences';
 import { usePreferences } from './use-preferences';
 
 export function SettingsScreen() {
@@ -51,6 +56,27 @@ export function SettingsScreen() {
                 </button>
               ))}
             </div>
+          </div>
+          <div className="field">
+            <h3>戰鬥動畫速度</h3>
+            <div className="seg" data-anim-speed>
+              {ANIMATION_SPEEDS.map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  aria-pressed={prefs.animationSpeed === sp}
+                  data-speed={sp}
+                  onClick={() => {
+                    save({ ...prefs, animationSpeed: sp });
+                  }}
+                >
+                  {ANIMATION_SPEED_LABEL[sp]}
+                </button>
+              ))}
+            </div>
+            <p className="small muted" style={{ margin: '6px 0 0' }}>
+              只影響畫面演出；傷害、AP、計時與勝負不受影響。「減少動態」或系統的減少動態設定會改為簡化。
+            </p>
           </div>
           <div className="field">
             <h3>動態效果</h3>

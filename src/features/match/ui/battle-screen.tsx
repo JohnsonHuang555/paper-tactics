@@ -27,7 +27,11 @@ import { rulesetOf } from '../runtime/match-settings';
 import type { ActionPreview, ViewerKey } from '../runtime/runtime-types';
 import type { InteractionStore } from '../store/interaction-store';
 import type { MatchViewStore } from '../store/match-view-store';
-import type { PresentationStore } from '../store/presentation-store';
+import type { AnimationSpeed, PresentationStore } from '../store/presentation-store';
+import { browserTimeSource } from '../browser/browser-time-source';
+import { FxLayer } from './fx-layer';
+import { AnimationDirector, effectiveSpeed } from './model/animation-director';
+import { toScreenRect } from './model/fx-geometry';
 import { Board, type CellMark } from './board';
 import { CardFace, Hand } from './hand';
 import { posKey, samePos } from './model/board-coords';
@@ -35,6 +39,7 @@ import {
   actingPosition,
   actionFor,
   canConvert,
+  conversionStatus,
   finish,
   flowFrom,
   legalModes,
@@ -48,6 +53,7 @@ import {
 } from './model/card-flow';
 import { describeEvent } from './model/event-text';
 import {
+  clearIfOwner,
   beginOperation,
   type IntentResult,
   type OperationOrigin,
@@ -79,7 +85,24 @@ export interface BattleScreenProps {
   readonly remainingMs: number | null;
   readonly onRestart: () => void;
   readonly onHome: () => void;
+  /** Phase 3C: chosen animation speed and the reduce-motion preference. */
+  readonly animationSpeed: AnimationSpeed;
+  readonly reduceMotion: boolean;
+  readonly onAnimationSpeed: (s: AnimationSpeed) => void;
 }
+
+const SPEED_LABEL: Record<AnimationSpeed, string> = {
+  NORMAL: '正常',
+  FAST: '快速',
+  SIMPLE: '簡化',
+  OFF: '關閉',
+};
+const SPEED_NEXT: Record<AnimationSpeed, AnimationSpeed> = {
+  NORMAL: 'FAST',
+  FAST: 'SIMPLE',
+  SIMPLE: 'OFF',
+  OFF: 'NORMAL',
+};
 
 const fmt = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -149,18 +172,16 @@ export function BattleScreen(props: BattleScreenProps) {
     for (const u of view.units) unitTypes.current.set(u.id, u.type);
   }, [view]);
 
-  // safe projected events → Presentation Store (Phase 3C animates them) → action log
+  // action log: its OWN cursor over the projected events (non-destructive; the animation
+  // director consumes the Presentation queue independently — Phase 3C)
+  const logCursor = useRef(0);
   useEffect(() => {
-    const stream = s.eventStream;
-    const pres = props.presentation.getState();
-    if (pres.stream !== stream) return;
-    pres.enqueue(runtime.getEvents(viewer, pres.queuedThrough), null, stream);
+    const entries = runtime.getEvents(viewer, logCursor.current);
+    const last = entries.at(-1);
+    if (last === undefined) return;
+    logCursor.current = last.seq;
     const lines: { seq: number; text: string; seat: Seat | null }[] = [];
-    for (
-      let e = props.presentation.getState().dequeue();
-      e !== null;
-      e = props.presentation.getState().dequeue()
-    ) {
+    for (const e of entries) {
       const text = describeEvent(e.event, {
         viewer,
         unitTypes: unitTypes.current,
@@ -170,7 +191,50 @@ export function BattleScreen(props: BattleScreenProps) {
       if (text !== null) lines.push({ seq: e.seq, text, seat: evSeat });
     }
     if (lines.length > 0) setLog((l) => [...l, ...lines].slice(-40));
-  }, [s.eventStream, s.lastEventSeq, viewer, runtime, props.presentation, props.seatName]);
+  }, [s.eventStream, s.lastEventSeq, viewer, runtime, props.seatName]);
+
+  // ---------------------------------------------------------------- Phase 3C animation director
+  const pres = useStore(props.presentation);
+  const directorRef = useRef<AnimationDirector | null>(null);
+  useEffect(() => {
+    const d = new AnimationDirector({
+      time: browserTimeSource,
+      view: props.view,
+      presentation: props.presentation,
+      events: (v, after) => runtime.getEvents(v, after),
+    });
+    directorRef.current = d;
+    // a hidden tab never queues a long replay: catch up at once
+    const vis = () => {
+      if (document.visibilityState === 'hidden') d.skip();
+    };
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      d.dispose();
+      if (directorRef.current === d) directorRef.current = null;
+    };
+  }, [runtime, props.view, props.presentation]);
+  const [osReduced, setOsReduced] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setOsReduced(mq.matches);
+    const on = () => {
+      setOsReduced(mq.matches);
+    };
+    mq.addEventListener('change', on);
+    return () => {
+      mq.removeEventListener('change', on);
+    };
+  }, []);
+  const speed = effectiveSpeed(props.animationSpeed, props.reduceMotion || osReduced);
+  useEffect(() => {
+    props.presentation.getState().setSpeed(speed);
+  }, [speed, props.presentation]);
+  /** An animation is playing or waiting: board input pauses (skip is always available). */
+  const animating = pres.board !== null || pres.queue.length > 0;
+  const boardAreaRef = useRef<HTMLElement>(null);
 
   // a new view version (turn change, timeout, …) ends every operation of the old one
   useEffect(() => {
@@ -200,13 +264,22 @@ export function BattleScreen(props: BattleScreenProps) {
 
   const doSubmit = useCallback(
     (origin: OperationOrigin | null, action: MatchAction) => {
-      const st = props.interaction.getState();
       if (origin === null) return;
+      // Phase 3C: remember the card's hand slot before it leaves the hand (cast flight start)
+      if (action.type === 'PLAY_CARD') {
+        const el = document.querySelector<HTMLElement>(
+          `[data-card-id="${CSS.escape(action.cardInstanceId)}"] .card`,
+        );
+        directorRef.current?.noteCast(
+          action.cardInstanceId,
+          el === null ? null : toScreenRect(el.getBoundingClientRect()),
+        );
+      }
       const r = props.submit(origin, action);
-      // only clear the selection that THIS operation owned
-      if (st.origin?.clientActionId === origin.clientActionId) st.clear();
+      // F09: re-read the store; only the selection THIS operation owned is cleared — an old
+      // (refused) callback never clears a selection made in the meantime
+      clearIfOwner(props.interaction, origin);
       if (r.status === 'ACCEPTED') return;
-      st.clear();
       setToast(
         r.status === 'DROPPED' || r.status === 'STALE'
           ? '畫面已更新，操作未送出'
@@ -265,7 +338,7 @@ export function BattleScreen(props: BattleScreenProps) {
   };
 
   const selectCard = (c: CardInstance) => {
-    if (!myTurn || phase !== 'ACTION') return;
+    if (!myTurn || phase !== 'ACTION' || animating) return;
     const st = props.interaction.getState();
     if (st.selectedCardId === c.id) {
       st.clear();
@@ -333,7 +406,8 @@ export function BattleScreen(props: BattleScreenProps) {
   // ---------------------------------------------------------------- desktop drag (card → unit)
   const dragApi = usePointerDrag<CardInstance>(identity, props.nextId, {
     onStart: (c, origin) => {
-      if (!myTurn || phase !== 'ACTION' || legalModes(legal, c.id).length === 0) return;
+      if (!myTurn || phase !== 'ACTION' || animating || legalModes(legal, c.id).length === 0)
+        return;
       props.interaction.getState().selectCard(c.id, null, s.viewVersion, origin);
     },
     onDrop: (c, cell, origin) => {
@@ -362,7 +436,7 @@ export function BattleScreen(props: BattleScreenProps) {
 
   // ---------------------------------------------------------------- board clicks
   const onCell = (p: Position) => {
-    if (battle === null || !myTurn || phase !== 'ACTION') return;
+    if (battle === null || !myTurn || phase !== 'ACTION' || animating) return;
     if (dragApi.clickSwallowed()) return;
     const u = unitAt(battle, p);
     const st = props.interaction.getState();
@@ -535,8 +609,13 @@ export function BattleScreen(props: BattleScreenProps) {
     battle?.turn.turnNumber === 1 ? rules.turn.firstTurnActionPoints : rules.turn.actionPoints,
   );
   const turnLimit = rules.draw.totalTurnLimit;
-  const conversionLeft =
-    battle === null ? 0 : battle.turn.tacticalConversionUsed ? 0 : rules.tacticalConversion.perTurn;
+  // F08: the remaining quota is display; "can convert now" comes only from legal actions
+  const conversion = conversionStatus(
+    myTurn ? legal : [],
+    battle?.turn.tacticalConversionUsed ?? true,
+    rules.tacticalConversion.perTurn,
+  );
+  const conversionText = `額度 ${String(conversion.quota)}・${conversion.available ? '可轉換' : '目前無可轉換'}`;
   const enemyPublic = battle?.seats[enemySeat] ?? null;
   const enemyUnits = view.units.filter((u) => u.owner === enemySeat);
   const enemyCounts = UNIT_ORDER.map((t) => ({
@@ -547,6 +626,7 @@ export function BattleScreen(props: BattleScreenProps) {
   // ---------------------------------------------------------------- hint (one line)
   let hint: string;
   if (view.phase === 'REVEAL') hint = '亮陣：雙方佈陣公開';
+  else if (animating) hint = '行動演出中…（可略過）';
   else if (battle?.result != null) hint = '對局結束';
   else if (s.awaiting.kind === 'AI') hint = 'AI 思考中…';
   else if (!myTurn) hint = `${props.seatName(battle?.turn.activeSeat ?? 0)}的回合`;
@@ -745,23 +825,37 @@ export function BattleScreen(props: BattleScreenProps) {
         ) : null}
       </aside>
 
-      <main className="board-area">
+      <main className="board-area" ref={boardAreaRef}>
         <div className="status-line" role="status" aria-live="polite" data-hint>
           {hint}
         </div>
         <Board
           viewer={viewer}
-          units={view.units}
+          units={pres.board?.units ?? view.units}
+          hiddenUnits={pres.board === null ? undefined : new Set(pres.board.hidden)}
+          busy={animating}
           bases={view.bases}
-          marks={marks}
+          marks={animating ? new Map() : marks}
           selectedUnitId={selectedUnit?.id ?? null}
           canAct={flow === null && selectedUnit === null ? actionable : undefined}
-          unitTags={unitTags}
-          aim={aim}
+          unitTags={animating ? undefined : unitTags}
+          aim={animating ? null : aim}
           hot={dragApi.drag?.hot ?? null}
           onCell={onCell}
           onHover={setHover}
-          overlay={view.phase === 'REVEAL' ? <div className="reveal-banner">亮 陣</div> : null}
+          overlay={
+            view.phase === 'REVEAL' ? (
+              <div className="reveal-banner">亮 陣</div>
+            ) : pres.board !== null ? (
+              <FxLayer
+                board={pres.board}
+                viewer={viewer}
+                boardRef={boardAreaRef}
+                seatName={props.seatName}
+                unitById={(id) => pres.board?.units.find((u) => u.id === id)}
+              />
+            ) : null
+          }
         />
       </main>
 
@@ -811,7 +905,7 @@ export function BattleScreen(props: BattleScreenProps) {
               </div>
               <div className="kv">
                 <span>戰術轉換</span>
-                <b>{conversionLeft > 0 ? `可用 ${conversionLeft} 次` : '本回合已用'}</b>
+                <b data-conversion>{conversionText}</b>
               </div>
             </>
           ) : null}
@@ -867,7 +961,7 @@ export function BattleScreen(props: BattleScreenProps) {
             <span>
               手牌 {hand.length}/{rules.turn.handLimit}
             </span>
-            <span>轉換 {conversionLeft > 0 ? `可用 ${conversionLeft}` : '已用'}</span>
+            <span data-conversion-m>轉換 {conversionText}</span>
           </div>
         ) : null}
         {seat !== null && battle !== null ? (
@@ -883,8 +977,10 @@ export function BattleScreen(props: BattleScreenProps) {
                 ? { chosen: discard?.chosen ?? new Set(), need: discardNeed }
                 : null
             }
-            disabled={!myTurn || phase !== 'ACTION'}
+            disabled={!myTurn || phase !== 'ACTION' || animating}
+            fresh={pres.board?.freshCards ?? []}
             onCard={(c) => {
+              if (animating) return;
               if (dragApi.clickSwallowed()) return;
               if (phase === 'DISCARD' && myTurn) {
                 setDiscard((cur) => {
@@ -939,6 +1035,32 @@ export function BattleScreen(props: BattleScreenProps) {
                 </button>
               );
             })}
+          </div>
+        ) : null}
+        {animating ? (
+          <div className="anim-capsule" role="status" data-anim-capsule>
+            <span className="anim-dot" />
+            <span>動畫播放中</span>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-act="anim-speed"
+              onClick={() => {
+                props.onAnimationSpeed(SPEED_NEXT[props.animationSpeed]);
+              }}
+            >
+              速度：{SPEED_LABEL[props.animationSpeed]}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-act="skip-anim"
+              onClick={() => {
+                directorRef.current?.skip();
+              }}
+            >
+              略過 ⏭
+            </button>
           </div>
         ) : null}
         <div className="bar-row">
@@ -1104,7 +1226,7 @@ export function BattleScreen(props: BattleScreenProps) {
         </div>
       ) : null}
 
-      {battle?.result != null ? (
+      {battle?.result != null && !animating ? (
         <ResultDialog
           battle={battle}
           viewerSeat={seat}

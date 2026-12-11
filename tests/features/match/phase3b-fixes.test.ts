@@ -275,6 +275,7 @@ describe('F09 stale submission results', () => {
 describe('F10 presentation stream isolation', () => {
   const ev = (seq: number): ProjectedEventEntry => ({
     seq,
+    batch: seq,
     event: { type: 'AP_SPENT', seat: 0, amount: 1, remaining: 1 },
   });
 

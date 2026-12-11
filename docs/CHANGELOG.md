@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Phase 3C — Animation & Combat Feedback（2026-12-11，`feat/phase-3c-animation-combat-feedback`）
+沒有修改 Ruleset、兵種、卡牌效果 / AP、孤王、AI、計時政策；沒有模擬（0 場）。細節：`docs/ANIMATION_SPEC.md` §11。
+- 事件驅動動畫：投影事件加入公開 `batch`；`animation-timeline.ts`（事件 → 步驟、Presentation reducer）；`AnimationDirector`（可注入時間、stream / token 隔離、不重播歷史、略過、失敗恢復、追趕播放、積壓上限）；Presentation Store 加入 `board`、`setBoard`、`markThrough`、速度 `OFF`。
+- 十種卡牌、基本移動、四種攻擊、傷害 / 護盾吸收 / 破裂 / 取得、陣亡、抽牌、棄牌、戰術轉換、回合橫幅、終局印章；結算等最後一擊播完（或略過）才出現。
+- 設定：動畫速度 正常 / 快速 / 簡化 / 關閉（存入 Preferences；減少動態與系統設定 → 簡化）；播放中「略過 ⏭」與速度切換。
+- PR #12 P2：**F08** 戰術轉換「剩餘額度」與「目前是否可轉換（合法操作）」分開顯示；**F09** 提交被拒時以 `clearIfOwner` 重新讀取 Store，只清除同一操作的選取；**F10** 效果用棋盤相對百分比定位，卡牌飛行在開始時才讀取矩形，不快取座標。
+- 戰況紀錄改用自己的事件游標（不再與動畫共用破壞性佇列）。
+- 開發局面新增 `finale`（主帥擊殺終局驗收）。
+- 測試 1,760 → 1,790（+30）；`product-acceptance.py` 新增 `anim` 組與 6 支正式產品影片。
+
 ## Phase 3B.1 — Interaction Reliability & Mobile UX Refinement（2026-12-11，同一 PR #12）
 沒有修改 Ruleset、兵種、卡牌效果 / AP、孤王、AI；沒有模擬（0 場）。
 - **F01**：操作在「開始時」記住 event stream / viewer / view version / client action id（`beginOperation`、Interaction Store `origin`），提交時用原始身分（`createOperationSubmitter` 把原始 view version 當 `expectedViewVersion`）；適用棋子、卡牌、多步宣告、拖曳、棄牌、效果選單、投降確認、佈陣。舊操作即使在新狀態仍合法也會被丟棄。`bindMatchStores().submit()` 可帶入原始 `expectedViewVersion`。

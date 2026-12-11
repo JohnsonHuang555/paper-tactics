@@ -125,6 +125,8 @@ interface Active {
   state: MatchState;
   aiRandom: AgentRandomState | null;
   readonly logs: Logs;
+  /** Phase 3C: number of recorded engine results (one per action / system command). */
+  batches: number;
   /** `${seat}:${clientActionId}` — duplicates are per seat and per match. */
   readonly clientIds: Set<string>;
 }
@@ -206,6 +208,7 @@ export class LocalMatchController implements MatchRuntime {
       state: created.state,
       aiRandom: aiSeat === null ? null : createAgentRandomState(aiSeed, aiSeat),
       logs: { '0': [], '1': [], SPECTATOR: [] },
+      batches: 0,
       clientIds: new Set(),
     };
     this.record(created.events);
@@ -388,6 +391,7 @@ export class LocalMatchController implements MatchRuntime {
       state,
       aiRandom: aiSeat === null ? null : createAgentRandomState(aiSeed, aiSeat),
       logs: { '0': [], '1': [], SPECTATOR: [] },
+      batches: 0,
       clientIds: new Set(),
     };
     this.afterChange();
@@ -627,11 +631,15 @@ export class LocalMatchController implements MatchRuntime {
   private record(events: readonly MatchEvent[]): void {
     const m = this.m;
     if (m === null) return;
+    // Phase 3C action batch: every event of one engine result (one action or system command)
+    // shares a batch number — the animation player groups by it. Public, carries no data.
+    m.batches += 1;
+    const batch = m.batches;
     for (const v of VIEWER_KEYS) {
       const log = logOf(m.logs, v);
       for (const event of projectEventsForPlayer(events, v)) {
         // fresh projected objects → frozen, so callers can never edit the stored history
-        log.push(deepFreeze({ seq: (log.at(-1)?.seq ?? 0) + 1, event }));
+        log.push(deepFreeze({ seq: (log.at(-1)?.seq ?? 0) + 1, batch, event }));
       }
     }
   }

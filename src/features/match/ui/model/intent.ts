@@ -5,6 +5,7 @@
  * additionally rejects a stale view version and a repeated client action id.
  */
 import type { SubmitResult, ViewerKey } from '../../runtime/runtime-types';
+import type { InteractionStore } from '../../store/interaction-store';
 
 export interface ViewIdentity {
   readonly eventStream: string | null;
@@ -129,4 +130,16 @@ export function createOperationSubmitter(
       inFlight = false;
     }
   };
+}
+
+/**
+ * Phase 3C F09 — after an operation ends (accepted or refused) clear the selection ONLY if it
+ * still belongs to that operation: the store is read again now, so an old callback never
+ * clears a selection the player made in the meantime. Returns whether it cleared.
+ */
+export function clearIfOwner(store: InteractionStore, origin: OperationOrigin): boolean {
+  const st = store.getState();
+  if (st.origin?.clientActionId !== origin.clientActionId) return false;
+  st.clear();
+  return true;
 }

@@ -10,18 +10,30 @@ import {
   type LocalRulesetId,
   type TurnTimeLimit,
 } from '../../runtime/match-settings';
+import type { AnimationSpeed } from '../../store/presentation-store';
+
+export const ANIMATION_SPEEDS: readonly AnimationSpeed[] = ['NORMAL', 'FAST', 'SIMPLE', 'OFF'];
+export const ANIMATION_SPEED_LABEL: Record<AnimationSpeed, string> = {
+  NORMAL: '正常（預設）',
+  FAST: '快速（約 2 倍速）',
+  SIMPLE: '簡化',
+  OFF: '關閉',
+};
 
 export interface Preferences {
   readonly rulesetId: LocalRulesetId;
   readonly turnTime: TurnTimeLimit;
   /** Reduce motion (lifts / hover enlarge / spinning rings off). */
   readonly reduceMotion: boolean;
+  /** Phase 3C: battle animation speed (display only; never affects the game). */
+  readonly animationSpeed: AnimationSpeed;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   rulesetId: DEFAULT_LOCAL_RULESET_ID,
   turnTime: DEFAULT_TURN_TIME,
   reduceMotion: false,
+  animationSpeed: 'NORMAL',
 };
 
 export const PREFERENCES_KEY = 'paper-tactics:prefs:v1';
@@ -43,7 +55,9 @@ export function parsePreferences(raw: string | null): Preferences {
   const turnTime =
     TURN_TIME_OPTIONS.find((opt) => JSON.stringify(opt) === JSON.stringify(t)) ??
     DEFAULT_PREFERENCES.turnTime;
-  return { rulesetId, turnTime, reduceMotion: o['reduceMotion'] === true };
+  const animationSpeed =
+    ANIMATION_SPEEDS.find((x) => x === o['animationSpeed']) ?? DEFAULT_PREFERENCES.animationSpeed;
+  return { rulesetId, turnTime, reduceMotion: o['reduceMotion'] === true, animationSpeed };
 }
 
 export const turnTimeLabel = (t: TurnTimeLimit): string =>
