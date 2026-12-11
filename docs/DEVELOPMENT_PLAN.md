@@ -136,6 +136,7 @@
 - **前置**：Phase 1 Engine API 穩定（`getLegalActions`、`projectPlayerState` 介面不再變動）；Phase 1E PR review 通過。設計輸入：[UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)（Ruleset v1.3，含孤王倒數 UI）。
 - **交付**：Claude Design 製作首頁、模式選擇、教學、秘密佈陣、等待、亮陣、戰鬥棋盤、卡牌操作、回合提示、結算；Desktop / Mobile。
 - **驗收**：每個畫面對應 Engine 的狀態與錯誤碼；佈陣介面涵蓋 GDD §8.3 全部 15 項需求。
+- **Phase 2 完成內容（等待 Design Review）**：Desktop / Mobile 設計、設計系統、畫面流程、元件狀態、可操作互動原型（打包正式引擎；流程 A–F、39 個情境）、81 張 PNG、規格與操作說明、Phase 3 交接（UI_PROTOTYPE_SPEC、DESIGN_SYSTEM、PHASE3_FRONTEND_HANDOFF）。新手教學不在本階段範圍。
 
 ## Phase 3 — Playable Local Prototype
 - **前置**：Phase 2 設計確認。

@@ -298,6 +298,40 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-1E1-4 | UI_DESIGN_BRIEF 移除「Go 後端」，改為與後端技術無關的 Server-authoritative Online Multiplayer，並引用既有 Q15 | 沒有任何 Go 後端的使用者決策（「Go 後端」來自舊 repo paper-warfare 的設計，GDD_REVIEW）；既有決策為 Q15（TypeScript Engine + Next.js + Supabase） | — |
 | T-1E1-5 | 佈陣 Undo 標記為待開發；結算畫面不在 PlayerView 的歷史資料標記為未來由安全投影事件取得 | 不捏造資料、不擅自擴充 Engine | Phase 3 |
 
+## 5.14 Phase 2：UI/UX 設計與互動原型（2026-12-10）
+
+規則、數值、引擎、AI 皆未修改。以下為技術決策；畫面設計上的選擇（D1–D8）列在 UI_PROTOTYPE_SPEC §5，等待 Design Review。
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-2-1 | 原型直接打包正式引擎（esbuild 單一 HTML），不自寫規則 | 所有示範操作必然符合 v1.3 | — |
+| T-2-2 | UI 的合法操作一律取自 `createAgentContext(...).legalActions`；預覽用權威端對副本 `applyMatchAction` 試算 | 不重寫規則；渲染層不持有 MatchState | Phase 3：移到 Web Worker |
+| T-2-3 | 多步驟卡牌由合法動作列表推導步驟（`design/prototype/src/cards.ts`） | 與引擎完全一致，且適用全部 10 張卡 | — |
+| T-2-4 | 原型為 vanilla TS + 字串模板，不建立 React 專案 | 本階段禁止開始正式 React 實作 | Phase 3 |
+| T-2-5 | `design/**` 不進 ESLint（非產品程式碼），但納入 `npm run typecheck` | 保持 CI 嚴格度，不讓原型降低產品 lint 規則 | Phase 3 |
+| T-2-6 | PNG 不進 git，以 capture 腳本重現並以 ZIP 分享 | 避免 15 MB 二進位檔進入歷史 | — |
+| T-2-7 | 動畫由投影事件驅動（快照 → 事件 → 佇列 → Presentation State → PlayerView），動畫不計算規則 | Phase 2 Addendum §6；略過 / 重連可直接同步 | Phase 3 |
+| T-2-8 | 孤王觸發 / 最後回合動畫由 `getLoneKingCountdowns` 前後比較推導，不新增引擎事件 | 不修改引擎；與畫面同一公式 | 若 Phase 3 需要可加投影事件 |
+| T-2-9 | 動畫影片 / GIF 不進 git，以 `record.py` 重現並以 ZIP 分享 | 約 19 MB | — |
+
+## 5.15 Gameplay UX Refinement V2（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-2-10 | 騎兵 1~2 格做成原型限定 Ruleset `v1.4-playtest`（衍生自 v1.3），不改 `src/game` | 仍在設計原型階段；不可靜默修改歷史 Ruleset；引擎無版本註冊依賴，衍生物件可直接用於 createMatch / AI / Replay | 第二次真人試玩後：決定是否在 `src/game/config` 正式新增並補測試 |
+| T-2-11 | 回合時間是主機設定（session），不改 `rules.turn.turnSeconds` | 引擎沒有時鐘，超時由主機送 `TIMEOUT` | 線上模式另定 |
+| T-2-12 | 兩種模式的卡以兩組合法動作的聯集作為選擇樹；同一組選擇有多個完整動作時，以 AP 與引擎預覽比對，相同才合併送專屬，不同則讓玩家選 | 去掉模式步驟，又不替玩家決定效果 | — |
+| T-2-13 | 基本攻擊預設不確認（設定保留） | 試玩回饋；目標格已顯示預覽傷害 | 第二次試玩 |
+
+## 5.16 Gameplay UX V2.1（2026-12-10）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-2-14 | 出牌卡片飛向「效果落點」（由後續投影事件推得：攻擊目標 / 加護盾棋子 / 移動棋子），印記與效果重疊播放 | F03：讓出牌與結果在空間上連起來，又控制在約 0.5~0.8 秒 | Phase 3 實測 |
+| T-2-15 | Mobile 選卡時不新增版面元素；提示放狀態列、按鈕放固定操作列、選單用浮動層 | F04：棋盤位置固定、手牌不被壓縮 | — |
+| T-2-16 | 目標預估標籤放在目標格上方 | F04：不遮擋正在操作的目標 | — |
+| T-2-17 | V2.1 交付物另存 `design/screenshots/v2.1/`，只含受影響畫面 | 避免 ZIP 混入舊版設計稿 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

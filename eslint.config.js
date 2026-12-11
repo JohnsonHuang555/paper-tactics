@@ -38,6 +38,8 @@ export default tseslint.config(
       'docs/**',
       'fixtures/**',
       'reports/**',
+      // Phase 2 design prototype (not product code; typechecked by design/prototype/tsconfig.json)
+      'design/**',
     ],
   },
   js.configs.recommended,

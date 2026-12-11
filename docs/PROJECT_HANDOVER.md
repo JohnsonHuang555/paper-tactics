@@ -1,19 +1,21 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：Phase 1E.1（2026-12-10）。
+> 簡短導覽，細節一律連到原文件。最後更新：Phase 2（2026-12-10）。
 
 ## 目前狀態
 - 規則 / 數值：**正式 Ruleset `v1.3`**（Phase 1E）= `v1.2-baseline` + 孤王倒數 5 個己方回合（[GAME_RULES.md §7.6](GAME_RULES.md)、[DECISION_LOG.md §5.12](DECISION_LOG.md)）。新對局預設 `DEFAULT_RULESET = V1_3`。`v1.2-baseline` 保留為歷史版本（所有 1D 實驗、7,200 場基準、測試 fixture 預設），可照常驗證與 replay；replay 拒絕跨版本。
 - **v1.3 沒有做正式 7,200 場平衡驗證**；v1.3 與 A3（`exp-lk-5`）行為等價由測試證明（`tests/game/regression/ruleset-v1.3.test.ts`、`tests/simulator/ruleset-v1.3-sim.test.ts`）。
 - 版本：`ENGINE_VERSION` phase-1c、`ENGINE_RANDOM_VERSION` 2、`AI_POLICY_VERSION` 1D.3a、預設 AI `BASELINE_1D1B`（皆未變）。
-- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b、1D.3b.1）、正式化 v1.3 與 UI 設計需求（1E，待 review）。
-- 最新階段：**Phase 1E / 1E.1**——分支 `feat/phase-1e-ruleset-v1.3`（PR #9）。1E.1 只修正 UI 交接規格，並新增倒數顯示用的共用純函式 `getLoneKingCountdowns`（view 層，不改 Engine）。
-- 下一步：PR #9 review 通過後進入 **Phase 2 Claude Design**，輸入為 [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md)。
+- 已完成：引擎（1C）、AI（1D.1–1D.1b）、模擬器（1D.2–1D.2b）、AI 校準（1D.3a、1D.3a.1）、規則敏感度與正式平衡實驗（1D.3b、1D.3b.1）、正式化 v1.3 與 UI 設計需求（1E / 1E.1，PR #9 已合併）。
+- 最新階段：**Phase 2 UI/UX 設計與互動原型**——分支 `design/phase-2-ui-prototype`，等待 Design Review。原型：`design/prototype/dist/paper-tactics-prototype.html`（打包正式引擎，所有操作由引擎判定）；文件：[UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[ANIMATION_SPEC.md](ANIMATION_SPEC.md)（Addendum：事件驅動動畫與 Showcase `#/animations`）、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)；PNG 以 `python3 design/screenshots/capture.py` 產生（不進 git，以 ZIP 分享）。規則、數值、引擎、AI 皆未修改。
+- **Gameplay UX Refinement V2**（第一次真人試玩後，同一 PR #10）：回合時間設定（不限時／30／45 預設／60／90）、棋盤優先出牌流程（不先選模式、最後一下即出牌、效果不同才顯示小選單、⇄ 0 AP 快捷轉換、拖曳、預覽傷害與方向線）、出牌小卡飛行動畫、騎兵基礎移動 1~2 格的**真人測試規則 `v1.4-playtest`**（只在 `design/prototype/src/rulesets.ts`，未經平衡驗證，產品使用前需同步到 `src/game/config` 並保留 v1.3）。驗證：`npm run design:check`（騎兵回歸，真引擎）、`python3 design/screenshots/v2_acceptance.py`（21 項實際操作驗收）。細節：[UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md)。正式引擎、v1.3、AI、模擬皆未修改。目前等待第二次真人試玩。
+- **Gameplay UX V2.1**（Design Review F01–F05 修正，同一 PR #10）：回合時間設計稿統一、單行提示與目標預估、出牌「飛向目標＋水墨印記」動畫（約 0.5~0.8 秒）、Mobile 選卡版面穩定（390 / 360px）、騎兵 A/B/C 情境。交付物以 `design/screenshots/v21_deliver.py` 產生（只含受影響畫面）。Phase 3 必做項目見 [PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md) §0（特別是 H1：騎兵 v1.4-playtest 需同步正式引擎、不可修改 v1.3）。目前等待最後一次 Design Review。
+- 下一步：Design Review 決定 UI_PROTOTYPE_SPEC §5 的 D1–D8 → Phase 3（Playable Local Prototype）。**不要**自行進入 Phase 3。
 - UI 交接要點（細節見 UI_DESIGN_BRIEF）：
   - 渲染層只讀 PlayerView 與投影事件；合法操作查詢目前需要權威狀態，由權威端（伺服器 / 本機權威模組）計算後交給畫面——此分層是 Phase 3 工作。
   - 孤王倒數一律用 `getLoneKingCountdowns`；「在己方回合成為孤王」在正式規則中不可達。
   - 線上為 Server-authoritative（既有決策 Q15：TypeScript Engine + Next.js + Supabase）；**沒有 Go 後端**（那是舊 repo paper-warfare 的設計）。
-  - 待開發：佈陣 Undo、結算畫面的歷史細節（需安全事件紀錄）、佈陣 / 亮陣投降（O-1C-2）、hot-seat 測試用回合時間（需決策）。**不要**自行進入 Phase 2。
+  - 待開發：佈陣 Undo、結算畫面的歷史細節（需安全事件紀錄）、佈陣 / 亮陣投降（O-1C-2）、hot-seat 測試用回合時間（需決策）。Phase 3 待辦清單見 PHASE3_FRONTEND_HANDOFF §7。
 
 ### 1D.3b 實驗狀態與 checkpoint
 | 實驗 | 狀態 | 結果目錄（gitignored） |
@@ -38,6 +40,7 @@ npx tsx scripts/simulator/balance-report.ts --run reports/1d3b/formal/formal-s1-
 | AI 校準（1D.3a） | [AI_CALIBRATION_PLAN.md](AI_CALIBRATION_PLAN.md)、[AI_CALIBRATION_REPORT.md](AI_CALIBRATION_REPORT.md)、[ARCHER_PRESSURE_PROFILE.md](ARCHER_PRESSURE_PROFILE.md) |
 | 模擬器 / 實驗 | [SIMULATOR_IMPLEMENTATION.md](SIMULATOR_IMPLEMENTATION.md)、[EXPERIMENT_CONFIG_SPEC.md](EXPERIMENT_CONFIG_SPEC.md)、[EXPERIMENT_REPORT_SPEC.md](EXPERIMENT_REPORT_SPEC.md)、[BALANCE_SIMULATION_SPEC.md](BALANCE_SIMULATION_SPEC.md) |
 | UI 設計需求（Phase 2 輸入） | [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md) |
+| UI 設計與原型（Phase 2） | [UI_PROTOTYPE_SPEC.md](UI_PROTOTYPE_SPEC.md)、[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)、[ANIMATION_SPEC.md](ANIMATION_SPEC.md)、[PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md)、`design/prototype/README.md` |
 | 測試 | [TESTING_SPEC.md](TESTING_SPEC.md) |
 | 決策與變更 | [DECISION_LOG.md](DECISION_LOG.md)、[CHANGELOG.md](CHANGELOG.md) |
 

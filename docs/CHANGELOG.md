@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## Phase 2 — Gameplay UX V2.1 Final Refinement（2026-12-10，同一 PR #10）
+只處理 Design Review F01–F05；美術、兵種數值、卡牌 AP / 效果、AI、正式引擎、v1.3 皆未修改；沒有執行模擬。細節：`docs/UX_REFINEMENT_V2.md` §8。
+- F01：所有新版設計稿統一回合時間 不限時／30／45（預設）／60／90；設計系統頁加入 ∞ 計時器。
+- F02：單行提示、可用卡狀態、目標上方預估（傷害 / 擊殺、剋 +1、盾 n）、帶箭頭的攻擊方向線。
+- F03：出牌動畫改為 手牌浮起 → 飛向目標 → 放大＋水墨印記 → 效果 → 進棄牌堆；受擊與傷害重疊；單次出牌約 0.57~0.73 秒。
+- F04：Mobile 選卡不插入面板（提示在狀態列、按鈕在固定操作列、選單浮在手牌上方）；390 / 360px 棋盤不位移；堅守陣地選單顯示護盾 +2 / +1；360px 頂列不換行。
+- F05：騎兵三組情境 A / B / C（`cav-a-open`、`cav-b-blocked`、`cav-c-zoc`）與示範；確認需在 Phase 3 同步正式引擎。
+- 交付：`design/screenshots/v21_deliver.py`（只產生受影響的 22 張 PNG 與 7 支影片）；驗收 28 項；PHASE3_FRONTEND_HANDOFF 新增 §0（H1–H8）與 V2.1 狀態機。
+
+## Phase 2 — Gameplay UX Refinement V2（2026-12-10，同一 PR #10）
+正式引擎、v1.3、AI、成本、卡牌效果、孤王規則皆未修改；沒有重跑實驗或校準。細節：`docs/UX_REFINEMENT_V2.md`。
+- 回合時間：開局前選 不限時／30／45（預設）／60／90；不限時顯示 ∞、不會超時；行動與棄牌共用；佈陣 60 秒。
+- 出牌流程：棋盤優先；兩種模式的卡不先選模式；完整宣告最後一下即送出；效果不同才顯示就地小選單；「完成出牌」；萬箭齊發 / 鐵騎衝鋒卡旁 ⇄ 0 AP；桌面拖曳 / hover 放大；預覽傷害標籤與攻擊方向線；Esc / 空白取消；基本攻擊不再確認（設定可開）。
+- 動畫：出的卡以小卡從手牌飛到棋盤邊、結束後飛入棄牌堆（取代中央卡名橫幅）。
+- 真人測試規則 `v1.4-playtest`（原型限定）：騎兵基礎移動 1~2 格；對局設定可切回 v1.3。`npm run design:check` 以真引擎檢查 §8 回歸項目（含 AI、PlayerView、Replay 版本相容）。
+- 新情境 `cav-2`、`cav-zoc1`、`timer-unlimited`、`card-flow`；新示範 `cav-2`、`cav-zoc1`、`cav-2-attack`；新截圖 `*-v2-*`；驗收腳本 `design/screenshots/v2_acceptance.py`。
+
+## Phase 2 Addendum — Game Animation & Combat Feedback（2026-12-10，同一 PR #10）
+規則、數值、引擎、AI 都不變；沒有執行模擬。
+- 事件驅動動畫：`design/prototype/src/anim.ts`（`Stage`：投影事件 → 動畫佇列 → Presentation State），接入所有戰鬥操作與 AI 回合；輸入鎖定、略過、正常 / 快速 / 簡化、`prefers-reduced-motion`。
+- 效果：選取、合法提示、移動（高速 / 旋身 / 阻擊）、四種攻擊（印章斬、墨刃、弧線箭、突擊）、十張卡牌、傷害 / 相剋 / 卡牌加成、護盾、陣亡、抽牌 / 棄牌 / 戰術轉換、AP、回合切換、佈陣鎖定、亮陣、孤王觸發與最後回合、終局（斬首 / 攻陷 / 孤王 / 和局）、結算印章。
+- Animation Showcase `#/animations`（33 個示範，28 個由引擎真實事件驅動）。
+- 文件：`docs/ANIMATION_SPEC.md`；更新 DESIGN_SYSTEM、UI_PROTOTYPE_SPEC、PHASE3_FRONTEND_HANDOFF、DECISION_LOG（T-2-7～9）。
+- 匯出：`design/screenshots/record.py`（showcase-all.mp4、mobile-battle.mp4、29 個 GIF）；PNG 88 張。
+
+## Phase 2 — UI/UX Design & Interactive Prototype（2026-12-10）
+規則、數值、`ENGINE_VERSION`、`ENGINE_RANDOM_VERSION`、`AI_POLICY_VERSION`、預設 AI、所有 hash 都不變；沒有執行任何模擬。
+- 互動原型 `design/prototype/`（單一 HTML，打包正式引擎 v1.3）：主畫面、對局設定、秘密佈陣、等待與亮陣、戰鬥（選取、移動、攻擊預覽、10 張卡牌、模式選擇、多步驟宣告、戰術轉換、棄牌、孤王倒數、AI 逐步播放）、本機雙人遮蔽、結算（7 種原因）、規則與設定、開發者沙盒（預留）、設計系統頁、畫面流程頁、39 個情境。
+- 文件：`DESIGN_SYSTEM.md`、`UI_PROTOTYPE_SPEC.md`、`PHASE3_FRONTEND_HANDOFF.md`；更新 PROJECT_HANDOVER、DEVELOPMENT_PLAN、DECISION_LOG §5.14。
+- 工具：`npm run design:build`、`npm run design:typecheck`（併入 `typecheck`）、`design/screenshots/capture.py`（81 張 PNG）。
+
 ## Phase 1E.1 — UI Design Handoff Fix（2026-12-10，同一 PR #9）
 規則、數值、Engine 判負語意、AI、所有 hash 都不變；沒有新增模擬。
 - F01：`docs/UI_DESIGN_BRIEF.md` §11 重寫孤王倒數顯示契約（全域回合 / 剩餘己方回合 / 是否含本回合 / 截止回合 / FINISHED 歷史，雙孤王、DISCARD、最後一回合、回合上限先到）；新增共用純函式 `getLoneKingCountdowns`（`src/game/view/lone-king-countdown.ts`，公開 API）。確認「在己方回合成為孤王」在正式合法操作中不可達，GAME_RULES §7.6 範例修正。
