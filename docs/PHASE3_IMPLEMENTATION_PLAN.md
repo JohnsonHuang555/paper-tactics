@@ -1,8 +1,8 @@
 # Phase 3 Implementation Plan
 
-> Phase 3 = Playable Local Prototype（DEVELOPMENT_PLAN）。拆成 3A（本 PR）與 3B。設計基準：Gameplay UX V2.1（已通過 Design Review）。
+> Phase 3 = Playable Local Prototype（DEVELOPMENT_PLAN）。拆成 3A（PR #11，已合併）、3B（本 PR）與 3C（動畫系統）。設計基準：Gameplay UX V2.1（已通過 Design Review）。
 
-## Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（本 PR，完成，等待 Code Review）
+## Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（PR #11，已合併）
 
 | # | 項目 | 狀態 | 位置 |
 |---|---|---|---|
@@ -18,22 +18,48 @@
 | 10 | Runtime Debug Page | ✅ | `/dev/runtime` |
 | 11 | 測試與文件 | ✅ | [TESTING_SPEC.md](TESTING_SPEC.md) §24、[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md) |
 
-## Phase 3B — Playable Battle UI（下一階段，尚未開始）
+## Phase 3B — Core Battle Interaction & Player UI（本 PR，完成，等待 Code Review）
 
-依 [PHASE3_FRONTEND_HANDOFF.md](PHASE3_FRONTEND_HANDOFF.md) §0（H2–H8）與 [DESIGN_INDEX.md](DESIGN_INDEX.md) 的 V2.1 設計稿：
+正式入口：`npm run dev`（或 `npm run build && npm run start`）→ `http://localhost:3000/`。
 
-1. 正式畫面：首頁、對局設定（規則版本、模式、回合時間 ∞/30/45/60/90）、秘密佈陣（拖放 / 點擊、預設陣型、預算）、亮陣、戰鬥、結算、規則頁、設定。
-2. 棋盤優先操作：選卡（點擊 / 桌面拖曳）→ 棋盤高亮 → 最後合法目標即出牌；效果不同才顯示小選單；「完成出牌」；⇄ 0 AP；目標預估（傷害 / 擊殺、剋 +1、盾 n）與方向箭頭；Esc / 空白取消。合法性一律來自 `getLegalActions` / `getNextCardChoices`，「效果相同」以預覽比對（需新增 Runtime 端預覽查詢：對副本 dry-run，見下方待辦）。
-3. 動畫系統：Presentation Store 播放器（V2.1 出牌：浮起 80 → 飛向落點 200 → 印記 140 重疊；攻擊 / 傷害重疊；正常 / 快速 / 簡化；略過後狀態一致）。
-4. Mobile 版面（390 / 360px 棋盤不位移；選單浮在手牌上方）。
-5. 本機雙人換手遮罩（遮罩時不渲染任何私密資料）。
-6. 無障礙（格子 button、aria-label、鍵盤、`role=status`）。
-7. E2E：把 `design/screenshots/v2_acceptance.py` 的 28 項改寫成對正式 UI 的 Playwright 測試。
+| # | 項目 | 狀態 | 位置 |
+|---|---|---|---|
+| 0 | PR #11 P2：F08 Worker 回應完整驗證、F09 過期提交結果、F10 動畫 stream 隔離 | ✅ | `runtime/ai-runner.ts`（`isAiDecisionResponse`）、`store/match-view-store.ts`、`store/presentation-store.ts`、Controller instance id |
+| 1 | 首頁（單人 / 本機雙人 / 規則 / 設定；線上、積分「尚未開放」） | ✅ | `src/app/page.tsx` |
+| 2 | 對局設定（v1.4-playtest 預設 / v1.3；不限時 / 30 / 45 預設 / 60 / 90；佈陣固定 60） | ✅ | `ui/setup-screen.tsx`（開始後凍結於 Runtime Match Settings） |
+| 3 | 秘密佈陣（預設陣型、自動補齊、放置 / 移動 / 移除 / 清除 / 確認、倒數；桌面點擊 + 拖放、手機點擊） | ✅ | `ui/deployment-screen.tsx`、`ui/model/deployment-model.ts` |
+| 4 | 亮陣（3 秒）與戰鬥版面（V2.1 外觀；己方永遠在下方） | ✅ | `ui/battle-screen.tsx`、`ui/board.tsx`、`ui/model/board-coords.ts`、`ui/game.css` |
+| 5 | 基本棋子操作（兩下完成、無確認；移動 / 攻擊標記形狀不同；已動 / 已攻 / AP 不足 / 立即獲勝） | ✅ | `ui/model/unit-flow.ts` |
+| 6 | 棋盤優先出牌（10 種卡；效果不同才顯示選單；完成出牌；衝鋒攻陷本陣不問目標） | ✅ | `ui/model/card-flow.ts`（`getNextCardChoices` + 合法操作 + 預覽） |
+| 7 | 桌面拖曳 / 手機點擊；非法放下不消耗；Esc / 空白取消；防重複提交 | ✅ | `ui/use-pointer-drag.ts`、`ui/model/intent.ts` |
+| 8 | 傷害預覽（基礎 / 相剋 / 卡牌 / 護盾 / 實際損失 / 擊殺） | ✅ | Runtime `previewAction`（引擎副本試算） |
+| 9 | 0 AP 戰術轉換快捷鈕 | ✅ | `ui/hand.tsx` |
+| 10 | 計時（∞ / 秒數）、結束回合、棄牌階段 | ✅ | `battle-screen.tsx` |
+| 11 | 提交安全（stream / viewer / viewVersion / clientActionId） | ✅ | `ui/model/intent.ts` |
+| 12 | 本機雙人換手遮罩（佈陣與每次換手） | ✅ | `ui/match-app.tsx` |
+| 13 | AI 回合（思考中 / AI 行動紀錄 / 結束） | ✅ | Worker AI；事件經 Presentation Store → 戰況紀錄 |
+| 14 | 孤王倒數顯示（`getLoneKingCountdowns`） | ✅ | `battle-screen.tsx` |
+| 15 | 結算（勝 / 負 / 和、正式原因、總回合、存活兵力、再來一局、回首頁；投降確認） | ✅ | `battle-screen.tsx` `ResultDialog` |
+| 16 | 規則頁、設定頁（預設規則 / 時間 / 減少動態，只影響之後的對局） | ✅ | `src/app/rules`、`src/app/settings` |
+| 17 | 測試與瀏覽器驗收 | ✅ | [TESTING_SPEC.md](TESTING_SPEC.md) §26、`scripts/web/product-acceptance.py` |
 
-Phase 3B 需要的 Runtime 小擴充（不改規則）：
+### 與 V2.1 設計稿的差異（不改規則）
+- 效果選單（堅守陣地等）放在手牌旁的操作區，而不是浮在棋盤上：保證不遮住合法目標（§8 要求）。
+- 傷害明細在桌面右側面板（滑鼠移到目標時）；手機只顯示目標上方的預估標籤（−n / 擊殺、剋 +n、盾 n）。
+- 方向線為虛線（無箭頭頭部）；目標 ≤ 4 個時全部顯示，否則只顯示滑鼠所在目標。
+- 出牌飛行、水墨印記、攻擊 / 傷害數字 / 死亡動畫屬 Phase 3C；目前用戰況紀錄文字呈現 AI 與己方行動。
+- 手機版沒有左右面板：雙方兵力 HP 直接看棋子，孤王倒數顯示在棋盤下方。
 
-- `previewAction(seat, action)`：對權威狀態副本試算，只回單位 HP / 護盾差異、位移與結果（原型 `authority.ts preview` 的正式版），供「效果是否相同」與目標預估。
-- 孤王倒數：Snapshot 附 `getLoneKingCountdowns` 結果（公開資料）。
+### 已知限制
+- 本機資訊隔離是架構邊界，不是防作弊（同一瀏覽器記憶體）。
+- 本機雙人遮罩期間計時不暫停（沿用既有計時規則，未新增規則）；遮罩中若對方超時，遮罩對象會跟著改變。記為 UX 待觀察。
+- 結算不含歷史統計（需要安全事件紀錄；未自行發明統計）。
+- 10 種卡的瀏覽器驗收使用 `?scenario=`（僅開發頁開啟時有效）載入引擎驗證過的準備局面，在同一個正式戰鬥畫面操作；一般對局隨機手牌無法保證每種卡。
+- 瀏覽器驗收需要 Playwright + Chrome，未進 CI。
+
+## Phase 3C — 動畫系統（下一階段，尚未開始）
+
+交接：Phase 3B 已把安全投影事件依 stream 送進 Presentation Store（`enqueue` 只接受目前 stream，舊 stream 不會切換或還原資料），目前直接 `dequeue` 成戰況文字。Phase 3C 改為依 [ANIMATION_SPEC.md](ANIMATION_SPEC.md) 播放（出牌飛行、水墨印記、攻擊 / 箭雨 / 衝鋒、傷害數字、護盾、死亡、結算），播放期間以 `snapshot` 呈現事件前畫面；播放只讀事件，**不得**再次結算。
 
 ## 不在 Phase 3 範圍
 

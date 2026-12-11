@@ -1,4 +1,4 @@
-# Frontend Architecture（Phase 3A）
+# Frontend Architecture（Phase 3A / 3B）
 
 > Next.js App Router + React + TypeScript + Tailwind CSS + Zustand。Phase 3A 只建立基礎與 Runtime；正式戰鬥 UI 在 Phase 3B 依 Gameplay UX V2.1 實作。
 
@@ -24,8 +24,15 @@ src/
     store/                    Zustand stores（vanilla；同上限制）
     browser/                  瀏覽器接線：時間來源、真實 Web Worker 工廠（+ 開發用崩潰注入）、React hooks
     dev/                      /dev/runtime 的 Debug 元件（開發用）
+    ui/                       Phase 3B 玩家介面
+      model/                  純 TS（同 runtime 的 ESLint 限制、有單元測試）：board-coords、card-flow、
+                              unit-flow、deployment-model、intent、event-text、preferences、text（V2.1 文案）
+      *.tsx / *.ts            React 元件：match-app、setup / deployment / battle / settings screen、
+                              board、hand、use-pointer-drag、use-preferences；game.css（V2.1 視覺）
   app/                        Next.js App Router
-    layout.tsx, page.tsx      根版面、Phase 3A 佔位首頁
+    layout.tsx, page.tsx      根版面、首頁（玩家入口）
+    play/page.tsx             對局（?mode=ai | hotseat；?scenario= 僅開發頁開啟時有效）
+    rules/, settings/         規則頁、設定頁
     dev/                      開發頁面（layout 以 devPagesEnabled() 把關）
       runtime/page.tsx        Runtime Debug Page
 ```
@@ -34,7 +41,7 @@ TypeScript 設定：
 
 | 檔案 | 範圍 | lib |
 |---|---|---|
-| `tsconfig.json` | engine、runtime、store、tests | ES2022（無 DOM） |
+| `tsconfig.json` | engine、runtime、store、`ui/model`、tests | ES2022（無 DOM） |
 | `tsconfig.engine.json` | `src/game` | ES2022，無 Node types |
 | `tsconfig.web.json` | `src/app`、`src/features`、`next.config.ts` | + DOM、JSX（Next 使用：`typescript.tsconfigPath`） |
 
@@ -46,7 +53,8 @@ TypeScript 設定：
 Engine ──▶ LocalMatchController ──getSnapshot/subscribe──▶ bindRuntime ──▶ Match View Store ──▶ React
                     ▲                                                     Interaction Store（未提交的選擇）
                     └──────── submitAction / getLegalActions / getNextCardChoices ◀── UI 事件
-           getEvents ──▶ Presentation Store（動畫佇列；Phase 3B 實作播放）
+           previewAction ─▶ 傷害預覽 / 效果是否相同（引擎副本試算，不改狀態）
+           getEvents ──▶ Presentation Store（只收目前 stream；Phase 3B 轉成戰況文字，Phase 3C 播放動畫）
 ```
 
 ## 4. Zustand Store 邊界
@@ -64,7 +72,7 @@ Engine ──▶ LocalMatchController ──getSnapshot/subscribe──▶ bindR
 ## 5. 開發頁面與正式入口
 
 - `/dev/*` 只在 `next dev` 可用；`next build` + `next start` 預設 404，除非執行時設 `PAPER_TACTICS_DEV_PAGES=1`（本機驗證正式建置用）。另設 `robots: noindex`。
-- `/` 是 Phase 3A 佔位頁；正式玩家入口在 Phase 3B 建立。
+- `/` 是玩家入口（Phase 3B）：單人對戰、本機雙人、遊戲規則、設定；線上對戰與積分賽顯示「尚未開放」。
 - `next.config.ts` 關閉 `next dev` 自動寫入 `AGENTS.md`（`agentRules: false`、`experimental.agentUpgrade: false`）。
 
 ## 6. 指令
@@ -75,5 +83,17 @@ npm run dev            # http://localhost:3000（Debug：/dev/runtime）
 npm run build          # Next.js production build
 npm run start          # 正式建置（PAPER_TACTICS_DEV_PAGES=1 才開放 /dev/*）
 npm run lint && npm run typecheck && npm run test && npm run test:coverage
-python3 scripts/web/runtime-smoke.py   # 瀏覽器端到端檢查（需另開 npm run dev；需要 Playwright + Chrome）
+python3 scripts/web/runtime-smoke.py   # /dev/runtime 瀏覽器檢查（需另開 npm run dev；需要 Playwright + Chrome）
+PAPER_TACTICS_DEV_PAGES=1 npx next start -p 3200 &   # 正式建置 + 開發頁（給 ?scenario=）
+python3 scripts/web/product-acceptance.py --base http://localhost:3200   # 玩家介面驗收（截圖 / 影片）
 ```
+
+## 7. Phase 3B 玩家介面
+
+- **只用 Runtime 的答案**：棋盤高亮、可選棋子、目標、是否能「完成出牌」來自 `getLegalActions` / `getNextCardChoices`；傷害預估與「兩種效果是否相同」來自 `previewAction`（引擎對權威狀態副本試算，只回公開差異：位移、傷害明細、護盾、移除、勝負；拒絕結束回合 / 戰術轉換 / 投降這類會抽牌或有隱藏後果的操作）。React 與 Zustand 裡沒有傷害、移動、AP 或勝負公式。
+- **選擇狀態**：卡牌與棋子的未提交選擇存在 Interaction Store（卡牌 id + 已選 choice）；`flowFrom()` 每次 render 依 Runtime 重新推導模式與下一步。view version 一變（提交、超時、換手、重置）就自動清空，所以舊選擇不會被送進下一回合。
+- **提交**：`createSubmitter` + `makeIntent` 記住 stream、viewer、viewVersion 與 clientActionId；任何一項與目前畫面不同就丟棄（DROPPED），同一 clientActionId 不送第二次，同一個手勢的 pointer / click 不會重複出牌。
+- **座標**：`board-coords.ts` 只做畫面轉換（座位 1 旋轉 180°），引擎座標不變。
+- **本機雙人**：`match-app.tsx` 以公開 Snapshot 的 `awaiting` 判斷該誰操作；換人時在同一次 render 只畫全螢幕遮罩（不畫棋盤 / 手牌），binding 切到 SPECTATOR，玩家按「我是玩家 X，開始」後才切到該座位的私有投影。
+- **AI 回合**：Snapshot `awaiting = AI` 時顯示「AI 思考中」並停用所有戰鬥操作；AI 的公開事件經 Presentation Store 變成戰況紀錄。
+- **手機**：≤ 760px 單欄；棋盤格寬 = (視窗寬 − 34px) / 7（最大 60px），7×7 完整顯示不需水平捲動；手牌水平捲動（`touch-action: pan-x`）；不依賴 hover；選卡不改變棋盤位置；`viewport-fit=cover` + safe-area。

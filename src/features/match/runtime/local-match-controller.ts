@@ -34,9 +34,15 @@ import {
   createMatch,
 } from '../../../game/match/match-engine';
 import { validateMatchState } from '../../../game/match/match-validation';
+import { deriveFirstSeat } from '../../../game/random/prng';
 import { projectEventsForPlayer } from '../../../game/view/event-projection';
 import { projectPlayerState } from '../../../game/view/player-view';
-import { InlineAiRunner, type AiDecisionResponse, type AiRunner } from './ai-runner';
+import {
+  InlineAiRunner,
+  isAiDecisionResponse,
+  type AiDecisionResponse,
+  type AiRunner,
+} from './ai-runner';
 import {
   parseMatchSettings,
   publicSettings,
@@ -45,9 +51,13 @@ import {
   turnSecondsOf,
   type MatchSettings,
 } from './match-settings';
+import type { GameResult, GameState } from '../../../game/domain/game-state';
+import type { Position } from '../../../game/domain/position';
 import type {
+  ActionPreview,
   Awaiting,
   MatchRuntime,
+  PreviewDamage,
   ProjectedEventEntry,
   RuntimeSnapshot,
   RuntimeStatus,
@@ -90,6 +100,9 @@ export interface DevDiagnostics {
   readonly rejectedAiActions: number;
   readonly appliedTimeouts: number;
 }
+
+/** Per-realm instance counter: event streams of two controller instances never collide (F10). */
+let instanceSeq = 0;
 
 const STALE_ENGINE_CODES = new Set(['NOT_YOUR_TURN', 'INVALID_SEAT']);
 const VIEWER_KEYS: readonly ViewerKey[] = [0, 1, 'SPECTATOR'];
@@ -150,12 +163,16 @@ export class LocalMatchController implements MatchRuntime {
   private appliedTimeouts = 0;
   private notifying = false;
   private notifyAgain = false;
+  /** Unique per controller instance (counter + entropy): part of every eventStream id. */
+  private readonly instanceId: string;
 
   constructor(options: LocalMatchControllerOptions) {
     this.time = options.time;
     this.entropy = options.entropy;
     this.ai = options.aiRunner ?? new InlineAiRunner(options.time, options.aiDelayMs ?? 0);
     this.devEnabled = options.devDiagnostics === true;
+    instanceSeq += 1;
+    this.instanceId = `${instanceSeq.toString(36)}.${(this.entropy() >>> 0).toString(36)}`;
     this.timer = new TimerController(options.time, (d) => {
       this.onDeadline(d);
     });
@@ -259,6 +276,122 @@ export class LocalMatchController implements MatchRuntime {
     if (m === null || this.disposed || !m.humanSeats.includes(seat) || m.state.kind !== 'BATTLE')
       return { choices: [], canFinish: false };
     return engineNextCardChoices(m.state.battle, m.rules, seat, cardInstanceId, mode, prefix);
+  }
+
+  previewAction(seat: Seat, action: unknown): ActionPreview {
+    const m = this.m;
+    if (m === null || this.disposed || !m.humanSeats.includes(seat) || m.state.kind !== 'BATTLE')
+      return { ok: false, code: 'NOT_AVAILABLE' };
+    if (action === null || typeof action !== 'object') return { ok: false, code: 'MALFORMED' };
+    const a = action as Record<string, unknown>;
+    // Only actions without hidden consequences: no draws (conversion / end turn), no surrender.
+    if (a['type'] !== 'BASIC_MOVE' && a['type'] !== 'BASIC_ATTACK' && a['type'] !== 'PLAY_CARD')
+      return { ok: false, code: 'NOT_PREVIEWABLE' };
+    if (a['seat'] !== seat) return { ok: false, code: 'WRONG_SEAT' };
+    // The engine is pure: the live (frozen) state is never touched by a rejected / dry run.
+    const r = applyMatchAction(m.state, m.rules, action);
+    if (!r.ok) return { ok: false, code: r.error.code };
+    let apCost = 0;
+    const moves: {
+      unitId: string;
+      from: Position;
+      to: Position;
+      path: Position[];
+      stoppedByZoneOfControl: boolean;
+    }[] = [];
+    const damage: PreviewDamage[] = [];
+    const shields: { unitId: string; shield: number }[] = [];
+    const removedUnitIds: string[] = [];
+    let result: GameResult | null = null;
+    for (const e of r.events) {
+      if (e.type === 'AP_SPENT') {
+        if (e.seat === seat) apCost += e.amount;
+      } else if (e.type === 'UNIT_MOVED') {
+        moves.push({
+          unitId: e.unitId,
+          from: { ...e.from },
+          to: { ...e.to },
+          path: e.path.map((p) => ({ ...p })),
+          stoppedByZoneOfControl: e.stoppedByZoneOfControl,
+        });
+      } else if (e.type === 'DAMAGE_RESOLVED') {
+        damage.push({
+          attackerId: e.attackerId,
+          targetId: e.targetId,
+          baseDamage: e.baseDamage,
+          counterBonus: e.counterBonus,
+          cardBonus: e.cardBonus,
+          absorbedDamage: e.absorbedDamage,
+          hpLoss: e.hpLoss,
+          remainingHp: e.remainingHp,
+          remainingShield: e.remainingShield,
+          killed: e.killed,
+        });
+      } else if (e.type === 'SHIELD_GRANTED') {
+        shields.push({ unitId: e.unitId, shield: e.shield });
+      } else if (e.type === 'UNIT_REMOVED') {
+        removedUnitIds.push(e.unitId);
+      } else if (e.type === 'GAME_FINISHED') {
+        result = { ...e.result };
+      }
+    }
+    return deepFreeze({ ok: true, apCost, moves, damage, shields, removedUnitIds, result });
+  }
+
+  /**
+   * DEVELOPMENT ONLY (browser acceptance of every card): start a match from a prepared BATTLE
+   * state instead of deployment. Throws unless devDiagnostics was enabled at construction; the
+   * state must be valid for the settings' ruleset. Production never constructs such a runtime.
+   */
+  startDevScenario(
+    input: unknown,
+    battle: GameState,
+  ): { ok: true } | { ok: false; issues: readonly string[] } {
+    if (!this.devEnabled) throw new Error('dev scenarios are disabled for this runtime');
+    if (this.disposed) return { ok: false, issues: ['runtime is disposed'] };
+    const parsed = parseMatchSettings(input);
+    if (!parsed.ok) return parsed;
+    const settings = parsed.settings;
+    const rules = rulesetOf(settings.rulesetId);
+    this.endCurrent();
+    this.generation += 1;
+    const matchId = `dev-${this.generation}`;
+    // a match seed whose derived first seat matches the prepared battle (engine invariant)
+    let seed = settings.seeds?.match ?? 1;
+    while (deriveFirstSeat(seed) !== battle.firstSeat) seed = (seed + 1) >>> 0;
+    const state: MatchState = deepFreeze({
+      kind: battle.phase === 'FINISHED' ? 'FINISHED' : 'BATTLE',
+      matchId,
+      rulesetVersion: rules.version,
+      engineRandomVersion: battle.engineRandomVersion,
+      seed,
+      revealVersion: 0,
+      battle: {
+        ...(JSON.parse(JSON.stringify(battle)) as GameState),
+        matchId,
+        stateVersion: Math.max(1, battle.stateVersion),
+      },
+    });
+    const issues = validateMatchState(state, rules);
+    if (issues.length > 0) return { ok: false, issues };
+    const aiSeat = settings.ai?.seat ?? null;
+    const aiSeed = settings.seeds?.ai ?? 1;
+    this.m = {
+      settings,
+      rules,
+      generation: this.generation,
+      matchSeed: state.seed,
+      aiSeed,
+      humanSeats: Object.freeze(aiSeat === null ? [...SEATS] : [otherSeat(aiSeat)]),
+      aiSeat,
+      aiConfig: settings.ai === null ? null : strategyConfigOf(settings.ai.profileId),
+      state,
+      aiRandom: aiSeat === null ? null : createAgentRandomState(aiSeed, aiSeat),
+      logs: { '0': [], '1': [], SPECTATOR: [] },
+      clientIds: new Set(),
+    };
+    this.afterChange();
+    return { ok: true };
   }
 
   getEvents(viewer: ViewerKey, afterSeq = 0): readonly ProjectedEventEntry[] {
@@ -368,7 +501,7 @@ export class LocalMatchController implements MatchRuntime {
     const content = {
       status: this.status(),
       viewer: v,
-      eventStream: `g${this.generation}:${v}`,
+      eventStream: `r${this.instanceId}:g${this.generation}:${v}`,
       settings: m === null ? null : publicSettings(m.settings),
       humanSeats: m === null ? [] : [...m.humanSeats],
       view: m === null ? null : projectPlayerState(m.state, m.rules, v),
@@ -637,12 +770,16 @@ export class LocalMatchController implements MatchRuntime {
       return;
     }
     this.aiPending = null;
-    m.aiRandom = res.nextRandomState;
     const seat = m.aiSeat;
+    // F08 (defence in depth, any runner): a malformed answer never touches the agent RNG and
+    // is replaced by the AI seat's own safe fallback.
+    const valid = isAiDecisionResponse(res);
+    if (valid) m.aiRandom = res.nextRandomState;
+    else this.rejectedAiActions += 1;
     // 3. The action must be the AI seat's own (3A.1 F04) — never trust the runner for that:
     //    secret deployment edits and SURRENDER are legal for a non-active seat in the engine.
     let action: MatchAction | null = null;
-    if (res.ok) {
+    if (valid && res.ok) {
       const a: unknown = res.action;
       if (isObj(a) && a['seat'] === seat) action = res.action;
       else this.rejectedAiActions += 1;

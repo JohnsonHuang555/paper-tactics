@@ -6,13 +6,14 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      // Engine + the Phase 3A runtime / stores (pure TS, unit-tested). React / Next / browser
-      // glue (src/app, src/features/**/browser, src/features/**/dev) is verified by the
-      // production build and the /dev/runtime browser check, not by unit coverage.
+      // Engine + the runtime / stores / Phase 3B UI model (pure TS, unit-tested). React / Next /
+      // browser glue (src/app, src/features/**/browser, src/features/**/dev, ui components) is
+      // verified by the production build and the browser acceptance, not by unit coverage.
       include: [
         'src/game/**/*.ts',
         'src/features/**/runtime/**/*.ts',
         'src/features/**/store/**/*.ts',
+        'src/features/**/ui/model/**/*.ts',
       ],
       // Type-only modules contain no executable code.
       exclude: [

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Phase 3B — Core Battle Interaction & Player UI（2026-12-11，`feat/phase-3b-core-battle-interaction`）
+沒有修改任何 Ruleset、兵種數值、卡牌效果 / AP、孤王規則、AI；沒有執行模擬；沒有重構 Runtime。細節：`docs/PHASE3_IMPLEMENTATION_PLAN.md` Phase 3B。
+- PR #11 P2 修正：**F08** AI 回覆完整驗證（`isAiDecisionResponse`：requestId、ok、`nextRandomState` 用 `isAgentRandomState`、成功需 action、失敗需 reason），WorkerAiRunner 與 Controller 都檢查，格式錯誤不碰 Agent RNG、走既有復原 / fallback；**F09** `bindMatchStores().submit()` 只在提交前後 stream 與 viewer 相同時更新 `lastSubmit`；**F10** Presentation Store 需由 `reset(stream)` 設定目前 stream，舊 stream 的 `enqueue` 被忽略（不切換、不還原），eventStream 加上 Controller instance id（重建 Runtime 不再撞名）。
+- Runtime 小擴充（不改規則）：`previewAction(seat, action)`（BASIC_MOVE / BASIC_ATTACK / PLAY_CARD 在引擎副本試算，只回公開差異）；開發用 `startDevScenario`（只有 devDiagnostics Runtime 可用）與 `runtime/dev-scenarios.ts`。
+- 正式玩家介面：首頁、對局設定、秘密佈陣、亮陣、戰鬥（棋盤優先出牌、拖曳 / 點擊、傷害預估、⇄ 0 AP、完成出牌、效果選單、棄牌、計時 / ∞、投降確認）、本機雙人換手遮罩、AI 回合顯示、孤王倒數、結算、規則頁、設定頁；Mobile 390 / 360。
+- 新增 `scripts/web/product-acceptance.py`（正式產品瀏覽器驗收）；截圖與短片由此腳本產生到 `design/screenshots/phase3b/`（不進 git，與既有截圖慣例相同）。
+- 測試 1,676 → 1,738（+62）。
+
 ## Phase 3A.1 — Runtime Reliability & Information Boundary Fix（2026-12-11，同一 PR #11）
 沒有修改 v1.3 / v1.4-playtest 數值、騎兵規則、回合時間選項、AI 權重；沒有新增模擬。細節：`docs/LOCAL_MATCH_RUNTIME.md` §9。
 - F01：AI 結果與真人遵守同一 deadline；過期結果不改 GameState / Agent RNG，timeout 後重新驗證 generation / requestId / viewVersion / 行動方。

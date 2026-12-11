@@ -20,6 +20,7 @@
  */
 import {
   InlineAiRunner,
+  isAiDecisionResponse,
   type AiDecisionRequest,
   type AiDecisionResponse,
   type AiRunner,
@@ -60,9 +61,6 @@ interface Entry {
   watchdog: TimerHandle | null;
   delay: TimerHandle | null;
 }
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export class WorkerAiRunner implements AiRunner {
   private worker: AiWorkerPort | null = null;
@@ -154,16 +152,19 @@ export class WorkerAiRunner implements AiRunner {
 
   private onAnswer(data: unknown): void {
     if (this.disposed) return;
-    if (!isObj(data) || typeof data['requestId'] !== 'number' || typeof data['ok'] !== 'boolean') {
+    // F08: the full response shape (incl. a valid nextRandomState) is checked BEFORE anything
+    // is delivered; a bad message is a broken worker → every unanswered request goes inline,
+    // so a malformed answer can never reach (or pollute) the agent RNG.
+    if (!isAiDecisionResponse(data)) {
       this.fail('MALFORMED');
       return;
     }
-    const e = this.pending.get(data['requestId']);
+    const e = this.pending.get(data.requestId);
     // unknown / cancelled / already moved to the inline runner / already answered → ignore
     if (e === undefined || e.via !== 'WORKER' || e.answered) return;
     e.answered = true;
     this.clearTimers(e);
-    const res = data as unknown as AiDecisionResponse;
+    const res = data;
     const wait = Math.max(0, this.minDisplayMs - (this.time.now() - e.startedAt));
     e.delay = this.time.setTimer(() => {
       e.delay = null;

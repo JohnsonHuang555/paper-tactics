@@ -1,21 +1,39 @@
 import Link from 'next/link';
-import { devPagesEnabled } from './dev/dev-pages';
+import '../features/match/ui/game.css';
 
-/** Phase 3A placeholder entry. The playable battle UI (Gameplay UX V2.1) arrives in Phase 3B. */
+/** Player entry (Phase 3B §6). Online and ranked play are not available yet. */
 export default function Home() {
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-3xl font-bold">紙上談兵 Paper Tactics</h1>
-      <p className="mt-4 text-ink-2">
-        Phase 3A：本機對局 Runtime 已完成；正式對戰畫面將於 Phase 3B 依 Gameplay UX V2.1 實作。
-      </p>
-      {devPagesEnabled() ? (
-        <p className="mt-6">
-          <Link className="text-own underline" href="/dev/runtime">
-            開發用：Runtime Debug Page
-          </Link>
+    <div className="pt">
+      <main className="page">
+        <h1 className="brand">
+          紙上談兵
+          <small>PAPER TACTICS</small>
+        </h1>
+        <p className="muted" style={{ marginTop: 14 }}>
+          7×7 棋盤上的回合制兵棋：秘密佈陣、卡牌戰術、斬首或攻陷本陣。
         </p>
-      ) : null}
-    </main>
+        <nav className="menu" aria-label="主選單">
+          <Link className="menu-item" href="/play?mode=ai" data-entry="ai">
+            單人對戰 <small>對戰 AI</small>
+          </Link>
+          <Link className="menu-item" href="/play?mode=hotseat" data-entry="hotseat">
+            本機雙人 <small>同一台裝置輪流</small>
+          </Link>
+          <Link className="menu-item" href="/rules" data-entry="rules">
+            遊戲規則 <small>兵種與卡牌</small>
+          </Link>
+          <Link className="menu-item" href="/settings" data-entry="settings">
+            設定 <small>預設規則、時間、動態</small>
+          </Link>
+          <span className="menu-item off" aria-disabled="true">
+            線上對戰 <small>尚未開放</small>
+          </span>
+          <span className="menu-item off" aria-disabled="true">
+            積分賽 <small>尚未開放</small>
+          </span>
+        </nav>
+      </main>
+    </div>
   );
 }

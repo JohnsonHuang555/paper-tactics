@@ -151,11 +151,17 @@ export function bindMatchStores(
     submit(action, options = {}) {
       const s = stores.view.getState();
       const seat = s.viewer;
+      // F09: remember the stream this submission belongs to. submitAction notifies listeners
+      // synchronously, and one of them may switch the viewer (hot-seat hand-over) or reset the
+      // match; the result then belongs to a stream that is no longer shown and must not land
+      // in the new viewer's store.
+      const stream = s.eventStream;
       const r: SubmitResult =
         seat === 'SPECTATOR'
           ? { status: 'WRONG_SEAT', message: 'a spectator view cannot submit actions' }
           : runtime.submitAction(seat, action, { ...options, expectedViewVersion: s.viewVersion });
-      if (active) stores.view.getState().setLastSubmit(r);
+      const now = stores.view.getState();
+      if (active && now.eventStream === stream && now.viewer === seat) now.setLastSubmit(r);
       return r;
     },
     unbind() {

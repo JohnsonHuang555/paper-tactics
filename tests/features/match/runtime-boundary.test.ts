@@ -87,7 +87,11 @@ describe('F03 — private projections only for local human seats', () => {
       ai.respond(1, { type: 'LOCK_DEPLOYMENT', seat: 1 }); // the lock flag is public
       expect(notified).toBe(1);
       const snaps = [0, 1, 'SPECTATOR'].map((v) => t.ctrl.getSnapshot(v as ViewerKey));
-      return JSON.stringify({ snaps, e: [t.ctrl.getEvents(0), t.ctrl.getEvents(1)] });
+      // eventStream carries a per-instance id (F10): compare everything else
+      return JSON.stringify({ snaps, e: [t.ctrl.getEvents(0), t.ctrl.getEvents(1)] }).replace(
+        /"r[^":]*:g/g,
+        '"g',
+      );
     };
     const a = humanSide('CAVALRY_RUSH');
     expect(humanSide('DEFENSIVE')).toBe(a);
