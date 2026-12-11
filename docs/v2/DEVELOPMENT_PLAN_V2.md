@@ -1,0 +1,102 @@
+# V2 開發計畫（DEVELOPMENT_PLAN_V2）
+
+> **狀態：V2-A 計畫（2026-12-12）。** 每個階段一個 PR、獨立驗收；完成後停止等待 Review，不自行 Merge、不自行進入下一階段。
+> 每個階段都必須通過 TESTING_SPEC_V2 §6 的 V1 回歸。
+
+## 總覽
+
+| 階段 | 內容 | 前置 | PR 範圍 |
+|---|---|---|---|
+| V2-A | 規格與架構（本 PR） | — | `docs/v2/*`、紙面計算腳本與其測試、PROJECT_HANDOVER |
+| V2-B | AP、抽牌、牌庫、卡牌核心引擎 | V2-A 批准 + OPEN_DECISIONS 決議 | `src/game/v2/`（config、domain、deck、turn、engine、核心卡牌）、`config/core-rules.ts` 型別、測試 |
+| V2-C | 全部 36 種卡牌、狀態效果、選牌 | V2-B | `src/game/v2/cards`、`status`、CARD_CHOICE、PlayerView V2、Replay V2 |
+| V2-D | AI 與小規模平衡驗證 | V2-C | `src/game/v2/ai`、小規模報告 |
+| V2-E | 正式 UI、AP 水晶、動畫整合 | V2-C（可與 V2-D 並行） | `src/features/match/ui/v2`、runtime adapter、動畫事件 |
+| V2-F | Playable MVP 與真人試玩 | V2-D、V2-E | 部署、試玩指南 V2、驗收 |
+| V2.1 | 牌組編輯器 | V2-F 試玩回饋 | 牌組規則、編輯 UI、牌組驗證 |
+
+## V2-B：AP、抽牌、牌庫與卡牌核心引擎
+
+**範圍**
+- `RulesetV2`（`v2.0` 資料）、`GameStateV2`、`PlayerStateV2`、`ActionV2`、事件 V2。
+- `CoreRules` 結構型別；共用純函式參數型別改為 `CoreRules`（不改行為）。
+- 回合管理：TURN_START / ACTION / TURN_END、AP 成長、背水一戰、自然抽牌。
+- 抽牌批次（無效重抽、暫置、燒牌、洗回、結算區）、守恆驗證。
+- V2 原子效果：MOVE（無次數記錄）、ATTACK（含 CardBonus）、SHIELD、HEAL、FIXED_DAMAGE、SWAP、DRAW、GAIN_TEMP_AP。
+- 交易式 resolver 與嚴格參數解析。
+- 核心卡牌（建議 12 種）：調兵、疾行、撤軍、進擊、破軍、夾擊、先發制人、堅守陣地、護駕、軍令、補給、背水一戰。
+- 合法行動列舉（預算化）與 Preview（同一 resolver）。
+- 版本隔離：`AnyRuleset`、`MatchEngineAdapter`（僅引擎層，Runtime 尚不接）。
+
+**不做**：其餘 24 種卡、奮勇 / 迷霧 / 寒霜、偵察選牌、AI、UI。
+
+**驗收**
+- TESTING_SPEC_V2 §2.1、§2.2，以及上述 12 張卡的 §2.3。
+- 列舉 = 可執行、Preview = 執行（核心卡）。
+- V1 回歸 §6 全部不變；ESLint 的 import 邊界規則生效（V1 ↔ V2 不互相 import 引擎模組）。
+- 覆蓋率門檻維持。
+
+## V2-C：完整 36 種卡牌、狀態效果與選牌
+
+**範圍**
+- 其餘 24 種卡（含天災同時結算、橫掃千軍、連環計、換防、全軍出擊、決戰…）。
+- VALOR、FOG、FROST 與時序；SHIELD 完整規則（精準射擊）。
+- CARD_CHOICE 契約（偵察）：pendingChoice、CHOOSE_CARD、超時預設、投影、Replay。
+- PlayerView V2 與事件投影；V2 Replay 紀錄與重播。
+- 孤王與天災（依 OD-20 / OD-21）。
+
+**驗收**
+- 36 張卡全部有 TESTING_SPEC_V2 §2.3 的測試；§2.4、§2.5、§3、§4 全部通過。
+- 每個 OD 決議都有對應測試。
+- V1 回歸不變。
+
+## V2-D：AI 與小規模平衡驗證
+
+**範圍**
+- V2 AI（AI_MIGRATION_PLAN_V2）：Greedy → 回合內 beam；Worker 執行；決定性。
+- 小規模對局工具（重用 simulator 的 seed / 報表格式，V2 專用設定）。
+- 依 BALANCE_HYPOTHESES_V2 的 H1~H12 收集指標；場數上限由使用者事先批准（建議每組 100~200 場、總數 ≤ 2,000）。
+
+**不做**：7,200 場、大型實驗矩陣、根據結果自動改卡牌數值。
+
+**驗收**
+- AI 拒絕率 0、無超時、無資訊洩漏；36 種卡在均衡 + 測試牌組下都被合法使用過。
+- 假說報告：每個 H 的指標、信賴區間、「支持 / 不支持 / 不確定」，以及給使用者的**建議**（不自行採用）。
+
+## V2-E：正式 UI、AP 水晶與動畫整合
+
+**範圍**
+- Runtime 接上 `MatchEngineAdapter`；本機設定可選 v2.0（V1 選項保留）。
+- V2 戰鬥畫面：出牌優先的互動（選卡 → 依卡牌逐步選棋子 / 格子 / 目標 / 範圍）、AP 水晶（current / max / 暫時 AP）、狀態圖示、偵察選牌對話框、燒牌 / 自動重抽提示、天災範圍預覽。
+- 動畫：新事件的步驟（固定傷害、治療、狀態、AP、燒牌、重抽、偵察）；沿用 AnimationDirector 的可靠性機制。
+- 保留現有美術風格，不重做全部美術。
+
+**驗收**
+- Desktop 1440 / 1280、Mobile 390 / 360 的出牌流程、選牌、AP 顯示。
+- Phase 3C/3D 的動畫可靠性測試在 V2 畫面下通過。
+- 本機雙人換手不洩漏手牌與偵察選項。
+
+## V2-F：Playable MVP 與真人試玩
+
+**範圍**
+- 完整單人（V2 AI）與本機雙人對局打到結算；正式建置；Vercel Preview。
+- `docs/v2/PLAYTEST_GUIDE_V2.md`（沿用 Phase 3D 的回饋格式，加入 AP、卡牌、牌組相關問題）。
+
+**驗收**
+- 瀏覽器完整對局驗收（單人 / 本機雙人 / Desktop / Mobile）。
+- 試玩指南與回饋表；不自行捏造試玩結果。
+
+## V2.1：牌組編輯器
+
+**範圍**（V2-F 試玩後再細化）
+- 牌組規則（OD-24）：大小、同名上限、類型限制。
+- 編輯 UI、本機儲存、牌組驗證；對局設定選擇牌組。
+
+**不做**：線上牌組、帳號、Supabase。
+
+## 全程禁止（直到使用者另行批准）
+- 修改已批准的卡牌費用、效果、張數；移除任何一種卡牌。
+- 修改或刪除 V1 Ruleset、V1 Engine、V1 Replay 語意。
+- 重跑 7,200 場、大型 AI 模擬。
+- 線上對戰、Supabase、積分排位。
+- 直接 Merge。

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V2-A — Card-driven Warfare Specification & Architecture（2026-12-12，`docs/v2-a-card-driven-warfare-spec`）
+只有規格與架構文件，沒有實作 V2 Engine、沒有修改 V1 規則 / 數值 / Engine / UI、沒有模擬（0 場）。
+- 新增 `docs/v2/`：Ruleset v2.0 規則、36 種卡牌形式化規格、AP 與牌庫、狀態效果、預設與測試牌組、引擎架構與版本隔離、AI 遷移、平衡假說、測試規格、開發計畫、待決事項（OD-01 ~ OD-24）。
+- 新增紙面計算 `scripts/analysis/v2_paper_math.py` 與測試（Python unittest 39 → 45）。
+- PROJECT_HANDOVER 標示 V1（凍結）/ V2（規格中）狀態。
+
 ## Phase 3D — Playable MVP & Deployment Readiness（2026-12-11，`feat/phase-3d-playable-mvp`）
 定位為 **Local Playtest MVP v0.1.0**。沒有修改規則、兵種 / 卡牌數值與 AP、孤王、騎兵正式設定、AI、回合時間政策；沒有重構 Engine 或 AnimationDirector；沒有模擬（0 場）。
 - F08 Presentation Store 播放操作（`markThrough` / `setBoard` / `dequeue` / `skip`）強制需要 stream + owner Guard；`reset(stream)` 為 Binding 專用正式重置。

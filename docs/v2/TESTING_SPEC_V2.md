@@ -1,0 +1,91 @@
+# 測試規格 V2（TESTING_SPEC_V2）
+
+> **狀態：V2-A 測試策略（2026-12-12）。** 本次 PR 只有 `scripts/analysis/tests/test_v2_paper_math.py`（紙面計算的卡表與牌組檢查）。其餘為 V2-B 起各階段的要求。
+> V1 測試規格保留在 [../TESTING_SPEC.md](../TESTING_SPEC.md)；V1 的 1,817 個 Vitest、Python unittest、Replay fixture、Ruleset fixture 必須在每個 V2 階段**原樣通過**。
+
+## 1. 原則
+
+1. **同一路徑**：合法行動列舉、Preview、正式結算使用同一個 resolver；測試比較三者結果。
+2. **決定性**：所有測試使用固定 seed 與 `ManualTimeSource`；無真實等待。
+3. **V1 不變**：V1 Ruleset 內容雜湊、V1 Replay fixture、V1 小型模擬基準的結果在 V2 每個 PR 都要重算比對。
+4. **資訊隔離**：任何 V2 投影給對手的資料都不含手牌 ID / 卡種、牌庫順序、偵察選項。
+5. **不跑大型模擬**：V2-D 之前沒有任何 AI 對局批次；V2-D 只跑小規模、固定 seed、使用者批准的場數。
+
+## 2. 單元測試（V2-B / V2-C）
+
+### 2.1 AP（V2-B）
+- `maxAP = min(ownTurnNumber, 10)`：雙方各自從 1 開始；第 10 個己方回合起固定 10。
+- 回合開始恢復、回合結束清零、不累積。
+- 背水一戰：+2、可超過 maxAP、每回合一次（第二張被拒且不消耗）、下回合 maxAP 不變、AP 0 時可用。
+- 每張卡只扣一次 AP；被拒絕的宣告不扣。
+
+### 2.2 抽牌與牌庫（V2-B）
+- 起始 5 張在 REVEAL_COMPLETE 後；每個己方回合（含第一回合）抽 1。
+- 手牌上限：第 9 張被燒（公開）、計入抽牌數。
+- 無效重抽：依兵種表；無效牌不計數、批次結束才進棄牌堆、洗牌不含本批次暫置牌。
+- 已在手上的牌變無效 → 不替換。
+- 不因 AP 不足 / 射程 / 無目標而重抽。
+- 牌庫空 → 洗回；牌庫與棄牌堆都只剩無效牌 → 停止、少抽、不會無窮迴圈（property test：任意陣容與牌庫狀態下批次步數 ≤ deck + discard）。
+- 結算區：抽牌類卡牌抽不回自身（牌庫為空且棄牌堆為空時，軍令不會抽到自己）。
+- 守恆：`deck + hand + discard + choiceZone (+ resolving + aside)` = 30、ID 唯一（每個動作後的 property test）。
+
+### 2.3 卡牌（V2-B 核心 10 種，V2-C 全部 36 種）
+每張卡至少：
+1. 合法宣告的完整結算（事件序列、狀態）。
+2. 每一種被拒絕的原因（錯誤碼）與「拒絕後狀態不變」。
+3. 參數嚴格解析：多鍵、少鍵、型別錯誤、重複棋子、越界。
+4. 中途勝利（若可能）：斬首 / 攻陷後停止，AP 與卡牌已消耗。
+5. 同一目標提前死亡 → 後續步驟取消（多段攻擊卡）。
+6. 寒霜 / 迷霧 / 護盾 / 奮勇的交互（若相關）。
+7. 主帥免疫天災、天災不計相剋、護盾吸收天災。
+
+CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測試名稱。
+
+### 2.4 狀態效果（V2-C）
+- 護盾：取較高值、持有者下一回合開始清除、精準射擊（依 OD-12）。
+- 奮勇：下一次攻擊 +1、消耗、回合結束解除、不疊加（依 OD-15）、多段攻擊只加第一擊。
+- 迷霧：受影響回合範圍 2~2、回合結束解除、不疊加。
+- 寒霜：所有移動效果與換防被拒；攻擊照常；回合結束解除。
+- 時序：施放回合 → 受影響回合 → 解除，跨越 TURN_START / TURN_END。
+
+### 2.5 選牌 CARD_CHOICE（V2-C）
+- 偵察 k = 0 / 1 / 2 / 3；底部順序；可選 / 不可選（依 OD-05）。
+- CARD_CHOICE 期間其他行動被拒（`CHOICE_PENDING`），投降可用。
+- `STALE_CHOICE`、`CARD_NOT_SELECTABLE`。
+- 超時預設選擇（最上面的可選牌）→ TURN_END；不限時沒有期限。
+- 對手投影只有「看了 k 張 / 選了 1 張 / 放回 k−1 張」。
+
+## 3. 整合測試
+
+- **合法列舉 = 可執行**：對隨機產生的合法盤面，`enumerate` 產生的每個行動 `apply` 都成功；隨機變異的非法行動全部被拒且狀態不變（property test）。
+- **Preview = 執行**：每個列舉行動的 preview 公開事件與實際執行相同；preview 不改變原狀態、不推進 RNG。
+- **PlayerView 隔離**：對每個事件與狀態，對手投影不含私有欄位（沿用 V1 `player-view` 測試方法）。
+- **孤王**：天災造成己方孤王、雙方同時孤王（依 OD-20）、初始僅主帥豁免。
+- **和局**：20 回合無進展與 60 回合上限在 V2 回合結構下的計數（含 CARD_CHOICE 超時）。
+
+## 4. Replay
+
+- 同 seed + 同輸入序列 → 同 stateDigest（V2 引擎）。
+- 偵察的 `CHOOSE_CARD` 紀錄、超時預設選擇都可重播。
+- V1 Replay fixture 經 adapter 後結果與 V2-A 前完全相同。
+- 跨家族誤用：V1 紀錄不能用 V2 引擎重播（明確錯誤），反之亦然。
+
+## 5. Runtime / UI / 動畫（V2-E、V2-F）
+- Runtime：adapter 選擇、Deadline（ACTION 與 CARD_CHOICE 共用）、本機雙人換手時 pendingChoice 不洩漏。
+- 動畫：新事件（固定傷害、治療、狀態、AP、燒牌、自動重抽、偵察）的步驟轉換；Phase 3C/3D 的可靠性測試（所有權、OFF、略過、隱藏分頁、失敗恢復）在 V2 畫面下重跑。
+- 瀏覽器驗收：沿用 `product-acceptance.py` 架構新增 V2 組；完整對局（單人、本機雙人）打到自然終局。
+
+## 6. V1 回歸（每個 V2 PR 必跑）
+| 檢查 | 預期 |
+|---|---|
+| V1 Vitest 全部 | 全部通過、數量不減 |
+| V1 Ruleset fixture（`fixtures/ruleset/*.json`、`rulesets.py` 對照） | 位元組相同 |
+| V1 Ruleset 內容雜湊（模擬器） | 不變 |
+| V1 Replay fixture / stateDigest | 不變 |
+| AI smoke（`npm run smoke:ai`） | 不變 |
+| Python unittest | 全部通過 |
+| 覆蓋率門檻 90 / 85 / 90 / 90 | 維持（V2 新程式同樣適用） |
+
+## 7. 本次（V2-A）實際測試
+- `scripts/analysis/tests/test_v2_paper_math.py`（6 個）：36 種卡與類型數、已批准費用抽查、均衡牌組 30 張 / 21 種 / 平均 1.80、15 種非均衡卡被測試牌組覆蓋、測試牌組各 30 張、需要兵種表、抽牌批次會停止且守恆、報表可執行。
+- Python unittest 39 → 45。Vitest 不變（本 PR 不改 TypeScript）。

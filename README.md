@@ -37,6 +37,7 @@ npm run build && npx next start      # 正式建置
 | [docs/DECISION_LOG.md](docs/DECISION_LOG.md) | 產品決策 Q1~Q15、MVP Baseline、對照組 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 變更紀錄（至 Phase 3D） |
 | [docs/PROJECT_HANDOVER.md](docs/PROJECT_HANDOVER.md) | 目前狀態與導覽（從這裡開始） |
+| [docs/v2/README.md](docs/v2/README.md) | V2（Ruleset v2.0 卡牌驅動戰棋）規格與架構，尚未實作 |
 | [docs/PLAYTEST_GUIDE.md](docs/PLAYTEST_GUIDE.md) | 真人試玩方式與回饋格式 |
 | [docs/ENGINE_IMPLEMENTATION.md](docs/ENGINE_IMPLEMENTATION.md) | Phase 1A Engine 架構、API、驗證順序、事件、測試 |
 
