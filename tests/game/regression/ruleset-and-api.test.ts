@@ -100,8 +100,12 @@ describe('public API boundary', () => {
       [
         'DEFAULT_RULESET',
         'FORMAL_RULESETS',
+        'PLAYTEST_RULESETS',
         'V1_2_BASELINE',
         'V1_3',
+        'V1_4_PLAYTEST',
+        'getPlaytestRuleset',
+        'getShippedRuleset',
         'applyAction',
         'applyTimeout',
         'createBattle',

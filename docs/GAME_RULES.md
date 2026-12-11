@@ -63,7 +63,7 @@
 3. 距離必須 ≥ 1。
 4. 盤面在**每個原子行動後**重新計算：前一枚棋子移開的格子，下一枚棋子可以經過；前一枚棋子移入的格子，會擋住下一枚。
 
-> 註（V2 真人測試）：設計原型另有 `v1.4-playtest`，騎兵 Basic Move 改為直線 1~2 格，其餘相同。**本文件描述的 v1.3 正式規則未改變**；見 [UX_REFINEMENT_V2.md](UX_REFINEMENT_V2.md) §4。
+> **真人遊玩測試規則 `v1.4-playtest`（Phase 3A 起在正式 Engine：`src/game/config/v1.4-playtest.ts`）**：與 v1.3 唯一的戰鬥規則差異是**騎兵 Basic Move = 十字直線 1~2 格**（profile `CAVALRY_LINE_2`）。仍消耗 1 AP、每回合每枚最多移動一次、不可轉彎 / 斜向 / 跳躍、不可穿越己方或敵方棋子、敵方步兵阻擊照常（進入阻擊格立即停止；第一格就是阻擊格則不能到第二格）。一般移動卡（調兵等）1~3、疾行 1~4、鐵騎衝鋒、騎兵 HP 3 / 成本 4 / 傷害 / 攻擊距離、其他兵種與卡牌、孤王倒數（5 個己方完整回合）全部與 v1.3 相同。本機遊玩預設 v1.4-playtest，仍可選 v1.3。**v1.4-playtest 尚未經過正式平衡驗證**；正式規則仍是 v1.3（`DEFAULT_RULESET`），本文件其餘內容描述 v1.3。
 
 ### 3.5 阻擊 Zone of Control（只影響騎兵）
 1. 阻擊格 = 每枚**存活**敵方步兵的上下左右相鄰格；重疊無額外效果。步兵被移除的瞬間，其阻擊格消失。
@@ -142,7 +142,8 @@ TURN_START → ACTION → (DISCARD) → TURN_END
 - `serverTime ≥ turnDeadline` 即超時（相等視為超時），之後該玩家的任何行動都被拒絕（`TURN_EXPIRED`）。
 - 超時處理：若手牌 > 6，自動棄 `acquiredSeq` 最小（最早取得）的牌至 6 張；**不**自動攻擊或出牌；接著進入 TURN_END。
 - 戰術轉換不重置回合倒數。
-- **ACTION 與 DISCARD 共用同一個 30 秒回合期限**（Q18）：進入 DISCARD 不延長期限、不另開棄牌倒數；期限到時自動棄最早取得的牌（同上）。已主動 End Turn 的玩家在 DISCARD 超時，不算「完全無操作」的 AFK Timeout。
+- **ACTION 與 DISCARD 共用同一個回合期限**（Q18）：進入 DISCARD 不延長期限、不另開棄牌倒數；期限到時自動棄最早取得的牌（同上）。已主動 End Turn 的玩家在 DISCARD 超時，不算「完全無操作」的 AFK Timeout。
+- **回合時間長度是對局設定（Host / Session Policy，Phase 3A）**，不在 Ruleset 中：本機對局可選 不限時 / 30 / **45（預設）** / 60 / 90 秒；佈陣固定 60 秒、亮陣 3 秒。**不限時**不建立回合期限：不會回合超時、不會因超時累積 AFK 判負；孤王倒數、20 回合無進展、60 回合上限照常。引擎本身沒有時鐘，期限由 Host 以 `TIMEOUT` 系統指令執行（[LOCAL_MATCH_RUNTIME.md](LOCAL_MATCH_RUNTIME.md) §3）。Ruleset 欄位 `turn.turnSeconds = 30` 為歷史值，引擎不讀取。
 
 ### 5.4 非法操作
 任何驗證失敗的 Action 被拒絕：狀態完全不變、不消耗 AP、不消耗卡牌、不消耗戰術轉換次數、不產生事件。`status = FINISHED` 後拒絕一切 Action。
@@ -319,3 +320,5 @@ TURN_START → ACTION → (DISCARD) → TURN_END
 | 和局進展 | — | 推薦 hit | **hpOnly** | hpOnly |
 | AFK | — | 未定 | **連續 3 次 AFK Timeout** | 連續 3 次 AFK Timeout |
 | 孤王 | — | — | 無 | **5 個己方回合倒數**（§7.6） |
+
+真人測試版 `v1.4-playtest`（非正式、未平衡驗證）= v1.3 + 騎兵 Basic Move 直線 1~2 格（v1.3 為 1 格）；其他欄位與 v1.3 相同。

@@ -1,35 +1,13 @@
 /**
- * PROTOTYPE-ONLY playtest ruleset (Gameplay UX Refinement V2 §7).
+ * Prototype ruleset choices (Gameplay UX Refinement V2 §7).
  *
- * v1.4-playtest = v1.3 + cavalry BASIC move: orthogonal straight line 1–2 (was 1).
- * Everything else is v1.3 unchanged (Normal Move 1–3, GALLOP 1–4, CAVALRY_CHARGE uses
- * Normal Move 1–3; no turning, no jumping, no passing units, zone of control stops the
- * move on the first ZoC cell entered; one move per unit per turn; basic move 1 AP).
- *
- * The engine is data-driven (MovementProfile), so this needs NO engine code. It lives in
- * the design prototype on purpose: it is a human-playtest rule, not balance-validated,
- * and must be synced to src/game/config (new file, v1.3 kept) with the regression tests
- * listed in ANIMATION/UI docs before any product use. v1.3 is never modified.
+ * Phase 3A: v1.4-playtest now lives in the ENGINE (src/game/config/v1.4-playtest.ts, with
+ * regression tests); the prototype re-exports that object so both always play the same
+ * rules. v1.3 is unchanged. v1.4-playtest is a human-playtest ruleset, not balance-validated.
  */
-import { V1_3, type Ruleset } from '../../../src/game';
-import { deepFreeze } from '../../../src/game/config/ruleset';
+import { V1_3, V1_4_PLAYTEST, type Ruleset } from '../../../src/game';
 
-const cav = V1_3.units.CAVALRY;
-
-export const V1_4_PLAYTEST: Ruleset = deepFreeze<Ruleset>({
-  ...V1_3,
-  version: 'v1.4-playtest',
-  units: {
-    ...V1_3.units,
-    CAVALRY: {
-      ...cav,
-      movement: {
-        ...cav.movement,
-        basic: { ...cav.movement.basic, id: 'CAVALRY_LINE_2', maxDistance: 2 },
-      },
-    },
-  },
-});
+export { V1_4_PLAYTEST };
 
 export const PROTO_RULESETS = {
   'v1.4-playtest': V1_4_PLAYTEST,

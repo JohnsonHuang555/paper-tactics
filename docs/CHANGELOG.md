@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## Phase 3A.1 — Runtime Reliability & Information Boundary Fix（2026-12-11，同一 PR #11）
+沒有修改 v1.3 / v1.4-playtest 數值、騎兵規則、回合時間選項、AI 權重；沒有新增模擬。細節：`docs/LOCAL_MATCH_RUNTIME.md` §9。
+- F01：AI 結果與真人遵守同一 deadline；過期結果不改 GameState / Agent RNG，timeout 後重新驗證 generation / requestId / viewVersion / 行動方。
+- F02 / F06：`WorkerAiRunner` 移入 runtime（可注入 Worker / Scheduler）；保存完整 pending 請求；啟動失敗、postMessage 例外、error、messageerror、格式錯誤、10 秒 Watchdog 皆轉交 Inline Runner；取消不復活、不重複 RNG / 提交；AI 例外 → `AI_ERROR` → 安全 fallback；所有 AI 計時器有完整生命週期。
+- F03：一般玩家 API 只對本機玩家座位回私有投影；AI 座位與非法 viewer → 公開觀戰投影；revision 與通知改為逐 viewer（秘密佈陣不洩漏活動）。
+- F04：AI 操作必須是 AI 座位，否則不執行並走 fallback（不替人類投降 / 改軍隊）。
+- F05：`bindMatchStores`：viewer 與 view 原子更新、換手 / 重置先清 Interaction / Presentation、清除 lastSubmit；Presentation 游標依 stream 隔離。
+- F07：Snapshot 與事件深度凍結。
+- 其他：clientActionId 依座位隔離；重入通知修正（不再讓訂閱者停在過期 Snapshot）。
+- CI：三個完整對局整合測試設 30 秒（coverage 下 6.7 秒超過預設 5 秒，非卡住）；Next build 改為獨立 job。
+- 測試 1,638 → 1,676（+38）；瀏覽器檢查 17 → 20 項。
+
+## Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（2026-12-11，`feat/phase-3a-local-game-runtime`）
+Gameplay UX V2.1 已通過 Design Review。沒有修改 v1.3 / v1.2-baseline / 實驗規則、其他兵種數值、卡牌效果、孤王規則、AI 權重；沒有執行大型模擬。
+- **Ruleset `v1.4-playtest`**（使用者批准的真人測試規則，**未平衡驗證**）：v1.3 + 騎兵 Basic Move 直線 1~2 格。新增 `PLAYTEST_RULESETS`、`getPlaytestRuleset`、`getShippedRuleset`；`FORMAL_RULESETS` 與 `DEFAULT_RULESET`（v1.3）不變；Simulator 可解析 `v1.4-playtest`（不可 patch）。設計原型改為 re-export Engine 物件。
+- **前端專案**：Next.js 16.5.1（App Router、Turbopack）、React 19.3.1、Tailwind CSS 4.3.5、Zustand 5.1.0；`npm run dev / build / start`；`tsconfig.web.json`（Engine 的 tsconfig 維持無 DOM）；既有依賴版本 0 變動。
+- **Local Match Runtime**：`LocalMatchController`（唯一持有 MatchState）、`MatchRuntime` 介面（ACCEPTED / REJECTED / STALE / WRONG_SEAT / TIMEOUT）、Match Settings（不限時 / 30 / 45 預設 / 60 / 90、佈陣 60）、deadline 制 `TimerController`、PlayerView / 合法操作 / 事件投影、AI Host（Web Worker，`BASELINE_1D1B`）、三個 Zustand store（Match View / Interaction / Presentation 契約）。
+- **`/dev/runtime`** Runtime Debug Page（只在 `next dev`，或 `PAPER_TACTICS_DEV_PAGES=1`）；`scripts/web/runtime-smoke.py` 瀏覽器檢查。
+- CI：engine job 加入 `npm run build`；覆蓋率納入 runtime / store 並另設門檻。
+- 測試：1,560 → 1,638（+78）；新增模擬 8 場 + 2 場固定種子 AI 對局。
+- 文件：新增 LOCAL_MATCH_RUNTIME、FRONTEND_ARCHITECTURE、PHASE3_IMPLEMENTATION_PLAN、DESIGN_INDEX；更新 UI_DESIGN_BRIEF、PROJECT_HANDOVER、GAME_RULES、DECISION_LOG §5.17、TESTING_SPEC §24、DEVELOPMENT_PLAN、PHASE3_FRONTEND_HANDOFF（H1 完成）。
+
 ## Phase 2 — Gameplay UX V2.1 Final Refinement（2026-12-10，同一 PR #10）
 只處理 Design Review F01–F05；美術、兵種數值、卡牌 AP / 效果、AI、正式引擎、v1.3 皆未修改；沒有執行模擬。細節：`docs/UX_REFINEMENT_V2.md` §8。
 - F01：所有新版設計稿統一回合時間 不限時／30／45（預設）／60／90；設計系統頁加入 ∞ 計時器。

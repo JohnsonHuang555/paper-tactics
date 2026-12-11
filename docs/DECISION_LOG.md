@@ -332,6 +332,22 @@ O-1C-2 / O-1C-3 / O-1C-4 的目前處置見 T-1C1-4 / T-1C1-5（仍為待決策�
 | T-2-16 | 目標預估標籤放在目標格上方 | F04：不遮擋正在操作的目標 | — |
 | T-2-17 | V2.1 交付物另存 `design/screenshots/v2.1/`，只含受影響畫面 | 避免 ZIP 混入舊版設計稿 | — |
 
+## 5.17 Phase 3A — Local Game Runtime & v1.4 Playtest Ruleset（2026-12-11）
+
+| # | 決策 | 理由 | 重新檢視 |
+|---|---|---|---|
+| T-3A-1 | 新增 `v1.4-playtest`（使用者批准）：v1.3 + 騎兵 Basic Move 直線 1~2 格（`CAVALRY_LINE_2`）；其他全部不變 | 真人遊玩測試回饋（騎兵與步兵差異不足）；只改資料，移動 / 阻擊 / AI / 回放全部沿用正式幾何查詢 | 真人試玩後決定是否做正式平衡驗證 |
+| T-3A-2 | `v1.4-playtest` 放在新的 `PLAYTEST_RULESETS`，不進 `FORMAL_RULESETS`，`DEFAULT_RULESET` 仍是 v1.3；`getShippedRuleset` = 正式 ∪ 試玩（Simulator 用它解析、不可 patch） | 不宣稱已平衡；歷史 registry 與 v1.3 / v1.2 hash 不變（有測試釘住） | 正式驗證後才可升為正式 |
+| T-3A-3 | 本機遊玩預設 `v1.4-playtest`，可選 v1.3 | 使用者指定 | — |
+| T-3A-4 | 回合時間是 Host / Session Policy（Match Settings），不在 Ruleset；不限時以 `{kind:'UNLIMITED'}` 表示，不用 0 | Ruleset hash 與 Replay 不受影響；型別明確 | 線上模式另定 |
+| T-3A-5 | 計時以注入的單調時鐘 + 絕對 deadline；操作前與 visibilitychange 時檢查；到期與操作同時 → timeout 先（含等於） | 背景分頁節流不可延長期限；沿用引擎 `serverTime ≥ deadline` 語意 | — |
+| T-3A-6 | `viewVersion`（逐座位）做過期偵測；佈陣期只用自己的 revision | 用 match stateVersion 會讓秘密佈陣洩漏對手活動 | — |
+| T-3A-7 | `getLegalActions` / `getNextCardChoices` 只回本機玩家座位 | AI 座位的合法操作含其手牌（隱藏資訊） | — |
+| T-3A-8 | AI 預設在 Web Worker 執行（失敗時退回同執行緒）；請求只含 AgentContext / ruleset id / Agent RNG / config；過期答案以 generation + requestId + viewVersion 丟棄 | 不阻塞主執行緒；資訊邊界；Strict Mode / 重置安全 | — |
+| T-3A-9 | Runtime 與 Store 為純 TS（ESLint 禁 DOM / timer / Date / React），瀏覽器接線另放 `browser/` | 可在測試、Worker、未來伺服器端重用 | — |
+| T-3A-10 | Phase 3A 分支疊在 PR #10（設計）上，PR base = `design/phase-2-ui-prototype` | V2.1 設計文件與原型尚在 PR #10；diff 只顯示 Phase 3A | PR #10 合併後改 base 為 main |
+| T-3A-11 | `/dev/*` 只在 `next dev` 或 `PAPER_TACTICS_DEV_PAGES=1` 時可用 | Debug Page 不是玩家入口 | — |
+
 ## 6. 待決策 ❓（非 Blocking）
 目前沒有阻擋 Phase 1 的待決策事項。以下為 Phase 1 模擬後才需要決定的平衡問題：
 

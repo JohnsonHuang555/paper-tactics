@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+/* Gameplay UX V2.1 tokens (design/prototype/src/styles.css :root) — Phase 3B builds on these. */
+@theme {
+  --color-paper: #f4efe4;
+  --color-paper-2: #ebe3d3;
+  --color-ink: #1f1d1a;
+  --color-ink-2: #5d574d;
+  --color-own: #2c4a7e;
+  --color-enemy: #b0442b;
+  --color-gold: #8f6716;
+  --color-warn: #8a5010;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

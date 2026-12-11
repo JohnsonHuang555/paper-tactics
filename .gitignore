@@ -10,3 +10,7 @@ coverage/
 /design/screenshots/png/
 /design/screenshots/video/
 /design/screenshots/v2.1/
+# Next.js (Phase 3A)
+/.next/
+next-env.d.ts
+*.tsbuildinfo

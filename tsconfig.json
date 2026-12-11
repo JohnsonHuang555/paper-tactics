@@ -20,7 +20,9 @@
     "types": []
   },
   "include": [
-    "src",
+    "src/game",
+    "src/features/match/runtime",
+    "src/features/match/store",
     "tests",
     "vitest.config.ts",
     "vitest.bench.config.ts",
