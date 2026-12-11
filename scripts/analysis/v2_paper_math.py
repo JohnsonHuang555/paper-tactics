@@ -133,9 +133,11 @@ class Player:
         return len(self.deck) + len(self.hand) + len(self.discard)
 
     def draw(self, k, isolate=()):
-        """One draw batch of k valid cards. `isolate` = cards already moved out of the hand for
-        this batch (REGROUP discards, the resolving source card): they join the isolation area
-        first and reach the discard pile only after the batch (spec §3.2 order)."""
+        """One draw batch of k valid cards (spec §3.2). `isolate` = cards already moved out of
+        the hand for this batch (REGROUP discards, in declared order). Auto-discarded and burned
+        cards join the isolation area in check order. The isolation area reaches the discard pile
+        when the batch ends. The resolving SOURCE card is never part of it: callers add it after
+        the effect completes (spec order: REGROUP discards → isolated cards → source card)."""
         isolated = list(isolate)
         self.checked = []
         got = 0
@@ -164,16 +166,22 @@ class Player:
         return got
 
     def play_draw_card(self, card, n):
-        """Play a resource card that draws n: the card is resolving (isolated) during its draw."""
+        """MILITARY_ORDER / SUPPLY: the card is resolving (outside every zone) during its draw
+        batch and enters the discard pile last, after the batch's isolated cards."""
         self.hand.remove(card)
-        return self.draw(n, isolate=[card])
+        got = self.draw(n)
+        self.discard.append(card)
+        return got
 
     def regroup(self, discards):
-        """REGROUP: discard 1–2 other hand cards (isolated with the source), draw as many."""
+        """REGROUP: discard 1–2 other hand cards (isolated, declared order), draw as many, then
+        the resolving REGROUP card enters the discard pile last."""
         self.hand.remove("REGROUP")
         for c in discards:
             self.hand.remove(c)
-        return self.draw(len(discards), isolate=list(discards) + ["REGROUP"])
+        got = self.draw(len(discards), isolate=list(discards))
+        self.discard.append("REGROUP")
+        return got
 
     def scout(self):
         """SCOUT (simplified, OD-04/OD-05 recommendations): look at up to 3 top cards without
@@ -191,8 +199,8 @@ class Player:
         if pick is not None:
             look.remove(pick)
             self.hand.append(pick)
-        self.deck.extend(look)
-        self.discard.append("SCOUT")
+        self.deck.extend(look)  # unpicked cards (valid or not) to the bottom, original order
+        self.discard.append("SCOUT")  # source card last
 
 
 def opening(deck, army, n, seed):

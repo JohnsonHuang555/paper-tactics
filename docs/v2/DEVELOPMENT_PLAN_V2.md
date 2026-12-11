@@ -1,6 +1,6 @@
 # V2 開發計畫（DEVELOPMENT_PLAN_V2）
 
-> **狀態：V2-A 計畫（2026-12-12；V2-A.1 統一 V2-B 範圍）。** 每個階段一個 PR、獨立驗收；完成後停止等待 Review，不自行 Merge、不自行進入下一階段。
+> **狀態：V2-A 計畫（2026-12-12；V2-A.1 統一 V2-B 範圍、V2-A.2 補 UI 查詢合約）。** 每個階段一個 PR、獨立驗收；完成後停止等待 Review，不自行 Merge、不自行進入下一階段。
 > 每個階段都必須通過 TESTING_SPEC_V2 §6 的 V1 回歸。
 
 ## 總覽
@@ -41,6 +41,7 @@
   | 12 | R05 | 背水一戰 LAST_STAND | 0 |
 - 測試牌組 `V2_CORE_TEST`（30 張，只含上表 12 種，DEFAULT_DECKS_V2 §2.0）。
 - 合法行動列舉（完整列舉供 UI；預算列舉供 AI，兩者分開）與 Preview（確定性 / 隱藏資訊兩類，CARD_CATALOG_V2 §2.12）。
+- UI 逐步宣告查詢 `NextChoicesQueryV2`（CARD_CATALOG_V2 §2.14）：部分宣告合法性、可否直接完成、終端勝利宣告、是否需要後續選擇、完整的下一步選項。只做引擎查詢，不做 UI。
 - 版本隔離：`AnyRuleset`、家族型別對應的 `MatchEngineAdapter`、家族 registry 與 parser（僅引擎層，Runtime 尚不接）。
 
 **未實作卡牌（V2-B 的明確規則）**

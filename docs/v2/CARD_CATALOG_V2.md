@@ -1,6 +1,6 @@
 # 卡牌目錄 V2（CARD_CATALOG_V2）— Ruleset `v2.0`
 
-> **狀態：V2-A 規格草案（2026-12-12；V2-A.1 修正同日）。** 36 種卡牌的中文卡名、AP 費用與效果是**使用者已批准**的內容，本文件只把它們形式化，不改變任何費用或效果。
+> **狀態：V2-A 規格草案（2026-12-12；V2-A.1、V2-A.2 修正同日）。** 36 種卡牌的中文卡名、AP 費用與效果是**使用者已批准**的內容，本文件只把它們形式化，不改變任何費用或效果。
 > 標記：**【暫定】** = 本文件補上的細節；**【待決 OD-xx】** = 見 [OPEN_DECISIONS_V2.md](OPEN_DECISIONS_V2.md)，採用前不得視為正式規格。
 > V1 卡牌目錄（10 種）保留在 [../CARD_CATALOG.md](../CARD_CATALOG.md)，不受影響。
 
@@ -263,7 +263,8 @@ Preview 分兩類，由卡牌定義的 `preview: 'DETERMINISTIC' | 'HIDDEN'` 決
   |---|---|
   | `drawCount` | 規則上要抽的張數（軍令 2、補給 3、整軍 = 棄置張數） |
   | `handDelta` | 可能的手牌數量變化範圍（例：補給 = −1 + 0..3，並受上限 8 約束；由公開的手牌數、牌庫數、棄牌堆數推導） |
-  | `entersChoice` | 偵察：牌庫或棄牌堆非空時為 `true`（只依公開張數） |
+  | `mayEnterChoice` | 偵察：牌庫或棄牌堆非空時為 `true`（只依公開張數）。只代表**可能**進入 CARD_CHOICE，不代表一定進入（選項可能全部無效） |
+  | `looked` | 偵察：會看到的張數（AP_AND_DECK_SPEC_V2 §6.8） |
   | `mayReshuffle` | 依公開的牌庫張數判斷是否可能洗牌 |
   | `publicNotes` | 其他可由公開資訊推導的提示（例：「牌庫只剩 1 張」） |
 - **禁止**：提前回傳實際會抽到的卡種、牌庫順序、偵察的真實選項；使用正式 RNG 狀態試算未來；把權威狀態交給 AI 或 UI；讓 Preview 結果或錯誤碼因隱藏資訊而不同（例如軍令的合法性不得依牌庫是否還有有效牌而變，見 OD-08）。
@@ -279,6 +280,43 @@ Preview 分兩類，由卡牌定義的 `preview: 'DETERMINISTIC' | 'HIDDEN'` 決
 ### 2.13 防止繞過規則
 - 所有數值（傷害、加成、距離、範圍、護盾、治療、抽牌數、暫時 AP）只來自卡牌定義與 Ruleset。
 - 參數嚴格解析拒絕任何未定義欄位；伺服器 / 權威端從不信任前端的合法行動列表，一律重新驗證。
+
+### 2.14 合法行動查詢：UI 逐步宣告合約（V2-A.2 F10，V2-B 實作）
+
+UI 以「部分宣告」逐步建立一張卡的宣告（沿用 V1 `getNextCardChoices` 的線性化概念：每張卡的參數依固定順序拆成 UNIT / CELL / TARGET / AXIS / HAND_CARD 等選擇）。V2-B 提供完整查詢：
+
+```ts
+interface NextChoicesQueryV2 {
+  seat: Seat;
+  cardInstanceId: string;
+  partial: CardChoiceV2[];        // 已選的步驟（依線性化順序）
+}
+interface NextChoicesResultV2 {
+  partialValid: boolean;          // 存在至少一份「以 partial 為開頭」的完整正規宣告
+  canFinish: boolean;             // partial 本身就是一份完整正規宣告，可以直接送出 PLAY_CARD
+  terminalVictory: boolean;       // canFinish 且依序模擬在最後一步觸發勝利（§2.6 C，終端前綴）
+  needsMoreChoices: boolean;      // partialValid && !canFinish：必須再選
+  nextOptions: NextOptionV2[];    // 所有合法的下一步選項（完整、不截斷、決定性順序）
+  declaration: CardParamsV2 | null; // canFinish 時對應的正規參數（含 null 欄位與縮短陣列）
+}
+interface NextOptionV2 {
+  choice: CardChoiceV2;           // 下一個可選的棋子 / 格子 / 目標 / 行列 / 手牌
+  completesDeclaration: boolean;  // 選了它之後就 canFinish
+  terminalVictory: boolean;       // 選了它之後形成終端勝利宣告（之後不再有選項）
+  cancelsLaterStep: boolean;      // 選了它會讓同卡後段因目標死亡而取消（§2.6 B）
+}
+```
+
+規則：
+1. **完整查詢**：`nextOptions` 來自完整列舉，不受 AI 搜尋的候選數 / 節點 / 深度預算影響；UI **不得**使用 AI 的預算列舉結果。
+2. **部分宣告合法性**：`partialValid = false` 時 `nextOptions = []`、`canFinish = false`；UI 應退回上一步。這只依公開盤面與持有者自己的手牌判斷。
+3. **直接完成**：
+   - 「一至 N」的卡在選完 1 步後即可 `canFinish = true`，同時 `nextOptions` 仍可能有第 2~N 步（玩家可選擇繼續或直接出牌）。
+   - 固定段數的卡（先發制人、連環計…）只有在全部強制段選完、或形成終端勝利宣告時才 `canFinish`。
+4. **終端勝利**：選到會觸發勝利的步驟（例如鐵騎衝鋒 / 先發制人的終點 = 敵方本陣、邊打邊退 / 夾擊 / 連環計的攻擊會斬首）→ 該選項 `terminalVictory = true`；選取後 `canFinish = terminalVictory = true`、`nextOptions = []`，`declaration` 為終端前綴形式（`targetId: null`、`destination: null`、縮短陣列）。UI 不會再要求選後段。
+5. **需要後續選擇**：`needsMoreChoices = true` 時 UI 不可送出；送出未完成的宣告會被引擎以 `INCOMPLETE_DECLARATION` 拒絕（引擎永遠重新驗證）。
+6. **資訊安全**：查詢結果只依公開盤面、持有者手牌與狀態；資源牌只列出參數選擇（例如整軍要棄哪幾張手牌），不包含任何牌庫內容。適用 hidden-state noninterference（TESTING_SPEC_V2 §3）。
+7. **一致性**：`canFinish` 時的 `declaration` 送進 `PLAY_CARD` 必定成功；`nextOptions` 的每個選項都可以延伸成至少一份成功的宣告（TESTING_SPEC_V2 §2.6）。
 
 ## 3. 逐卡規格
 
@@ -417,12 +455,13 @@ Preview 分兩類，由卡牌定義的 `preview: 'DETERMINISTIC' | 'HIDDEN'` 決
 - 結算：DRAW 2（一個抽牌批次，有效性檢查、滿手棄置；AP_AND_DECK_SPEC_V2 §3）。
 
 ### R02 偵察 SCOUT（1 AP）
-- 結算：從牌庫頂端取最多 3 張進入**選牌區**（私有），進入 CARD_CHOICE；玩家選 1 張加入手牌，其餘依原順序放到牌庫底部。完整契約見 AP_AND_DECK_SPEC_V2 §6。
+- 結算：從牌庫頂端取最多 3 張進入**選牌區**（私有）；至少一張有效時進入 CARD_CHOICE，玩家選 1 張加入手牌，其餘依原順序放到牌庫底部；全部無效時直接放回（OD-05）。完整偽程式碼（牌庫不足、洗回、全部無效、選牌區清理、超時、投降守恆）見 AP_AND_DECK_SPEC_V2 §6.2。
+- Preview：隱藏資訊預覽，`mayEnterChoice` / `looked` / `handDelta`，不讀真實牌庫內容。
 
 ### R03 整軍 REGROUP（1 AP）
 - 參數：`Discards`，1~2 張**其他**手牌（不同、在手、不是整軍本身）。
-- 結算：DISCARD_FROM_HAND（公開）→ DRAW k（k = 棄置張數，有效卡牌）。
-- 棄置的牌能否在同一批次被洗回抽到：【待決 OD-07】（推薦：同批次暫置，不參與洗牌）。
+- 結算：DISCARD_FROM_HAND（公開，進入批次隔離區）→ DRAW k（k = 棄置張數，有效卡牌）→ 棄牌堆依序收到：主動棄置（宣告順序）→ 自動重抽 / 燒牌（檢查順序）→ 整軍本身（AP_AND_DECK_SPEC_V2 §3.2）。
+- 棄置的牌能否在同一批次被洗回抽到：【待決 OD-07】（推薦：同批次隔離，不參與洗牌）。
 
 ### R04 補給 SUPPLY（4 AP）
 - 結算：DRAW 3（一個批次）。

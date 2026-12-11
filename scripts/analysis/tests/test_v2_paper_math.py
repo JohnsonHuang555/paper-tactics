@@ -121,6 +121,68 @@ class V2DeckTests(unittest.TestCase):
         self.assertEqual(p.hand, ["ATTACK"])
         self.assertEqual(p.discard, ["SUPPLY"])
 
+    # ---------------------------------------------------------------- F08 discard order
+    def test_military_order_with_redraw_source_last(self):
+        p = self.player(["GALLOP", "ATTACK", "REPOSITION", "ASSAULT"], hand=["MILITARY_ORDER"])
+        self.assertEqual(p.play_draw_card("MILITARY_ORDER", 2), 2)
+        self.assertEqual(p.hand, ["ATTACK", "ASSAULT"])
+        self.assertEqual(p.discard, ["GALLOP", "REPOSITION", "MILITARY_ORDER"])
+        self.assertEqual(p.total(), 5)
+
+    def test_supply_with_burn_source_last(self):
+        hand = ["RETREAT"] * 7 + ["SUPPLY"]
+        p = self.player(["ATTACK", "GALLOP", "ASSAULT", "MOBILIZE"], hand=hand)
+        self.assertEqual(p.play_draw_card("SUPPLY", 3), 3)
+        self.assertEqual(p.hand, ["RETREAT"] * 7 + ["ATTACK"])
+        # GALLOP auto-discarded, ASSAULT and MOBILIZE burned (check order), SUPPLY last
+        self.assertEqual(p.discard, ["GALLOP", "ASSAULT", "MOBILIZE", "SUPPLY"])
+        self.assertEqual(p.total(), 12)
+
+    def test_regroup_discards_redraw_source_order(self):
+        p = self.player(["GALLOP", "MOBILIZE"], hand=["REGROUP", "ATTACK", "ASSAULT"])
+        self.assertEqual(p.regroup(["ASSAULT", "ATTACK"]), 1)
+        self.assertEqual(p.hand, ["MOBILIZE"])
+        # REGROUP discards (declared order) → auto-discarded → source card
+        self.assertEqual(p.discard, ["ASSAULT", "ATTACK", "GALLOP", "REGROUP"])
+        self.assertEqual(p.total(), 5)
+
+    def test_batch_never_draws_source_or_isolated(self):
+        # deck empty, discard holds only an invalid card: reshuffle once, isolate it; neither the
+        # resolving source nor the REGROUP discard can come back in this batch
+        p = self.player([], discard=["GALLOP"], hand=["REGROUP", "ATTACK"])
+        self.assertEqual(p.regroup(["ATTACK"]), 0)
+        self.assertEqual(p.checked, ["GALLOP"])
+        self.assertEqual(p.hand, [])
+        self.assertEqual(p.discard, ["ATTACK", "GALLOP", "REGROUP"])
+        p = self.player([], discard=["SUPPLY"], hand=["SUPPLY"])
+        self.assertEqual(p.play_draw_card("SUPPLY", 3), 1)  # the OTHER Supply copy only
+        self.assertEqual(p.hand, ["SUPPLY"])
+        self.assertEqual(p.discard, ["SUPPLY"])
+        self.assertEqual(p.total(), 2)
+
+    def test_conservation_with_resource_plays(self):
+        import random
+
+        rng = random.Random(11)
+        for army in ({"KING"}, {"KING", "ARCHER"}, {"KING", "INFANTRY", "ARCHER", "CAVALRY"}):
+            p = m.Player(m.DEFAULT_DECK, army, rng)
+            p.draw(5)
+            for _ in range(80):
+                p.draw(1)
+                for card, n in (("MILITARY_ORDER", 2), ("SUPPLY", 3)):
+                    if card in p.hand:
+                        p.play_draw_card(card, n)
+                if "REGROUP" in p.hand and len(p.hand) >= 2:
+                    other = next(c for c in p.hand if c != "REGROUP")
+                    p.regroup([other])
+                if "SCOUT" in p.hand:
+                    p.scout()
+                self.assertEqual(p.total(), 30)
+                self.assertLessEqual(len(p.hand), 8)
+                if p.hand and rng.random() < 0.5:
+                    c = p.hand.pop(0)
+                    p.discard.append(c)
+
     def test_conservation_random(self):
         import random
 

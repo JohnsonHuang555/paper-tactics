@@ -1,6 +1,6 @@
 # 測試規格 V2（TESTING_SPEC_V2）
 
-> **狀態：V2-A 測試策略（2026-12-12；V2-A.1 修正）。** 本次 PR 只有 `scripts/analysis/tests/test_v2_paper_math.py`（紙面計算的卡表與牌組檢查）。其餘為 V2-B 起各階段的要求。
+> **狀態：V2-A 測試策略（2026-12-12；V2-A.1、V2-A.2 修正）。** 本次 PR 只有 `scripts/analysis/tests/test_v2_paper_math.py`（紙面計算的卡表與牌組檢查）。其餘為 V2-B 起各階段的要求。
 > V1 測試規格保留在 [../TESTING_SPEC.md](../TESTING_SPEC.md)；V1 的 1,817 個 Vitest、Python unittest、Replay fixture、Ruleset fixture 必須在每個 V2 階段**原樣通過**。
 
 ## 1. 原則
@@ -26,7 +26,8 @@
 - 已在手上的牌變無效 → 不替換。
 - 不因 AP 不足 / 射程 / 無目標而重抽。
 - 牌庫空 → 洗回；牌庫與棄牌堆都只剩無效牌 → 停止、少抽、不會無窮迴圈（property test：任意陣容與牌庫狀態下批次步數 ≤ deck + discard）。
-- 批次隔離（AP_AND_DECK_SPEC_V2 §3.2 表格的 7 個情境）：手牌 7 抽 3 而牌庫只有 2 張有效牌；手牌已滿且牌庫耗盡；無效牌與燒牌混合；棄牌堆全部無效；整軍不能立即抽回剛棄置的牌；資源牌不能在自身結算中被抽回；守恆。
+- 棄牌順序（V2-A.2 F08）：整軍主動棄置（宣告順序）→ 自動重抽 / 燒牌（檢查順序）→ 來源卡；軍令含無效重抽、補給含燒牌、整軍三者並存、同批次不能抽回來源卡及隔離牌。
+- 批次隔離（AP_AND_DECK_SPEC_V2 §3.2 表格的情境）：手牌 7 抽 3 而牌庫只有 2 張有效牌；手牌已滿且牌庫耗盡；無效牌與燒牌混合；棄牌堆全部無效；整軍不能立即抽回剛棄置的牌；資源牌不能在自身結算中被抽回；守恆。
 - 每張實例在一個批次內最多被檢查一次（property test）；一個批次最多洗牌一次；進入棄牌堆的順序 = 整軍棄置 → 隔離（檢查順序）→ 來源卡。
 - 抽牌有效性只看兵種類別（CARD_CATALOG_V2 §1.1 的 36 列逐一測試），不看 AP、位置、射程、滿血、目標；固若金湯在只剩主帥時無效。
 - 守恆：`deck + hand + discard + choiceZone (+ resolving + aside)` = 30、ID 唯一（每個動作後的 property test）。
@@ -50,6 +51,12 @@ CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測�
 - 缺少可為 `null` 的鍵（而不是 `null`）→ `INVALID_CARD_PARAMS`。
 - B 類幽靈目標驗證：後段攻擊者射程外 / 兵種不符 → 整張被拒。
 - 列舉只產生正規宣告（同一結果不會有兩份輸入）；Preview 回報步驟類別；Replay 重播結果相同。
+- UI 查詢合約（CARD_CATALOG_V2 §2.14，V2-A.2 F10）：
+  - 每個 `canFinish` 的 `declaration` 送出必定成功；每個 `nextOptions` 選項都能延伸成至少一份成功宣告（窮舉小盤面）。
+  - `partialValid = false` → `nextOptions = []`。
+  - 終端勝利選項：`terminalVictory = true`，選取後 `canFinish`、`nextOptions = []`、`declaration` 為終端前綴形式。
+  - 「一至 N」卡：選 1 步後 `canFinish = true` 且仍有後續選項。
+  - 查詢結果 = 完整列舉，與 AI 預算設定無關（同一狀態、不同預算得到相同結果）。
 
 ### 2.4 狀態效果（V2-C）
 - 護盾：取較高值、持有者下一回合開始清除、精準射擊（依 OD-12）。
@@ -59,7 +66,8 @@ CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測�
 - 時序：施放回合 → 受影響回合 → 解除，跨越 TURN_START / TURN_END。
 
 ### 2.5 選牌 CARD_CHOICE（V2-C）
-- 偵察 k = 0 / 1 / 2 / 3；底部順序；可選 / 不可選（依 OD-05）。
+- 偵察（依 AP_AND_DECK_SPEC_V2 §6.2 偽程式碼）：牌庫不足三張；牌庫為空時洗回（偵察不參與）；全部選項無效（不進入 CARD_CHOICE、`picked = 0`）；至少一張有效；choiceZone 清理；公開事件 `picked = 0 / 1`；底部放回順序；超時預設選擇；投降時選項回到牌庫底部且卡牌守恆。
+- 偵察 Preview：`mayEnterChoice` / `looked` 只依公開張數；兩個只在牌庫內容不同的狀態得到相同預覽。
 - CARD_CHOICE 期間其他行動被拒（`CHOICE_PENDING`），投降可用。
 - `STALE_CHOICE`、`CARD_NOT_SELECTABLE`。
 - 超時預設選擇（最上面的可選牌）→ TURN_END；不限時沒有期限。
@@ -106,5 +114,5 @@ CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測�
 | 覆蓋率門檻 90 / 85 / 90 / 90 | 維持（V2 新程式同樣適用） |
 
 ## 7. 本次（V2-A）實際測試
-- `scripts/analysis/tests/test_v2_paper_math.py`（15 個）：36 種卡與類型數、已批准費用抽查、均衡牌組 30 張 / 21 種 / 平均 1.80、15 種非均衡卡被測試牌組覆蓋、測試牌組各 30 張、需要兵種表（含固若金湯）、抽牌批次的 7 個隔離情境、守恆、`V2_CORE_TEST`、主帥爆發模型、報表可執行。
-- Python unittest 39 → 54（V2-A 45，V2-A.1 再 +9）。Vitest 不變（本 PR 不改 TypeScript）。
+- `scripts/analysis/tests/test_v2_paper_math.py`（20 個）：36 種卡與類型數、已批准費用抽查、均衡牌組 30 張 / 21 種 / 平均 1.80、15 種非均衡卡被測試牌組覆蓋、測試牌組各 30 張、需要兵種表（含固若金湯）、抽牌批次的隔離情境、棄牌順序（軍令 / 補給 / 整軍，來源卡最後）、同批次不能抽回來源卡及隔離牌、含資源牌出牌的守恆、`V2_CORE_TEST`、主帥爆發模型、報表可執行。
+- Python unittest 39 → 59（V2-A 45，V2-A.1 +9，V2-A.2 +5）。Vitest 不變（本 PR 不改 TypeScript）。

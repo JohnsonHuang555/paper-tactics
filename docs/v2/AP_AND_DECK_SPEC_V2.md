@@ -1,6 +1,6 @@
 # AP 與牌庫規格 V2（AP_AND_DECK_SPEC_V2）— Ruleset `v2.0`
 
-> **狀態：V2-A 規格草案（2026-12-12；V2-A.1 修正同日）。** 標記：**【已批准】**、**【暫定】**、**【待決 OD-xx】**（見 [OPEN_DECISIONS_V2.md](OPEN_DECISIONS_V2.md)）。
+> **狀態：V2-A 規格草案（2026-12-12；V2-A.1、V2-A.2 修正同日）。** 標記：**【已批准】**、**【暫定】**、**【待決 OD-xx】**（見 [OPEN_DECISIONS_V2.md](OPEN_DECISIONS_V2.md)）。
 
 ## 1. 每位玩家保存的狀態
 
@@ -49,13 +49,16 @@ interface PlayerStateV2 {
 3. **卡牌抽牌**：軍令 2、補給 3、整軍 k（各一個批次）。
 
 ### 3.2 抽牌批次演算法（V2-A.1 F02：統一批次隔離）
-一次「抽 N 張有效卡牌」= 一個**批次**。批次有一個**隔離區** `isolated`：進入隔離區的卡牌在本批次內**不參與洗牌、不會被再次檢查**，批次結束後才依明確順序進入棄牌堆。
+一次「抽 N 張有效卡牌」= 一個**批次**。以下四種卡牌在本批次內**不參與洗牌、不會被檢查或抽到**：
 
-進入隔離區的卡牌（本批次）：
-1. 正在結算的**來源卡**（軍令、補給、整軍本身；它在結算區，效果完成前不屬於任何可抽區域）。
-2. **整軍主動棄置**的手牌（宣告順序）。
-3. 因**所需己方兵種不存在**而自動棄置的牌。
-4. 因**手牌已滿**而燒掉的有效牌。
+| 卡牌 | 所在位置 | 何時進入棄牌堆 |
+|---|---|---|
+| 1. 整軍**主動棄置**的手牌 | 批次隔離區 `isolated`（批次開始前放入，宣告順序） | 批次結束時（第 1 段） |
+| 2. **所需己方兵種不存在**而自動棄置的牌 | 批次隔離區（檢查順序） | 批次結束時（第 2 段） |
+| 3. **手牌已滿**而燒掉的有效牌 | 批次隔離區（檢查順序，與 2 交錯） | 批次結束時（第 2 段） |
+| 4. 正在結算的**來源卡**（軍令、補給、整軍本身） | **結算區**（`resolving`，獨立於批次隔離區） | 卡牌效果完成後，最後（第 3 段） |
+
+V2-A.2（F08）：來源卡**不在**批次隔離區內；它從宣告成功起就在結算區，效果完成（含抽牌批次結束）之後才單獨進入棄牌堆，因此一定排在所有隔離牌之後。
 
 ```
 draw_batch(seat, N, preIsolated):            # preIsolated = [整軍棄置的牌…]（依宣告順序）
@@ -81,11 +84,19 @@ draw_batch(seat, N, preIsolated):            # preIsolated = [整軍棄置的牌
 # 卡牌效果完成後（結算交易的最後一步）：discardPile.push(sourceCard)
 ```
 
-**進入棄牌堆的順序（明確定義）**：
-1. 整軍棄置的牌（宣告順序）；
-2. 自動棄置與燒掉的牌（依被檢查的先後交錯排列）；
-3. 來源卡（卡牌效果完成時）。
-自然抽牌與起始手牌沒有來源卡，也沒有預先隔離的牌。
+**進入棄牌堆的正式順序**：
+1. 整軍主動棄置的牌，依宣告順序；
+2. 自動重抽與滿手燒牌，依檢查順序（兩者交錯）；
+3. 來源卡最後進入棄牌堆（獨立於批次隔離區，在效果完成後）。
+自然抽牌與起始手牌沒有來源卡，也沒有預先隔離的牌，只有第 2 段。
+
+```
+resolve_draw_card(seat, card, N, regroupDiscards = []):   # 軍令 N=2、補給 N=3、整軍 N=|discards|
+  hand.remove(card)；resolving = card                      # 結算區
+  for d in regroupDiscards: hand.remove(d)                  # 整軍：宣告順序；emit CARDS_DISCARDED（公開）
+  draw_batch(seat, N, preIsolated = regroupDiscards)        # 第 1、2 段在批次結束時進棄牌堆
+  discardPile.push(resolving)；resolving = null             # 第 3 段：來源卡最後
+```
 
 **每張實例最多檢查一次**：洗牌只會使用「批次開始前已在棄牌堆」的牌；本批次檢查過的牌不是進了手牌，就是進了隔離區，兩者都不會回到牌庫。因此一個批次最多洗牌一次（`reshuffled` 旗標只是把這個性質寫明），最多檢查 `deck + discardPile`（批次開始時）張。
 
@@ -99,6 +110,10 @@ draw_batch(seat, N, preIsolated):            # preIsolated = [整軍棄置的牌
 | 整軍不能立即抽回剛棄置的牌 | 牌庫與棄牌堆只有剛棄置的牌時抽到 0 |
 | 資源牌不能在自身結算中被抽回 | 牌庫與棄牌堆皆空時軍令抽到 0，軍令最後才進棄牌堆 |
 | 卡牌數量守恆 | 任意序列後 `deck + hand + discard (+ choiceZone)` = 30 |
+| 軍令含無效重抽（V2-A.2） | 棄牌堆順序 = 無效牌（檢查順序）→ 軍令 |
+| 補給含滿手燒牌（V2-A.2） | 棄牌堆順序 = 自動重抽 / 燒牌（檢查順序）→ 補給 |
+| 整軍同時有主動棄置、自動重抽（V2-A.2） | 棄牌堆順序 = 主動棄置（宣告順序）→ 自動重抽 → 整軍 |
+| 同批次不能抽回來源卡及隔離牌（V2-A.2） | 只有批次開始前已在棄牌堆的牌會被洗回；另一張同名實體可以抽到，來源卡本身不行 |
 
 ### 3.3 無限重抽防護【已批准】
 - 由 §3.2 的隔離區保證：每張實例在一個批次內最多檢查一次，迴圈必定結束。
@@ -158,7 +173,7 @@ interface PendingCardChoice {
   choiceId: string;            // `${matchId}:${turnNumber}:${seq}`，決定性
   seat: Seat;
   source: 'SCOUT';
-  sourceCardId: string;        // 偵察本身（已在棄牌堆）
+  sourceCardId: string;        // 偵察本身（PLAY_CARD 交易結束時已最後進入棄牌堆）
   options: CardInstance[];     // = choiceZone，依牌庫原順序（頂端在前）
   selectable: string[];        // 可選的 card id（§6.3）
   pickCount: 1;
@@ -167,40 +182,72 @@ interface PendingCardChoice {
 - 存在 `pendingChoice` 時，回合階段為 `CARD_CHOICE`；只接受該席的 `CHOOSE_CARD` 與任一方的 `SURRENDER`，其他行動回 `CHOICE_PENDING`。【已批准：玩家必須完成選擇才能繼續其他操作】
 - `pendingChoice` 只存在於權威狀態；PlayerView 只給持有者 `options` 內容（§6.5）。
 
-### 6.2 結算流程
+### 6.2 結算流程（V2-A.2 F09：完整偽程式碼）
+以下標【待決 OD-04 / OD-05 / OD-06】的分支採用目前的**推薦方案**；使用者決議後依決議修改。
+
 ```
-PLAY_CARD(SCOUT) 驗證成功 → 扣 1 AP，偵察進結算區
-  k = min(3, deck.length)
-  若 k = 0 且棄牌堆非空 → 先洗棄牌堆成牌庫（偵察在結算區，不在其中）再取【待決 OD-04】
-  choiceZone = deck 頂端 k 張（從牌庫移出）
-  偵察 → 棄牌堆（公開）
-  若 k = 0 → 沒有選擇，直接結束（偵察照常消耗）
-  否則 → pendingChoice，階段 = CARD_CHOICE
-CHOOSE_CARD(choiceId, cardInstanceId) → 驗證（§6.6）
-  選中的牌 → 手牌；其餘依原順序放到牌庫底部【已批准】
-  pendingChoice = null，回到 ACTION
+# ---- 1. PLAY_CARD(SCOUT)：一個交易
+resolve_scout(seat, scout):
+  hand.remove(scout)；resolving = scout；currentAP −= 1
+  if deck.length == 0 and discardPile.length > 0:            # 牌庫為空時洗回【OD-04】
+    deck = shuffle(discardPile, seat RNG)；discardPile = []    # 偵察在結算區，不參與
+    emit DECK_SHUFFLED(RESHUFFLE, size)
+  k = min(3, deck.length)                                     # 牌庫不足三張：只看現有的【OD-04】
+  choiceZone = deck.take_top(k)                               # 依原順序（頂端在前），從牌庫移出
+  selectable = [c.id for c in choiceZone if 有效(c)]          # §4 的兵種判定【OD-05】
+  emit SCOUT_RESOLVED { seat, looked: k }                     # 公開；持有者另收 OWNER_ONLY 的選項
+  if k == 0:                                                  # 牌庫與棄牌堆都空
+    finish_choice(seat, picked = null)
+  elif selectable is empty:                                   # 全部選項無效【OD-05】
+    finish_choice(seat, picked = null)
+  else:                                                       # 至少一張有效選項
+    pendingChoice = { choiceId, seat, source: 'SCOUT', sourceCardId: scout.id,
+                      options: choiceZone, selectable, pickCount: 1 }
+    turn.phase = CARD_CHOICE
+  discardPile.push(resolving)；resolving = null               # 來源卡在本交易最後進棄牌堆（持久狀態沒有結算區）
+
+# ---- 2. 完成選擇（玩家、超時或投降共用）
+finish_choice(seat, picked):                                  # picked = CardInstance | null
+  if picked != null: choiceZone.remove(picked)；hand.push(picked)   # 偵察已離開手牌 → 手牌 ≤ 7，一定放得下
+  deck.push_bottom(...choiceZone)                             # 其餘依原順序（原較上面者在前）放到底部
+  emit CARD_CHOSEN { seat, picked: picked ? 1 : 0, returnedToBottom: choiceZone.length }   # 公開
+  if picked != null: emit CARD_TAKEN { seat, card: picked } (OWNER_ONLY)
+  choiceZone = []；pendingChoice = null                        # choiceZone 清理
+  if turn.phase == CARD_CHOICE: turn.phase = ACTION
+
+# ---- 3. 玩家選擇
+CHOOSE_CARD(seat, choiceId, cardInstanceId):                  # 驗證見 §6.6
+  finish_choice(seat, choiceZone.find(cardInstanceId))
+
+# ---- 4. 超時（有限時；與 ACTION 共用回合期限）【OD-06】
+TIMEOUT during CARD_CHOICE:
+  finish_choice(seat, choiceZone.first(c => c.id in selectable))   # 最上面的可選牌；不使用 RNG
+  → 照常 TURN_END
+
+# ---- 5. 投降（CARD_CHOICE 期間任一方）
+SURRENDER during CARD_CHOICE:
+  finish_choice(pendingChoice.seat, picked = null)            # 選項全部依原順序回到牌庫底部
+  → result = 投降方判負；FINISHED
 ```
-- 「牌庫底部」= `deck` 陣列尾端，依原本的上下順序（原較上面者在前）。
-- 牌庫只有 1~2 張時只看 1~2 張；牌庫不足 3 張時是否先洗棄牌堆補足：【待決 OD-04】（推薦：**不**補足，只看牌庫現有的；牌庫為 0 才洗）。
+- 不變式：CARD_CHOICE 期間 `deck + hand + discardPile + choiceZone = 30`；其他任何持久狀態 `choiceZone = []`、`resolving = null`，`deck + hand + discardPile = 30`。投降、超時、選擇三條路徑都經過 `finish_choice`，因此對局結束時沒有卡牌留在 choiceZone。
+- 「牌庫底部」= `deck` 陣列尾端。
+- 牌庫只有 1~2 張時只看 1~2 張；不足 3 張時是否先洗棄牌堆補足：【待決 OD-04】（推薦：**不**補足，只看牌庫現有的；牌庫為 0 才洗）。
 
 ### 6.3 有效性與偵察
 偵察不是「抽牌」，而是「查看並選擇」。看到的無效牌如何處理：【待決 OD-05】。推薦：
 - 無效牌照樣顯示，但**不可選**；未選的牌（含無效牌）全部依原順序回到牌庫底部，不自動棄置。
-- 若 3 張全部無效 → `selectable` 為空：不進入 CARD_CHOICE，全部放回底部，偵察照常消耗（預覽會提示可能發生）。
+- 若全部選項無效 → `selectable` 為空：不進入 CARD_CHOICE，全部放回底部，`CARD_CHOSEN { picked: 0 }`，偵察照常消耗。
 
 ### 6.4 取消、超時與決定性預設【待決 OD-06，以下為推薦】
-- **取消**：不提供。偵察一旦結算，玩家已看到牌庫頂端的私有資訊，撤銷會造成資訊不一致；而且 AP 與卡牌在宣告時已消耗（§2.11）。
-- **有限時**：與 ACTION 共用同一個回合期限（不延長、不另開倒數）。【已批准】期限到時：
-  1. 自動選 `selectable` 中**最上面**（牌庫原順序最前）的一張；其餘依原順序到底部。
-  2. 接著照常 TURN_END。
-  此預設不使用 RNG，完全決定性。
+- **取消**：不提供。偵察一旦結算，玩家已看到牌庫頂端的私有資訊，撤銷會造成資訊不一致；而且 AP 與卡牌在宣告時已消耗（CARD_CATALOG_V2 §2.11）。
+- **有限時**：與 ACTION 共用同一個回合期限（不延長、不另開倒數）。【已批准】期限到時依 §6.2 第 4 步：自動選 `selectable` 中**最上面**（牌庫原順序最前）的一張，其餘依原順序到底部，接著照常 TURN_END。不使用 RNG，完全決定性。
 - **不限時**：沒有期限，玩家自由選擇（可以一直停在 CARD_CHOICE）。【已批准】
-- **投降**：CARD_CHOICE 期間可投降；對局結束，`choiceZone` 不再有意義（狀態仍守恆：保留在 choiceZone，或依推薦放回牌庫底部後結束）。
+- **投降**：CARD_CHOICE 期間可投降；依 §6.2 第 5 步，選項全部回到牌庫底部後對局結束，卡牌守恆。
 - **AFK**：打出偵察本身是有效玩家行動，因此超時不算 AFK Timeout。
 
 ### 6.5 資訊隔離【已批准】
 - 持有者：PlayerView 提供 `pendingChoice.options`（卡種與 ID）與 `selectable`。
-- 對手：只看到公開事件 `SCOUT_RESOLVED { seat, looked: k }` 與之後的 `CARD_CHOSEN { seat, returnedToBottom: k−1 }`；看不到卡種、看不到哪張被選、看不到牌庫順序。
+- 對手：只看到公開事件 `SCOUT_RESOLVED { seat, looked: k }` 與之後的 `CARD_CHOSEN { seat, picked: 0 | 1, returnedToBottom }`；看不到卡種、看不到哪張被選、看不到牌庫順序。
 - 其他牌庫位置不會因偵察洩漏（只移動頂端 k 張）。
 - 觀戰 / 本機雙人換手遮罩：同 V1 規則，換手後只投影給當前持有者。
 
@@ -214,7 +261,13 @@ CHOOSE_CARD(choiceId, cardInstanceId) → 驗證（§6.6）
 - 回放給玩家看的「公開回放」只包含 §6.5 的公開事件。
 
 ### 6.8 資訊安全（V2-A.1 F06）
-- 偵察的 Preview 是**隱藏資訊預覽**（CARD_CATALOG_V2 §2.12 B）：只回傳 `entersChoice`、`looked`（= min(3, 公開牌庫張數)，牌庫為 0 時依公開棄牌堆張數）等安全摘要，**不**回傳真實選項。
+- 偵察的 Preview 是**隱藏資訊預覽**（CARD_CATALOG_V2 §2.12 B），只回傳安全摘要（V2-A.2 F09）：
+  | 欄位 | 計算（只用公開張數） | 意義 |
+  |---|---|---|
+  | `mayEnterChoice` | `deck.length + discardPile.length > 0` | **可能**進入 CARD_CHOICE；不代表一定進入（選項可能全部無效，那是隱藏資訊） |
+  | `looked` | 牌庫 > 0：`min(3, deck.length)`；牌庫 = 0：`min(3, discardPile.length)` | 會看到的張數（確定，可由公開張數推導） |
+  | `handDelta` | `−1 + (0 或 1)` | 手牌數變化範圍 |
+- 預覽**不得**讀取真實牌庫內容（卡種、順序、有效性）來決定任何欄位，也**不**回傳真實選項。
 - 真實選項只在正式結算後、透過持有者自己的 PlayerView 提供。
 - 公開事件的形狀不依選項內容而變：`SCOUT_RESOLVED { seat, looked }`、`CARD_CHOSEN { seat, picked: 0|1, returnedToBottom }`。`picked` 本來就可由公開的手牌數推導；對手無法從事件得知卡種或哪一張被選。
 - 錯誤碼只依公開資訊或持有者自己的資訊（例如 `CARD_NOT_SELECTABLE` 只回給持有者）。
