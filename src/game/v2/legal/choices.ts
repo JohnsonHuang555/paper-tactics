@@ -2,9 +2,9 @@ import { chebyshevDistance } from '../../board/distance';
 import type { MovementProfile } from '../../config/ruleset';
 import type { Position } from '../../domain/position';
 import type { Unit } from '../../domain/unit';
-import { planMovement } from '../../movement/legal-moves';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import type { GameStateV2 } from '../domain/state';
+import { planMoveV2 } from '../engine/atomic';
 
 /** One linearized choice of a card declaration (CARD_CATALOG_V2 §2.14). */
 export type CardChoiceV2 =
@@ -40,7 +40,7 @@ export const startsWithChoices = (
   prefix.every((c, i) => choiceKey(c) === choiceKey(full[i] as CardChoiceV2));
 
 /**
- * Cells a unit can reach with `profile`, in (y, x) order, via the shared `planMovement` (path,
+ * Cells a unit can reach with `profile`, in (y, x) order, via the shared gate `planMoveV2` (path,
  * occupancy, ZoC). Cells beyond the profile's Chebyshev reach are skipped without planning.
  */
 export function reachableCells(
@@ -54,7 +54,7 @@ export function reachableCells(
     for (let x = 0; x < rules.board.width; x += 1) {
       const d = { x, y };
       if (chebyshevDistance(unit.position, d) > profile.maxDistance) continue;
-      if (planMovement(s, rules, unit, d, profile).ok) out.push(d);
+      if (planMoveV2(s, rules, unit, d, profile).ok) out.push(d);
     }
   }
   return out;

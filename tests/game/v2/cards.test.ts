@@ -33,13 +33,13 @@ function scene(units: ReturnType<typeof unit>[], hand: CardIdV2[], ap = 10): Gam
 const kings = [unit('K0', 0, 'KING', 3, 0), unit('K1', 1, 'KING', 3, 6)];
 
 describe('V2-B core cards', () => {
-  it('registry: exactly the 23 implemented cards have definitions; the other 13 do not', () => {
+  it('registry: exactly the 29 implemented cards have definitions; the other 7 do not', () => {
     const defined = CARD_IDS_V2.filter((id) => getCardDefinitionV2(id) !== null);
     expect(defined).toEqual(
       [...IMPLEMENTED_CARD_IDS_V2].sort((a, b) => CARD_IDS_V2.indexOf(a) - CARD_IDS_V2.indexOf(b)),
     );
     expect(CARD_IDS_V2).toHaveLength(36);
-    expect(defined).toHaveLength(23);
+    expect(defined).toHaveLength(29);
   });
 
   it('MOBILIZE: standard move; the same unit can act again through another card', () => {
@@ -316,7 +316,7 @@ describe('V2-B rules around cards', () => {
   it('unimplemented cards: CARD_NOT_IMPLEMENTED and never enumerated', () => {
     let s = scene([...kings, unit('I0', 0, 'INFANTRY', 3, 3)], ['ATTACK']);
     const p = s.players[0];
-    const forged = { id: must(p.hand[0]).id, definitionId: 'RESCUE' as const };
+    const forged = { id: must(p.hand[0]).id, definitionId: 'SCOUT' as const };
     s = { ...s, players: [{ ...p, hand: [forged] }, s.players[1]] };
     expect(
       reject(s, {

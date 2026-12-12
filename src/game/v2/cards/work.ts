@@ -6,7 +6,7 @@ import type { AtomicV2 } from '../engine/atomic';
 /** How a step of a card ended (CARD_CATALOG_V2 §2.6: A executed / B cancelled / C victory). */
 export type StepOutcomeV2 = 'EXECUTED' | 'CANCELLED' | 'VICTORY';
 export interface StepRecordV2 {
-  readonly effect: 'MOVE' | 'ATTACK' | 'SWAP' | 'SHIELD' | 'DRAW' | 'TEMP_AP';
+  readonly effect: 'MOVE' | 'ATTACK' | 'SWAP' | 'SHIELD' | 'HEAL' | 'STATUS' | 'DRAW' | 'TEMP_AP';
   readonly outcome: StepOutcomeV2;
 }
 

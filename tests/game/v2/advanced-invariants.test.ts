@@ -100,6 +100,7 @@ describe('V2-C.1 F08 deck identity', () => {
       'V2_ADVANCED_TEST',
       'V2_BALANCED',
       'V2_CORE_TEST',
+      'V2_DEFENSE_TEST',
     ]);
     expect(advBattle().deckId).toBe('V2_ADVANCED_TEST');
     const b = createBattleV2(R, standardSetup(), { deck: V2_BALANCED });

@@ -13,17 +13,23 @@ import {
   isErr,
   moveV2,
   ownUnit,
+  healV2,
   shieldV2,
   swapV2,
+  valorV2,
   unitById,
 } from '../engine/atomic';
 import type {
+  AttackThenMoveParams,
+  DoubleAttackParams,
   DoubleMoveParams,
   MoveThenAttackParams,
   MultiAttackParams,
   MultiMoveParams,
 } from '../domain/action';
 import {
+  parseAttackThenMove,
+  parseDoubleAttack,
   parseDoubleMove,
   parseMoveThenAttack,
   parseMultiAttack,
@@ -63,7 +69,9 @@ export interface CardDefinitionV2 {
     | 'DOUBLE_MOVE'
     | 'MULTI_ATTACK'
     | 'SWAP'
-    | 'SWEEP';
+    | 'SWEEP'
+    | 'ATTACK_THEN_MOVE'
+    | 'DOUBLE_ATTACK';
   readonly preview: 'DETERMINISTIC' | 'HIDDEN';
   readonly draw?: DrawPreviewSpec;
   /** Unit types that may perform the card (enumeration prefilter; the resolver still checks). */
@@ -144,6 +152,7 @@ function drawCards(w: CardWorkV2, rules: RulesetV2, seat: Seat, n: number): null
 }
 
 const HEAVY_TYPES: readonly UnitType[] = ['KING', 'INFANTRY', 'CAVALRY'];
+const NON_KING: readonly UnitType[] = ['INFANTRY', 'ARCHER', 'CAVALRY'];
 
 const STANDARD_MOVE: DefineExtras = {
   moveProfile: (rules, unit) => rules.units[unit.type].standardMove,
@@ -240,7 +249,7 @@ const multiMove = (
   moveProfile: NonNullable<SequenceSpecV2['moveProfile']>,
   actorTypes?: readonly UnitType[],
 ): SequenceSpecV2 => ({
-  kind: 'MOVE',
+  kinds: Array.from({ length: max }, () => 'MOVE' as const),
   minSteps: 1,
   maxSteps: max,
   unit: 'DISTINCT',
@@ -250,7 +259,7 @@ const multiMove = (
   toParams: movesParams,
 });
 const multiAttack = (max: number, actorTypes?: readonly UnitType[]): SequenceSpecV2 => ({
-  kind: 'ATTACK',
+  kinds: Array.from({ length: max }, () => 'ATTACK' as const),
   minSteps: 1,
   maxSteps: max,
   unit: 'DISTINCT',
@@ -265,7 +274,7 @@ const SEQ_MARCH = multiMove(2, standardProfile, ['INFANTRY']);
 const SEQ_REPOSITION = multiMove(2, (rules) => rules.cardMoves.reposition, ['ARCHER']);
 const SEQ_FULL_ADVANCE = multiMove(3, standardProfile);
 const SEQ_FORCED_MARCH: SequenceSpecV2 = {
-  kind: 'MOVE',
+  kinds: ['MOVE', 'MOVE'],
   minSteps: 2,
   maxSteps: 2,
   unit: 'SAME',
@@ -285,12 +294,59 @@ const SEQ_FORCED_MARCH: SequenceSpecV2 = {
     };
   },
 };
+// V2-C.2: same-unit mixed / repeated steps (the 2nd step's unit is the 1st step's unit)
+const SEQ_HIT_AND_RUN: SequenceSpecV2 = {
+  kinds: ['ATTACK', 'MOVE'],
+  minSteps: 2,
+  maxSteps: 2,
+  unit: 'SAME',
+  moveProfile: standardProfile,
+  toSteps: (p) => {
+    const d = p as AttackThenMoveParams;
+    const hit: SeqStepV2 = { kind: 'ATTACK', attackerId: d.unitId, targetId: d.targetId };
+    return d.destination === null
+      ? [hit]
+      : [hit, { kind: 'MOVE', unitId: d.unitId, destination: d.destination }];
+  },
+  toParams: (steps) => {
+    const [a, m] = steps;
+    if (a?.kind !== 'ATTACK' || (m !== undefined && m.kind !== 'MOVE')) {
+      throw new TypeError('HIT_AND_RUN is ATTACK [+ MOVE]');
+    }
+    return {
+      unitId: a.attackerId,
+      targetId: a.targetId,
+      destination: m === undefined ? null : m.destination,
+    };
+  },
+};
+const SEQ_CHAIN_ATTACK: SequenceSpecV2 = {
+  kinds: ['ATTACK', 'ATTACK'],
+  minSteps: 2,
+  maxSteps: 2,
+  unit: 'SAME',
+  toSteps: (p) => {
+    const d = p as DoubleAttackParams;
+    return d.targetIds.map((targetId) => ({ kind: 'ATTACK', attackerId: d.unitId, targetId }));
+  },
+  toParams: (steps) => {
+    const [a, b] = steps;
+    if (a?.kind !== 'ATTACK' || (b !== undefined && b.kind !== 'ATTACK')) {
+      throw new TypeError('CHAIN_ATTACK has 1..2 ATTACK steps');
+    }
+    return {
+      unitId: a.attackerId,
+      targetIds: b === undefined ? [a.targetId] : [a.targetId, b.targetId],
+    };
+  },
+};
+
 const SEQ_ARROW_VOLLEY = multiAttack(2, ['ARCHER']);
 const SEQ_DECISIVE = multiAttack(3);
 
 function defineSequence(
   id: ImplementedCardIdV2,
-  schema: 'MULTI_MOVE' | 'DOUBLE_MOVE' | 'MULTI_ATTACK',
+  schema: 'MULTI_MOVE' | 'DOUBLE_MOVE' | 'MULTI_ATTACK' | 'ATTACK_THEN_MOVE' | 'DOUBLE_ATTACK',
   parse: (v: unknown) => unknown,
   spec: SequenceSpecV2,
 ): CardDefinitionV2 {
@@ -476,6 +532,51 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     w.steps.push({ effect: 'TEMP_AP', outcome: 'EXECUTED' });
     return null;
   }),
+  // ------------------------------------------------------------ V2-C.2 defense / tactics (6)
+  // OD-14 (approved): any living own unit below max HP, the king included; capped at max HP
+  RESCUE: define('RESCUE', 'UNIT', 'DETERMINISTIC', parseUnitTarget, (w, rules, seat, p) => {
+    const unit = ownUnit(w.state, seat, p.unitId);
+    if (isErr(unit)) return unit;
+    return only(step(w, 'HEAL', healV2(w.state, rules, unit, rules.cardValues.rescueHeal)));
+  }),
+  IRON_WALL: define('IRON_WALL', 'NONE', 'DETERMINISTIC', parseNoParams, (w, rules, seat) => {
+    for (const unit of w.state.units.filter((u) => u.owner === seat)) {
+      const o = step(w, 'SHIELD', shieldV2(w.state, unit, rules.cardValues.ironWallShield));
+      if (isErr(o)) return o;
+    }
+    return null;
+  }),
+  STRONGHOLD: define(
+    'STRONGHOLD',
+    'UNIT',
+    'DETERMINISTIC',
+    parseUnitTarget,
+    (w, rules, seat, p) => {
+      const unit = actorOfType(w, seat, p.unitId, NON_KING, 'STRONGHOLD');
+      if (isErr(unit)) return unit;
+      return only(step(w, 'SHIELD', shieldV2(w.state, unit, rules.cardValues.strongholdShield)));
+    },
+    { actorTypes: NON_KING },
+  ),
+  HIT_AND_RUN: defineSequence(
+    'HIT_AND_RUN',
+    'ATTACK_THEN_MOVE',
+    parseAttackThenMove,
+    SEQ_HIT_AND_RUN,
+  ),
+  // OD-15 (approved): non-stacking — a unit that already has VALOR is rejected
+  VALOR: define('VALOR', 'UNIT', 'DETERMINISTIC', parseUnitTarget, (w, _rules, seat, p) => {
+    const unit = ownUnit(w.state, seat, p.unitId);
+    if (isErr(unit)) return unit;
+    return only(step(w, 'STATUS', valorV2(w.state, seat, unit)));
+  }),
+  // OD-10 (approved): both targets declared up front (may be equal); a removed 2nd target cancels
+  CHAIN_ATTACK: defineSequence(
+    'CHAIN_ATTACK',
+    'DOUBLE_ATTACK',
+    parseDoubleAttack,
+    SEQ_CHAIN_ATTACK,
+  ),
   // ------------------------------------------------------------ V2-C.1 advanced cards (11)
   MARCH: defineSequence('MARCH', 'MULTI_MOVE', parseMultiMove(2), SEQ_MARCH),
   REPOSITION: defineSequence('REPOSITION', 'MULTI_MOVE', parseMultiMove(2), SEQ_REPOSITION),
@@ -572,7 +673,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
 
 /**
  * F13: the registry is a total record over the IMPLEMENTED ids only. Any other `CardIdV2`
- * (the 13 cards of V2-C.2 / V2-C.3) has no definition: lookups return null, the deck validation rejects
+ * (the 7 cards left after V2-C.2: SCOUT, REGROUP and the 5 disasters) has no definition: lookups return null, the deck validation rejects
  * it and the legal enumeration never produces it.
  */
 export function getCardDefinitionV2(id: CardIdV2): CardDefinitionV2 | null {

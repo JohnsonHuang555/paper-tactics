@@ -1,7 +1,11 @@
+import { expect } from 'vitest';
 import type { Position } from '../../../src/game/domain/position';
+import { choiceKey, type CardChoiceV2 } from '../../../src/game/v2/legal/choices';
+import type { LegalPlayV2 } from '../../../src/game/v2/legal/enumerate';
+import { nextChoicesV2 } from '../../../src/game/v2/legal/next-choices';
 import type { Seat, Unit, UnitType } from '../../../src/game/domain/unit';
 import type { CardIdV2 } from '../../../src/game/v2/config/card-ids';
-import { V2_ADVANCED_TEST, V2_CORE_TEST } from '../../../src/game/v2/config/decks';
+import { V2_ADVANCED_TEST, V2_CORE_TEST, V2_DEFENSE_TEST } from '../../../src/game/v2/config/decks';
 import { V2_0 } from '../../../src/game/v2/config/v2.0';
 import { getCardDefinitionV2 } from '../../../src/game/v2/cards/registry';
 import type { CardParamsV2, PlayCardV2 } from '../../../src/game/v2/domain/action';
@@ -288,17 +292,28 @@ export function bruteSequence(
       if (prefix.length === 0) for (const u of own) for (const d of ALL_CELLS) raw.push([u, d]);
       else for (const d of ALL_CELLS) raw.push([(prefix[0] as [string])[0], d]);
     }
+    // V2-C.2 same-unit cards: step 1 = [unit, target]; step 2 = cell (HIT_AND_RUN) / target (CHAIN)
+    if (def.schema === 'ATTACK_THEN_MOVE' || def.schema === 'DOUBLE_ATTACK') {
+      if (prefix.length === 0) for (const u of own) for (const t of enemy) raw.push([u, t]);
+      else if (def.schema === 'ATTACK_THEN_MOVE') for (const d of ALL_CELLS) raw.push(d);
+      else for (const t of enemy) raw.push(t);
+    }
     for (const st of raw) {
       const steps = [...prefix, st];
+      const first = steps[0] as [string, string];
       const params =
         def.schema === 'MULTI_MOVE'
           ? { moves: steps }
           : def.schema === 'MULTI_ATTACK'
             ? { attacks: steps }
-            : {
-                unitId: (steps[0] as [string])[0],
-                path: steps.map((x) => (x as [string, Position])[1]),
-              };
+            : def.schema === 'ATTACK_THEN_MOVE'
+              ? { unitId: first[0], targetId: first[1], destination: steps[1] ?? null }
+              : def.schema === 'DOUBLE_ATTACK'
+                ? { unitId: first[0], targetIds: [first[1], ...steps.slice(1)] }
+                : {
+                    unitId: first[0],
+                    path: steps.map((x) => (x as [string, Position])[1]),
+                  };
       calls += 1;
       const a = act(params);
       const r = resolvePlayCardV2(s, R, a);
@@ -309,4 +324,71 @@ export function bruteSequence(
   };
   visit([]);
   return { plays: out, calls };
+}
+
+// ------------------------------------------------------------------------------- V2-C.2 helpers
+/** A battle on the V2-C.2 defense / tactics functional test deck. */
+export function defBattle(setup: BattleSetupV2 = standardSetup()): GameStateV2 {
+  const r = createBattleV2(R, setup, { deck: V2_DEFENSE_TEST });
+  if (!r.ok) throw new Error(r.error.message);
+  return r.state;
+}
+
+/** Like `advScene`, on the V2-C.2 deck. */
+export function defScene(units: Unit[], hand: CardIdV2[], ap = 10, seat: Seat = 0): GameStateV2 {
+  let s = withUnits(defBattle(), units);
+  s = arrange(s, seat, { hand });
+  s = { ...s, turn: { ...s.turn, activeSeat: seat } };
+  return withAP(s, seat, ap, Math.max(Math.min(ap, 10), 1));
+}
+
+export const withHp = (u: Unit, hp: number): Unit => ({ ...u, hp });
+
+/**
+ * Tree check of the step-by-step query against the complete enumeration: for every prefix of
+ * every legal declaration, the prefix-driven answer equals the answer filtered from the full
+ * listing (next choice keys, canFinish, terminalVictory, declaration).
+ */
+export function checkQueryTree(
+  s: GameStateV2,
+  plays: readonly LegalPlayV2[],
+  cardId: string,
+): number {
+  const prefixes = new Map<string, CardChoiceV2[]>([['', []]]);
+  for (const p of plays) {
+    for (let i = 1; i <= p.choices.length; i += 1) {
+      const pre = p.choices.slice(0, i);
+      prefixes.set(pre.map(choiceKey).join('|'), pre);
+    }
+  }
+  for (const [key, partial] of prefixes) {
+    const got = nextChoicesV2(s, R, { seat: 0, cardInstanceId: cardId, partial });
+    const through = plays.filter(
+      (p) => p.choices.slice(0, partial.length).map(choiceKey).join('|') === key,
+    );
+    const exact = through.find((p) => p.choices.length === partial.length);
+    const nextKeys = [
+      ...new Set(
+        through
+          .filter((p) => p.choices.length > partial.length)
+          .map((p) => choiceKey(must(p.choices[partial.length]))),
+      ),
+    ].sort();
+    expect(got.partialValid).toBe(through.length > 0);
+    expect(got.canFinish).toBe(exact !== undefined);
+    expect(got.terminalVictory).toBe(exact?.terminalVictory ?? false);
+    expect(got.declaration).toEqual(exact?.action.params ?? null);
+    expect(got.needsMoreChoices).toBe(got.partialValid && !got.canFinish);
+    expect(got.nextOptions.map((o) => choiceKey(o.choice)).sort()).toEqual(nextKeys);
+    for (const o of got.nextOptions) {
+      const ext = [...partial, o.choice];
+      const completes = through.some(
+        (p) =>
+          p.choices.length === ext.length &&
+          p.choices.map(choiceKey).join('|') === ext.map(choiceKey).join('|'),
+      );
+      expect(o.completesDeclaration).toBe(completes);
+    }
+  }
+  return prefixes.size;
 }

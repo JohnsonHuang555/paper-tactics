@@ -33,6 +33,12 @@ export interface RulesetV2 extends CoreRules {
     readonly heavyStrikeBonus: number;
     readonly fortifyShield: number;
     readonly protectKingShield: number;
+    /** RESCUE: HP restored (capped at the unit's max HP). */
+    readonly rescueHeal: number;
+    readonly ironWallShield: number;
+    readonly strongholdShield: number;
+    /** VALOR: +damage on the holder's next actually executed attack. */
+    readonly valorBonus: number;
     readonly militaryOrderDraw: number;
     readonly supplyDraw: number;
   };

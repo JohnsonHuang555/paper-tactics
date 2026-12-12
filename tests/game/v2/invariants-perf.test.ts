@@ -41,9 +41,9 @@ describe('V2-B.1 F05: state invariants', () => {
   it('cards: unknown or unimplemented kinds are rejected in a V2 state', () => {
     const s = battle();
     const h = s.players[0].hand;
-    expect(
-      v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'RESCUE' }, ...h.slice(1)] })),
-    ).toContain('not implemented');
+    expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'SCOUT' }, ...h.slice(1)] }))).toContain(
+      'not implemented',
+    );
     expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'NOPE' }, ...h.slice(1)] }))).toContain(
       'unknown kind',
     );

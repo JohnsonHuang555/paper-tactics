@@ -1,6 +1,6 @@
 # 狀態效果 V2（STATUS_EFFECTS_V2）— Ruleset `v2.0`
 
-> **狀態：V2-A 規格草案（2026-12-12）。** 標記：**【已批准】**、**【暫定】**、**【待決 OD-xx】**。
+> **狀態：V2-A 規格草案（2026-12-12），V2-C.2 已實作 SHIELD 整合與 VALOR（§9）。** 標記：**【已批准】**、**【暫定】**、**【待決 OD-xx】**。FOG / FROST 仍只有規格，沒有實作。
 
 ## 1. 總覽
 
@@ -25,20 +25,22 @@ unit.shield: number   // 0 = 無
 - 主帥被天災指定時免疫：護盾**不**被消耗。
 
 ### 2.1 精準射擊
-`Absorb = 0`：傷害全部扣 HP。護盾值是否保留：【待決 OD-12】（推薦：保留不變，護盾仍可擋同回合之後的其他傷害）。
+`Absorb = 0`：傷害全部扣 HP。護盾值保留不變：【已決議 OD-12，2026-12-12】（V2-C.1 實作）。
 
 ## 3. VALOR 奮勇【已批准 + 暫定細節】
 
 ```ts
-unit.valor: boolean   // 只可能在行動方的棋子上為 true
+// V2-C.2 實作：狀態列表（不是棋子欄位），見 §9
+GameStateV2.statuses: { kind: 'VALOR'; unitId; seat; grantedOnTurn }[]
 ```
 - 獲得：奮勇指定一枚己方存活棋子，`valor = true`。
-- 消耗：該棋子**下一次攻擊**的傷害 +1，攻擊結算後 `valor = false`。「攻擊」= 原子效果 ATTACK（任何卡牌觸發的標準攻擊；天災不是攻擊）。【暫定】
-- 被護盾完全吸收、被取消的攻擊：被取消（CARD_CATALOG_V2 §2.7）的步驟沒有發生，不消耗；發生但被護盾吸收的攻擊仍消耗。【暫定】
+- 消耗：該棋子**下一次實際執行的攻擊**傷害 +1，攻擊結算時移除。「攻擊」= 原子效果 ATTACK（任何卡牌觸發的標準攻擊；天災不是攻擊）。【V2-C.2 需求文件確認】
+- 被護盾完全吸收、被取消的攻擊：被取消（CARD_CATALOG_V2 §2.7）的步驟沒有發生，不消耗；發生但被護盾吸收的攻擊仍消耗。【V2-C.2 需求文件確認】
 - 解除：TURN_END 時行動方所有 `valor = false`。【已批准：最晚在當回合結束時解除】
-- 不可疊加：已有奮勇的棋子再被指定 → 【待決 OD-15】（推薦：不合法，避免浪費資源）。
+- 不可疊加：已有奮勇的棋子再被指定 → 不合法（`STATUS_ALREADY_ACTIVE`）【已決議 OD-15，2026-12-12】。
 - 多段攻擊卡（夾擊、連環計、決戰、萬箭齊發）：只有攜帶奮勇的棋子的**第一次**攻擊加成。
-- 橫掃千軍：【待決 OD-11】（推薦：只加在第一擊）。
+- 橫掃千軍：只加在第一擊【已決議 OD-11，2026-12-12】（V2-C.2 實作：由同一個消耗規則自然達成）。
+- 棋子陣亡時狀態一併清除；勝利後不再執行或消耗剩餘效果（其他棋子未使用的奮勇留在終局狀態中）。【V2-C.2 需求文件確認】
 
 ## 4. FOG 迷霧【已批准 + 暫定細節】
 
@@ -105,3 +107,36 @@ TURN_END(seat):
 | Preview | 傷害預覽包含奮勇、護盾、精準射擊、天災主帥免疫；使用正式 resolver。 |
 | Replay | 狀態全部在 GameState 中，stateDigest 涵蓋；沒有隨機性。 |
 | 狀態驗證 | `state-validation` 檢查：VALOR 只在行動方、FROST 回合號只能是受影響方的下一個 / 目前回合、FOG 同理、shield ≥ 0。 |
+
+## 9. V2-C.2 實作架構（2026-12-12）
+
+**資料**
+- `GameStateV2.statuses: StatusV2[]`（公開、在 GameState 中，Replay / digest 自然涵蓋）。V2-C.2 只有 `VALOR`。
+- SHIELD 維持 `unit.shield` 數值（與 V1 棋子形狀、`computeDamage` 共用），但獲得 / 到期集中在同一個狀態模組。
+
+**唯一的狀態模組 `engine/status.ts`**
+- `STATUS_RULES_V2`：每種狀態宣告 持有者（棋子 / 席）、生效時機、到期時機、疊加規則、陣亡清理。生命週期函式讀這張表；新增 FOG / FROST 時只需加入型別與表格列，並在下列閘門加入判斷。
+- `addUnitStatus`（不疊加：已持有則拒絕）、`clearStatusesOfUnit`（陣亡清理）、`useAttackStatuses`（攻擊加成）、`statusesAtTurnStart`（護盾到期）、`statusesAtTurnEnd`（奮勇到期）。
+- 卡牌從不直接讀寫狀態；只透過原子效果。
+
+**生命週期**
+
+| 時機 | 處理 | 事件 |
+|---|---|---|
+| 施放（ACTION） | 奮勇：`valorV2`，已持有 → `STATUS_ALREADY_ACTIVE`；護盾：`shieldV2` 取較大值 | `VALOR_GAINED`、`SHIELD_GAINED` |
+| 攻擊實際執行 | `attackV2` 在所有合法性檢查之後呼叫 `useAttackStatuses`：+`valorBonus`（1）並移除 | `UNIT_ATTACKED`（傷害已含加成）→ `VALOR_CONSUMED` |
+| 攻擊被拒 / 幽靈取消 | 不會進入 `attackV2` 的結算段 → 不消耗 | `ATTACK_CANCELLED` |
+| 棋子移除 | `attackV2` 移除目標時一併 `clearStatusesOfUnit` | — |
+| TURN_START(seat) | 第 2 步：seat 的護盾歸零 | `SHIELDS_EXPIRED` |
+| TURN_END(seat) | 第 1 步（緊接 `TURN_ENDED`，在孤王 / 和局判定之前）：seat 未使用的奮勇解除 | `VALOR_EXPIRED` |
+
+**狀態感知的共用閘門（V2-C.2 F03）**
+- 攻擊加成：只有 `attackV2`。所有攻擊卡（進擊、破軍、重擊、夾擊、萬箭齊發、鐵騎衝鋒、精準射擊、橫掃千軍、決戰、先發制人、邊打邊退、連環計）都經過它，因此奮勇只寫一次；精準射擊的「無視護盾」與奮勇在同一處組合。天災固定傷害未來必須是獨立原子效果，不得呼叫它。
+- 移動合法性：只有 `planMoveV2`（`moveV2` 與合法列舉 `reachableCells` 共用）；`swapV2` 是唯一另一個會移動棋子的效果。寒霜（V2-C.3）只需加在這兩處，每一段多段移動與換防的兩枚棋子都會被檢查。
+- 攻擊距離：只有 `inStandardRange`（攻擊、幽靈目標驗證、橫掃、列舉共用）。迷霧（V2-C.3）只需加在這裡。
+- 有原始碼掃描測試保證 V2 內除 `engine/atomic.ts` 外沒有直接呼叫 `planMovement` / `isTargetInAttackRange`。
+- 合法查詢與 Preview 執行同一批原子效果，因此狀態影響自動一致（有逐一比對測試）。
+
+**驗證（`validateStateV2`）**：持有者存在且屬於記錄的席、奮勇只在行動方且為本回合授予、同種狀態不重複、未知種類拒絕、護盾上限 3（固若金湯）。
+
+**刻意未做**：FOG / FROST 的型別、表格列與閘門判斷都沒有加入（避免無效 placeholder；OD-16 / OD-17 仍待決）。

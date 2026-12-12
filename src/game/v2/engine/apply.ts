@@ -13,7 +13,12 @@ import {
   isValidRngState,
 } from '../../random/prng';
 import { CARD_CATALOG_V2 } from '../config/catalog';
-import { deckIdentityIssue, validateDeckV2, type DeckDefinitionV2 } from '../config/decks';
+import {
+  deckIdentityIssue,
+  getDeckDefinitionV2,
+  validateDeckV2,
+  type DeckDefinitionV2,
+} from '../config/decks';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import {
   getCardDefinitionV2,
@@ -22,6 +27,7 @@ import {
   type StepRecordV2,
 } from '../cards/registry';
 import { createDeckV2, drawBatchV2 } from '../deck/draw';
+import { statusesAtTurnEnd, statusesAtTurnStart } from './status';
 import type { GameActionV2, TimeoutCommandV2 } from '../domain/action';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { GameEventV2 } from '../domain/event';
@@ -74,11 +80,7 @@ function startTurn(
     },
   };
   events.push({ type: 'TURN_STARTED', seat, turnNumber, ownTurnNumber: own, maxAP });
-  const shielded = next.units.filter((u) => u.owner === seat && u.shield > 0).map((u) => u.id);
-  if (shielded.length > 0) {
-    next = { ...next, units: next.units.map((u) => (u.owner === seat ? { ...u, shield: 0 } : u)) };
-    events.push({ type: 'SHIELDS_EXPIRED', seat, unitIds: shielded });
-  }
+  next = statusesAtTurnStart(next, seat, events);
   const d = drawBatchV2(
     next.players[seat],
     seat,
@@ -108,6 +110,7 @@ function endTurn(
   const seat = s.turn.activeSeat;
   let next = withPlayer(s, seat, { ...s.players[seat], currentAP: 0 });
   events.push({ type: 'TURN_ENDED', seat, turnNumber: s.turn.turnNumber, reason });
+  next = statusesAtTurnEnd(next, seat, events);
   const lk = loneKingTimeoutAtTurnEnd(next);
   if (lk !== null) return finish(next, lk, events);
   const noProgress = next.turn.hadProgressThisTurn ? 0 : next.noProgressTurnCount + 1;
@@ -219,6 +222,9 @@ export function createBattleV2(
   // V2-C.1 F08: a registered deck id must carry exactly its registered contents
   const identity = deckIdentityIssue(deck);
   if (identity !== null) return fail('INVALID_DECK', identity);
+  // V2-C.2 F02: a registered deck is ALWAYS built from the registry's own definition, so the
+  // caller's object (e.g. its key order) can never change the deck order, hand, ids or RNG.
+  const canonical = getDeckDefinitionV2(deck.id) ?? deck;
   if (!Number.isSafeInteger(version) || version < 0) {
     return fail('INVALID_SETUP', 'bad state version');
   }
@@ -228,7 +234,7 @@ export function createBattleV2(
   const events: GameEventV2[] = [];
   const players = SEATS.map((seat): PlayerStateV2 => {
     const d = createDeckV2(
-      deck,
+      canonical,
       seat,
       deriveSeatRngState(setup.seed, seat),
       deriveSeatCardIdRngState(setup.seed, seat),
@@ -275,6 +281,7 @@ export function createBattleV2(
       hadPlayerActionThisTurn: false,
     },
     units,
+    statuses: [],
     bases: [{ ...setup.bases[0] }, { ...setup.bases[1] }],
     firstSeat: setup.firstSeat,
     players: [players[0] as PlayerStateV2, players[1] as PlayerStateV2],

@@ -133,6 +133,8 @@ function candidates(
     case 'MULTI_MOVE':
     case 'DOUBLE_MOVE':
     case 'MULTI_ATTACK':
+    case 'ATTACK_THEN_MOVE':
+    case 'DOUBLE_ATTACK':
       // sequence cards: prefix-driven enumeration (sequence-legal.ts), never candidates
       break;
     case 'NONE':
@@ -160,12 +162,15 @@ export function legalPlaysOfCardV2(
   s: GameStateV2,
   rules: RulesetV2,
   seat: Seat,
-  card: CardInstanceV2,
+  query: CardInstanceV2,
   stats?: LegalQueryStatsV2,
 ): LegalPlayV2[] {
+  // V2-C.2 F01: the card is the instance IN THE HAND with this id; a caller-supplied kind is never
+  // trusted — the same id with a different kind answers nothing
+  const card = s.players[seat].hand.find((c) => c.id === query.id);
+  if (card === undefined || card.definitionId !== query.definitionId) return [];
   const def = getCardDefinitionV2(card.definitionId);
   if (def === null || s.phase !== 'BATTLE' || s.turn.activeSeat !== seat) return [];
-  if (!s.players[seat].hand.some((c) => c.id === card.id)) return [];
   if (s.players[seat].currentAP < CARD_CATALOG_V2[card.definitionId].ap) return [];
   const out: LegalPlayV2[] = [];
   const action = (params: CardParamsV2): PlayCardV2 => ({
