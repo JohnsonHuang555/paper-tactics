@@ -62,7 +62,8 @@ describe('V2-B catalogue and decks', () => {
     expect(isCardValidForArmy('HEAVY_STRIKE', kingOnly)).toBe(true);
     expect(isCardValidForArmy('PINCER', kingOnly)).toBe(true);
     expect(isCardIdV2('BASIC_MOVE')).toBe(false);
-    expect(isImplementedCardIdV2('MARCH')).toBe(false);
+    expect(isImplementedCardIdV2('MARCH')).toBe(true); // V2-C.1
+    expect(isImplementedCardIdV2('RESCUE')).toBe(false);
   });
 
   it('deck validation: V2_CORE_TEST is valid; balanced / unknown / bad counts / size are reported', () => {
@@ -71,7 +72,13 @@ describe('V2-B catalogue and decks', () => {
     expect(new Set(deckCardIds(V2_CORE_TEST))).toEqual(new Set(Object.keys(V2_CORE_TEST.cards)));
     const balanced = validateDeckV2(V2_BALANCED, 30);
     expect(balanced.every((i) => i.code === 'DECK_HAS_UNIMPLEMENTED_CARD')).toBe(true);
-    expect(balanced).toHaveLength(10); // 21 kinds, 11 of them implemented
+    expect(balanced.map((i) => ('cardId' in i ? i.cardId : i.code))).toEqual([
+      'RESCUE',
+      'HIT_AND_RUN',
+      'SCOUT',
+      'REGROUP',
+      'LIGHTNING',
+    ]); // 21 kinds, 16 implemented after V2-C.1
     const odd = validateDeckV2({ id: 'x', cards: { NOPE: 1, ATTACK: 0, ASSAULT: 2 } as never }, 30);
     expect(odd.map((i) => i.code).sort()).toEqual([
       'DECK_INVALID_COUNT',

@@ -135,6 +135,18 @@ CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測�
 
 Fixture 修正（F05 揭露）：`withUnits` 測試輔助函式原本可能產生「只剩主帥卻沒有孤王狀態」的盤面；改為把 fixture 視為開局盤面（只有主帥的一方屬初始僅主帥、豁免倒數），正式驗證標準不變。
 
+## 10. V2-C.1 實際測試（2026-12-12）
+
+| 檔案 | 測試 | 涵蓋 |
+|---|---:|---|
+| `tests/game/v2/advanced-cards.test.ts` | 20 | 11 種卡的效果、AP 與卡牌只扣一次（`expectPaidOnce`）、兵種限制、不同棋子、嚴格參數（空 / 過長 / 稀疏陣列、多鍵）、中段失敗完整回滾；**一枚棋子離開某格後另一枚進入**（行軍、轉陣、全軍出擊鏈）與反向順序被拒；急行軍第 2 步使用第 1 步後的盤面（含 ZoC 兩段各自檢查）；換防原子（單一 `UNITS_SWAPPED`、順序無關、可含主帥、弓兵十字、騎兵在 ZoC 內只換一格、本陣不動、統一勝負判定）；重擊 +2 / 相剋 / 護盾；萬箭齊發同目標 / 不同目標、幽靈目標取消與射程驗證；鐵騎衝鋒 1~3 格、阻擋、ZoC、`targetId: null` 只在攻陷時；精準射擊護盾不吸收且數值保留、相剋照用、無視護盾斬首；橫掃千軍 seat 0 / seat 1 的 前→右→後→左、斜角不打、斬首即停；決戰 1~3 枚、提前死亡取消、斬首停止；跨卡連續行動（行軍 → 橫掃 → 背水一戰 → 決戰） |
+| `tests/game/v2/advanced-legal.test.ts` | 14 | 6 種序列卡的完整列舉 = 走完整 Resolver 的暴力參考（集合與順序完全相同）、Resolver 呼叫 0；全軍出擊 1 / 2 / 3 枚皆出現且勝利步驟必為最後一步；其餘 5 種單步卡 = 暴力參考；12 種核心卡結果不變；每個列舉宣告都能執行且旗標與實際結果一致；決定性順序；AP 不足零候選；未實作卡牌拒絕；**逐步查詢樹檢查**（每個前綴的 next 選項、canFinish、terminalVictory、declaration、completesDeclaration 都等於從完整列舉過濾的結果）；1..N 卡可提前完成、強制後段不可；終端勝利選項；幽靈目標選項旗標；無效前綴 / 過期版本 / 不在手上 / 非回合 / AP 不足；過期宣告 `STALE_STATE_VERSION`；隱藏資訊不影響列舉與查詢 |
+| `tests/game/v2/advanced-invariants.test.ts` | 7 | F08 牌組身分（已註冊 ID 內容不同 → `INVALID_DECK`、內容相同的另一物件可用、未註冊 ID 允許且 Preview 保守）；`V2_CORE_TEST` 不變、`V2_ADVANCED_TEST` 合法、`V2_BALANCED` 與預設牌組仍不能開局；F09 每席恰好一王、KING_KILLED / BASE_CAPTURED 終局一致、每步完整性檢查、多段卡卡牌實例守恆；Replay 決定性（同 setup + 同輸入 → 同狀態與事件） |
+| `tests/game/v2/helpers.ts` | — | 新增 `advBattle`、`advScene`（可指定 seat）、`kingsAt`、`withShield`、`bruteSequence`（完整 Resolver 暴力參考） |
+| `tests/game/v2/advanced-benchmark.ts` | — | 列舉 benchmark（`npx tsx tests/game/v2/advanced-benchmark.ts [--melee]`），不是測試 |
+
+既有測試的調整（不降低標準）：原本用「行軍」當未實作卡牌範例的 3 個測試改用仍未實作的「救援」；主帥缺失的錯誤訊息改為「恰好一王」的新訊息；`V2_BALANCED` 的未實作清單改為逐一比對 5 種。
+
 ## 7. 本次（V2-A）實際測試
 - `scripts/analysis/tests/test_v2_paper_math.py`（20 個）：36 種卡與類型數、已批准費用抽查、均衡牌組 30 張 / 21 種 / 平均 1.80、15 種非均衡卡被測試牌組覆蓋、測試牌組各 30 張、需要兵種表（含固若金湯）、抽牌批次的隔離情境、棄牌順序（軍令 / 補給 / 整軍，來源卡最後）、同批次不能抽回來源卡及隔離牌、含資源牌出牌的守恆、`V2_CORE_TEST`、主帥爆發模型、報表可執行。
 - Python unittest 39 → 59（V2-A 45，V2-A.1 +9，V2-A.2 +5）。Vitest 不變（本 PR 不改 TypeScript）。

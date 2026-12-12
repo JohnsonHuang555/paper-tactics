@@ -53,13 +53,60 @@ export const V2_CORE_TEST: DeckDefinitionV2 = Object.freeze({
   }),
 });
 
+/**
+ * V2-C.1 functional test deck (dev / test only, not a balance deck): the 11 advanced movement /
+ * attack cards ×2 + the core cards their tests need (moves, attacks, draw, temporary AP).
+ */
+export const V2_ADVANCED_TEST: DeckDefinitionV2 = Object.freeze({
+  id: 'V2_ADVANCED_TEST',
+  cards: Object.freeze({
+    MOBILIZE: 2,
+    MARCH: 2,
+    REPOSITION: 2,
+    FORCED_MARCH: 2,
+    SWAP_POSITIONS: 2,
+    FULL_ADVANCE: 2,
+    ATTACK: 2,
+    HEAVY_STRIKE: 2,
+    ARROW_VOLLEY: 2,
+    CAVALRY_CHARGE: 2,
+    PRECISE_SHOT: 2,
+    SWEEP: 2,
+    DECISIVE_BATTLE: 2,
+    MILITARY_ORDER: 2,
+    LAST_STAND: 2,
+  }),
+});
+
 /** Deck definitions a V2 state may reference by `deckId` (public, rules-level data). */
 export const KNOWN_DECKS_V2: Readonly<Record<string, DeckDefinitionV2>> = Object.freeze({
   [V2_BALANCED.id]: V2_BALANCED,
   [V2_CORE_TEST.id]: V2_CORE_TEST,
+  [V2_ADVANCED_TEST.id]: V2_ADVANCED_TEST,
 });
 export const getDeckDefinitionV2 = (id: string): DeckDefinitionV2 | null =>
   KNOWN_DECKS_V2[id] ?? null;
+
+const contentKey = (deck: DeckDefinitionV2): string =>
+  Object.entries(deck.cards)
+    .map(([id, count]) => `${id}:${String(count)}`)
+    .sort()
+    .join(',');
+
+/**
+ * V2-C.1 F08 — deck identity. A deck whose `id` is REGISTERED in KNOWN_DECKS_V2 must have exactly
+ * the registered contents: the state stores only `deckId`, and public data derived from it (the
+ * hidden-draw preview's `mayReshuffle`) reads the REGISTERED definition, so a different deck
+ * under a registered id would make that public data wrong. Unregistered ids (engine tests) are
+ * allowed: `getDeckDefinitionV2` returns null for them and the preview stays conservative.
+ */
+export function deckIdentityIssue(deck: DeckDefinitionV2): string | null {
+  const registered = getDeckDefinitionV2(deck.id);
+  if (registered === null || registered === deck) return null;
+  return contentKey(registered) === contentKey(deck)
+    ? null
+    : `deck id ${deck.id} is registered with different contents`;
+}
 
 export type DeckIssueV2 =
   | { readonly code: 'DECK_UNKNOWN_CARD'; readonly cardId: string }

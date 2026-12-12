@@ -43,14 +43,28 @@ export const CARD_IDS_V2 = [
 ] as const;
 export type CardIdV2 = (typeof CARD_IDS_V2)[number];
 
-/** V2-B: exactly the 12 core cards (DEVELOPMENT_PLAN_V2 §V2-B). Only these have definitions. */
+/**
+ * Implemented cards (only these have definitions): V2-B's 12 core cards + V2-C.1's 11 advanced
+ * movement / attack cards = 23 of 36 (DEVELOPMENT_PLAN_V2 §V2-B / §V2-C.1), in catalogue order.
+ */
 export const IMPLEMENTED_CARD_IDS_V2 = [
   'MOBILIZE',
+  'MARCH',
   'GALLOP',
+  'REPOSITION',
   'RETREAT',
+  'FORCED_MARCH',
+  'SWAP_POSITIONS',
+  'FULL_ADVANCE',
   'ATTACK',
   'ASSAULT',
+  'HEAVY_STRIKE',
   'PINCER',
+  'ARROW_VOLLEY',
+  'CAVALRY_CHARGE',
+  'PRECISE_SHOT',
+  'SWEEP',
+  'DECISIVE_BATTLE',
   'FIRST_STRIKE',
   'FORTIFY',
   'PROTECT_KING',

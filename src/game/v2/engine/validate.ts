@@ -93,12 +93,37 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
       issues.push(`unit ${u.id} hp/shield`);
     }
   }
-  // kings, lone king
+  // kings (V2-C.1 F09): exactly one per seat during BATTLE; a finished game keeps both kings
+  // unless it ended by KING_KILLED (then exactly the loser's king is gone)
+  const kings = SEATS.map((seat) => s.units.filter((u) => u.owner === seat && u.type === 'KING'));
+  const r = s.result;
+  for (const seat of SEATS) {
+    const n = kings[seat]?.length ?? 0;
+    const killedSeat = r?.kind === 'WIN' && r.reason === 'KING_KILLED' && r.winner !== seat;
+    const expected = killedSeat ? 0 : 1;
+    if (n !== expected) {
+      issues.push(
+        `seat ${String(seat)} has ${String(n)} kings, expected ${String(expected)}` +
+          (s.phase === 'BATTLE'
+            ? ' during BATTLE'
+            : ` after ${r?.kind === 'WIN' ? r.reason : 'the end'}`),
+      );
+    }
+  }
+  // terminal board consistency (F09): BASE_CAPTURED ⇒ a winner's unit stands on the loser's base
+  if (r?.kind === 'WIN' && r.reason === 'BASE_CAPTURED') {
+    const base = s.bases[r.winner === 0 ? 1 : 0];
+    if (
+      !s.units.some(
+        (u) => u.owner === r.winner && u.position.x === base.x && u.position.y === base.y,
+      )
+    ) {
+      issues.push('BASE_CAPTURED without a winner unit on the enemy base');
+    }
+  }
+  // lone king
   if (s.phase === 'BATTLE') {
     for (const seat of SEATS) {
-      if (!s.units.some((u) => u.owner === seat && u.type === 'KING')) {
-        issues.push(`seat ${String(seat)} has no king during BATTLE`);
-      }
       const deadline = s.loneKing.deadline[seat];
       if (s.loneKing.exempt[seat] && deadline !== null)
         issues.push(`exempt seat ${String(seat)} has a deadline`);

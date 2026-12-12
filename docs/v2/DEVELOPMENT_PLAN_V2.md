@@ -9,7 +9,8 @@
 |---|---|---|---|
 | V2-A | 規格與架構（本 PR） | — | `docs/v2/*`、紙面計算腳本與其測試、PROJECT_HANDOVER |
 | V2-B | AP、抽牌、牌庫、卡牌核心引擎 | V2-A 批准 + OPEN_DECISIONS 決議 | `src/game/v2/`（config、domain、deck、turn、engine、核心卡牌）、`config/core-rules.ts` 型別、測試 |
-| V2-C | 全部 36 種卡牌、狀態效果、選牌 | V2-B | `src/game/v2/cards`、`status`、CARD_CHOICE、PlayerView V2、Replay V2 |
+| V2-C | 全部 36 種卡牌、狀態效果、選牌（分 C.1 / C.2 / C.3） | V2-B | `src/game/v2/cards`、`status`、CARD_CHOICE、PlayerView V2、Replay V2 |
+| V2-C.1 | 進階移動與攻擊卡 11 種（23/36） | V2-B + OD-11 / 12 / 18 | `src/game/v2/cards`、`legal`（前綴驅動列舉）、F08 / F09 / F10 |
 | V2-D | AI 與小規模平衡驗證 | V2-C | `src/game/v2/ai`、小規模報告 |
 | V2-E | 正式 UI、AP 水晶、動畫整合 | V2-C（可與 V2-D 並行） | `src/features/match/ui/v2`、runtime adapter、動畫事件 |
 | V2-F | Playable MVP 與真人試玩 | V2-D、V2-E | 部署、試玩指南 V2、驗收 |
@@ -33,7 +34,7 @@
 - F06 `createV2Adapter({ deck })` 受控開發選項；`V2_ADAPTER` 仍使用 `V2_BALANCED`（V2-C 前無法開局，已記錄限制）。
 - F07 列舉修剪（AP 不足不產生、`actorTypes`、可達格、標準射程、隱藏資訊卡只做前置檢查），合法集合與順序與暴力參考完全相同（測試比對）。
 
-**V2-C 多段卡牌逐步展開合法宣告（提案，本次不實作）**
+**V2-C 多段卡牌逐步展開合法宣告（V2-B 時的提案；已在 V2-C.1 實作，見下節）**
 1. 每張卡定義一串「選擇步驟」（與 `CardChoiceV2` 線性化相同），每一步提供 `options(prefixState)` 產生器（例如可達格、射程內目標）。
 2. 列舉時對前綴只結算一次：在副本上執行已選步驟的原子效果，得到前綴後的盤面，再展開下一步的選項（深度優先，共用前綴結果）。
 3. 前綴步驟觸發勝利 → 該分支以終端前綴宣告結束，不再展開（§2.6 C）；後段目標被移除 → 以幽靈目標驗證後標記取消（B）。
@@ -83,10 +84,30 @@
 - V1 回歸 §6 全部不變；ESLint 的 import 邊界規則生效（V1 ↔ V2 不互相 import 引擎模組）。
 - 覆蓋率門檻維持。
 
+## V2-C.1：進階移動與攻擊卡（已實作，分支 `feat/v2-c1-advanced-movement-attack`，等待 Code Review）
+
+**前置（2026-12-12 確認）**：PR #16 已合併（204ed59）、CI 通過；使用者批准 OD-11（順序）、OD-12、OD-18（寒霜以外），見 OPEN_DECISIONS_V2。
+
+**實作結果**
+- 新增 11 種卡（累計 **23 / 36**）：行軍、轉陣、急行軍、換防、全軍出擊、重擊、萬箭齊發、鐵騎衝鋒、精準射擊、橫掃千軍、決戰。V2-B 的 12 種沒有改動（列舉結果與 V2-B 暴力參考相同，有測試）。
+- 新參數 schema：`MultiMove`、`DoubleMove`、`Swap`、`MultiAttack`；鐵騎衝鋒沿用 `MoveThenAttack` 形狀、橫掃千軍沿用 `UnitTarget` 形狀。新事件 `UNITS_SWAPPED`（換防的單一原子效果）。
+- Ruleset 新增資料：`cardMoves.reposition`（八方向 1 格）、`cardMoves.charge`（十字直線 1~3、受 ZoC）、`cardValues.heavyStrikeBonus = 2`。卡牌名稱、AP、已批准效果都不變。
+- **序列卡共用規則**（`cards/sequence.ts`）：行軍 / 轉陣 / 全軍出擊 / 急行軍（MOVE 序列）與萬箭齊發 / 決戰（ATTACK 序列）共用唯一的步驟規則 `applySequenceStep`；Resolver、完整列舉、逐步查詢都呼叫它，三者不會分歧。
+- **前綴驅動列舉**（`legal/sequence-legal.ts`）：驗證前綴 → 在前綴後的暫時盤面產生下一步候選（兵種、不同 / 同一棋子、可達格、標準 / 幽靈射程）→ 勝利或達上限即停止。沒有笛卡兒積；完整列舉（UI / 測試）不截斷、前序（preorder）決定性順序；`nextChoicesV2` 對序列卡只看下一步（加上強制後段的存在性檢查），成本與完整宣告數量無關。
+- `NextChoicesQueryV2.expectedStateVersion`（可選）與結果的 `stale` 旗標。
+- F08 牌組身分：已註冊的 `deckId` 必須是註冊時的內容，否則 `INVALID_DECK`（未註冊 ID 仍允許，Preview 保守）。
+- F09 狀態不變式：每席恰好一王（BATTLE）、KING_KILLED / BASE_CAPTURED 終局盤面一致、卡牌實例守恆、每個原子步驟後的多段完整性（ID 唯一、一格一子、每席至多一王）。
+- F10 隱藏資訊卡前置條件合約：只寫文件（CARD_CATALOG_V2 §2.12 C），整軍 / 偵察留到 V2-C.3。
+- 測試牌組 `V2_ADVANCED_TEST`（30 張：新 11 種 × 2 + 調兵、進擊、軍令、背水一戰 × 2），只供開發 / 測試；`V2_CORE_TEST` 不變；`V2_BALANCED` 仍含未實作卡牌而被拒絕，玩家入口維持關閉。
+
+**刻意延後**
+- 換防的「寒霜不可」與橫掃千軍的「奮勇只加第一擊」→ V2-C.2（依賴寒霜 / 奮勇）。萬箭齊發的「迷霧時距離上限 2」→ V2-C.2（迷霧）。
+- V2 Replay 紀錄、PlayerView V2、Runtime / UI、AI 仍未開始。
+
 ## V2-C：完整 36 種卡牌、狀態效果與選牌
 
 **範圍**
-- 其餘 24 種卡（含天災同時結算、橫掃千軍、連環計、換防、全軍出擊、決戰…）；`V2_BALANCED` 從此可以建立對局（仍只在開發 / 測試入口）。
+- 其餘卡牌：V2-C.1 已完成 11 種（見上節）；剩 13 種：救援、鐵壁、固若金湯、奮勇、邊打邊退、連環計、偵察、整軍、天災 5 種（落雷、天火、地裂、迷霧、寒霜）。已知分配：奮勇 / 寒霜相關內容屬 V2-C.2、偵察 / 整軍屬 V2-C.3；其餘依後續需求文件。全部完成後 `V2_BALANCED` 才可以建立對局（仍只在開發 / 測試入口）。
 - VALOR、FOG、FROST 與時序；SHIELD 完整規則（精準射擊）。
 - CARD_CHOICE 契約（偵察）：pendingChoice、CHOOSE_CARD、超時預設、投影、Replay。
 - PlayerView V2 與事件投影；V2 Replay 紀錄與重播。

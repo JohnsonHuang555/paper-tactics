@@ -13,7 +13,7 @@ import {
   isValidRngState,
 } from '../../random/prng';
 import { CARD_CATALOG_V2 } from '../config/catalog';
-import { validateDeckV2, type DeckDefinitionV2 } from '../config/decks';
+import { deckIdentityIssue, validateDeckV2, type DeckDefinitionV2 } from '../config/decks';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import {
   getCardDefinitionV2,
@@ -216,6 +216,9 @@ export function createBattleV2(
     );
   }
   if (deckIssues.length > 0) return fail('INVALID_DECK', `deck ${deck.id} is invalid`);
+  // V2-C.1 F08: a registered deck id must carry exactly its registered contents
+  const identity = deckIdentityIssue(deck);
+  if (identity !== null) return fail('INVALID_DECK', identity);
   if (!Number.isSafeInteger(version) || version < 0) {
     return fail('INVALID_SETUP', 'bad state version');
   }
@@ -415,6 +418,30 @@ export function checkPlayCardV2(
 }
 
 /**
+ * The transaction's opening (shared by the resolver and the legal enumeration / UI query, so they
+ * see the same board): the card leaves the hand into the resolving zone (outside every zone) and
+ * AP is paid once.
+ */
+export function openPlayWorkV2(
+  s: GameStateV2,
+  seat: Seat,
+  card: CardInstanceV2,
+  cost: number,
+): CardWorkV2 {
+  const player = s.players[seat];
+  const paid: PlayerStateV2 = {
+    ...player,
+    hand: player.hand.filter((c) => c.id !== card.id),
+    currentAP: player.currentAP - cost,
+  };
+  return {
+    state: withPlayer(s, seat, paid),
+    events: [{ type: 'CARD_PLAYED', seat, card, apCost: cost, currentAP: paid.currentAP }],
+    steps: [],
+  };
+}
+
+/**
  * PLAY_CARD as ONE transaction on an isolated copy. Any failure: nothing changes (AP, cards,
  * RNG, stateVersion, AFK, events). Returns the UNCOMMITTED result (no version bump);
  * `applyActionV2` commits it.
@@ -426,19 +453,8 @@ export function resolvePlayCardV2(
 ): PlayResolutionV2 | { readonly ok: false; readonly error: GameErrorV2 } {
   const pre = checkPlayCardV2(s, input);
   if (!pre.ok) return pre;
-  const { seat, card, def, cost } = pre;
-  const player = s.players[seat];
-  // the card leaves the hand into the resolving zone (outside every zone) and AP is paid once
-  const paid: PlayerStateV2 = {
-    ...player,
-    hand: player.hand.filter((c) => c.id !== card.id),
-    currentAP: player.currentAP - cost,
-  };
-  const work: CardWorkV2 = {
-    state: withPlayer(s, seat, paid),
-    events: [{ type: 'CARD_PLAYED', seat, card, apCost: cost, currentAP: paid.currentAP }],
-    steps: [],
-  };
+  const { seat, card, def } = pre;
+  const work = openPlayWorkV2(s, seat, card, pre.cost);
   const error = def.run(work, rules, seat, pre.params);
   if (error !== null) return { ok: false, error };
   // the source card enters the discard pile LAST (after any draw batch's isolated cards)

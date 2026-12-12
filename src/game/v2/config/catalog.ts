@@ -5,8 +5,8 @@ export type CardCategoryV2 = 'MOVE' | 'ATTACK' | 'DEFENSE' | 'TACTIC' | 'RESOURC
 
 /**
  * Approved catalogue DATA for all 36 cards (name, category, AP, draw-validity requirement):
- * docs/v2/CARD_CATALOG_V2.md §1 / §1.1. Data only — no effect lives here, so the 24 cards that
- * V2-B does not implement have no resolver and can never be played (see registry.ts).
+ * docs/v2/CARD_CATALOG_V2.md §1 / §1.1. Data only — no effect lives here, so the 13 cards not
+ * implemented yet (after V2-C.1) have no resolver and can never be played (see registry.ts).
  * `requires`: draw validity (AP_AND_DECK_SPEC_V2 §4, OD-02 approved): the card is INVALID when
  * none of these own unit types is alive; null = always valid.
  */

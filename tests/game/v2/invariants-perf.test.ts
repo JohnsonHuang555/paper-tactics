@@ -38,12 +38,12 @@ describe('V2-B.1 F05: state invariants', () => {
     expect(v({ ...s, turn: { ...s.turn, turnNumber: 0 } })).toContain('turnNumber');
   });
 
-  it('cards: unknown or unimplemented kinds are rejected in a V2-B state', () => {
+  it('cards: unknown or unimplemented kinds are rejected in a V2 state', () => {
     const s = battle();
     const h = s.players[0].hand;
-    expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'MARCH' }, ...h.slice(1)] }))).toContain(
-      'not implemented',
-    );
+    expect(
+      v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'RESCUE' }, ...h.slice(1)] })),
+    ).toContain('not implemented');
     expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'NOPE' }, ...h.slice(1)] }))).toContain(
       'unknown kind',
     );
@@ -52,7 +52,7 @@ describe('V2-B.1 F05: state invariants', () => {
   it('kings, phase / result and lone-king consistency', () => {
     const s = battle();
     expect(v({ ...s, units: s.units.filter((u) => u.id !== 'K1') })).toContain(
-      'no king during BATTLE',
+      'seat 1 has 0 kings, expected 1 during BATTLE',
     );
     expect(v({ ...s, phase: 'FINISHED' })).toContain('FINISHED state has no result');
     expect(v({ ...s, result: { kind: 'DRAW', reason: 'DRAW_TURN_LIMIT' } })).toContain(
@@ -127,7 +127,12 @@ describe('V2-B.1 F07: pruned enumeration = brute force, with far fewer resolver 
         4,
       ),
     ]) {
-      const stats: LegalQueryStatsV2 = { candidates: 0, resolverCalls: 0, precheckCalls: 0 };
+      const stats: LegalQueryStatsV2 = {
+        candidates: 0,
+        resolverCalls: 0,
+        precheckCalls: 0,
+        stepCalls: 0,
+      };
       const fast = enumerateLegalPlaysV2(s, R, 0, stats).map((p) => JSON.stringify(p.action));
       const ref = bruteForce(s, 0);
       expect(fast).toEqual(ref.plays);
@@ -137,7 +142,12 @@ describe('V2-B.1 F07: pruned enumeration = brute force, with far fewer resolver 
 
   it('no candidates when AP is short; required actor types prune the rest', () => {
     const s = withAP(sevenVsSeven(), 0, 1, 10);
-    const stats: LegalQueryStatsV2 = { candidates: 0, resolverCalls: 0, precheckCalls: 0 };
+    const stats: LegalQueryStatsV2 = {
+      candidates: 0,
+      resolverCalls: 0,
+      precheckCalls: 0,
+      stepCalls: 0,
+    };
     const plays = enumerateLegalPlaysV2(s, R, 0, stats);
     const kinds = new Set(
       plays.map(

@@ -97,7 +97,11 @@ export function inStandardRange(rules: RulesetV2, attacker: Unit, targetPos: Pos
   return isTargetInAttackRange(rules.units[attacker.type].attack, attacker.position, targetPos);
 }
 
-/** ATTACK: one standard attack with an engine-authorized card bonus. */
+/**
+ * ATTACK: one standard attack with an engine-authorized card bonus.
+ * `ignoreShield` (PRECISE_SHOT, OD-12 approved): the shield absorbs nothing and KEEPS its value;
+ * HP loss = min(HP, base + counter + bonus).
+ */
 export function attackV2(
   s: GameStateV2,
   rules: RulesetV2,
@@ -105,6 +109,7 @@ export function attackV2(
   attackerId: string,
   targetId: string,
   cardBonus: number,
+  ignoreShield = false,
 ): AtomicV2 {
   const attacker = ownUnit(s, seat, attackerId);
   if (isErr(attacker)) return { ok: false, error: attacker };
@@ -114,7 +119,13 @@ export function attackV2(
   if (!inStandardRange(rules, attacker, target.position)) {
     return fail('TARGET_OUT_OF_RANGE', `${targetId} is out of ${attackerId}'s range`);
   }
-  const d = computeDamage(rules, attacker, target, cardBonus);
+  const hit = computeDamage(
+    rules,
+    attacker,
+    ignoreShield ? { ...target, shield: 0 } : target,
+    cardBonus,
+  );
+  const d = ignoreShield ? { ...hit, remainingShield: target.shield } : hit;
   const events: GameEventV2[] = [
     {
       type: 'UNIT_ATTACKED',
@@ -153,5 +164,41 @@ export function shieldV2(s: GameStateV2, unit: Unit, value: number): AtomicV2 {
     ok: true,
     state: { ...s, units: s.units.map((u) => (u.id === unit.id ? { ...u, shield } : u)) },
     events: [{ type: 'SHIELD_GAINED', unitId: unit.id, shield }],
+  };
+}
+
+/**
+ * SWAP (SWAP_POSITIONS, OD-18 approved): two DIFFERENT own units, orthogonally adjacent, exchange
+ * cells in ONE atomic effect — no intermediate board, no overlap. Any own unit (the king too),
+ * no movement-direction limit; each unit counts as one adjacent move (a cavalry stops there).
+ * The fixed bases never move. Unified victory check: a unit arriving on the enemy base wins
+ * (unreachable in practice: both cells are own-occupied).
+ */
+export function swapV2(s: GameStateV2, seat: Seat, firstId: string, secondId: string): AtomicV2 {
+  if (firstId === secondId)
+    return fail('DUPLICATE_UNIT', 'SWAP_POSITIONS needs two different units');
+  const a = ownUnit(s, seat, firstId);
+  if (isErr(a)) return { ok: false, error: a };
+  const b = ownUnit(s, seat, secondId);
+  if (isErr(b)) return { ok: false, error: b };
+  if (Math.abs(a.position.x - b.position.x) + Math.abs(a.position.y - b.position.y) !== 1) {
+    return fail('NOT_ADJACENT', 'SWAP_POSITIONS needs two orthogonally adjacent units');
+  }
+  const pa = { x: a.position.x, y: a.position.y };
+  const pb = { x: b.position.x, y: b.position.y };
+  let next: GameStateV2 = {
+    ...s,
+    units: s.units.map((u) =>
+      u.id === a.id ? { ...u, position: pb } : u.id === b.id ? { ...u, position: pa } : u,
+    ),
+  };
+  const enemyBase = s.bases[otherSeat(seat)];
+  if (isSamePosition(pa, enemyBase) || isSamePosition(pb, enemyBase)) {
+    next = finish(next, { kind: 'WIN', winner: seat, reason: 'BASE_CAPTURED' });
+  }
+  return {
+    ok: true,
+    state: next,
+    events: [{ type: 'UNITS_SWAPPED', unitIds: [a.id, b.id], positions: [pb, pa] }],
   };
 }

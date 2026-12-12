@@ -1,7 +1,7 @@
 import type { Position } from '../../../src/game/domain/position';
 import type { Seat, Unit, UnitType } from '../../../src/game/domain/unit';
 import type { CardIdV2 } from '../../../src/game/v2/config/card-ids';
-import { V2_CORE_TEST } from '../../../src/game/v2/config/decks';
+import { V2_ADVANCED_TEST, V2_CORE_TEST } from '../../../src/game/v2/config/decks';
 import { V2_0 } from '../../../src/game/v2/config/v2.0';
 import { getCardDefinitionV2 } from '../../../src/game/v2/cards/registry';
 import type { CardParamsV2, PlayCardV2 } from '../../../src/game/v2/domain/action';
@@ -225,4 +225,88 @@ export function sevenVsSeven(): GameStateV2 {
     ],
   });
   return withAP(s, 0, 10, 10);
+}
+
+// ------------------------------------------------------------------------------- V2-C.1 helpers
+/** A battle on the V2-C.1 advanced functional test deck. */
+export function advBattle(setup: BattleSetupV2 = standardSetup()): GameStateV2 {
+  const r = createBattleV2(R, setup, { deck: V2_ADVANCED_TEST });
+  if (!r.ok) throw new Error(r.error.message);
+  return r.state;
+}
+
+/** `seat` to move with `ap` AP and the given hand on a custom board (advanced deck). */
+export function advScene(units: Unit[], hand: CardIdV2[], ap = 10, seat: Seat = 0): GameStateV2 {
+  let s = withUnits(advBattle(), units);
+  s = arrange(s, seat, { hand });
+  s = { ...s, turn: { ...s.turn, activeSeat: seat } };
+  return withAP(s, seat, ap, Math.max(Math.min(ap, 10), 1));
+}
+
+export const kingsAt = (k0: [number, number] = [3, 0], k1: [number, number] = [3, 6]): Unit[] => [
+  unit('K0', 0, 'KING', k0[0], k0[1]),
+  unit('K1', 1, 'KING', k1[0], k1[1]),
+];
+
+export const withShield = (u: Unit, shield: number): Unit => ({ ...u, shield });
+
+const ALL_CELLS: Position[] = [];
+for (let y = 0; y < 7; y += 1) for (let x = 0; x < 7; x += 1) ALL_CELLS.push({ x, y });
+
+/**
+ * Brute-force reference for SEQUENCE cards: every raw step (all own units × all 49 cells, or all
+ * own units × all original enemies) through the FULL resolver, recursing into a declaration
+ * only while it is accepted (and not winning) or rejected as INCOMPLETE. Preorder output.
+ */
+export function bruteSequence(
+  s: GameStateV2,
+  seat: Seat,
+  card: CardInstanceV2,
+): { plays: string[]; calls: number } {
+  const def = must(getCardDefinitionV2(card.definitionId));
+  const seq = must(def.sequence);
+  const own = s.units.filter((u) => u.owner === seat).map((u) => u.id);
+  const enemy = s.units.filter((u) => u.owner !== seat).map((u) => u.id);
+  const out: string[] = [];
+  let calls = 0;
+  const act = (params: unknown): PlayCardV2 =>
+    ({
+      type: 'PLAY_CARD',
+      seat,
+      cardInstanceId: card.id,
+      params,
+      expectedStateVersion: s.stateVersion,
+    }) as PlayCardV2;
+  const visit = (prefix: unknown[]): void => {
+    if (prefix.length >= seq.maxSteps) return;
+    const raw: unknown[] = [];
+    if (def.schema === 'MULTI_MOVE')
+      for (const u of own) for (const d of ALL_CELLS) raw.push({ unitId: u, destination: d });
+    if (def.schema === 'MULTI_ATTACK')
+      for (const a of own) for (const t of enemy) raw.push({ attackerId: a, targetId: t });
+    if (def.schema === 'DOUBLE_MOVE') {
+      if (prefix.length === 0) for (const u of own) for (const d of ALL_CELLS) raw.push([u, d]);
+      else for (const d of ALL_CELLS) raw.push([(prefix[0] as [string])[0], d]);
+    }
+    for (const st of raw) {
+      const steps = [...prefix, st];
+      const params =
+        def.schema === 'MULTI_MOVE'
+          ? { moves: steps }
+          : def.schema === 'MULTI_ATTACK'
+            ? { attacks: steps }
+            : {
+                unitId: (steps[0] as [string])[0],
+                path: steps.map((x) => (x as [string, Position])[1]),
+              };
+      calls += 1;
+      const a = act(params);
+      const r = resolvePlayCardV2(s, R, a);
+      if (r.ok) out.push(JSON.stringify(a));
+      const winning = r.ok && r.state.result !== null;
+      if ((r.ok && !winning) || (!r.ok && r.error.code === 'INCOMPLETE_DECLARATION')) visit(steps);
+    }
+  };
+  visit([]);
+  return { plays: out, calls };
 }

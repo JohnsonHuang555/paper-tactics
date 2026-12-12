@@ -78,9 +78,15 @@ export const V2_0: RulesetV2 = deepFreeze<RulesetV2>({
   ap: { cap: 10, lastStandBonus: 2 },
   hand: { initial: 5, drawPerTurn: 1, limit: 8 },
   // OD-01 (approved): RETREAT = any of the 8 adjacent cells (distance check in the card).
-  cardMoves: { gallop: cavalryLine('CAVALRY_LINE_4', 4), retreat: step('RETREAT_STEP', 'EIGHT') },
+  cardMoves: {
+    gallop: cavalryLine('CAVALRY_LINE_4', 4),
+    retreat: step('RETREAT_STEP', 'EIGHT'),
+    reposition: step('REPOSITION_STEP', 'EIGHT'),
+    charge: cavalryLine('CAVALRY_LINE_3', 3),
+  },
   cardValues: {
     assaultBonus: 1,
+    heavyStrikeBonus: 2,
     fortifyShield: 2,
     protectKingShield: 2,
     militaryOrderDraw: 2,

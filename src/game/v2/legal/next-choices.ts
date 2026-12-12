@@ -1,25 +1,47 @@
 import type { Seat } from '../../domain/unit';
+import { getCardDefinitionV2 } from '../cards/registry';
+import { CARD_CATALOG_V2 } from '../config/catalog';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import type { CardParamsV2 } from '../domain/action';
 import type { GameStateV2 } from '../domain/state';
-import { legalPlaysOfCardV2, type CardChoiceV2 } from './enumerate';
+import { openPlayWorkV2 } from '../engine/apply';
+import {
+  choiceKey,
+  compareChoices,
+  startsWithChoices,
+  type CardChoiceV2,
+  type LegalQueryStatsV2,
+} from './choices';
+import { legalPlaysOfCardV2 } from './enumerate';
+import { sequenceNextChoices } from './sequence-legal';
+
+export { choiceKey } from './choices';
 
 export interface NextChoicesQueryV2 {
   readonly seat: Seat;
   readonly cardInstanceId: string;
   readonly partial: readonly CardChoiceV2[];
+  /** When present, the query answers only for exactly this state version (else `stale`). */
+  readonly expectedStateVersion?: number;
 }
 
 export interface NextOptionV2 {
   readonly choice: CardChoiceV2;
   readonly completesDeclaration: boolean;
   readonly terminalVictory: boolean;
+  /**
+   * Single-step / fixed cards: some declaration through this choice has a B-cancelled step.
+   * Sequence cards (lazy, one step ahead): the step this choice completes — or, for a UNIT
+   * choice, can complete — is B-cancelled.
+   */
   readonly cancelsLaterStep: boolean;
 }
 
 /** CARD_CATALOG_V2 §2.14. Valid only for `stateVersion` (F12). */
 export interface NextChoicesResultV2 {
   readonly stateVersion: number;
+  /** `expectedStateVersion` was given and differs: nothing else is answered. */
+  readonly stale: boolean;
   readonly partialValid: boolean;
   readonly canFinish: boolean;
   readonly terminalVictory: boolean;
@@ -28,37 +50,52 @@ export interface NextChoicesResultV2 {
   readonly declaration: CardParamsV2 | null;
 }
 
-export const choiceKey = (c: CardChoiceV2): string =>
-  c.kind === 'CELL' ? `CELL:${c.position.x},${c.position.y}` : `${c.kind}:${c.unitId}`;
-
-const KIND_RANK = { UNIT: 0, CELL: 1, TARGET: 2 } as const;
-function compareChoices(a: CardChoiceV2, b: CardChoiceV2): number {
-  if (a.kind !== b.kind) return KIND_RANK[a.kind] - KIND_RANK[b.kind];
-  if (a.kind === 'CELL' && b.kind === 'CELL') {
-    return a.position.y - b.position.y || a.position.x - b.position.x;
-  }
-  const ka = choiceKey(a);
-  const kb = choiceKey(b);
-  return ka < kb ? -1 : ka > kb ? 1 : 0;
-}
-
-const startsWith = (full: readonly CardChoiceV2[], prefix: readonly CardChoiceV2[]): boolean =>
-  prefix.length <= full.length &&
-  prefix.every((c, i) => choiceKey(c) === choiceKey(full[i] as CardChoiceV2));
+const empty = (s: GameStateV2, stale: boolean): NextChoicesResultV2 => ({
+  stateVersion: s.stateVersion,
+  stale,
+  partialValid: false,
+  canFinish: false,
+  terminalVictory: false,
+  needsMoreChoices: false,
+  nextOptions: [],
+  declaration: null,
+});
 
 /**
- * UI step-by-step query (CARD_CATALOG_V2 §2.14). Built from the COMPLETE enumeration of this
- * card instance, so every next option extends to at least one legal declaration and every
- * `canFinish` declaration executes at the same `stateVersion`. Never uses AI budgets.
+ * UI step-by-step query (CARD_CATALOG_V2 §2.14). Never uses AI budgets; complete and
+ * deterministic; every next option extends to at least one legal declaration and every
+ * `canFinish` declaration executes at the same `stateVersion`.
+ * - Sequence cards (V2-C.1): PREFIX-DRIVEN (`sequenceNextChoices`): the prefix is validated on
+ *   the temporary board and only the next step is generated — no complete listing.
+ * - Other cards (≤ 3 choices, small): filtered from the complete enumeration of the card.
  */
 export function nextChoicesV2(
   s: GameStateV2,
   rules: RulesetV2,
   q: NextChoicesQueryV2,
+  stats?: LegalQueryStatsV2,
 ): NextChoicesResultV2 {
+  if (q.expectedStateVersion !== undefined && q.expectedStateVersion !== s.stateVersion) {
+    return empty(s, true);
+  }
   const card = s.players[q.seat].hand.find((c) => c.id === q.cardInstanceId);
-  const plays = card === undefined ? [] : legalPlaysOfCardV2(s, rules, q.seat, card);
-  const matching = plays.filter((p) => startsWith(p.choices, q.partial));
+  if (card === undefined) return empty(s, false);
+  const def = getCardDefinitionV2(card.definitionId);
+  if (def?.sequence !== undefined) {
+    const cost = CARD_CATALOG_V2[card.definitionId].ap;
+    if (s.phase !== 'BATTLE' || s.turn.activeSeat !== q.seat) return empty(s, false);
+    if (s.players[q.seat].currentAP < cost) return empty(s, false);
+    const w0 = openPlayWorkV2(s, q.seat, card, cost);
+    const r = sequenceNextChoices(w0, rules, q.seat, def.sequence, q.partial, stats);
+    return {
+      stateVersion: s.stateVersion,
+      stale: false,
+      ...r,
+      needsMoreChoices: r.partialValid && !r.canFinish,
+    };
+  }
+  const plays = legalPlaysOfCardV2(s, rules, q.seat, card, stats);
+  const matching = plays.filter((p) => startsWithChoices(p.choices, q.partial));
   const exact = matching.find((p) => p.choices.length === q.partial.length);
   const options = new Map<
     string,
@@ -88,6 +125,7 @@ export function nextChoicesV2(
   const canFinish = exact !== undefined;
   return {
     stateVersion: s.stateVersion,
+    stale: false,
     partialValid,
     canFinish,
     terminalVictory: exact?.terminalVictory ?? false,
