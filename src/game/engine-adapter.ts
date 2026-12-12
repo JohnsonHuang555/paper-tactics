@@ -17,6 +17,7 @@ import {
   applyTimeoutV2,
   createBattleV2,
   type BattleSetupV2,
+  type CreateBattleV2Options,
   type ResultV2,
 } from './v2/engine/apply';
 
@@ -71,12 +72,22 @@ export const V1_ADAPTER: MatchEngineAdapter<'V1'> = Object.freeze<MatchEngineAda
   applyTimeout: (rules, state, command) => applyTimeout(state, rules, command),
 });
 
-export const V2_ADAPTER: MatchEngineAdapter<'V2'> = Object.freeze<MatchEngineAdapter<'V2'>>({
-  family: 'V2',
-  createBattle: (rules, setup) => createBattleV2(rules, setup),
-  applyAction: (rules, state, input) => applyActionV2(state, rules, input),
-  applyTimeout: (rules, state, command) => applyTimeoutV2(state, rules, command),
-});
+/**
+ * V2 adapter factory. `options.deck` is a CONTROLLED development / test option (e.g.
+ * V2_CORE_TEST) — never a player default. V2-B limitation (F06): `V2_ADAPTER` uses the
+ * ruleset's default deck (V2_BALANCED), which cannot start a match until V2-C implements all of
+ * its cards.
+ */
+export function createV2Adapter(options: CreateBattleV2Options = {}): MatchEngineAdapter<'V2'> {
+  return Object.freeze<MatchEngineAdapter<'V2'>>({
+    family: 'V2',
+    createBattle: (rules, setup) => createBattleV2(rules, setup, options),
+    applyAction: (rules, state, input) => applyActionV2(state, rules, input),
+    applyTimeout: (rules, state, command) => applyTimeoutV2(state, rules, command),
+  });
+}
+
+export const V2_ADAPTER: MatchEngineAdapter<'V2'> = createV2Adapter();
 
 /** A match whose rules, state and engine belong to the same family. */
 export type BoundMatch =
@@ -103,6 +114,7 @@ export function bindMatch(rules: AnyRuleset, state: GameState | GameStateV2): Bo
   }
   if (isRulesetV2(rules)) {
     if (!isStateV2(state)) throw new Error('V2 rules need a V2 state');
+    // a V2 state already exists: deck options only matter for createBattle
     return { family: 'V2', rules, state, adapter: V2_ADAPTER };
   }
   if (isStateV2(state)) throw new Error('V1 rules cannot run a V2 state');

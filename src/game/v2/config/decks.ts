@@ -53,6 +53,14 @@ export const V2_CORE_TEST: DeckDefinitionV2 = Object.freeze({
   }),
 });
 
+/** Deck definitions a V2 state may reference by `deckId` (public, rules-level data). */
+export const KNOWN_DECKS_V2: Readonly<Record<string, DeckDefinitionV2>> = Object.freeze({
+  [V2_BALANCED.id]: V2_BALANCED,
+  [V2_CORE_TEST.id]: V2_CORE_TEST,
+});
+export const getDeckDefinitionV2 = (id: string): DeckDefinitionV2 | null =>
+  KNOWN_DECKS_V2[id] ?? null;
+
 export type DeckIssueV2 =
   | { readonly code: 'DECK_UNKNOWN_CARD'; readonly cardId: string }
   | { readonly code: 'DECK_HAS_UNIMPLEMENTED_CARD'; readonly cardId: CardIdV2 }

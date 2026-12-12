@@ -1,5 +1,6 @@
 import { manhattanDistance } from '../../board/distance';
-import type { Seat } from '../../domain/unit';
+import type { MovementProfile } from '../../config/ruleset';
+import type { Seat, Unit, UnitType } from '../../domain/unit';
 import { isImplementedCardIdV2, type CardIdV2, type ImplementedCardIdV2 } from '../config/card-ids';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import { drawBatchV2 } from '../deck/draw';
@@ -54,6 +55,10 @@ export interface CardDefinitionV2 {
   readonly schema: 'UNIT_MOVE' | 'UNIT_ATTACK' | 'PINCER' | 'MOVE_THEN_ATTACK' | 'UNIT' | 'NONE';
   readonly preview: 'DETERMINISTIC' | 'HIDDEN';
   readonly draw?: DrawPreviewSpec;
+  /** Unit types that may perform the card (enumeration prefilter; the resolver still checks). */
+  readonly actorTypes?: readonly UnitType[];
+  /** Movement profile of the card's move step (UNIT_MOVE / MOVE_THEN_ATTACK). */
+  readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
   /** Strict type-level parse only (checked before AP, CARD_CATALOG_V2 §2.4 step 3). */
   readonly accepts: (rawParams: unknown) => boolean;
   readonly run: (
@@ -81,19 +86,25 @@ function step(
   return outcome;
 }
 
+interface DefineExtras {
+  readonly draw?: DrawPreviewSpec;
+  readonly actorTypes?: readonly UnitType[];
+  readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
+}
+
 function define<P>(
   id: ImplementedCardIdV2,
   schema: CardDefinitionV2['schema'],
   preview: CardDefinitionV2['preview'],
   parse: (v: unknown) => P | null,
   resolve: (w: CardWorkV2, rules: RulesetV2, seat: Seat, p: P) => GameErrorV2 | null,
-  draw?: DrawPreviewSpec,
+  extras: DefineExtras = {},
 ): CardDefinitionV2 {
   return Object.freeze({
     id,
     schema,
     preview,
-    ...(draw === undefined ? {} : { draw }),
+    ...extras,
     accepts: (raw: unknown) => parse(raw) !== null,
     run: (w: CardWorkV2, rules: RulesetV2, seat: Seat, raw: unknown) => {
       const p = parse(raw);
@@ -132,46 +143,69 @@ function drawCards(w: CardWorkV2, rules: RulesetV2, seat: Seat, n: number): null
   return null;
 }
 
+const STANDARD_MOVE: DefineExtras = {
+  moveProfile: (rules, unit) => rules.units[unit.type].standardMove,
+};
+
 const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.freeze({
-  MOBILIZE: define('MOBILIZE', 'UNIT_MOVE', 'DETERMINISTIC', parseUnitMove, (w, rules, seat, p) =>
-    only(standardMove(w, rules, seat, p.unitId, p.destination)),
+  MOBILIZE: define(
+    'MOBILIZE',
+    'UNIT_MOVE',
+    'DETERMINISTIC',
+    parseUnitMove,
+    (w, rules, seat, p) => only(standardMove(w, rules, seat, p.unitId, p.destination)),
+    STANDARD_MOVE,
   ),
-  GALLOP: define('GALLOP', 'UNIT_MOVE', 'DETERMINISTIC', parseUnitMove, (w, rules, seat, p) => {
-    const unit = ownUnit(w.state, seat, p.unitId);
-    if (isErr(unit)) return unit;
-    if (unit.type !== 'CAVALRY') return errV2('WRONG_UNIT_TYPE', 'GALLOP needs a cavalry unit');
-    return only(
-      step(
-        w,
-        'MOVE',
-        moveV2(w.state, rules, seat, p.unitId, p.destination, rules.cardMoves.gallop),
-      ),
-    );
-  }),
-  RETREAT: define('RETREAT', 'UNIT_MOVE', 'DETERMINISTIC', parseUnitMove, (w, rules, seat, p) => {
-    const unit = ownUnit(w.state, seat, p.unitId);
-    if (isErr(unit)) return unit;
-    const base = w.state.bases[seat];
-    // OD-01 (approved): any of the 8 adjacent cells; Manhattan distance to the own base must drop.
-    if (
-      Math.max(
-        Math.abs(p.destination.x - unit.position.x),
-        Math.abs(p.destination.y - unit.position.y),
-      ) !== 1
-    ) {
-      return errV2('NOT_ADJACENT', 'RETREAT moves to an adjacent cell');
-    }
-    if (manhattanDistance(p.destination, base) >= manhattanDistance(unit.position, base)) {
-      return errV2('NOT_CLOSER_TO_BASE', 'RETREAT must get closer to your base');
-    }
-    return only(
-      step(
-        w,
-        'MOVE',
-        moveV2(w.state, rules, seat, p.unitId, p.destination, rules.cardMoves.retreat),
-      ),
-    );
-  }),
+  GALLOP: define(
+    'GALLOP',
+    'UNIT_MOVE',
+    'DETERMINISTIC',
+    parseUnitMove,
+    (w, rules, seat, p) => {
+      const unit = ownUnit(w.state, seat, p.unitId);
+      if (isErr(unit)) return unit;
+      if (unit.type !== 'CAVALRY') return errV2('WRONG_UNIT_TYPE', 'GALLOP needs a cavalry unit');
+      return only(
+        step(
+          w,
+          'MOVE',
+          moveV2(w.state, rules, seat, p.unitId, p.destination, rules.cardMoves.gallop),
+        ),
+      );
+    },
+    { actorTypes: ['CAVALRY'], moveProfile: (rules) => rules.cardMoves.gallop },
+  ),
+  RETREAT: define(
+    'RETREAT',
+    'UNIT_MOVE',
+    'DETERMINISTIC',
+    parseUnitMove,
+    (w, rules, seat, p) => {
+      const unit = ownUnit(w.state, seat, p.unitId);
+      if (isErr(unit)) return unit;
+      const base = w.state.bases[seat];
+      // OD-01 (approved): any of the 8 adjacent cells; Manhattan distance to the own base must drop.
+      if (
+        Math.max(
+          Math.abs(p.destination.x - unit.position.x),
+          Math.abs(p.destination.y - unit.position.y),
+        ) !== 1
+      ) {
+        return errV2('NOT_ADJACENT', 'RETREAT moves to an adjacent cell');
+      }
+      if (manhattanDistance(p.destination, base) >= manhattanDistance(unit.position, base)) {
+        return errV2('NOT_CLOSER_TO_BASE', 'RETREAT must get closer to your base');
+      }
+      return only(
+        step(
+          w,
+          'MOVE',
+          moveV2(w.state, rules, seat, p.unitId, p.destination, rules.cardMoves.retreat),
+        ),
+      );
+    },
+    { moveProfile: (rules) => rules.cardMoves.retreat },
+  ),
   ATTACK: define('ATTACK', 'UNIT_ATTACK', 'DETERMINISTIC', parseUnitAttack, (w, rules, seat, p) =>
     only(step(w, 'ATTACK', attackV2(w.state, rules, seat, p.attackerId, p.targetId, 0))),
   ),
@@ -234,13 +268,22 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
       }
       return only(step(w, 'ATTACK', attackV2(w.state, rules, seat, p.unitId, p.targetId, 0)));
     },
+    STANDARD_MOVE,
   ),
-  FORTIFY: define('FORTIFY', 'UNIT', 'DETERMINISTIC', parseUnitTarget, (w, rules, seat, p) => {
-    const unit = ownUnit(w.state, seat, p.unitId);
-    if (isErr(unit)) return unit;
-    if (unit.type !== 'INFANTRY') return errV2('WRONG_UNIT_TYPE', 'FORTIFY needs an infantry unit');
-    return only(step(w, 'SHIELD', shieldV2(w.state, unit, rules.cardValues.fortifyShield)));
-  }),
+  FORTIFY: define(
+    'FORTIFY',
+    'UNIT',
+    'DETERMINISTIC',
+    parseUnitTarget,
+    (w, rules, seat, p) => {
+      const unit = ownUnit(w.state, seat, p.unitId);
+      if (isErr(unit)) return unit;
+      if (unit.type !== 'INFANTRY')
+        return errV2('WRONG_UNIT_TYPE', 'FORTIFY needs an infantry unit');
+      return only(step(w, 'SHIELD', shieldV2(w.state, unit, rules.cardValues.fortifyShield)));
+    },
+    { actorTypes: ['INFANTRY'] },
+  ),
   PROTECT_KING: define('PROTECT_KING', 'NONE', 'DETERMINISTIC', parseNoParams, (w, rules, seat) => {
     const king = w.state.units.find((u) => u.owner === seat && u.type === 'KING');
     if (king === undefined) return errV2('UNIT_NOT_FOUND', 'no king');
@@ -253,7 +296,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     'HIDDEN',
     parseNoParams,
     (w, rules, seat) => drawCards(w, rules, seat, rules.cardValues.militaryOrderDraw),
-    { drawCount: (r) => r.cardValues.militaryOrderDraw },
+    { draw: { drawCount: (r) => r.cardValues.militaryOrderDraw } },
   ),
   SUPPLY: define(
     'SUPPLY',
@@ -261,7 +304,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     'HIDDEN',
     parseNoParams,
     (w, rules, seat) => drawCards(w, rules, seat, rules.cardValues.supplyDraw),
-    { drawCount: (r) => r.cardValues.supplyDraw },
+    { draw: { drawCount: (r) => r.cardValues.supplyDraw } },
   ),
   LAST_STAND: define('LAST_STAND', 'NONE', 'DETERMINISTIC', parseNoParams, (w, rules, seat) => {
     const p = w.state.players[seat];

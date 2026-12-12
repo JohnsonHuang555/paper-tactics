@@ -24,6 +24,22 @@
 - 測試：`tests/game/v2/`（5 個測試檔、52 個測試）；V1 1,817 個測試不變。
 - 尚未做：V2 Replay 紀錄、PlayerView V2、Runtime / UI 串接、AI（依計畫屬於 V2-C 以後）。
 
+**V2-B.1 可靠性修正（2026-12-12，同一 PR #16）**
+- F01 `validateBattleSetupV2`：重用 V1 部署驗證純函式（`validateCompleteDeployment`、`validateArmyLimits`，只放寬為 `CoreRules` 型別），涵蓋軍備 20、7 枚、恰好一王、各兵種 ≤ 4、主帥在王列、佈陣區、整數座標、ID 唯一、不重疊、兵種 / owner、滿血無盾、本陣 = 主帥位置；格式錯誤回 `INVALID_SETUP`，不拋例外。
+- F02 隱藏資訊卡牌（軍令、補給）的合法查詢只走共用前置檢查 `checkPlayCardV2`，不執行抽牌 Resolver。
+- F03 `mayReshuffle` 改為保守判斷：只用公開張數與公開牌組定義（可能的無效張數），允許誤報、不會誤判為「不會洗牌」。
+- F04 合法列舉產生的 `PlayCardV2` 帶 `expectedStateVersion`；狀態一變就回 `STALE_STATE_VERSION`。
+- F05 `validateStateV2` 擴充（整數 AP / 回合 / 版本、卡種合法且已實作、棋子位置 / HP / 護盾、雙方主帥、phase 與 result、孤王）；commit 使用固定牌組容量 `DECK_SIZE_V2` 並比對交易前後卡牌實例（ID + 種類）。驗證分三層：A 對局建立、B 每次交易、C 外部 Snapshot / Replay（V2-B 不實作）。
+- F06 `createV2Adapter({ deck })` 受控開發選項；`V2_ADAPTER` 仍使用 `V2_BALANCED`（V2-C 前無法開局，已記錄限制）。
+- F07 列舉修剪（AP 不足不產生、`actorTypes`、可達格、標準射程、隱藏資訊卡只做前置檢查），合法集合與順序與暴力參考完全相同（測試比對）。
+
+**V2-C 多段卡牌逐步展開合法宣告（提案，本次不實作）**
+1. 每張卡定義一串「選擇步驟」（與 `CardChoiceV2` 線性化相同），每一步提供 `options(prefixState)` 產生器（例如可達格、射程內目標）。
+2. 列舉時對前綴只結算一次：在副本上執行已選步驟的原子效果，得到前綴後的盤面，再展開下一步的選項（深度優先，共用前綴結果）。
+3. 前綴步驟觸發勝利 → 該分支以終端前綴宣告結束，不再展開（§2.6 C）；後段目標被移除 → 以幽靈目標驗證後標記取消（B）。
+4. `NextChoicesQueryV2` 直接使用同一個逐步展開器，只展開查詢前綴之後的一層，避免為了一個 UI 查詢列舉整張卡的全部宣告。
+5. 驗收：與暴力參考比對（小盤面）、決定性順序、不截斷。
+
 
 **範圍**
 - `RulesetV2`（`v2.0` 資料）、`GameStateV2`、`PlayerStateV2`、`ActionV2`、事件 V2。

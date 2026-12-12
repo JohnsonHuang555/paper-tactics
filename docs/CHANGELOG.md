@@ -6,6 +6,7 @@
 - `src/game/config/core-rules.ts` 與 `src/game/engine-adapter.ts`（`FamilyTypes`、`MatchEngineAdapter`、`bindMatch`）；`planMovement`、ZoC、`computeDamage`、`getCounterBonus`、`loneKingTimeoutAtTurnEnd` 只放寬參數型別。
 - 使用者批准 OD-01、02、03、07、08、09、19、21、23（2026-12-12），已同步各規格。
 - 測試 1,817 → 1,869（+52；V2 共 52 個測試，`tests/game/v2/`）。
+- **V2-B.1（同一 PR #16，可靠性修正）**：F01 對局建立完整軍備 / 佈陣驗證；F02 軍令、補給的合法查詢不再執行抽牌（只走前置檢查）；F03 保守的 `mayReshuffle`；F04 合法宣告帶 `expectedStateVersion`；F05 擴充狀態不變式、固定牌組容量與卡牌實例守恆；F06 受控 `createV2Adapter`；F07 列舉修剪（與暴力參考完全相同，8 張手牌查詢 9.71 → 1.28 ms）。測試 1,869 → 1,900（+31）。
 
 ## V2-A — Card-driven Warfare Specification & Architecture（2026-12-12，`docs/v2-a-card-driven-warfare-spec`）
 只有規格與架構文件，沒有實作 V2 Engine、沒有修改 V1 規則 / 數值 / Engine / UI、沒有模擬（0 場）。

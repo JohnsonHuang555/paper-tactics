@@ -4,7 +4,8 @@ import { loneKingTimeoutAtTurnEnd } from '../../engine/lone-king';
 import { hasExactKeys, isNonEmptyString, isPlainRecord } from '../../domain/input';
 import type { GameResult } from '../../domain/game-state';
 import type { Position } from '../../domain/position';
-import { otherSeat, SEATS, type Seat, type Unit } from '../../domain/unit';
+import { validateCompleteDeployment } from '../../deployment/army';
+import { otherSeat, SEATS, UNIT_TYPES, type Seat, type Unit } from '../../domain/unit';
 import {
   deriveSeatCardIdRngState,
   deriveSeatRngState,
@@ -26,7 +27,7 @@ import { errV2, type GameErrorV2 } from '../domain/error';
 import type { GameEventV2 } from '../domain/event';
 import type { CardInstanceV2, GameStateV2, PlayerStateV2 } from '../domain/state';
 import { aliveTypes } from './atomic';
-import { validateStateV2 } from './validate';
+import { cardConservationIssues, validateStateV2 } from './validate';
 
 export type ResultV2 =
   | { readonly ok: true; readonly state: GameStateV2; readonly events: readonly GameEventV2[] }
@@ -41,9 +42,6 @@ const withPlayer = (s: GameStateV2, seat: Seat, p: PlayerStateV2): GameStateV2 =
   ...s,
   players: seat === 0 ? [p, s.players[1]] : [s.players[0], p],
 });
-
-const deckSizeOf = (s: GameStateV2): number =>
-  s.players[0].deck.length + s.players[0].hand.length + s.players[0].discardPile.length;
 
 // ------------------------------------------------------------------------------- turn flow
 
@@ -135,6 +133,64 @@ export interface BattleSetupV2 {
   readonly bases: readonly [Position, Position];
 }
 
+const isUnitShape = (u: unknown): u is Unit => {
+  if (!isPlainRecord(u)) return false;
+  const type: unknown = u['type'];
+  return (
+    isNonEmptyString(u['id']) &&
+    (u['owner'] === 0 || u['owner'] === 1) &&
+    typeof type === 'string' &&
+    (UNIT_TYPES as readonly string[]).includes(type) &&
+    isWellFormedPosition(u['position']) &&
+    Number.isSafeInteger(u['hp']) &&
+    Number.isSafeInteger(u['maxHp']) &&
+    Number.isSafeInteger(u['shield'])
+  );
+};
+
+/**
+ * V2-B.1 F01 — formal battle-creation validation (category A: trusted match setup). Never
+ * throws on malformed data. Reuses the V1 deployment validators (pure, CoreRules only): budget,
+ * ≤ maxUnits, exactly one king, per-type limits, deployment rows, king on the king row, integer
+ * cells, unique ids, no overlap, full HP / no shield. Initial King-only armies stay legal.
+ */
+export function validateBattleSetupV2(rules: RulesetV2, setup: unknown): string[] {
+  if (!isPlainRecord(setup)) return ['setup must be an object'];
+  const issues: string[] = [];
+  if (!isNonEmptyString(setup['matchId'])) issues.push('matchId must be non-empty');
+  if (!isValidRngState(setup['seed'])) issues.push('seed must be a uint32');
+  const firstSeat: unknown = setup['firstSeat'];
+  if (firstSeat !== 0 && firstSeat !== 1) issues.push('firstSeat must be 0 or 1');
+  const bases: unknown = setup['bases'];
+  const okBases: Position[] | null =
+    Array.isArray(bases) &&
+    bases.length === 2 &&
+    bases.every((b) => isWellFormedPosition(b) && isInsideBoard(b, rules.board))
+      ? (bases as Position[])
+      : null;
+  if (okBases === null) issues.push('bases must be two board cells');
+  const units: unknown = setup['units'];
+  if (!Array.isArray(units)) return [...issues, 'units must be an array'];
+  const bad = units.findIndex((u) => !isUnitShape(u));
+  if (bad >= 0) return [...issues, `unit #${bad} is malformed (id, owner 0/1, type, position, hp)`];
+  const typed = units as Unit[];
+  const ids = new Set<string>();
+  for (const u of typed) {
+    if (ids.has(u.id)) issues.push(`unit id ${u.id} is duplicated`);
+    ids.add(u.id);
+  }
+  for (const seat of SEATS) {
+    const own = typed.filter((u) => u.owner === seat);
+    issues.push(...validateCompleteDeployment(own, rules, seat));
+    const base = okBases?.[seat];
+    const king = own.find((u) => u.type === 'KING');
+    if (base !== undefined && (king === undefined || !isSamePosition(king.position, base))) {
+      issues.push(`seat ${seat}'s base must be its king's position at reveal`);
+    }
+  }
+  return issues;
+}
+
 export interface CreateBattleV2Options {
   /** Engine development / tests only (V2_CORE_TEST). Default: `rules.defaultDeck`. */
   readonly deck?: DeckDefinitionV2;
@@ -160,33 +216,11 @@ export function createBattleV2(
     );
   }
   if (deckIssues.length > 0) return fail('INVALID_DECK', `deck ${deck.id} is invalid`);
-  if (!Number.isSafeInteger(version) || version < 0)
+  if (!Number.isSafeInteger(version) || version < 0) {
     return fail('INVALID_SETUP', 'bad state version');
-  if (!isNonEmptyString(setup.matchId)) return fail('INVALID_SETUP', 'matchId must be non-empty');
-  if (!isValidRngState(setup.seed)) return fail('INVALID_SETUP', 'seed must be a uint32');
-  const firstSeat: unknown = setup.firstSeat;
-  if (firstSeat !== 0 && firstSeat !== 1) return fail('INVALID_SETUP', 'firstSeat must be 0 or 1');
-  if (!setup.bases.every((b) => isWellFormedPosition(b) && isInsideBoard(b, rules.board))) {
-    return fail('INVALID_SETUP', 'bases must be board cells');
   }
-  for (const u of setup.units) {
-    if (u.hp !== rules.units[u.type].hp || u.shield !== 0 || u.maxHp !== rules.units[u.type].hp) {
-      return fail('INVALID_SETUP', `unit ${u.id} must start with full HP and no shield`);
-    }
-    if (!rules.deployment.rows[u.owner].includes(u.position.y)) {
-      return fail('INVALID_SETUP', `unit ${u.id} is outside its deployment rows`);
-    }
-  }
-  if (
-    !SEATS.every((seat) =>
-      setup.units.some(
-        (u) =>
-          u.owner === seat && u.type === 'KING' && isSamePosition(u.position, setup.bases[seat]),
-      ),
-    )
-  ) {
-    return fail('INVALID_SETUP', 'each base must be the position of its king at reveal');
-  }
+  const setupIssues = validateBattleSetupV2(rules, setup);
+  if (setupIssues.length > 0) return fail('INVALID_SETUP', setupIssues.join('; '));
   const units: Unit[] = setup.units.map((u) => ({ ...u, position: { ...u.position } }));
   const events: GameEventV2[] = [];
   const players = SEATS.map((seat): PlayerStateV2 => {
@@ -427,8 +461,12 @@ function commit(
   events: readonly GameEventV2[],
 ): ResultV2 {
   const next = { ...s, stateVersion: before.stateVersion + 1 };
-  // conservation + unique ids after EVERY committed transaction
-  const issues = validateStateV2(next, rules, deckSizeOf(before));
+  // B. persistent invariants after EVERY committed transaction: the trusted fixed deck size,
+  // and the exact card instances (id + kind) of both seats preserved
+  const issues = [
+    ...validateStateV2(next, rules, DECK_SIZE_V2),
+    ...cardConservationIssues(before, next),
+  ];
   if (issues.length > 0) return fail('INVALID_STATE', `invariant violated: ${issues.join('; ')}`);
   return { ok: true, state: deepFreeze(next), events: deepFreeze([...events]) };
 }

@@ -3,11 +3,14 @@ import type { Seat, Unit, UnitType } from '../../../src/game/domain/unit';
 import type { CardIdV2 } from '../../../src/game/v2/config/card-ids';
 import { V2_CORE_TEST } from '../../../src/game/v2/config/decks';
 import { V2_0 } from '../../../src/game/v2/config/v2.0';
-import type { PlayCardV2 } from '../../../src/game/v2/domain/action';
+import { getCardDefinitionV2 } from '../../../src/game/v2/cards/registry';
+import type { CardParamsV2, PlayCardV2 } from '../../../src/game/v2/domain/action';
 import type { CardInstanceV2, GameStateV2, PlayerStateV2 } from '../../../src/game/v2/domain/state';
 import {
   applyActionV2,
+  checkPlayCardV2,
   createBattleV2,
+  resolvePlayCardV2,
   type BattleSetupV2,
   type ResultV2,
 } from '../../../src/game/v2/engine/apply';
@@ -72,8 +75,16 @@ const setPlayer = (s: GameStateV2, seat: Seat, p: PlayerStateV2): GameStateV2 =>
   players: seat === 0 ? [p, s.players[1]] : [s.players[0], p],
 });
 
-/** Replace the board (positions / HP free; the engine validates on commit). */
-export const withUnits = (s: GameStateV2, units: Unit[]): GameStateV2 => ({ ...s, units });
+/**
+ * Replace the board (positions / HP free; the engine validates on commit). The fixture is
+ * treated as the battle's starting board: a seat that has only its king is an initial
+ * King-only army (exempt from the lone-king countdown, OD-21), so the lone-king invariant
+ * (V2-B.1 F05) holds for the fixture itself.
+ */
+export const withUnits = (s: GameStateV2, units: Unit[]): GameStateV2 => {
+  const lone = (seat: Seat) => !units.some((u) => u.owner === seat && u.type !== 'KING');
+  return { ...s, units, loneKing: { exempt: [lone(0), lone(1)], deadline: [null, null] } };
+};
 
 /**
  * Rearrange a seat's 30 cards: `hand` kinds (first free instance of each), then `deckTop`
@@ -132,3 +143,86 @@ export const at = (s: GameStateV2, id: string): Position | undefined =>
 export const hpOf = (s: GameStateV2, id: string): number | undefined =>
   s.units.find((u) => u.id === id)?.hp;
 export const endTurn = (s: GameStateV2) => apply(s, { type: 'END_TURN', seat: s.turn.activeSeat });
+
+// ------------------------------------------------------------------------------- F07 helpers
+/** Brute-force reference: every schema-shaped candidate through the resolver / precheck. */
+export function bruteForce(s: GameStateV2, seat: 0 | 1): { plays: string[]; calls: number } {
+  const own = s.units.filter((u) => u.owner === seat).map((u) => u.id);
+  const enemy = s.units.filter((u) => u.owner !== seat).map((u) => u.id);
+  const cells: Position[] = [];
+  for (let y = 0; y < 7; y += 1) for (let x = 0; x < 7; x += 1) cells.push({ x, y });
+  const out: string[] = [];
+  let calls = 0;
+  const seen = new Set<string>();
+  for (const card of s.players[seat].hand) {
+    if (seen.has(card.definitionId)) continue;
+    seen.add(card.definitionId);
+    const def = must(getCardDefinitionV2(card.definitionId));
+    const params: CardParamsV2[] = [];
+    if (def.schema === 'UNIT_MOVE')
+      for (const u of own) for (const d of cells) params.push({ unitId: u, destination: d });
+    if (def.schema === 'UNIT_ATTACK')
+      for (const a of own) for (const t of enemy) params.push({ attackerId: a, targetId: t });
+    if (def.schema === 'PINCER')
+      for (const a1 of own)
+        for (const t of enemy) {
+          params.push({ attackerIds: [a1], targetId: t });
+          for (const a2 of own) if (a2 !== a1) params.push({ attackerIds: [a1, a2], targetId: t });
+        }
+    if (def.schema === 'MOVE_THEN_ATTACK')
+      for (const u of own)
+        for (const d of cells) {
+          params.push({ unitId: u, destination: d, targetId: null });
+          for (const t of enemy) params.push({ unitId: u, destination: d, targetId: t });
+        }
+    if (def.schema === 'UNIT') for (const u of own) params.push({ unitId: u });
+    if (def.schema === 'NONE') params.push({});
+    for (const p of params) {
+      const a: PlayCardV2 = {
+        type: 'PLAY_CARD',
+        seat,
+        cardInstanceId: card.id,
+        params: p,
+        expectedStateVersion: s.stateVersion,
+      };
+      calls += 1;
+      const ok =
+        def.preview === 'HIDDEN' ? checkPlayCardV2(s, a).ok : resolvePlayCardV2(s, R, a).ok;
+      if (ok) out.push(JSON.stringify(a));
+    }
+  }
+  return { plays: out, calls };
+}
+
+/** Seven units per side (budget 20) in contact, with many playable cards. */
+export function sevenVsSeven(): GameStateV2 {
+  let s = withUnits(battle(), [
+    unit('K0', 0, 'KING', 3, 0),
+    unit('I0', 0, 'INFANTRY', 2, 2),
+    unit('I2', 0, 'INFANTRY', 4, 2),
+    unit('A0', 0, 'ARCHER', 1, 1),
+    unit('A2', 0, 'ARCHER', 5, 1),
+    unit('C0', 0, 'CAVALRY', 0, 3),
+    unit('C2', 0, 'CAVALRY', 6, 3),
+    unit('K1', 1, 'KING', 3, 6),
+    unit('I1', 1, 'INFANTRY', 2, 3),
+    unit('I3', 1, 'INFANTRY', 4, 4),
+    unit('A1', 1, 'ARCHER', 1, 5),
+    unit('A3', 1, 'ARCHER', 5, 5),
+    unit('C1', 1, 'CAVALRY', 3, 3, 1),
+    unit('C3', 1, 'CAVALRY', 6, 5),
+  ]);
+  s = arrange(s, 0, {
+    hand: [
+      'MOBILIZE',
+      'PINCER',
+      'FIRST_STRIKE',
+      'ATTACK',
+      'ASSAULT',
+      'GALLOP',
+      'RETREAT',
+      'MILITARY_ORDER',
+    ],
+  });
+  return withAP(s, 0, 10, 10);
+}

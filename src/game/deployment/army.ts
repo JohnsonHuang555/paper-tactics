@@ -1,4 +1,5 @@
 import { validateArmyLimits } from '../config/limits';
+import type { CoreRules } from '../config/core-rules';
 import type { Ruleset } from '../config/ruleset';
 import { positionKey } from '../domain/position';
 import { UNIT_TYPES, type Seat, type Unit, type UnitType } from '../domain/unit';
@@ -14,7 +15,7 @@ export interface ArmyComposition {
   readonly CAVALRY: number;
 }
 
-export const maxNonKingUnits = (rules: Ruleset): number =>
+export const maxNonKingUnits = (rules: Pick<CoreRules, 'army'>): number =>
   rules.army.maxUnits - rules.army.kingCount;
 
 export function compositionCost(rules: Ruleset, c: ArmyComposition): number {
@@ -63,7 +64,7 @@ export function enumerateLegalArmies(rules: Ruleset): ArmyComposition[] {
  */
 export function validatePartialDeployment(
   units: readonly Unit[],
-  rules: Ruleset,
+  rules: CoreRules,
   seat: Seat,
 ): string[] {
   const issues: string[] = [];
@@ -111,7 +112,7 @@ export function validatePartialDeployment(
 /** Lockable deployment: a valid partial deployment with exactly one king. */
 export function validateCompleteDeployment(
   units: readonly Unit[],
-  rules: Ruleset,
+  rules: CoreRules,
   seat: Seat,
 ): string[] {
   const issues = validatePartialDeployment(units, rules, seat);
