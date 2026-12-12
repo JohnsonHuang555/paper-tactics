@@ -6,6 +6,8 @@ import {
 } from '../../domain/input';
 import type { Position } from '../../domain/position';
 import type {
+  AttackThenMoveParams,
+  DoubleAttackParams,
   DoubleMoveParams,
   MoveThenAttackParams,
   MultiAttackParams,
@@ -116,3 +118,23 @@ export const parseMultiAttack =
     const attacks = denseList(v['attacks'], max, parseUnitAttack);
     return attacks === null ? null : { attacks };
   };
+
+export function parseAttackThenMove(v: unknown): AttackThenMoveParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['unitId', 'targetId', 'destination'])) return null;
+  const unitId = v['unitId'];
+  const targetId = v['targetId'];
+  if (!id(unitId) || !id(targetId)) return null;
+  const raw = v['destination'];
+  if (raw === null) return { unitId, targetId, destination: null };
+  const destination = parsePositionInput(raw);
+  return destination === null ? null : { unitId, targetId, destination };
+}
+
+export function parseDoubleAttack(v: unknown): DoubleAttackParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['unitId', 'targetIds']) || !id(v['unitId']))
+    return null;
+  const targets = denseList<string>(v['targetIds'], 2, (t) => (id(t) ? t : null));
+  if (targets === null) return null;
+  const [t1, t2] = targets as [string, string | undefined];
+  return { unitId: v['unitId'], targetIds: t2 === undefined ? [t1] : [t1, t2] };
+}

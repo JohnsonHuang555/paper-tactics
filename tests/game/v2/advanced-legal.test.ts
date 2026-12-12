@@ -4,11 +4,10 @@ import { V2_BALANCED } from '../../../src/game/v2/config/decks';
 import type { MultiMoveParams } from '../../../src/game/v2/domain/action';
 import type { GameStateV2 } from '../../../src/game/v2/domain/state';
 import { applyActionV2, createBattleV2 } from '../../../src/game/v2/engine/apply';
-import { choiceKey, type CardChoiceV2 } from '../../../src/game/v2/legal/choices';
+import type { CardChoiceV2 } from '../../../src/game/v2/legal/choices';
 import {
   enumerateLegalPlaysV2,
   legalPlaysOfCardV2,
-  type LegalPlayV2,
   type LegalQueryStatsV2,
 } from '../../../src/game/v2/legal/enumerate';
 import { nextChoicesV2 } from '../../../src/game/v2/legal/next-choices';
@@ -17,6 +16,7 @@ import {
   advScene,
   bruteForce,
   bruteSequence,
+  checkQueryTree,
   handCard,
   kingsAt,
   must,
@@ -61,51 +61,6 @@ const SEQUENCE_CARDS: CardIdV2[] = [
   'ARROW_VOLLEY',
   'DECISIVE_BATTLE',
 ];
-
-/**
- * Tree check of the step-by-step query against the complete enumeration: for every prefix of
- * every legal declaration, the prefix-driven answer equals the answer filtered from the full
- * listing (next choice keys, canFinish, terminalVictory, declaration).
- */
-function checkQueryTree(s: GameStateV2, plays: readonly LegalPlayV2[], cardId: string): number {
-  const prefixes = new Map<string, CardChoiceV2[]>([['', []]]);
-  for (const p of plays) {
-    for (let i = 1; i <= p.choices.length; i += 1) {
-      const pre = p.choices.slice(0, i);
-      prefixes.set(pre.map(choiceKey).join('|'), pre);
-    }
-  }
-  for (const [key, partial] of prefixes) {
-    const got = nextChoicesV2(s, R, { seat: 0, cardInstanceId: cardId, partial });
-    const through = plays.filter(
-      (p) => p.choices.slice(0, partial.length).map(choiceKey).join('|') === key,
-    );
-    const exact = through.find((p) => p.choices.length === partial.length);
-    const nextKeys = [
-      ...new Set(
-        through
-          .filter((p) => p.choices.length > partial.length)
-          .map((p) => choiceKey(must(p.choices[partial.length]))),
-      ),
-    ].sort();
-    expect(got.partialValid).toBe(through.length > 0);
-    expect(got.canFinish).toBe(exact !== undefined);
-    expect(got.terminalVictory).toBe(exact?.terminalVictory ?? false);
-    expect(got.declaration).toEqual(exact?.action.params ?? null);
-    expect(got.needsMoreChoices).toBe(got.partialValid && !got.canFinish);
-    expect(got.nextOptions.map((o) => choiceKey(o.choice)).sort()).toEqual(nextKeys);
-    for (const o of got.nextOptions) {
-      const ext = [...partial, o.choice];
-      const completes = through.some(
-        (p) =>
-          p.choices.length === ext.length &&
-          p.choices.map(choiceKey).join('|') === ext.map(choiceKey).join('|'),
-      );
-      expect(o.completesDeclaration).toBe(completes);
-    }
-  }
-  return prefixes.size;
-}
 
 describe('V2-C.1 prefix-driven legal enumeration', () => {
   it('sequence cards: identical legal set AND order as the brute-force full-resolver reference', () => {
@@ -227,7 +182,7 @@ describe('V2-C.1 prefix-driven legal enumeration', () => {
     expect(enumerateLegalPlaysV2(s, R, 0, st)).toEqual([]);
     expect(st).toEqual(stats());
     const p = s.players[0];
-    const forged = { id: must(p.hand[0]).id, definitionId: 'VALOR' as const };
+    const forged = { id: must(p.hand[0]).id, definitionId: 'LIGHTNING' as const };
     const f = { ...s, players: [{ ...p, hand: [forged] }, s.players[1]] as const };
     expect(enumerateLegalPlaysV2(f, R, 0)).toEqual([]);
     expect(

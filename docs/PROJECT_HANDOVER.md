@@ -1,18 +1,18 @@
 # Project Handover — 紙上談兵 Paper Tactics
 
-> 簡短導覽，細節一律連到原文件。最後更新：V2-C.1（2026-12-12）。
+> 簡短導覽，細節一律連到原文件。最後更新：V2-C.2（2026-12-12）。
 
 ## V1 / V2 開發狀態
 
 | 線 | 狀態 | 文件 |
 |---|---|---|
 | **V1**（`v1.2-baseline` / `v1.3` 正式 / `v1.4-playtest`） | **已完成並凍結**：Phase 3D Local Playtest MVP（PR #14 已合併）。V1 Engine、Ruleset、Replay、7,200 場紀錄全部保留；V1 只做必要修正，不再加功能。 | 本文件以下各節、[GAME_RULES.md](GAME_RULES.md)、[CARD_CATALOG.md](CARD_CATALOG.md) |
-| **V2**（Ruleset `v2.0`「卡牌驅動戰棋」） | **V2-C.1 進階移動與攻擊卡**（分支 `feat/v2-c1-advanced-movement-attack`，等待 Code Review）：已實作 **23 / 36** 種卡（V2-B 核心 12 種，PR #16 已合併；V2-C.1 新增 11 種）、序列卡前綴驅動列舉與逐步查詢、F08 牌組身分、F09 狀態不變式、F10 隱藏資訊卡前置條件合約（文件）。已決議 OD 12 項（OD-01、02、03、07、08、09、11、12、18、19、21、23），其餘 12 項待決。V2 只有純 TypeScript 引擎與測試：沒有玩家入口（`V2_BALANCED` 仍含未實作卡牌而無法開局）、沒有 UI / Runtime / AI / Replay V2、沒有模擬。下一步 V2-C.2 需等待本 PR Review 與使用者指示。 | [v2/](v2/)：GAME_RULES_V2、CARD_CATALOG_V2、AP_AND_DECK_SPEC_V2、STATUS_EFFECTS_V2、DEFAULT_DECKS_V2、ENGINE_ARCHITECTURE_V2、AI_MIGRATION_PLAN_V2、BALANCE_HYPOTHESES_V2、TESTING_SPEC_V2、DEVELOPMENT_PLAN_V2、OPEN_DECISIONS_V2 |
+| **V2**（Ruleset `v2.0`「卡牌驅動戰棋」） | **V2-C.2 防禦、戰術卡與狀態效果**（分支 `feat/v2-c2-defense-tactics-status`，等待 Code Review）：已實作 **29 / 36** 種卡（V2-B 12 種、V2-C.1 11 種已合併；V2-C.2 新增救援、鐵壁、固若金湯、邊打邊退、奮勇、連環計）、狀態系統（`statuses` + `engine/status.ts`，SHIELD 整合、VALOR）、F01 卡牌實例身分、F02 牌組正規化、F03 狀態感知閘門；F04（V2-D AI 需 lazy 候選列舉）只記錄。已決議 OD 15 項，其餘 9 項待決。V2 只有純 TypeScript 引擎與測試：沒有玩家入口（`V2_BALANCED` 仍含未實作卡牌而無法開局）、沒有 UI / Runtime / AI / Replay V2、沒有模擬。剩 7 種（偵察、整軍、五種天災）與 FOG / FROST 屬 V2-C.3，需等待本 PR Review 與使用者指示。 | [v2/](v2/)：GAME_RULES_V2、CARD_CATALOG_V2、AP_AND_DECK_SPEC_V2、STATUS_EFFECTS_V2、DEFAULT_DECKS_V2、ENGINE_ARCHITECTURE_V2、AI_MIGRATION_PLAN_V2、BALANCE_HYPOTHESES_V2、TESTING_SPEC_V2、DEVELOPMENT_PLAN_V2、OPEN_DECISIONS_V2 |
 
 - 使用者在 V1 真人試玩後，決定把遊戲重新定位為卡牌驅動的策略戰棋（玩家不能直接移動 / 攻擊，所有行為由卡牌觸發；AP 1→10 成長；36 種卡牌）。
 - V1 與 V2 以「規則家族」隔離（ENGINE_ARCHITECTURE_V2 §5）：V1 Ruleset 物件與內容雜湊不變；V2 程式放在 `src/game/v2/`，只共用純函式（幾何、移動、ZoC、傷害、佈陣、孤王公式、PRNG）。
 - V1 的 7,200 場模擬不能作為 v2.0 的平衡證據；V2 平衡目前只有紙面假說（BALANCE_HYPOTHESES_V2）。
-- V2 階段：V2-B 核心引擎（已合併）→ V2-C.1 進階移動 / 攻擊卡（本 PR）→ V2-C 其餘卡牌 / 狀態 / 選牌 → V2-D AI 與小規模驗證 → V2-E UI / AP 水晶 / 動畫 → V2-F Playable MVP → V2.1 牌組編輯器（DEVELOPMENT_PLAN_V2）。**不要**自行進入下一階段。
+- V2 階段：V2-B 核心引擎（已合併）→ V2-C.1 進階移動 / 攻擊卡（已合併）→ V2-C.2 防禦 / 戰術 / 狀態（本 PR）→ V2-C.3 偵察 / 整軍 / 天災 / 狀態 / 選牌 → V2-D AI 與小規模驗證 → V2-E UI / AP 水晶 / 動畫 → V2-F Playable MVP → V2.1 牌組編輯器（DEVELOPMENT_PLAN_V2）。**不要**自行進入下一階段。
 
 ## V1 狀態（Phase 3D：Local Playtest MVP）
 - **Paper Tactics — Local Playtest MVP v0.1.0**（PR #14，已合併）。完整單人對戰與本機雙人對戰可從正式入口玩到結算；本機預設 `v1.4-playtest`（未完成平衡驗證），保留 `v1.3` 對照；預設 45 秒；AI `BASELINE_1D1B`。

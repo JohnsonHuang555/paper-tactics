@@ -13,7 +13,11 @@ export type GameErrorCodeV2 =
   | 'NOT_ADJACENT'
   | 'NOT_CLOSER_TO_BASE'
   | 'STALE_STATE_VERSION'
-  | 'ACTION_NOT_IN_RULESET';
+  | 'ACTION_NOT_IN_RULESET'
+  /** RESCUE on a unit at max HP (OD-14). */
+  | 'TARGET_AT_FULL_HP'
+  /** A non-stacking status the unit already has (VALOR, OD-15). */
+  | 'STATUS_ALREADY_ACTIVE';
 
 export interface GameErrorV2 {
   readonly code: GameErrorCodeV2;

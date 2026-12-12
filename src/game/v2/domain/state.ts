@@ -2,6 +2,7 @@ import type { GameResult, LoneKingState } from '../../domain/game-state';
 import type { Position } from '../../domain/position';
 import type { Seat, Unit } from '../../domain/unit';
 import type { CardIdV2 } from '../config/card-ids';
+import type { StatusV2 } from './status';
 
 /** One physical card (ids are unique per match, assigned after the initial shuffle). */
 export interface CardInstanceV2 {
@@ -51,6 +52,8 @@ export interface GameStateV2 {
   readonly phase: 'BATTLE' | 'FINISHED';
   readonly turn: TurnStateV2;
   readonly units: readonly Unit[];
+  /** Public status effects other than SHIELD (V2-C.2: VALOR). Order = grant order. */
+  readonly statuses: readonly StatusV2[];
   readonly bases: readonly [Position, Position];
   readonly firstSeat: Seat;
   readonly players: readonly [PlayerStateV2, PlayerStateV2];

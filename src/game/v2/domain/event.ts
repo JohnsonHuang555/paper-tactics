@@ -73,6 +73,23 @@ export type GameEventV2 =
       readonly positions: readonly [Position, Position];
     }
   | { readonly type: 'SHIELD_GAINED'; readonly unitId: string; readonly shield: number }
+  /** RESCUE: `amount` = HP actually restored (≤ rescueHeal, capped at max HP); `hp` = new HP. */
+  | {
+      readonly type: 'UNIT_HEALED';
+      readonly unitId: string;
+      readonly amount: number;
+      readonly hp: number;
+    }
+  | { readonly type: 'VALOR_GAINED'; readonly unitId: string }
+  /** Emitted right after the UNIT_ATTACKED whose damage carried the VALOR bonus. */
+  | {
+      readonly type: 'VALOR_CONSUMED';
+      readonly unitId: string;
+      readonly targetId: string;
+      readonly bonus: number;
+    }
+  /** Unused VALOR removed at the holder seat's TURN_END. */
+  | { readonly type: 'VALOR_EXPIRED'; readonly seat: Seat; readonly unitIds: readonly string[] }
   | {
       readonly type: 'TEMP_AP_GAINED';
       readonly seat: Seat;
@@ -155,6 +172,10 @@ export function projectEventV2(e: GameEventV2, viewer: Seat | 'SPECTATOR'): Proj
     case 'ATTACK_CANCELLED':
     case 'UNITS_SWAPPED':
     case 'SHIELD_GAINED':
+    case 'UNIT_HEALED':
+    case 'VALOR_GAINED':
+    case 'VALOR_CONSUMED':
+    case 'VALOR_EXPIRED':
     case 'TEMP_AP_GAINED':
     case 'LONE_KING_COUNTDOWN':
     case 'TURN_ENDED':

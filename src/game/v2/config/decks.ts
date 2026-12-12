@@ -78,11 +78,37 @@ export const V2_ADVANCED_TEST: DeckDefinitionV2 = Object.freeze({
   }),
 });
 
+/**
+ * V2-C.2 functional test deck (dev / test only, not a balance deck): the 6 defense / tactics
+ * cards + the attack cards VALOR interacts with (single, multi-step, sweep, precise shot).
+ */
+export const V2_DEFENSE_TEST: DeckDefinitionV2 = Object.freeze({
+  id: 'V2_DEFENSE_TEST',
+  cards: Object.freeze({
+    MOBILIZE: 2,
+    ATTACK: 2,
+    ASSAULT: 1,
+    HEAVY_STRIKE: 2,
+    PINCER: 2,
+    ARROW_VOLLEY: 2,
+    PRECISE_SHOT: 2,
+    SWEEP: 2,
+    DECISIVE_BATTLE: 2,
+    RESCUE: 2,
+    IRON_WALL: 2,
+    STRONGHOLD: 2,
+    HIT_AND_RUN: 2,
+    VALOR: 3,
+    CHAIN_ATTACK: 2,
+  }),
+});
+
 /** Deck definitions a V2 state may reference by `deckId` (public, rules-level data). */
 export const KNOWN_DECKS_V2: Readonly<Record<string, DeckDefinitionV2>> = Object.freeze({
   [V2_BALANCED.id]: V2_BALANCED,
   [V2_CORE_TEST.id]: V2_CORE_TEST,
   [V2_ADVANCED_TEST.id]: V2_ADVANCED_TEST,
+  [V2_DEFENSE_TEST.id]: V2_DEFENSE_TEST,
 });
 export const getDeckDefinitionV2 = (id: string): DeckDefinitionV2 | null =>
   KNOWN_DECKS_V2[id] ?? null;

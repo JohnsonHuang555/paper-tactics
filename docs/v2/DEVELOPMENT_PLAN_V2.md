@@ -11,6 +11,7 @@
 | V2-B | AP、抽牌、牌庫、卡牌核心引擎 | V2-A 批准 + OPEN_DECISIONS 決議 | `src/game/v2/`（config、domain、deck、turn、engine、核心卡牌）、`config/core-rules.ts` 型別、測試 |
 | V2-C | 全部 36 種卡牌、狀態效果、選牌（分 C.1 / C.2 / C.3） | V2-B | `src/game/v2/cards`、`status`、CARD_CHOICE、PlayerView V2、Replay V2 |
 | V2-C.1 | 進階移動與攻擊卡 11 種（23/36） | V2-B + OD-11 / 12 / 18 | `src/game/v2/cards`、`legal`（前綴驅動列舉）、F08 / F09 / F10 |
+| V2-C.2 | 防禦、戰術卡 6 種（29/36）＋狀態系統（SHIELD 整合、VALOR） | V2-C.1 + OD-10 / 14 / 15 | `engine/status.ts`、`GameStateV2.statuses`、F01～F04 |
 | V2-D | AI 與小規模平衡驗證 | V2-C | `src/game/v2/ai`、小規模報告 |
 | V2-E | 正式 UI、AP 水晶、動畫整合 | V2-C（可與 V2-D 並行） | `src/features/match/ui/v2`、runtime adapter、動畫事件 |
 | V2-F | Playable MVP 與真人試玩 | V2-D、V2-E | 部署、試玩指南 V2、驗收 |
@@ -84,7 +85,24 @@
 - V1 回歸 §6 全部不變；ESLint 的 import 邊界規則生效（V1 ↔ V2 不互相 import 引擎模組）。
 - 覆蓋率門檻維持。
 
-## V2-C.1：進階移動與攻擊卡（已實作，分支 `feat/v2-c1-advanced-movement-attack`，等待 Code Review）
+## V2-C.2：防禦、戰術卡與狀態效果（已實作，分支 `feat/v2-c2-defense-tactics-status`，等待 Code Review）
+
+**前置（2026-12-12 確認）**：PR #17 已合併（ef33aa6）、CI 通過；OD-10、OD-14、OD-15 依 V2-C.2 需求文件定稿。
+
+**實作結果**
+- 新增 6 種卡（累計 **29 / 36**）：救援、鐵壁、固若金湯、邊打邊退、奮勇、連環計。前 23 種的名稱、AP、效果不變。
+- 新參數 schema：`AttackThenMove`（邊打邊退）、`DoubleAttack`（連環計），兩者都是序列卡（`kinds` 逐步宣告種類：`[ATTACK, MOVE]` / `[ATTACK, ATTACK]`，同一棋子）。同一棋子的後續攻擊選項只有 `TARGET`；列舉、逐步查詢與暴力參考同步調整並有測試。
+- 狀態系統（STATUS_EFFECTS_V2 §9）：`GameStateV2.statuses`、`engine/status.ts` 生命週期表；奮勇加成只在 `attackV2`；移動 / 距離各只有一個狀態感知閘門（`planMoveV2`、`inStandardRange`），有原始碼掃描測試。
+- 新事件 `UNIT_HEALED`、`VALOR_GAINED`、`VALOR_CONSUMED`、`VALOR_EXPIRED`；新錯誤碼 `TARGET_AT_FULL_HP`、`STATUS_ALREADY_ACTIVE`；Ruleset 資料 `rescueHeal 2`、`ironWallShield 1`、`strongholdShield 3`、`valorBonus 1`；最大護盾不變式改為 3。
+- F01：`legalPlaysOfCardV2` 以手牌中的實例為準，同 ID 不同卡種回傳空。
+- F02：已註冊牌組一律以 Registry 定義建立牌庫（輸入物件的 key 順序不影響牌庫、手牌、實例、RNG；Registry 本身順序不變）。
+- F03：狀態只經原子效果作用，合法查詢與 Preview 因此一致（逐宣告比對測試）。
+- F04（只記錄）：**V2-D 的 AI 需要 lazy candidate enumeration**。全軍出擊在 7 對 7 盤面的完整列舉達 13,124 份，AI 不應呼叫完整列舉；應以 `nextChoicesV2` 同樣的前綴驅動方式逐步產生候選（可截斷、可排序），並維持「AI 預算不影響 UI 完整查詢」。本階段不實作、不重構 API。
+- 測試牌組 `V2_DEFENSE_TEST`（30 張，開發 / 測試用）；`V2_CORE_TEST`、`V2_ADVANCED_TEST` 不變；`V2_BALANCED` 仍被拒絕。
+
+**刻意延後**：偵察、整軍（含 F10 隱藏資訊前置條件的實作）、五種天災、FOG / FROST 狀態（V2-C.3）；V2 AI、UI、玩家入口。
+
+## V2-C.1：進階移動與攻擊卡（已合併，PR #17）
 
 **前置（2026-12-12 確認）**：PR #16 已合併（204ed59）、CI 通過；使用者批准 OD-11（順序）、OD-12、OD-18（寒霜以外），見 OPEN_DECISIONS_V2。
 
@@ -101,13 +119,13 @@
 - 測試牌組 `V2_ADVANCED_TEST`（30 張：新 11 種 × 2 + 調兵、進擊、軍令、背水一戰 × 2），只供開發 / 測試；`V2_CORE_TEST` 不變；`V2_BALANCED` 仍含未實作卡牌而被拒絕，玩家入口維持關閉。
 
 **刻意延後**
-- 換防的「寒霜不可」與橫掃千軍的「奮勇只加第一擊」→ V2-C.2（依賴寒霜 / 奮勇）。萬箭齊發的「迷霧時距離上限 2」→ V2-C.2（迷霧）。
+- 橫掃千軍的「奮勇只加第一擊」已在 V2-C.2 完成。換防的「寒霜不可」與萬箭齊發的「迷霧時距離上限 2」→ 隨寒霜 / 迷霧在 V2-C.3。
 - V2 Replay 紀錄、PlayerView V2、Runtime / UI、AI 仍未開始。
 
 ## V2-C：完整 36 種卡牌、狀態效果與選牌
 
 **範圍**
-- 其餘卡牌：V2-C.1 已完成 11 種（見上節）；剩 13 種：救援、鐵壁、固若金湯、奮勇、邊打邊退、連環計、偵察、整軍、天災 5 種（落雷、天火、地裂、迷霧、寒霜）。已知分配：奮勇 / 寒霜相關內容屬 V2-C.2、偵察 / 整軍屬 V2-C.3；其餘依後續需求文件。全部完成後 `V2_BALANCED` 才可以建立對局（仍只在開發 / 測試入口）。
+- 其餘卡牌：V2-C.1 已完成 11 種（見上節）；剩 13 種：救援、鐵壁、固若金湯、奮勇、邊打邊退、連環計、偵察、整軍、天災 5 種（落雷、天火、地裂、迷霧、寒霜）。V2-C.2 完成救援、鐵壁、固若金湯、邊打邊退、奮勇、連環計；剩 7 種（偵察、整軍、五種天災）屬 V2-C.3。全部完成後 `V2_BALANCED` 才可以建立對局（仍只在開發 / 測試入口）。
 - VALOR、FOG、FROST 與時序；SHIELD 完整規則（精準射擊）。
 - CARD_CHOICE 契約（偵察）：pendingChoice、CHOOSE_CARD、超時預設、投影、Replay。
 - PlayerView V2 與事件投影；V2 Replay 紀錄與重播。

@@ -11,6 +11,7 @@ import type { RulesetV2 } from '../config/ruleset-v2';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { GameEventV2 } from '../domain/event';
 import type { GameStateV2 } from '../domain/state';
+import { addUnitStatus, clearStatusesOfUnit, useAttackStatuses } from './status';
 
 /**
  * V2 atomic effects. Unlike V1 `engine/atomic.ts` they never record per-unit move / attack usage
@@ -61,6 +62,22 @@ function settleLoneKing(s: GameStateV2, rules: RulesetV2, events: GameEventV2[])
   return deadline === s.loneKing.deadline ? s : { ...s, loneKing: { ...s.loneKing, deadline } };
 }
 
+/**
+ * THE movement-legality gate of V2 (V2-C.2 F03): `moveV2` and the legal enumeration
+ * (`reachableCells`) both call it, so a future status that restricts movement (FROST, V2-C.3) is
+ * added here once and applies to every move effect, query and preview. `swapV2` is the only
+ * other effect that relocates units. A source-scan test pins this.
+ */
+export function planMoveV2(
+  s: Pick<GameStateV2, 'units'>,
+  rules: RulesetV2,
+  unit: Unit,
+  destination: Position,
+  profile: MovementProfile,
+): ReturnType<typeof planMovement> {
+  return planMovement(s, rules, unit, destination, profile);
+}
+
 /** MOVE: one unit, one path (`profile` chosen by the card). Enemy base → BASE_CAPTURED. */
 export function moveV2(
   s: GameStateV2,
@@ -72,7 +89,7 @@ export function moveV2(
 ): AtomicV2 {
   const unit = ownUnit(s, seat, unitId);
   if (isErr(unit)) return { ok: false, error: unit };
-  const plan = planMovement(s, rules, unit, destination, profile);
+  const plan = planMoveV2(s, rules, unit, destination, profile);
   if (!plan.ok) return { ok: false, error: plan.error };
   const moved: Unit = { ...unit, position: { x: destination.x, y: destination.y } };
   let next: GameStateV2 = { ...s, units: s.units.map((u) => (u.id === unitId ? moved : u)) };
@@ -92,7 +109,11 @@ export function moveV2(
   return { ok: true, state: next, events };
 }
 
-/** Is `target` (possibly a removed unit at its last position) in `attacker`'s standard range? */
+/**
+ * Is `target` (possibly a removed unit at its last position) in `attacker`'s standard range?
+ * THE attack-range gate of V2 (V2-C.2 F03): attacks, ghost-target validation, SWEEP and the legal
+ * enumeration all call it, so a future range-changing status (FOG, V2-C.3) is added here once.
+ */
 export function inStandardRange(rules: RulesetV2, attacker: Unit, targetPos: Position): boolean {
   return isTargetInAttackRange(rules.units[attacker.type].attack, attacker.position, targetPos);
 }
@@ -101,6 +122,9 @@ export function inStandardRange(rules: RulesetV2, attacker: Unit, targetPos: Pos
  * ATTACK: one standard attack with an engine-authorized card bonus.
  * `ignoreShield` (PRECISE_SHOT, OD-12 approved): the shield absorbs nothing and KEEPS its value;
  * HP loss = min(HP, base + counter + bonus).
+ * Statuses (V2-C.2): after every legality check the attacker's VALOR (if any) adds its bonus and
+ * is used up — here and only here, so every attack card gets it exactly once per VALOR and a
+ * rejected / B-cancelled attack never uses it. A removed target takes its statuses with it.
  */
 export function attackV2(
   s: GameStateV2,
@@ -119,11 +143,12 @@ export function attackV2(
   if (!inStandardRange(rules, attacker, target.position)) {
     return fail('TARGET_OUT_OF_RANGE', `${targetId} is out of ${attackerId}'s range`);
   }
+  const used = useAttackStatuses(s, rules, attacker);
   const hit = computeDamage(
     rules,
     attacker,
     ignoreShield ? { ...target, shield: 0 } : target,
-    cardBonus,
+    cardBonus + used.bonus,
   );
   const d = ignoreShield ? { ...hit, remainingShield: target.shield } : hit;
   const events: GameEventV2[] = [
@@ -139,13 +164,17 @@ export function attackV2(
       killed: d.killed,
     },
   ];
+  if (used.bonus > 0) {
+    events.push({ type: 'VALOR_CONSUMED', unitId: attackerId, targetId, bonus: used.bonus });
+  }
   const units = d.killed
     ? s.units.filter((u) => u.id !== targetId)
     : s.units.map((u) =>
         u.id === targetId ? { ...u, hp: d.remainingHp, shield: d.remainingShield } : u,
       );
+  const base = d.killed ? clearStatusesOfUnit(used.state, targetId) : used.state;
   let next: GameStateV2 = {
-    ...s,
+    ...base,
     units,
     turn: d.hpLoss > 0 ? { ...s.turn, hadProgressThisTurn: true } : s.turn,
   };
@@ -165,6 +194,33 @@ export function shieldV2(s: GameStateV2, unit: Unit, value: number): AtomicV2 {
     state: { ...s, units: s.units.map((u) => (u.id === unit.id ? { ...u, shield } : u)) },
     events: [{ type: 'SHIELD_GAINED', unitId: unit.id, shield }],
   };
+}
+
+/**
+ * HEAL (RESCUE, OD-14 approved): a living own unit below max HP regains up to `amount`, capped at
+ * its max HP; the king is allowed. Not HP loss → never counts as no-progress progress.
+ */
+export function healV2(s: GameStateV2, rules: RulesetV2, unit: Unit, amount: number): AtomicV2 {
+  const max = rules.units[unit.type].hp;
+  if (unit.hp >= max) return fail('TARGET_AT_FULL_HP', `${unit.id} is already at full HP`);
+  const hp = Math.min(max, unit.hp + amount);
+  return {
+    ok: true,
+    state: { ...s, units: s.units.map((u) => (u.id === unit.id ? { ...u, hp } : u)) },
+    events: [{ type: 'UNIT_HEALED', unitId: unit.id, amount: hp - unit.hp, hp }],
+  };
+}
+
+/** STATUS VALOR (OD-15 approved): non-stacking; a unit that already has VALOR is rejected. */
+export function valorV2(s: GameStateV2, seat: Seat, unit: Unit): AtomicV2 {
+  const next = addUnitStatus(s, {
+    kind: 'VALOR',
+    unitId: unit.id,
+    seat,
+    grantedOnTurn: s.turn.turnNumber,
+  });
+  if (next === null) return fail('STATUS_ALREADY_ACTIVE', `${unit.id} already has VALOR`);
+  return { ok: true, state: next, events: [{ type: 'VALOR_GAINED', unitId: unit.id }] };
 }
 
 /**

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V2-C.2 — Defense, Tactics & Status Effects（2026-12-12，`feat/v2-c2-defense-tactics-status`）
+純 TypeScript 引擎，沒有玩家入口、沒有 UI / Runtime / AI 變更、沒有模擬（0 場）。V1 規則、Ruleset 內容雜湊、Replay 語意不變；前 23 種卡的名稱、AP、效果不變。
+- OD-10、OD-14、OD-15 依 V2-C.2 需求文件定稿（2026-12-12），已同步 OPEN_DECISIONS_V2、CARD_CATALOG_V2、STATUS_EFFECTS_V2。
+- 新增 6 種卡（累計 29 / 36）：救援、鐵壁、固若金湯、邊打邊退、奮勇、連環計。新 schema `AttackThenMove` / `DoubleAttack`（序列卡，`kinds` 逐步種類、同一棋子的後續選項只有 `CELL` / `TARGET`）。
+- 狀態系統：`GameStateV2.statuses`、`engine/status.ts` 生命週期表；奮勇加成與消耗只在 `attackV2`；移動 / 距離各一個狀態感知閘門（原始碼掃描測試）。新事件 `UNIT_HEALED`、`VALOR_GAINED`、`VALOR_CONSUMED`、`VALOR_EXPIRED`；新錯誤碼 `TARGET_AT_FULL_HP`、`STATUS_ALREADY_ACTIVE`；最大護盾 3。
+- F01 合法查詢以手牌實例為準；F02 已註冊牌組一律用 Registry 定義建立；F03 狀態統一作用於原子效果、查詢、Preview；F04 只記錄 V2-D 需要 lazy candidate enumeration。
+- 測試牌組 `V2_DEFENSE_TEST`（30 張，開發 / 測試用）；`V2_BALANCED` 仍不能開局。
+- 測試 1,941 → 1,973（+32：`defense-tactics-cards` 11、`valor-status` 9、`defense-legal` 12）。
+
 ## V2-C.1 — Advanced Movement & Attack Cards（2026-12-12，`feat/v2-c1-advanced-movement-attack`）
 純 TypeScript 引擎，沒有玩家入口、沒有 UI / Runtime / AI 變更、沒有模擬（0 場）。V1 規則、Ruleset 內容雜湊、Replay 語意不變；V2-B 的 12 種卡未改動。
 - 使用者批准 OD-11（順序）、OD-12、OD-18（寒霜以外）（2026-12-12），已同步 OPEN_DECISIONS_V2 與 CARD_CATALOG_V2。

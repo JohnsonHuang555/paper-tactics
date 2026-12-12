@@ -1,3 +1,4 @@
+import { STATUS_RULES_V2 } from './status';
 import { isInsideBoard, isWellFormedPosition } from '../../board/coordinates';
 import { isLoneKing } from '../../engine/lone-king';
 import { SEATS, UNIT_TYPES } from '../../domain/unit';
@@ -32,9 +33,12 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
   if (s.phase === 'FINISHED' && s.result === null) issues.push('FINISHED state has no result');
   // cards
   const ids = new Set<string>();
+  // V2-C.2: the largest shield any card grants (STRONGHOLD 3)
   const maxShieldValue = Math.max(
     rules.cardValues.fortifyShield,
     rules.cardValues.protectKingShield,
+    rules.cardValues.ironWallShield,
+    rules.cardValues.strongholdShield,
   );
   for (const seat of SEATS) {
     const p = s.players[seat];
@@ -119,6 +123,26 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
       )
     ) {
       issues.push('BASE_CAPTURED without a winner unit on the enemy base');
+    }
+  }
+  // statuses (V2-C.2): a living holder of the recorded seat, VALOR only on the active seat and
+  // granted this turn (it never outlives the turn), no duplicate (non-stacking)
+  const statusList: unknown = s.statuses;
+  if (!Array.isArray(statusList)) {
+    issues.push('statuses must be an array');
+  } else {
+    const seen = new Set<string>();
+    for (const st of s.statuses) {
+      const holder = s.units.find((u) => u.id === st.unitId);
+      if (holder === undefined) issues.push(`${st.kind} on missing unit ${st.unitId}`);
+      else if (holder.owner !== st.seat) issues.push(`${st.kind} seat does not own ${st.unitId}`);
+      const kind: string = st.kind;
+      if (!Object.hasOwn(STATUS_RULES_V2, kind)) issues.push(`unknown status kind ${kind}`);
+      if (st.seat !== s.turn.activeSeat) issues.push(`VALOR on ${st.unitId} outside its turn`);
+      if (st.grantedOnTurn !== s.turn.turnNumber) issues.push(`VALOR on ${st.unitId} is stale`);
+      const key = `${st.kind}:${st.unitId}`;
+      if (seen.has(key)) issues.push(`duplicate ${key}`);
+      seen.add(key);
     }
   }
   // lone king

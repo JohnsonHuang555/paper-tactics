@@ -46,7 +46,10 @@ interface Ctx {
   readonly stats: LegalQueryStatsV2 | undefined;
 }
 
-/** Choices of one step: UNIT + CELL / TARGET; a SAME-unit follow-up step is its CELL only. */
+/**
+ * Choices of one step: UNIT + CELL / TARGET; a SAME-unit follow-up step is only its CELL (FORCED_MARCH,
+ * HIT_AND_RUN's move) or TARGET (CHAIN_ATTACK's 2nd hit).
+ */
 const stepWidth = (spec: SequenceSpecV2, prevLength: number): number =>
   spec.unit === 'SAME' && prevLength > 0 ? 1 : 2;
 
@@ -63,7 +66,7 @@ function stepOptions(c: Ctx, s: GameStateV2, prev: readonly SeqStepV2[]): StepOp
       (fixed === null ? !(spec.unit === 'DISTINCT' && used.has(u.id)) : u.id === fixed),
   );
   const out: StepOption[] = [];
-  if (spec.kind === 'MOVE') {
+  if (spec.kinds[prev.length] === 'MOVE') {
     for (const u of actors) {
       const profile = spec.moveProfile?.(rules, u);
       if (profile === undefined) continue;
@@ -76,7 +79,8 @@ function stepOptions(c: Ctx, s: GameStateV2, prev: readonly SeqStepV2[]): StepOp
     }
     return out;
   }
-  // ATTACK: live enemies + enemies removed earlier by this card (B-class ghosts, last position)
+  // ATTACK: live enemies + enemies removed earlier by this card (B-class ghosts, last position);
+  // a SAME-unit follow-up attack (CHAIN_ATTACK) offers its TARGET only
   const enemies = origin.units.filter((u) => u.owner !== seat);
   for (const a of actors) {
     for (const t of enemies) {
@@ -84,7 +88,7 @@ function stepOptions(c: Ctx, s: GameStateV2, prev: readonly SeqStepV2[]): StepOp
       if (!inStandardRange(rules, a, pos)) continue;
       out.push({
         step: { kind: 'ATTACK', attackerId: a.id, targetId: t.id },
-        choices: [unitC(a.id), targetC(t.id)],
+        choices: fixed === null ? [unitC(a.id), targetC(t.id)] : [targetC(t.id)],
       });
     }
   }

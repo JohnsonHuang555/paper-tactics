@@ -14,6 +14,7 @@ import { cancelAttack, step, type CardWorkV2, type StepOutcomeV2 } from './work'
  *   MARCH (≤2, infantry) · REPOSITION (≤2, archers) · FULL_ADVANCE (≤3) — MOVE, distinct units
  *   FORCED_MARCH — MOVE ×2, the SAME unit (2nd move on the board after the 1st)
  *   ARROW_VOLLEY (≤2, archers) · DECISIVE_BATTLE (≤3) — ATTACK, distinct attackers
+ *   CHAIN_ATTACK — ATTACK ×2, the SAME unit · HIT_AND_RUN — ATTACK then MOVE, the SAME unit (V2-C.2)
  *
  * ONE rule implementation (`applySequenceStep`) is shared by the resolver, the complete legal
  * enumeration and the step-by-step UI query, so the three can never disagree.
@@ -23,7 +24,11 @@ export type SeqStepV2 =
   | { readonly kind: 'ATTACK'; readonly attackerId: string; readonly targetId: string };
 
 export interface SequenceSpecV2 {
-  readonly kind: 'MOVE' | 'ATTACK';
+  /**
+   * The kind of each step (length = maxSteps): MARCH = [MOVE, MOVE], HIT_AND_RUN = [ATTACK, MOVE],
+   * CHAIN_ATTACK = [ATTACK, ATTACK] …
+   */
+  readonly kinds: readonly SeqStepV2['kind'][];
   /** Mandatory steps (a shorter declaration is legal only as a terminal prefix). */
   readonly minSteps: number;
   readonly maxSteps: number;
@@ -54,7 +59,9 @@ export function applySequenceStep(
   prev: readonly SeqStepV2[],
   st: SeqStepV2,
 ): GameErrorV2 | StepOutcomeV2 {
-  if (st.kind !== spec.kind) return errV2('INVALID_CARD_PARAMS', 'wrong step kind for the card');
+  if (st.kind !== spec.kinds[prev.length]) {
+    return errV2('INVALID_CARD_PARAMS', 'wrong step kind for the card');
+  }
   const actorId = actorOf(st);
   const first = prev[0];
   if (spec.unit === 'DISTINCT' && prev.some((p) => actorOf(p) === actorId)) {

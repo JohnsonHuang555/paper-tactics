@@ -78,6 +78,19 @@ export interface MultiAttackParams {
   readonly attacks: readonly UnitAttackParams[];
 }
 
+// ---- V2-C.2 schemas (CARD_CATALOG_V2 §2.1)
+/** HIT_AND_RUN: attack, then a standard move; `destination: null` only after a decapitation. */
+export interface AttackThenMoveParams {
+  readonly unitId: string;
+  readonly targetId: string;
+  readonly destination: Position | null;
+}
+/** CHAIN_ATTACK (OD-10): two targets (may be equal); `[t1]` only when t1's hit decapitates. */
+export interface DoubleAttackParams {
+  readonly unitId: string;
+  readonly targetIds: readonly [string] | readonly [string, string];
+}
+
 export type CardParamsV2 =
   | UnitMoveParams
   | UnitAttackParams
@@ -88,4 +101,6 @@ export type CardParamsV2 =
   | MultiMoveParams
   | DoubleMoveParams
   | SwapParams
-  | MultiAttackParams;
+  | MultiAttackParams
+  | AttackThenMoveParams
+  | DoubleAttackParams;
