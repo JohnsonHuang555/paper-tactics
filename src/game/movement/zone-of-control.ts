@@ -1,5 +1,5 @@
 import { getOrthogonalNeighbors, isSamePosition } from '../board/coordinates';
-import type { Ruleset } from '../config/ruleset';
+import type { CoreRules } from '../config/core-rules';
 import type { GameState } from '../domain/game-state';
 import { comparePositions, positionKey, type Position } from '../domain/position';
 import { otherSeat, type Seat } from '../domain/unit';
@@ -11,7 +11,7 @@ import { otherSeat, type Seat } from '../domain/unit';
  */
 export function getZoneOfControlCells(
   state: Pick<GameState, 'units'>,
-  rules: Ruleset,
+  rules: Pick<CoreRules, 'board'>,
   controller: Seat,
 ): Position[] {
   const seen = new Map<string, Position>();
@@ -25,7 +25,7 @@ export function getZoneOfControlCells(
 /** Is `p` inside the zone of control of the mover's ENEMY? (Own infantry never blocks.) */
 export function isInEnemyZoneOfControl(
   state: Pick<GameState, 'units'>,
-  rules: Ruleset,
+  rules: Pick<CoreRules, 'board'>,
   p: Position,
   moverSeat: Seat,
 ): boolean {
@@ -41,7 +41,7 @@ export function isInEnemyZoneOfControl(
  */
 export function getFirstZoneOfControlStop(
   state: Pick<GameState, 'units'>,
-  rules: Ruleset,
+  rules: Pick<CoreRules, 'board'>,
   path: readonly Position[],
   moverSeat: Seat,
 ): number {

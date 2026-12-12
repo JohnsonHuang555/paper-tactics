@@ -1,6 +1,6 @@
 # 測試規格 V2（TESTING_SPEC_V2）
 
-> **狀態：V2-A 測試策略（2026-12-12；V2-A.1、V2-A.2 修正）。** 本次 PR 只有 `scripts/analysis/tests/test_v2_paper_math.py`（紙面計算的卡表與牌組檢查）。其餘為 V2-B 起各階段的要求。
+> **狀態：V2-A 測試策略（2026-12-12；V2-A.1、V2-A.2 修正；V2-B 實作測試見 §8）。** 本次 PR 只有 `scripts/analysis/tests/test_v2_paper_math.py`（紙面計算的卡表與牌組檢查）。其餘為 V2-B 起各階段的要求。
 > V1 測試規格保留在 [../TESTING_SPEC.md](../TESTING_SPEC.md)；V1 的 1,817 個 Vitest、Python unittest、Replay fixture、Ruleset fixture 必須在每個 V2 階段**原樣通過**。
 
 ## 1. 原則
@@ -112,6 +112,28 @@ CARD_CATALOG_V2 §3 的每個「邊界」與每個 OD 決議都要有對應測�
 | AI smoke（`npm run smoke:ai`） | 不變 |
 | Python unittest | 全部通過 |
 | 覆蓋率門檻 90 / 85 / 90 / 90 | 維持（V2 新程式同樣適用） |
+
+## 8. V2-B 實際測試（2026-12-12）
+
+| 檔案 | 測試 | 涵蓋 |
+|---|---:|---|
+| `tests/game/v2/ap-deck.test.ts` | 16 | 開局 5 + 1、固定 seed 決定性、`V2_BALANCED` 不能開局、雙方獨立 AP 成長到 10、未使用 AP 不累積、背水一戰（0 AP、超過上限、每回合一次、下回合消失）、出牌只扣一次、AP 0 不結束回合、無效重抽、只看兵種不看 AP / 目標、手上變無效不替換、洗回最多一次且每張只檢查一次、全部無效正常停止、軍令 / 補給的棄牌順序（來源卡最後）、來源卡不會被自己抽回、守恆 |
+| `tests/game/v2/cards.test.ts` | 20 | 12 種卡的效果與拒絕原因、同一棋子連續行動、夾擊 A / B（幽靈目標）/ C（終端前綴）、先發制人攻陷本陣 `targetId: null`、`INCOMPLETE_DECLARATION` / `TRAILING_AFTER_VICTORY`、護盾到期與吸收、移除 BASIC_MOVE / BASIC_ATTACK、非法宣告完整回滾、未實作卡牌、F12 拒絕契約、AFK、20 回合無進展、孤王倒數 |
+| `tests/game/v2/legal-preview.test.ts` | 9 | 列舉 = 可執行、正規終端前綴、`NextChoicesQueryV2` 完整走訪（每個選項可延伸、每個 `canFinish` 可執行）、旗標、Preview = 正式事件、Preview 不改狀態、錯誤碼一致、隱藏資訊摘要、hidden-state noninterference、對手看不到卡牌 ID 與抽到的卡種、固定 seed 對局決定性 |
+| `tests/game/v2/params-deck.test.ts` | 4 | 嚴格參數解析、36 種卡表、抽牌有效性（固若金湯）、牌組驗證、狀態不變式檢查 |
+| `tests/game/v2/isolation.test.ts` | 3 | V1 Ruleset 內容雜湊與 main 相同、V1 Ruleset 沒有 `family`、`bindMatch` 家族配對、同一份 JSON 在兩個家族的意義不同、import 邊界（V2 不 import V1 引擎 / 卡牌 / 回合 / AI；V1 不 import V2） |
+| `tests/game/v2/helpers.ts` | — | 測試輔助 |
+
+## 9. V2-B.1 實際測試（2026-12-12）
+
+| 檔案 | 測試 | 涵蓋 |
+|---|---:|---|
+| `tests/game/v2/setup-validation.test.ts` | 16 | F01：合法配置與初始僅主帥；13 項逐項負面測試（軍備、棋子數、主帥數、各兵種上限、王列、佈陣區、非整數座標、越界、ID 重複、重疊、受傷、護盾）；未知兵種 / 錯誤 owner / 格式錯誤不拋例外；本陣必須等於主帥位置 |
+| `tests/game/v2/safe-query.test.ts` | 7 | F02：以 `vi.mock` 計算 `drawBatchV2` 呼叫次數（查詢期間 0、正式結算 1），並把隱藏牌庫、對手手牌、RNG 換成「一讀取就拋錯」的物件，證明列舉、逐步查詢、預覽都**沒有執行**隱藏資訊效果；牌庫為空、全部無效時仍合法（OD-08）；牌庫順序 / RNG 不同時輸出相同。F03：恰好 n 張無效牌時 `mayReshuffle = true` 且正式結算真的洗牌；只有確定有 n 張有效牌時才為 false。F04：合法宣告帶版本、狀態變更後回 `STALE_STATE_VERSION` 且不改任何東西 |
+| `tests/game/v2/invariants-perf.test.ts` | 8 | F05：NaN / Infinity / 小數 / 負數 AP、未知與未實作卡種、主帥缺失、phase / result、孤王一致性、護盾上限、越界棋子、卡牌實例守恆（ID + 種類）、commit 用固定牌組容量。F06：受控開發 adapter。F07：修剪後列舉與暴力參考完全相同（7 對 7 盤面與開局），Resolver / 前置檢查呼叫少於 1/5；AP 不足不產生候選 |
+| `tests/game/v2/legal-benchmark.ts` | — | F07 benchmark（`npx tsx tests/game/v2/legal-benchmark.ts`），不是測試 |
+
+Fixture 修正（F05 揭露）：`withUnits` 測試輔助函式原本可能產生「只剩主帥卻沒有孤王狀態」的盤面；改為把 fixture 視為開局盤面（只有主帥的一方屬初始僅主帥、豁免倒數），正式驗證標準不變。
 
 ## 7. 本次（V2-A）實際測試
 - `scripts/analysis/tests/test_v2_paper_math.py`（20 個）：36 種卡與類型數、已批准費用抽查、均衡牌組 30 張 / 21 種 / 平均 1.80、15 種非均衡卡被測試牌組覆蓋、測試牌組各 30 張、需要兵種表（含固若金湯）、抽牌批次的隔離情境、棄牌順序（軍令 / 補給 / 整軍，來源卡最後）、同批次不能抽回來源卡及隔離牌、含資源牌出牌的守恆、`V2_CORE_TEST`、主帥爆發模型、報表可執行。

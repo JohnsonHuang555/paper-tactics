@@ -80,9 +80,10 @@ export function settleLoneKing(state: GameState, rules: Ruleset, actingSeat: Sea
 }
 
 /** LONE_KING_TIMEOUT for the active seat at this TURN_END, else null (public data only). */
-export function loneKingTimeoutAtTurnEnd(
-  state: Pick<GameState, 'turn' | 'loneKing'>,
-): GameResult | null {
+export function loneKingTimeoutAtTurnEnd(state: {
+  readonly turn: Pick<GameState['turn'], 'activeSeat' | 'turnNumber'>;
+  readonly loneKing?: GameState['loneKing'];
+}): GameResult | null {
   const seat = state.turn.activeSeat;
   const d = state.loneKing?.deadline[seat] ?? null;
   return d !== null && d === state.turn.turnNumber

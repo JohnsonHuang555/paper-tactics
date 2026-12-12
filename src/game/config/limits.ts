@@ -1,5 +1,6 @@
 import type { Seat, Unit, UnitType } from '../domain/unit';
 import { UNIT_TYPES } from '../domain/unit';
+import type { CoreRules } from './core-rules';
 import type { Ruleset } from './ruleset';
 
 /**
@@ -30,7 +31,11 @@ export function getUnitShieldLimit(rules: Ruleset, unitType: UnitType): number {
  * not check king presence (that depends on the game phase).
  * Returns stable, human-readable issues (empty = within limits).
  */
-export function validateArmyLimits(units: readonly Unit[], rules: Ruleset, seat: Seat): string[] {
+export function validateArmyLimits(
+  units: readonly Unit[],
+  rules: Pick<CoreRules, 'army' | 'units'>,
+  seat: Seat,
+): string[] {
   const issues: string[] = [];
   const counts: Record<UnitType, number> = { KING: 0, INFANTRY: 0, ARCHER: 0, CAVALRY: 0 };
   let total = 0;

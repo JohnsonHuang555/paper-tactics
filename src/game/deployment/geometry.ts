@@ -1,3 +1,4 @@
+import type { CoreRules } from '../config/core-rules';
 import type { Ruleset } from '../config/ruleset';
 import type { Position } from '../domain/position';
 import type { Seat } from '../domain/unit';
@@ -16,7 +17,7 @@ export interface RelativeCell {
   readonly ry: 0 | 1;
 }
 
-export function backRowY(rules: Ruleset, seat: Seat): number {
+export function backRowY(rules: Pick<CoreRules, 'deployment'>, seat: Seat): number {
   return rules.deployment.kingRow[seat];
 }
 
@@ -48,7 +49,11 @@ export function deploymentCells(rules: Ruleset, seat: Seat): Position[] {
   return out;
 }
 
-export function isDeploymentCell(rules: Ruleset, seat: Seat, p: Position): boolean {
+export function isDeploymentCell(
+  rules: Pick<CoreRules, 'board' | 'deployment'>,
+  seat: Seat,
+  p: Position,
+): boolean {
   return (
     Number.isInteger(p.x) &&
     Number.isInteger(p.y) &&
