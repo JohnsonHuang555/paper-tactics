@@ -5,7 +5,6 @@ import { isImplementedCardIdV2, type CardIdV2, type ImplementedCardIdV2 } from '
 import type { RulesetV2 } from '../config/ruleset-v2';
 import { drawBatchV2 } from '../deck/draw';
 import { errV2, type GameErrorV2 } from '../domain/error';
-import type { GameEventV2 } from '../domain/event';
 import type { GameStateV2 } from '../domain/state';
 import {
   aliveTypes,
@@ -15,31 +14,31 @@ import {
   moveV2,
   ownUnit,
   shieldV2,
+  swapV2,
   unitById,
-  type AtomicV2,
 } from '../engine/atomic';
+import type {
+  DoubleMoveParams,
+  MoveThenAttackParams,
+  MultiAttackParams,
+  MultiMoveParams,
+} from '../domain/action';
 import {
+  parseDoubleMove,
   parseMoveThenAttack,
+  parseMultiAttack,
+  parseMultiMove,
   parseNoParams,
   parsePincer,
+  parseSwap,
   parseUnitAttack,
   parseUnitMove,
   parseUnitTarget,
 } from './params';
+import { resolveSequence, type SeqStepV2, type SequenceSpecV2 } from './sequence';
+import { cancelAttack, step, type CardWorkV2, type StepOutcomeV2 } from './work';
 
-/** How a step of a card ended (CARD_CATALOG_V2 §2.6: A executed / B cancelled / C victory). */
-export type StepOutcomeV2 = 'EXECUTED' | 'CANCELLED' | 'VICTORY';
-export interface StepRecordV2 {
-  readonly effect: 'MOVE' | 'ATTACK' | 'SHIELD' | 'DRAW' | 'TEMP_AP';
-  readonly outcome: StepOutcomeV2;
-}
-
-/** The transaction's working copy (never the committed state). */
-export interface CardWorkV2 {
-  state: GameStateV2;
-  readonly events: GameEventV2[];
-  readonly steps: StepRecordV2[];
-}
+export type { CardWorkV2, StepOutcomeV2, StepRecordV2 } from './work';
 
 /** Hidden-information preview data of a drawing card (CARD_CATALOG_V2 §2.12 B). */
 export interface DrawPreviewSpec {
@@ -47,18 +46,32 @@ export interface DrawPreviewSpec {
 }
 
 /**
- * An IMPLEMENTED card definition (V2-B: exactly 12). `run` parses its own parameter schema and
- * resolves on the working copy; it returns an error (whole card rejected) or null.
+ * An IMPLEMENTED card definition (23: V2-B core 12 + V2-C.1 advanced 11). `run` parses its own
+ * parameter schema and resolves on the working copy; it returns an error (whole card rejected)
+ * or null.
  */
 export interface CardDefinitionV2 {
   readonly id: ImplementedCardIdV2;
-  readonly schema: 'UNIT_MOVE' | 'UNIT_ATTACK' | 'PINCER' | 'MOVE_THEN_ATTACK' | 'UNIT' | 'NONE';
+  readonly schema:
+    | 'UNIT_MOVE'
+    | 'UNIT_ATTACK'
+    | 'PINCER'
+    | 'MOVE_THEN_ATTACK'
+    | 'UNIT'
+    | 'NONE'
+    | 'MULTI_MOVE'
+    | 'DOUBLE_MOVE'
+    | 'MULTI_ATTACK'
+    | 'SWAP'
+    | 'SWEEP';
   readonly preview: 'DETERMINISTIC' | 'HIDDEN';
   readonly draw?: DrawPreviewSpec;
   /** Unit types that may perform the card (enumeration prefilter; the resolver still checks). */
   readonly actorTypes?: readonly UnitType[];
   /** Movement profile of the card's move step (UNIT_MOVE / MOVE_THEN_ATTACK). */
   readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
+  /** Sequence cards (MULTI_MOVE / DOUBLE_MOVE / MULTI_ATTACK): the shared step rules. */
+  readonly sequence?: SequenceSpecV2;
   /** Strict type-level parse only (checked before AP, CARD_CATALOG_V2 §2.4 step 3). */
   readonly accepts: (rawParams: unknown) => boolean;
   readonly run: (
@@ -72,24 +85,11 @@ export interface CardDefinitionV2 {
 const badParams = (): GameErrorV2 =>
   errV2('INVALID_CARD_PARAMS', 'parameters do not match the card');
 
-/** Apply one atomic effect to the work; returns an error or the step outcome. */
-function step(
-  w: CardWorkV2,
-  effect: StepRecordV2['effect'],
-  r: AtomicV2,
-): GameErrorV2 | StepOutcomeV2 {
-  if (!r.ok) return r.error;
-  w.state = r.state;
-  w.events.push(...r.events);
-  const outcome: StepOutcomeV2 = r.state.result !== null ? 'VICTORY' : 'EXECUTED';
-  w.steps.push({ effect, outcome });
-  return outcome;
-}
-
 interface DefineExtras {
   readonly draw?: DrawPreviewSpec;
   readonly actorTypes?: readonly UnitType[];
   readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
+  readonly sequence?: SequenceSpecV2;
 }
 
 function define<P>(
@@ -143,9 +143,170 @@ function drawCards(w: CardWorkV2, rules: RulesetV2, seat: Seat, n: number): null
   return null;
 }
 
+const HEAVY_TYPES: readonly UnitType[] = ['KING', 'INFANTRY', 'CAVALRY'];
+
 const STANDARD_MOVE: DefineExtras = {
   moveProfile: (rules, unit) => rules.units[unit.type].standardMove,
 };
+
+/** Move (card profile), then a standard attack from the destination (FIRST_STRIKE, CHARGE). */
+function moveThenAttack(
+  w: CardWorkV2,
+  rules: RulesetV2,
+  seat: Seat,
+  p: MoveThenAttackParams,
+  profile: MovementProfile,
+  card: string,
+): GameErrorV2 | null {
+  const moved = step(w, 'MOVE', moveV2(w.state, rules, seat, p.unitId, p.destination, profile));
+  if (isErr(moved)) return moved;
+  if (moved === 'VICTORY') {
+    return p.targetId === null
+      ? null
+      : errV2('TRAILING_AFTER_VICTORY', 'the move already captures the base');
+  }
+  if (p.targetId === null) {
+    return errV2('INCOMPLETE_DECLARATION', `${card} needs an attack target`);
+  }
+  return only(step(w, 'ATTACK', attackV2(w.state, rules, seat, p.unitId, p.targetId, 0)));
+}
+
+/** An own unit of one of `types` (or the error). */
+function actorOfType(
+  w: CardWorkV2,
+  seat: Seat,
+  id: string,
+  types: readonly UnitType[],
+  card: string,
+): Unit | GameErrorV2 {
+  const unit = ownUnit(w.state, seat, id);
+  if (isErr(unit)) return unit;
+  return types.includes(unit.type)
+    ? unit
+    : errV2('WRONG_UNIT_TYPE', `${card} cannot be performed by ${unit.type}`);
+}
+
+/**
+ * SWEEP targets (OD-11 approved): every orthogonally adjacent enemy AT DECLARATION, in the
+ * attacker's perspective order front → right → back → left. Perspective = the board orientation
+ * of Phase 3B §8 (each viewer sees the own army at the bottom; seat 1 = 180° rotation):
+ *   seat 0: front +y, right +x, back −y, left −x · seat 1: front −y, right −x, back +y, left +x.
+ */
+export function sweepTargetsV2(s: GameStateV2, seat: Seat, unit: Unit): Unit[] {
+  const f = seat === 0 ? 1 : -1;
+  const dirs = [
+    { dx: 0, dy: f },
+    { dx: f, dy: 0 },
+    { dx: 0, dy: -f },
+    { dx: -f, dy: 0 },
+  ];
+  const out: Unit[] = [];
+  for (const d of dirs) {
+    const x = unit.position.x + d.dx;
+    const y = unit.position.y + d.dy;
+    const t = s.units.find((u) => u.owner !== seat && u.position.x === x && u.position.y === y);
+    if (t !== undefined) out.push(t);
+  }
+  return out;
+}
+
+const moveSteps = (p: unknown): SeqStepV2[] =>
+  (p as MultiMoveParams).moves.map((m) => ({
+    kind: 'MOVE',
+    unitId: m.unitId,
+    destination: m.destination,
+  }));
+const movesParams = (steps: readonly SeqStepV2[]): MultiMoveParams => ({
+  moves: steps.map((st) => {
+    if (st.kind !== 'MOVE') throw new TypeError('MOVE step expected');
+    return { unitId: st.unitId, destination: st.destination };
+  }),
+});
+const attackSteps = (p: unknown): SeqStepV2[] =>
+  (p as MultiAttackParams).attacks.map((a) => ({
+    kind: 'ATTACK',
+    attackerId: a.attackerId,
+    targetId: a.targetId,
+  }));
+const attacksParams = (steps: readonly SeqStepV2[]): MultiAttackParams => ({
+  attacks: steps.map((st) => {
+    if (st.kind !== 'ATTACK') throw new TypeError('ATTACK step expected');
+    return { attackerId: st.attackerId, targetId: st.targetId };
+  }),
+});
+
+const multiMove = (
+  max: number,
+  moveProfile: NonNullable<SequenceSpecV2['moveProfile']>,
+  actorTypes?: readonly UnitType[],
+): SequenceSpecV2 => ({
+  kind: 'MOVE',
+  minSteps: 1,
+  maxSteps: max,
+  unit: 'DISTINCT',
+  ...(actorTypes === undefined ? {} : { actorTypes }),
+  moveProfile,
+  toSteps: moveSteps,
+  toParams: movesParams,
+});
+const multiAttack = (max: number, actorTypes?: readonly UnitType[]): SequenceSpecV2 => ({
+  kind: 'ATTACK',
+  minSteps: 1,
+  maxSteps: max,
+  unit: 'DISTINCT',
+  ...(actorTypes === undefined ? {} : { actorTypes }),
+  toSteps: attackSteps,
+  toParams: attacksParams,
+});
+const standardProfile: NonNullable<SequenceSpecV2['moveProfile']> = (rules, unit) =>
+  rules.units[unit.type].standardMove;
+
+const SEQ_MARCH = multiMove(2, standardProfile, ['INFANTRY']);
+const SEQ_REPOSITION = multiMove(2, (rules) => rules.cardMoves.reposition, ['ARCHER']);
+const SEQ_FULL_ADVANCE = multiMove(3, standardProfile);
+const SEQ_FORCED_MARCH: SequenceSpecV2 = {
+  kind: 'MOVE',
+  minSteps: 2,
+  maxSteps: 2,
+  unit: 'SAME',
+  moveProfile: standardProfile,
+  toSteps: (p) => {
+    const d = p as DoubleMoveParams;
+    return d.path.map((destination) => ({ kind: 'MOVE', unitId: d.unitId, destination }));
+  },
+  toParams: (steps) => {
+    const [a, b] = steps;
+    if (a?.kind !== 'MOVE' || (b !== undefined && b.kind !== 'MOVE')) {
+      throw new TypeError('FORCED_MARCH has 1..2 MOVE steps');
+    }
+    return {
+      unitId: a.unitId,
+      path: b === undefined ? [a.destination] : [a.destination, b.destination],
+    };
+  },
+};
+const SEQ_ARROW_VOLLEY = multiAttack(2, ['ARCHER']);
+const SEQ_DECISIVE = multiAttack(3);
+
+function defineSequence(
+  id: ImplementedCardIdV2,
+  schema: 'MULTI_MOVE' | 'DOUBLE_MOVE' | 'MULTI_ATTACK',
+  parse: (v: unknown) => unknown,
+  spec: SequenceSpecV2,
+): CardDefinitionV2 {
+  return define(
+    id,
+    schema,
+    'DETERMINISTIC',
+    parse,
+    (w, rules, seat, p) => resolveSequence(w, rules, seat, spec, spec.toSteps(p)),
+    {
+      sequence: spec,
+      ...(spec.actorTypes === undefined ? {} : { actorTypes: spec.actorTypes }),
+      ...(spec.moveProfile === undefined ? {} : { moveProfile: spec.moveProfile }),
+    },
+  );
+}
 
 const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.freeze({
   MOBILIZE: define(
@@ -241,13 +402,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     if (target === undefined || !inStandardRange(rules, second, target.position)) {
       return errV2('TARGET_OUT_OF_RANGE', `${a2} could not have attacked ${p.targetId}`);
     }
-    w.events.push({
-      type: 'ATTACK_CANCELLED',
-      attackerId: a2,
-      targetId: p.targetId,
-      reason: 'TARGET_REMOVED',
-    });
-    w.steps.push({ effect: 'ATTACK', outcome: 'CANCELLED' });
+    cancelAttack(w, a2, p.targetId);
     return null;
   }),
   FIRST_STRIKE: define(
@@ -256,17 +411,9 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     'DETERMINISTIC',
     parseMoveThenAttack,
     (w, rules, seat, p) => {
-      const moved = standardMove(w, rules, seat, p.unitId, p.destination);
-      if (isErr(moved)) return moved;
-      if (moved === 'VICTORY') {
-        return p.targetId === null
-          ? null
-          : errV2('TRAILING_AFTER_VICTORY', 'the move already captures the base');
-      }
-      if (p.targetId === null) {
-        return errV2('INCOMPLETE_DECLARATION', 'FIRST_STRIKE needs an attack target');
-      }
-      return only(step(w, 'ATTACK', attackV2(w.state, rules, seat, p.unitId, p.targetId, 0)));
+      const unit = ownUnit(w.state, seat, p.unitId);
+      if (isErr(unit)) return unit;
+      return moveThenAttack(w, rules, seat, p, rules.units[unit.type].standardMove, 'FIRST_STRIKE');
     },
     STANDARD_MOVE,
   ),
@@ -329,11 +476,103 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     w.steps.push({ effect: 'TEMP_AP', outcome: 'EXECUTED' });
     return null;
   }),
+  // ------------------------------------------------------------ V2-C.1 advanced cards (11)
+  MARCH: defineSequence('MARCH', 'MULTI_MOVE', parseMultiMove(2), SEQ_MARCH),
+  REPOSITION: defineSequence('REPOSITION', 'MULTI_MOVE', parseMultiMove(2), SEQ_REPOSITION),
+  FORCED_MARCH: defineSequence('FORCED_MARCH', 'DOUBLE_MOVE', parseDoubleMove, SEQ_FORCED_MARCH),
+  // OD-18 (approved): atomic swap of two orthogonally adjacent own units (frost: V2-C.2)
+  SWAP_POSITIONS: define(
+    'SWAP_POSITIONS',
+    'SWAP',
+    'DETERMINISTIC',
+    parseSwap,
+    (w, _rules, seat, p) =>
+      only(step(w, 'SWAP', swapV2(w.state, seat, p.unitIds[0], p.unitIds[1]))),
+  ),
+  FULL_ADVANCE: defineSequence('FULL_ADVANCE', 'MULTI_MOVE', parseMultiMove(3), SEQ_FULL_ADVANCE),
+  HEAVY_STRIKE: define(
+    'HEAVY_STRIKE',
+    'UNIT_ATTACK',
+    'DETERMINISTIC',
+    parseUnitAttack,
+    (w, rules, seat, p) => {
+      const a = actorOfType(w, seat, p.attackerId, HEAVY_TYPES, 'HEAVY_STRIKE');
+      if (isErr(a)) return a;
+      return only(
+        step(
+          w,
+          'ATTACK',
+          attackV2(w.state, rules, seat, a.id, p.targetId, rules.cardValues.heavyStrikeBonus),
+        ),
+      );
+    },
+    { actorTypes: HEAVY_TYPES },
+  ),
+  ARROW_VOLLEY: defineSequence(
+    'ARROW_VOLLEY',
+    'MULTI_ATTACK',
+    parseMultiAttack(2),
+    SEQ_ARROW_VOLLEY,
+  ),
+  CAVALRY_CHARGE: define(
+    'CAVALRY_CHARGE',
+    'MOVE_THEN_ATTACK',
+    'DETERMINISTIC',
+    parseMoveThenAttack,
+    (w, rules, seat, p) => {
+      const a = actorOfType(w, seat, p.unitId, ['CAVALRY'], 'CAVALRY_CHARGE');
+      if (isErr(a)) return a;
+      return moveThenAttack(w, rules, seat, p, rules.cardMoves.charge, 'CAVALRY_CHARGE');
+    },
+    { actorTypes: ['CAVALRY'], moveProfile: (rules) => rules.cardMoves.charge },
+  ),
+  // OD-12 (approved): the shield absorbs nothing and keeps its value; counters apply
+  PRECISE_SHOT: define(
+    'PRECISE_SHOT',
+    'UNIT_ATTACK',
+    'DETERMINISTIC',
+    parseUnitAttack,
+    (w, rules, seat, p) => {
+      const a = actorOfType(w, seat, p.attackerId, ['ARCHER'], 'PRECISE_SHOT');
+      if (isErr(a)) return a;
+      return only(step(w, 'ATTACK', attackV2(w.state, rules, seat, a.id, p.targetId, 0, true)));
+    },
+    { actorTypes: ['ARCHER'] },
+  ),
+  // OD-11 (approved): targets fixed at declaration, front → right → back → left, stop on a kill
+  // of the king (VALOR's first-hit bonus: V2-C.2)
+  SWEEP: define(
+    'SWEEP',
+    'SWEEP',
+    'DETERMINISTIC',
+    parseUnitTarget,
+    (w, rules, seat, p) => {
+      const a = actorOfType(w, seat, p.unitId, ['INFANTRY'], 'SWEEP');
+      if (isErr(a)) return a;
+      const targets = sweepTargetsV2(w.state, seat, a);
+      if (targets.length === 0) {
+        return errV2('INVALID_CARD_TARGET', 'SWEEP needs an orthogonally adjacent enemy');
+      }
+      for (const t of targets) {
+        const o = step(w, 'ATTACK', attackV2(w.state, rules, seat, a.id, t.id, 0));
+        if (isErr(o)) return o;
+        if (o === 'VICTORY') return null;
+      }
+      return null;
+    },
+    { actorTypes: ['INFANTRY'] },
+  ),
+  DECISIVE_BATTLE: defineSequence(
+    'DECISIVE_BATTLE',
+    'MULTI_ATTACK',
+    parseMultiAttack(3),
+    SEQ_DECISIVE,
+  ),
 });
 
 /**
  * F13: the registry is a total record over the IMPLEMENTED ids only. Any other `CardIdV2`
- * (the 24 cards of V2-C) has no definition: lookups return null, the deck validation rejects
+ * (the 13 cards of V2-C.2 / V2-C.3) has no definition: lookups return null, the deck validation rejects
  * it and the legal enumeration never produces it.
  */
 export function getCardDefinitionV2(id: CardIdV2): CardDefinitionV2 | null {

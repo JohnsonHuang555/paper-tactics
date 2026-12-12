@@ -34,7 +34,7 @@ export interface TimeoutCommandV2 {
   readonly seat: Seat;
 }
 
-// ---- parameter schemas (CARD_CATALOG_V2 §2.1) used by the 12 core cards
+// ---- parameter schemas (CARD_CATALOG_V2 §2.1) of the V2-B core cards (reused by V2-C.1)
 export interface UnitMoveParams {
   readonly unitId: string;
   readonly destination: Position;
@@ -59,10 +59,33 @@ export interface UnitTargetParams {
 }
 export type NoParams = Readonly<Record<string, never>>;
 
+// ---- V2-C.1 schemas (CARD_CATALOG_V2 §2.1)
+/** MARCH / REPOSITION (1..2), FULL_ADVANCE (1..3): distinct own units, resolved in order. */
+export interface MultiMoveParams {
+  readonly moves: readonly UnitMoveParams[];
+}
+/** FORCED_MARCH: one unit, two standard moves; `[p1]` only as a terminal prefix (p1 wins). */
+export interface DoubleMoveParams {
+  readonly unitId: string;
+  readonly path: readonly [Position] | readonly [Position, Position];
+}
+/** SWAP_POSITIONS (OD-18). */
+export interface SwapParams {
+  readonly unitIds: readonly [string, string];
+}
+/** ARROW_VOLLEY (1..2), DECISIVE_BATTLE (1..3): distinct attackers, same or different targets. */
+export interface MultiAttackParams {
+  readonly attacks: readonly UnitAttackParams[];
+}
+
 export type CardParamsV2 =
   | UnitMoveParams
   | UnitAttackParams
   | PincerParams
   | MoveThenAttackParams
   | UnitTargetParams
-  | NoParams;
+  | NoParams
+  | MultiMoveParams
+  | DoubleMoveParams
+  | SwapParams
+  | MultiAttackParams;

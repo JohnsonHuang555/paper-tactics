@@ -4,8 +4,13 @@ import {
   isPlainRecord,
   parsePositionInput,
 } from '../../domain/input';
+import type { Position } from '../../domain/position';
 import type {
+  DoubleMoveParams,
   MoveThenAttackParams,
+  MultiAttackParams,
+  MultiMoveParams,
+  SwapParams,
   NoParams,
   PincerParams,
   UnitAttackParams,
@@ -67,3 +72,47 @@ export function parseUnitTarget(v: unknown): UnitTargetParams | null {
 export function parseNoParams(v: unknown): NoParams | null {
   return isPlainRecord(v) && hasExactKeys(v, []) ? {} : null;
 }
+
+/** Dense array of length 1..max, every element accepted by `item` (holes / extras rejected). */
+function denseList<T>(v: unknown, max: number, item: (e: unknown) => T | null): T[] | null {
+  if (!Array.isArray(v) || v.length < 1 || v.length > max) return null;
+  const out: T[] = [];
+  for (let i = 0; i < v.length; i += 1) {
+    const p = i in v ? item(v[i] as unknown) : null;
+    if (p === null) return null;
+    out.push(p);
+  }
+  return out;
+}
+
+export const parseMultiMove =
+  (max: number) =>
+  (v: unknown): MultiMoveParams | null => {
+    if (!isPlainRecord(v) || !hasExactKeys(v, ['moves'])) return null;
+    const moves = denseList(v['moves'], max, parseUnitMove);
+    return moves === null ? null : { moves };
+  };
+
+export function parseDoubleMove(v: unknown): DoubleMoveParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['unitId', 'path']) || !id(v['unitId'])) return null;
+  const path = denseList<Position>(v['path'], 2, parsePositionInput);
+  if (path === null) return null;
+  const [p1, p2] = path as [Position, Position | undefined];
+  return { unitId: v['unitId'], path: p2 === undefined ? [p1] : [p1, p2] };
+}
+
+export function parseSwap(v: unknown): SwapParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['unitIds'])) return null;
+  const ids: unknown = v['unitIds'];
+  if (!Array.isArray(ids) || ids.length !== 2 || !(0 in ids) || !(1 in ids)) return null;
+  const [a, b] = ids as unknown[];
+  return id(a) && id(b) ? { unitIds: [a, b] } : null;
+}
+
+export const parseMultiAttack =
+  (max: number) =>
+  (v: unknown): MultiAttackParams | null => {
+    if (!isPlainRecord(v) || !hasExactKeys(v, ['attacks'])) return null;
+    const attacks = denseList(v['attacks'], max, parseUnitAttack);
+    return attacks === null ? null : { attacks };
+  };

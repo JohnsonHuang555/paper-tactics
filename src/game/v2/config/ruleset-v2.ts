@@ -19,10 +19,18 @@ export interface RulesetV2 extends CoreRules {
   readonly ap: { readonly cap: number; readonly lastStandBonus: number };
   readonly hand: { readonly initial: number; readonly drawPerTurn: number; readonly limit: number };
   /** Card-specific movement profiles (cards name them; players never supply them). */
-  readonly cardMoves: { readonly gallop: MovementProfile; readonly retreat: MovementProfile };
+  readonly cardMoves: {
+    readonly gallop: MovementProfile;
+    readonly retreat: MovementProfile;
+    /** REPOSITION: archers, any of the 8 directions, 1 step, target cell empty. */
+    readonly reposition: MovementProfile;
+    /** CAVALRY_CHARGE: orthogonal straight line 1..3, path blocking + ZoC. */
+    readonly charge: MovementProfile;
+  };
   /** Card effect values (CARD_CATALOG_V2 §3). AP costs live in the approved catalogue data. */
   readonly cardValues: {
     readonly assaultBonus: number;
+    readonly heavyStrikeBonus: number;
     readonly fortifyShield: number;
     readonly protectKingShield: number;
     readonly militaryOrderDraw: number;

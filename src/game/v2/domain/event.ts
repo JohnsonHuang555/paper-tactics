@@ -66,6 +66,12 @@ export type GameEventV2 =
       readonly targetId: string;
       readonly reason: 'TARGET_REMOVED';
     }
+  | {
+      /** SWAP_POSITIONS (OD-18): one atomic exchange; `positions[i]` = unitIds[i]'s new cell. */
+      readonly type: 'UNITS_SWAPPED';
+      readonly unitIds: readonly [string, string];
+      readonly positions: readonly [Position, Position];
+    }
   | { readonly type: 'SHIELD_GAINED'; readonly unitId: string; readonly shield: number }
   | {
       readonly type: 'TEMP_AP_GAINED';
@@ -147,6 +153,7 @@ export function projectEventV2(e: GameEventV2, viewer: Seat | 'SPECTATOR'): Proj
     case 'UNIT_MOVED':
     case 'UNIT_ATTACKED':
     case 'ATTACK_CANCELLED':
+    case 'UNITS_SWAPPED':
     case 'SHIELD_GAINED':
     case 'TEMP_AP_GAINED':
     case 'LONE_KING_COUNTDOWN':

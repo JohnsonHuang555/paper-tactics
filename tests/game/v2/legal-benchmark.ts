@@ -22,7 +22,12 @@ let tp = 0;
 for (const card of s.players[0].hand) {
   const one = { ...s, players: [{ ...s.players[0], hand: [card] }, s.players[1]] as const };
   const ref = bruteForce(one, 0);
-  const stats: LegalQueryStatsV2 = { candidates: 0, resolverCalls: 0, precheckCalls: 0 };
+  const stats: LegalQueryStatsV2 = {
+    candidates: 0,
+    resolverCalls: 0,
+    precheckCalls: 0,
+    stepCalls: 0,
+  };
   const plays = legalPlaysOfCardV2(s, R, 0, card, stats);
   const b = time(() => bruteForce(one, 0));
   const p = time(() => legalPlaysOfCardV2(s, R, 0, card));

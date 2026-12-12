@@ -1,4 +1,4 @@
-/** V2 card-driven engine (Ruleset v2.0) — V2-B core. Not exposed to players yet. */
+/** V2 card-driven engine (Ruleset v2.0) — V2-B core + V2-C.1 advanced cards. Not exposed to players yet. */
 export {
   CARD_IDS_V2,
   IMPLEMENTED_CARD_IDS_V2,
@@ -7,7 +7,7 @@ export {
 } from './config/card-ids';
 export type { CardIdV2, ImplementedCardIdV2 } from './config/card-ids';
 export { CARD_CATALOG_V2, isCardValidForArmy } from './config/catalog';
-export { V2_BALANCED, V2_CORE_TEST, validateDeckV2 } from './config/decks';
+export { V2_ADVANCED_TEST, V2_BALANCED, V2_CORE_TEST, validateDeckV2 } from './config/decks';
 export type { DeckDefinitionV2 } from './config/decks';
 export { isRulesetV2 } from './config/ruleset-v2';
 export type { AnyRuleset, RulesetV2 } from './config/ruleset-v2';
@@ -20,7 +20,7 @@ export type { GameStateV2, PlayerStateV2, CardInstanceV2 } from './domain/state'
 export { applyActionV2, applyTimeoutV2, createBattleV2, DECK_SIZE_V2 } from './engine/apply';
 export type { BattleSetupV2, ResultV2 } from './engine/apply';
 export { enumerateLegalPlaysV2, legalPlaysOfCardV2 } from './legal/enumerate';
-export type { CardChoiceV2, LegalPlayV2 } from './legal/enumerate';
+export type { CardChoiceV2, LegalPlayV2, LegalQueryStatsV2 } from './legal/enumerate';
 export { nextChoicesV2 } from './legal/next-choices';
 export type { NextChoicesQueryV2, NextChoicesResultV2, NextOptionV2 } from './legal/next-choices';
 export { previewPlayV2 } from './legal/preview';

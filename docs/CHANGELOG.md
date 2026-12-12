@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V2-C.1 — Advanced Movement & Attack Cards（2026-12-12，`feat/v2-c1-advanced-movement-attack`）
+純 TypeScript 引擎，沒有玩家入口、沒有 UI / Runtime / AI 變更、沒有模擬（0 場）。V1 規則、Ruleset 內容雜湊、Replay 語意不變；V2-B 的 12 種卡未改動。
+- 使用者批准 OD-11（順序）、OD-12、OD-18（寒霜以外）（2026-12-12），已同步 OPEN_DECISIONS_V2 與 CARD_CATALOG_V2。
+- 新增 11 種卡（累計 23 / 36）：行軍、轉陣、急行軍、換防、全軍出擊、重擊、萬箭齊發、鐵騎衝鋒、精準射擊、橫掃千軍、決戰。新 schema `MultiMove` / `DoubleMove` / `Swap` / `MultiAttack`、事件 `UNITS_SWAPPED`、Ruleset 資料 `cardMoves.reposition` / `cardMoves.charge` / `cardValues.heavyStrikeBonus`。
+- 序列卡唯一步驟規則（`cards/sequence.ts`），Resolver、完整列舉、逐步查詢共用；前綴驅動列舉（`legal/sequence-legal.ts`）取代笛卡兒積；`nextChoicesV2` 對序列卡只看下一步，並支援 `expectedStateVersion` / `stale`。
+- F08 已註冊牌組 ID 必須是註冊內容；F09 每席恰好一王、終局盤面一致、每個原子步驟後的完整性檢查；F10 隱藏資訊卡前置條件合約（只寫文件）。
+- 測試牌組 `V2_ADVANCED_TEST`（30 張，開發 / 測試用）；`V2_CORE_TEST` 不變；`V2_BALANCED` 仍不能開局。
+- 測試 1,900 → 1,941（+41：`advanced-cards` 20、`advanced-legal` 14、`advanced-invariants` 7）。
+
 ## V2-B — Core Card-driven Game Engine（2026-12-12，`feat/v2-b-core-card-engine`）
 純 TypeScript 引擎，沒有玩家入口、沒有 UI / Runtime 變更、沒有 AI、沒有模擬（0 場）。V1 規則、Ruleset 內容雜湊、Replay 語意不變。
 - `src/game/v2/`：`RulesetV2`（`v2.0`）、`GameStateV2` / `PlayerStateV2`（每席 AP）、`GameActionV2`（只有 PLAY_CARD / END_TURN / SURRENDER）、`GameEventV2`、36 種卡表資料、12 種核心卡的 registry / parser / resolver、抽牌批次（無效重抽、燒牌、批次隔離、來源卡最後）、交易式結算、終端前綴、完整合法列舉、`NextChoicesQueryV2`、確定性 / 隱藏資訊 Preview、狀態不變式。

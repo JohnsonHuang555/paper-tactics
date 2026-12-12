@@ -128,7 +128,7 @@ interface ChooseCardV2 {      // 只在 CARD_CHOICE（偵察）
 | `UnitMove` | `unitId`, `destination` | 調兵、疾行、撤軍 |
 | `MultiMove` | `moves: {unitId, destination}[]`（1..N） | 行軍(≤2)、轉陣(≤2)、全軍出擊(≤3) |
 | `DoubleMove` | `unitId`, `path: [Position] \| [Position, Position]`（長度 1 只允許終端前綴，§2.6） | 急行軍 |
-| `Swap` | `unitIds: [string, string]`（語意待決 OD-18） | 換防 |
+| `Swap` | `unitIds: [string, string]`（已決議 OD-18） | 換防 |
 | `UnitAttack` | `attackerId`, `targetId` | 進擊、破軍、重擊、精準射擊 |
 | `Pincer` | `attackerIds: [string] \| [string, string]`, `targetId`（長度 1 只允許終端前綴） | 夾擊 |
 | `MultiAttack` | `attacks: {attackerId, targetId}[]`（1..N） | 萬箭齊發(≤2)、決戰(≤3) |
@@ -270,6 +270,18 @@ Preview 分兩類，由卡牌定義的 `preview: 'DETERMINISTIC' | 'HIDDEN'` 決
 - **禁止**：提前回傳實際會抽到的卡種、牌庫順序、偵察的真實選項；使用正式 RNG 狀態試算未來；把權威狀態交給 AI 或 UI；讓 Preview 結果或錯誤碼因隱藏資訊而不同（例如軍令的合法性不得依牌庫是否還有有效牌而變，見 OD-08）。
 - 隱藏資訊預覽**不**執行 resolver；正式結算時才由權威端執行抽牌。
 
+**C. 隱藏資訊卡的「卡牌特有前置條件」合約（V2-C.1 F10，只定合約；整軍 / 偵察在 V2-C.3 實作）**
+- 範圍：所有 `preview: 'HIDDEN'` 的卡。V2-B 的軍令 / 補給沒有卡牌特有前置條件（`NoParams`，只有 AP），V2-C.3 的整軍（棄 1~2 張手牌）與偵察（進入 CARD_CHOICE）會有。
+- 每張這類卡的特有前置條件必須是**一個**純函式，輸入只能是資訊安全的資料：公開盤面、持有者自己的手牌（實例 ID 與卡種）、公開張數（牌庫 / 棄牌堆）、公開牌組定義、持有者自己的 pendingChoice；**不得**讀牌庫的卡種或順序、對手手牌、RNG 狀態。
+- 同一個函式被以下四條路徑共用，且回傳相同錯誤碼：
+  1. 正式結算（commit）：在 `checkPlayCardV2` 之後、執行任何效果之前；
+  2. 合法列舉：取代 Resolver（與現在的軍令 / 補給相同，不執行抽牌）；
+  3. 逐步查詢 `nextChoicesV2`（例：整軍要棄哪幾張手牌）；
+  4. Preview（錯誤與 `applyActionV2` 相同）。
+- 前置條件通過之後，正式結算**不得**再因為隱藏資訊而拒絕整張卡（抽不到 / 選項全部無效屬於「少抽 / 直接放回」，不是拒絕，OD-08 原則）。
+- V2-C.3 必須加入的測試：四條路徑的錯誤碼逐一相同；hidden-state noninterference（牌庫順序、對手手牌、RNG 不同 → 結果相同）；沿用 V2-B.1 的「一讀取就拋錯」Proxy 證明查詢不讀隱藏資料。
+- V2-C.1 **不**建立這個抽象（目前沒有任何卡需要它），只固定合約。
+
 **一致性的定義**：A 類 = 結果逐事件一致；B 類 = 摘要中的每個欄位都被正式結算的公開事件滿足（例如實際抽到的張數 ≤ `drawCount` 且手牌變化落在 `handDelta` 內）。
 
 **AI 與 UI**
@@ -317,6 +329,14 @@ interface NextOptionV2 {
 5. **需要後續選擇**：`needsMoreChoices = true` 時 UI 不可送出；送出未完成的宣告會被引擎以 `INCOMPLETE_DECLARATION` 拒絕（引擎永遠重新驗證）。
 6. **資訊安全**：查詢結果只依公開盤面、持有者手牌與狀態；資源牌只列出參數選擇（例如整軍要棄哪幾張手牌），不包含任何牌庫內容。適用 hidden-state noninterference（TESTING_SPEC_V2 §3）。
 7. **一致性**：`canFinish` 時的 `declaration` 送進 `PLAY_CARD` 必定成功；`nextOptions` 的每個選項都可以延伸成至少一份成功的宣告（TESTING_SPEC_V2 §2.6）。
+8. **版本**（V2-C.1）：查詢可帶 `expectedStateVersion`；與目前 `stateVersion` 不同時回 `stale = true`、`partialValid = false`、`nextOptions = []`。完整列舉產生的 `PlayCardV2` 一律帶 `expectedStateVersion`（V2-B.1 F04）。
+
+**V2-C.1 實作架構（序列卡：行軍、轉陣、全軍出擊、急行軍、萬箭齊發、決戰）**
+- 線性化：MOVE 步驟 = `UNIT, CELL`；ATTACK 步驟 = `UNIT, TARGET`；急行軍第 2 步只有 `CELL`（同一棋子）。換防 = `UNIT, UNIT`（兩種順序都是合法宣告）；橫掃千軍 = `UNIT`；鐵騎衝鋒 = `UNIT, CELL[, TARGET]`。
+- 唯一步驟規則 `applySequenceStep`（Resolver 本身使用）；列舉與查詢在 Resolver 的開局副本（已扣 AP、卡牌離手）上逐步呼叫它，前綴結果共用，不建立笛卡兒積。
+- 完整列舉：深度優先、前序（宣告先於它的延伸）；同一組步驟的不同順序是不同宣告（不去重，去重屬 V2 AI）；不截斷。
+- 逐步查詢：先依序驗證前綴，再只產生下一步；每個選項都已確認可延伸成至少一份完整宣告（強制後段用短路的存在性檢查）。
+- 序列卡的 `cancelsLaterStep` 是「往前看一步」：此選項完成（或對 `UNIT` 選項而言，可能完成）的那一步會因目標已被同卡前段移除而取消（B）。單步 / 固定段數卡維持 V2-B 定義（經過此選項的某份宣告含取消步驟）。
 
 ## 3. 逐卡規格
 
@@ -353,9 +373,9 @@ interface NextOptionV2 {
 - 結算：MOVE → 勝負 → MOVE → 勝負。
 - 第一段攻陷本陣 → 宣告必須只有 `path: [p1]`（終端前綴，§2.6 C）；否則兩段都必須宣告且合法（A）。後段可選與否：【已決議 OD-09，2026-12-12：採用推薦】（推薦強制）。
 
-### M07 換防 SWAP_POSITIONS（2 AP）【語意待決 OD-18】
+### M07 換防 SWAP_POSITIONS（2 AP）【已決議 OD-18，2026-12-12】
 - 參數：`Swap`；兩枚不同己方存活棋子、十字相鄰（Manhattan = 1）。
-- V2-A.1 推薦語意（使用者確認 OD-18 前仍為待決，不得視為已批准）：
+- 語意（OD-18 已決議，2026-12-12；寒霜限制在 V2-C.2 串接）：
   - 可以包含主帥；不受兵種標準移動方向限制（弓兵也可十字交換）。
   - 固定本陣不跟隨主帥移動。
   - 任一棋子受寒霜 → 整張不合法。
@@ -394,12 +414,12 @@ interface NextOptionV2 {
 
 ### A07 精準射擊 PRECISE_SHOT（2 AP）
 - 參數：`UnitAttack`；攻擊者為己方弓兵。
-- 結算：ATTACK，`Absorb = 0`（護盾不吸收）。護盾是否保留：【待決 OD-12】（推薦：保留不變）。
+- 結算：ATTACK，`Absorb = 0`（護盾不吸收）。護盾數值保留不變：【已決議 OD-12，2026-12-12】。HP 損失 = min(HP, 基礎 + 相剋)。
 
 ### A08 橫掃千軍 SWEEP（4 AP）
 - 參數：`Sweep`（只指定步兵）。
 - 驗證：己方步兵；十字相鄰至少一枚敵方棋子（否則「暫時無合法目標」，不能使用）。
-- 結算：對每枚十字相鄰敵方棋子各 ATTACK 一次，順序由規則固定；任一擊斬首即結束。順序與奮勇的套用方式：【待決 OD-11】（推薦：以攻擊方視角 前→右→後→左；奮勇只加在第一擊）。
+- 結算：對每枚十字相鄰敵方棋子各 ATTACK 一次，順序由規則固定；任一擊斬首即結束。順序與奮勇的套用方式：【已決議 OD-11，2026-12-12】以攻擊方視角 前→右→後→左（seat 0：+y、+x、−y、−x；seat 1：−y、−x、+y、+x，與 Phase 3B 棋盤方向一致）；奮勇只加在第一擊（V2-C.2 實作）。
 - 目標集合在宣告時決定，之後不再重新計算（攻擊不會移動任何棋子）。
 
 ### A09 決戰 DECISIVE_BATTLE（6 AP）
