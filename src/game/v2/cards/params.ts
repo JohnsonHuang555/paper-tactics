@@ -7,6 +7,7 @@ import {
 import type { Position } from '../../domain/position';
 import type {
   AttackThenMoveParams,
+  DiscardsParams,
   DoubleAttackParams,
   DoubleMoveParams,
   MoveThenAttackParams,
@@ -137,4 +138,12 @@ export function parseDoubleAttack(v: unknown): DoubleAttackParams | null {
   if (targets === null) return null;
   const [t1, t2] = targets as [string, string | undefined];
   return { unitId: v['unitId'], targetIds: t2 === undefined ? [t1] : [t1, t2] };
+}
+
+/** REGROUP: exact keys, one or two distinct, non-empty instance IDs. */
+export function parseDiscards(v: unknown): DiscardsParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['cardInstanceIds'])) return null;
+  const ids = denseList<string>(v['cardInstanceIds'], 2, (x) => (id(x) ? x : null));
+  if (ids === null || new Set(ids).size !== ids.length) return null;
+  return { cardInstanceIds: ids };
 }
