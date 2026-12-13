@@ -104,7 +104,7 @@ const badParams = (): GameErrorV2 =>
 
 interface DefineExtras {
   readonly draw?: DrawPreviewSpec;
-  readonly precheck?: CardDefinitionV2['precheck'];
+  readonly precheck?: NonNullable<CardDefinitionV2['precheck']>;
   readonly actorTypes?: readonly UnitType[];
   readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
   readonly sequence?: SequenceSpecV2;
