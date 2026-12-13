@@ -5,7 +5,7 @@ import { isImplementedCardIdV2, type CardIdV2, type ImplementedCardIdV2 } from '
 import type { RulesetV2 } from '../config/ruleset-v2';
 import { drawBatchV2 } from '../deck/draw';
 import { errV2, type GameErrorV2 } from '../domain/error';
-import type { GameStateV2 } from '../domain/state';
+import type { CardInstanceV2, GameStateV2 } from '../domain/state';
 import {
   aliveTypes,
   attackV2,
@@ -21,6 +21,7 @@ import {
 } from '../engine/atomic';
 import type {
   AttackThenMoveParams,
+  DiscardsParams,
   DoubleAttackParams,
   DoubleMoveParams,
   MoveThenAttackParams,
@@ -29,6 +30,7 @@ import type {
 } from '../domain/action';
 import {
   parseAttackThenMove,
+  parseDiscards,
   parseDoubleAttack,
   parseDoubleMove,
   parseMoveThenAttack,
@@ -48,7 +50,8 @@ export type { CardWorkV2, StepOutcomeV2, StepRecordV2 } from './work';
 
 /** Hidden-information preview data of a drawing card (CARD_CATALOG_V2 §2.12 B). */
 export interface DrawPreviewSpec {
-  readonly drawCount: (rules: RulesetV2) => number;
+  readonly drawCount: (rules: RulesetV2, params: unknown) => number;
+  readonly discardCount?: (params: unknown) => number;
 }
 
 /**
@@ -71,9 +74,15 @@ export interface CardDefinitionV2 {
     | 'SWAP'
     | 'SWEEP'
     | 'ATTACK_THEN_MOVE'
-    | 'DOUBLE_ATTACK';
+    | 'DOUBLE_ATTACK'
+    | 'DISCARDS';
   readonly preview: 'DETERMINISTIC' | 'HIDDEN';
   readonly draw?: DrawPreviewSpec;
+  readonly precheck?: (
+    hand: readonly CardInstanceV2[],
+    sourceId: string,
+    params: unknown,
+  ) => GameErrorV2 | null;
   /** Unit types that may perform the card (enumeration prefilter; the resolver still checks). */
   readonly actorTypes?: readonly UnitType[];
   /** Movement profile of the card's move step (UNIT_MOVE / MOVE_THEN_ATTACK). */
@@ -140,9 +149,15 @@ function standardMove(
   );
 }
 
-function drawCards(w: CardWorkV2, rules: RulesetV2, seat: Seat, n: number): null {
+function drawCards(
+  w: CardWorkV2,
+  rules: RulesetV2,
+  seat: Seat,
+  n: number,
+  preIsolated: readonly CardInstanceV2[] = [],
+): null {
   const p = w.state.players[seat];
-  const r = drawBatchV2(p, seat, n, aliveTypes(w.state, seat), rules.hand.limit);
+  const r = drawBatchV2(p, seat, n, aliveTypes(w.state, seat), rules.hand.limit, preIsolated);
   const players: GameStateV2['players'] =
     seat === 0 ? [r.player, w.state.players[1]] : [w.state.players[0], r.player];
   w.state = { ...w.state, players };
@@ -150,6 +165,33 @@ function drawCards(w: CardWorkV2, rules: RulesetV2, seat: Seat, n: number): null
   w.steps.push({ effect: 'DRAW', outcome: 'EXECUTED' });
   return null;
 }
+
+/** A safe, hand-only check shared by execution, legal queries and preview. */
+function regroupSelection(
+  hand: readonly CardInstanceV2[],
+  params: DiscardsParams,
+): CardInstanceV2[] | GameErrorV2 {
+  const selected: CardInstanceV2[] = [];
+  for (const id of params.cardInstanceIds) {
+    const card = hand.find((c) => c.id === id);
+    if (card === undefined) return errV2('CARD_NOT_IN_HAND', 'discard card is not in your hand');
+    selected.push(card);
+  }
+  return selected;
+}
+
+function precheckRegroup(
+  hand: readonly CardInstanceV2[],
+  sourceId: string,
+  raw: unknown,
+): GameErrorV2 | null {
+  const params = parseDiscards(raw);
+  if (params === null || params.cardInstanceIds.includes(sourceId)) return badParams();
+  const selected = regroupSelection(hand, params);
+  return Array.isArray(selected) ? null : selected;
+}
+
+const regroupCount = (raw: unknown): number => parseDiscards(raw)?.cardInstanceIds.length ?? 0;
 
 const HEAVY_TYPES: readonly UnitType[] = ['KING', 'INFANTRY', 'CAVALRY'];
 const NON_KING: readonly UnitType[] = ['INFANTRY', 'ARCHER', 'CAVALRY'];
@@ -501,6 +543,30 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     (w, rules, seat) => drawCards(w, rules, seat, rules.cardValues.militaryOrderDraw),
     { draw: { drawCount: (r) => r.cardValues.militaryOrderDraw } },
   ),
+  REGROUP: define(
+    'REGROUP',
+    'DISCARDS',
+    'HIDDEN',
+    parseDiscards,
+    (w, rules, seat, p) => {
+      const player = w.state.players[seat];
+      const selected = regroupSelection(player.hand, p);
+      if (!Array.isArray(selected)) return selected;
+      const ids = new Set(p.cardInstanceIds);
+      const paid = { ...player, hand: player.hand.filter((c) => !ids.has(c.id)) };
+      w.state = {
+        ...w.state,
+        players: seat === 0 ? [paid, w.state.players[1]] : [w.state.players[0], paid],
+      };
+      w.events.push({ type: 'CARDS_DISCARDED', seat, cards: selected });
+      w.steps.push({ effect: 'DISCARD_FROM_HAND', outcome: 'EXECUTED' });
+      return drawCards(w, rules, seat, selected.length, selected);
+    },
+    {
+      precheck: precheckRegroup,
+      draw: { drawCount: (_, p) => regroupCount(p), discardCount: regroupCount },
+    },
+  ),
   SUPPLY: define(
     'SUPPLY',
     'NONE',
@@ -673,7 +739,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
 
 /**
  * F13: the registry is a total record over the IMPLEMENTED ids only. Any other `CardIdV2`
- * (the 7 cards left after V2-C.2: SCOUT, REGROUP and the 5 disasters) has no definition: lookups return null, the deck validation rejects
+ * (the 6 cards left after V2-C.3a: SCOUT and the 5 disasters) has no definition: lookups return null, the deck validation rejects
  * it and the legal enumeration never produces it.
  */
 export function getCardDefinitionV2(id: CardIdV2): CardDefinitionV2 | null {
