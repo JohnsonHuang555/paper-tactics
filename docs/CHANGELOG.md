@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## V2-C.3a — REGROUP and turn-end cleanup（2026-12-14）
+
+- 整軍（1 AP）：指定一至兩張其他手牌實例，依宣告順序隔離並抽取等量有效牌；來源卡最後棄置。沿用已決議 OD-07、OD-08。
+- 共用手牌前置條件、HAND_CARD 逐步查詢及安全抽牌摘要；公開棄牌卡種，不向其他席公開實例 ID。
+- AFK 終局沿用狀態到期處理。
+- 30 / 36 種卡牌已加入引擎；偵察、五種天災及九項未批准 OD 不變。V2_BALANCED 仍不可建立正式對局。
+- 新增整軍及 AFK 回歸測試；CI 尚待驗證，沒有 AI 平衡模擬。
+
 ## V2-C.2 — Defense, Tactics & Status Effects（2026-12-12，`feat/v2-c2-defense-tactics-status`）
 純 TypeScript 引擎，沒有玩家入口、沒有 UI / Runtime / AI 變更、沒有模擬（0 場）。V1 規則、Ruleset 內容雜湊、Replay 語意不變；前 23 種卡的名稱、AP、效果不變。
 - OD-10、OD-14、OD-15 依 V2-C.2 需求文件定稿（2026-12-12），已同步 OPEN_DECISIONS_V2、CARD_CATALOG_V2、STATUS_EFFECTS_V2。
