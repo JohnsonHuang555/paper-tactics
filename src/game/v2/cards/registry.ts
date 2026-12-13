@@ -55,7 +55,7 @@ export interface DrawPreviewSpec {
 }
 
 /**
- * An IMPLEMENTED card definition (23: V2-B core 12 + V2-C.1 advanced 11). `run` parses its own
+ * An IMPLEMENTED card definition (30 cards after V2-C.3a). `run` parses its own
  * parameter schema and resolves on the working copy; it returns an error (whole card rejected)
  * or null.
  */
@@ -104,6 +104,7 @@ const badParams = (): GameErrorV2 =>
 
 interface DefineExtras {
   readonly draw?: DrawPreviewSpec;
+  readonly precheck?: CardDefinitionV2['precheck'];
   readonly actorTypes?: readonly UnitType[];
   readonly moveProfile?: (rules: RulesetV2, unit: Unit) => MovementProfile;
   readonly sequence?: SequenceSpecV2;
