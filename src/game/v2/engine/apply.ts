@@ -556,11 +556,7 @@ export function applyTimeoutV2(s: GameStateV2, rules: RulesetV2, input: unknown)
       seat,
       events,
     );
-    const done = finish(
-      expired,
-      { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' },
-      events,
-    );
+    const done = finish(expired, { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' }, events);
     return commit(s, rules, done, events);
   }
   return commit(s, rules, endTurn(counted, rules, 'TIMEOUT', events), events);
