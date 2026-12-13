@@ -51,9 +51,11 @@ export function hiddenDrawSummaryV2(
   rules: RulesetV2,
   seat: Seat,
   n: number,
+  discardCount = 0,
 ): { drawCount: number; handDelta: { min: number; max: number }; mayReshuffle: boolean } {
   const p = s.players[seat];
-  const handAfterPlay = p.hand.length - 1;
+  const spent = 1 + discardCount;
+  const handAfterPlay = p.hand.length - spent;
   const drawable = Math.min(n, p.deck.length + p.discardPile.length);
   const kept = Math.max(0, Math.min(drawable, rules.hand.limit - handAfterPlay));
   const def = getDeckDefinitionV2(s.deckId);
@@ -67,7 +69,7 @@ export function hiddenDrawSummaryV2(
   }
   return {
     drawCount: n,
-    handDelta: { min: -1, max: -1 + kept },
+    handDelta: { min: -spent, max: -spent + kept },
     mayReshuffle: p.discardPile.length > 0 && p.deck.length < n + invalidCopies,
   };
 }
@@ -83,7 +85,13 @@ export function previewPlayV2(s: GameStateV2, rules: RulesetV2, input: unknown):
       kind: 'HIDDEN',
       stateVersion: s.stateVersion,
       apAfter,
-      ...hiddenDrawSummaryV2(s, rules, pre.seat, pre.def.draw.drawCount(rules)),
+      ...hiddenDrawSummaryV2(
+        s,
+        rules,
+        pre.seat,
+        pre.def.draw.drawCount(rules, pre.params),
+        pre.def.draw.discardCount?.(pre.params) ?? 0,
+      ),
     };
   }
   const r = resolvePlayCardV2(s, rules, input);
