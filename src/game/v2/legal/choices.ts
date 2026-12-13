@@ -10,17 +10,25 @@ import { planMoveV2 } from '../engine/atomic';
 export type CardChoiceV2 =
   | { readonly kind: 'UNIT'; readonly unitId: string }
   | { readonly kind: 'CELL'; readonly position: Position }
-  | { readonly kind: 'TARGET'; readonly unitId: string };
+  | { readonly kind: 'TARGET'; readonly unitId: string }
+  | { readonly kind: 'HAND_CARD'; readonly cardInstanceId: string };
 
 export const unitC = (unitId: string): CardChoiceV2 => ({ kind: 'UNIT', unitId });
 export const targetC = (unitId: string): CardChoiceV2 => ({ kind: 'TARGET', unitId });
 export const cellC = (position: Position): CardChoiceV2 => ({ kind: 'CELL', position });
+export const handCardC = (cardInstanceId: string): CardChoiceV2 => ({
+  kind: 'HAND_CARD',
+  cardInstanceId,
+});
 
-export const choiceKey = (c: CardChoiceV2): string =>
-  c.kind === 'CELL' ? `CELL:${c.position.x},${c.position.y}` : `${c.kind}:${c.unitId}`;
+export const choiceKey = (c: CardChoiceV2): string => {
+  if (c.kind === 'CELL') return `CELL:${c.position.x},${c.position.y}`;
+  if (c.kind === 'HAND_CARD') return `HAND_CARD:${c.cardInstanceId}`;
+  return `${c.kind}:${c.unitId}`;
+};
 
-const KIND_RANK = { UNIT: 0, CELL: 1, TARGET: 2 } as const;
-/** Deterministic option order: UNIT < CELL < TARGET; cells by (y, x); ids lexicographically. */
+const KIND_RANK = { UNIT: 0, CELL: 1, TARGET: 2, HAND_CARD: 3 } as const;
+/** Deterministic option order: UNIT < CELL < TARGET < HAND_CARD; cells by (y, x); ids lexicographically. */
 export function compareChoices(a: CardChoiceV2, b: CardChoiceV2): number {
   if (a.kind !== b.kind) return KIND_RANK[a.kind] - KIND_RANK[b.kind];
   if (a.kind === 'CELL' && b.kind === 'CELL') {
