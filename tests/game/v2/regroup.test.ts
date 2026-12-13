@@ -3,14 +3,8 @@ import { parseDiscards } from '../../../src/game/v2/cards/params';
 import { projectEventV2 } from '../../../src/game/v2/domain/event';
 import type { CardInstanceV2, GameStateV2 } from '../../../src/game/v2/domain/state';
 import { applyActionV2, applyTimeoutV2, createBattleV2 } from '../../../src/game/v2/engine/apply';
-import {
-  cardConservationIssues,
-  validateStateV2,
-} from '../../../src/game/v2/engine/validate';
-import {
-  enumerateLegalPlaysV2,
-  legalPlaysOfCardV2,
-} from '../../../src/game/v2/legal/enumerate';
+import { cardConservationIssues, validateStateV2 } from '../../../src/game/v2/engine/validate';
+import { enumerateLegalPlaysV2, legalPlaysOfCardV2 } from '../../../src/game/v2/legal/enumerate';
 import { nextChoicesV2 } from '../../../src/game/v2/legal/next-choices';
 import { previewPlayV2 } from '../../../src/game/v2/legal/preview';
 import {
@@ -33,6 +27,7 @@ function scene(): GameStateV2 {
   if (!r.ok) throw new Error(r.error.message);
   return withAP(
     arrange(r.state, 0, { hand: ['REGROUP', 'ATTACK', 'ATTACK'], deckTop: ['ATTACK', 'ATTACK'] }),
+    0,
     3,
   );
 }
@@ -94,9 +89,7 @@ describe('V2-C.3a REGROUP', () => {
     expect(r.state.players[0].discardPile.slice(0, 3)).toEqual([a, b, invalid]);
     expect(r.state.players[0].discardPile.at(-1)).toEqual(source);
     expect(r.state.players[0].hand).toHaveLength(2);
-    expect(r.state.players[0].hand.every((c) => ![a.id, b.id, source.id].includes(c.id))).toBe(
-      true,
-    );
+    expect(r.state.players[0].hand.every((c) => ![a.id, b.id, source.id].includes(c.id))).toBe(true);
     expect(r.events.filter((e) => e.type === 'DECK_SHUFFLED')).toHaveLength(1);
     expect(cardConservationIssues(s, r.state)).toEqual([]);
     expect(applyActionV2(s, R, action)).toEqual(r);
@@ -218,10 +211,6 @@ describe('V2-C.3a AFK turn end lifecycle', () => {
     if (!r.ok) throw new Error(r.error.message);
     expect(r.state.result).toEqual({ kind: 'WIN', winner: 1, reason: 'AFK' });
     expect(r.state.statuses).toEqual([]);
-    expect(r.events.map((e) => e.type)).toEqual([
-      'TURN_ENDED',
-      'VALOR_EXPIRED',
-      'GAME_FINISHED',
-    ]);
+    expect(r.events.map((e) => e.type)).toEqual(['TURN_ENDED', 'VALOR_EXPIRED', 'GAME_FINISHED']);
   });
 });
