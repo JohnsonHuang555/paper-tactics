@@ -89,7 +89,8 @@ describe('V2-C.3a REGROUP', () => {
     expect(r.state.players[0].discardPile.slice(0, 3)).toEqual([a, b, invalid]);
     expect(r.state.players[0].discardPile.at(-1)).toEqual(source);
     expect(r.state.players[0].hand).toHaveLength(2);
-    expect(r.state.players[0].hand.every((c) => ![a.id, b.id, source.id].includes(c.id))).toBe(true);
+    const excludedIds = [a.id, b.id, source.id];
+    expect(r.state.players[0].hand.every((c) => !excludedIds.includes(c.id))).toBe(true);
     expect(r.events.filter((e) => e.type === 'DECK_SHUFFLED')).toHaveLength(1);
     expect(cardConservationIssues(s, r.state)).toEqual([]);
     expect(applyActionV2(s, R, action)).toEqual(r);
