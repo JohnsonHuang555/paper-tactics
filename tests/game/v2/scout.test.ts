@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameStateV2 } from '../../../src/game/v2/domain/state';
 import { projectEventV2 } from '../../../src/game/v2/domain/event';
-import { applyActionV2, applyTimeoutV2, createBattleV2 } from '../../../src/game/v2/engine/apply';
+import { applyTimeoutV2, createBattleV2 } from '../../../src/game/v2/engine/apply';
 import { projectPendingChoiceV2 } from '../../../src/game/v2/engine/scout';
 import { cardConservationIssues, validateStateV2 } from '../../../src/game/v2/engine/validate';
 import { enumerateLegalPlaysV2 } from '../../../src/game/v2/legal/enumerate';
