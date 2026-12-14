@@ -547,7 +547,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
   ),
   SCOUT: define('SCOUT', 'NONE', 'HIDDEN', parseNoParams, (w, _rules, seat) => {
     const source = w.events.find((e) => e.type === 'CARD_PLAYED');
-    if (source === undefined || source.type !== 'CARD_PLAYED') {
+    if (source === undefined) {
       return errV2('INVALID_STATE', 'missing SCOUT source');
     }
     scoutV2(w, seat, source.card.id);
