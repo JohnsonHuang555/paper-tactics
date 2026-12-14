@@ -7,12 +7,13 @@ import '../../../features/match/ui/game.css';
 
 export default function RulesV2() {
   return (
-    <main className="pt">
+    <main className="pt landscape field-guide" data-theme="chibi">
       <article className="page">
         <Link href="/">← 紙上談兵</Link>
-        <h1 className="brand">
-          卡牌戰 <small>V2.0 · 試玩規則</small>
-        </h1>
+        <h1 className="brand">貓賀與狗賀</h1>
+        <p>
+          選定陣營後，對手自動加入另一方。貓賀使用紅色尖耳棋子，狗賀使用青綠色垂耳棋子。兩軍能力相同。
+        </p>
         <section className="panel" style={{ marginBlock: 22 }}>
           <h2>擊倒敵帥，或進入敵方本陣</h2>
           <p>

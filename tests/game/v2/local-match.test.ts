@@ -168,3 +168,92 @@ it('builds legal movement, discard choices and disaster previews from player inf
     new Set(v.hand.filter((c) => c !== regroup).map((c) => c.id)),
   );
 });
+
+it('restores deployment and handoff without revealing formations or restarting time', () => {
+  const { game, clock } = session();
+  expect(game.edit(0, [])).toBe(true);
+  const partial = must(LocalV2Match.resume(must(game.save(1000)), 'HOT_SEAT', clock, 12000));
+  expect(partial.snapshot()).toMatchObject({ covered: true, placed: [] });
+  expect(partial.confirm(partial.snapshot().revision)).toBe(true);
+  expect(partial.remaining()).toBe(49);
+  expect(partial.snapshot().placed).toEqual([]);
+  clock.advance(49000);
+  partial.tick();
+  const awaiting = must(LocalV2Match.resume(must(partial.save(60000)), 'HOT_SEAT', clock, 90000));
+  expect(awaiting.remaining()).toBeNull();
+  expect(awaiting.confirm(awaiting.snapshot().revision)).toBe(true);
+  expect(awaiting.remaining()).toBe(60);
+  expect(awaiting.lock(awaiting.snapshot().revision)).toBe(true);
+  const reveal = must(LocalV2Match.resume(must(awaiting.save(90000)), 'HOT_SEAT', clock, 91000));
+  expect(reveal.snapshot()).toMatchObject({ stage: 'REVEAL', acquired: [], view: { hand: [] } });
+});
+
+it('replays committed actions including scout, persists the timer and clears a finished game', () => {
+  const { game, enter, clock, view, rev } = session(false);
+  enter();
+  expect(game.snapshot().acquired).toEqual(view().hand.slice(-1));
+  expect(game.submit(rev(), must(planCard(view(), card(view(), 'SCOUT'), [])?.action))).toBe(true);
+  const raw = must(game.save(1000));
+  const restored = must(LocalV2Match.resume(raw, 'PLAYER_VS_AI', clock, 13000));
+  expect(restored.remaining()).toBe(33);
+  const s = restored.snapshot();
+  expect(s.view).toEqual(view());
+  expect(s.log).toEqual(game.snapshot().log);
+  const c = must(view().pendingChoice);
+  const id = must(c.selectable[0]);
+  expect(
+    restored.submit(s.revision, {
+      type: 'CHOOSE_CARD',
+      seat: 0,
+      choiceId: c.choiceId,
+      cardInstanceId: id,
+      expectedStateVersion: view().stateVersion,
+    }),
+  ).toBe(true);
+  expect(restored.snapshot().acquired.map((x) => x.id)).toEqual([id]);
+  const after = must(LocalV2Match.resume(must(restored.save(13000)), 'PLAYER_VS_AI', clock, 13000));
+  expect(after.snapshot().view).toEqual(restored.snapshot().view);
+  expect(
+    after.submit(after.snapshot().revision, {
+      type: 'SURRENDER',
+      seat: 0,
+      expectedStateVersion: must(after.snapshot().view).stateVersion,
+    }),
+  ).toBe(true);
+  expect(after.save(14000)).toBeNull();
+});
+
+it('conceals hotseat draws until confirmed, including after a timeout and replay', () => {
+  const { game, clock, enter } = session();
+  enter();
+  const timed = must(LocalV2Match.resume(must(game.save(0)), 'HOT_SEAT', clock, 46000));
+  expect(timed.snapshot()).toMatchObject({
+    seat: 1,
+    covered: true,
+    acquired: [],
+    log: [],
+    view: null,
+  });
+  const resumed = must(LocalV2Match.resume(must(timed.save(46000)), 'HOT_SEAT', clock, 47000));
+  expect(resumed.confirm(resumed.snapshot().revision)).toBe(true);
+  const s = resumed.snapshot();
+  expect(s.acquired).toEqual(must(s.view).hand.slice(-1));
+  expect(s.log).toHaveLength(1);
+  expect(JSON.stringify(s.log)).not.toContain(must(s.acquired[0]).id);
+  expect(resumed.remaining()).toBe(44);
+});
+
+it('preserves unlimited matches and rejects corrupted or mismatched saves', () => {
+  const { game, clock, enter, view, rev } = session(false, true);
+  enter();
+  game.submit(rev(), { type: 'END_TURN', seat: 0, expectedStateVersion: view().stateVersion });
+  const raw = must(game.save(100));
+  const ai = must(LocalV2Match.resume(raw, 'PLAYER_VS_AI', clock, 900000));
+  expect(ai.remaining()).toBeNull();
+  expect(ai.snapshot()).toMatchObject({ ai: true, acquired: [], view: view() });
+  expect(LocalV2Match.resume(raw, 'HOT_SEAT', clock, 200)).toBeNull();
+  expect(LocalV2Match.resume('{', 'PLAYER_VS_AI', clock, 200)).toBeNull();
+  expect(
+    LocalV2Match.resume(raw.replace('END_TURN', 'UNKNOWN'), 'PLAYER_VS_AI', clock, 200),
+  ).toBeNull();
+});

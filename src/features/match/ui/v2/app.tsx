@@ -1,4 +1,5 @@
 'use client';
+import { type Clan, clanFor, clans } from '../model/clans';
 import { useCallback, useEffect, useState } from 'react';
 import { UNIT_TYPES, type UnitType, type Seat } from '../../../../game/domain/unit';
 import { validateCompleteDeployment } from '../../../../game/deployment/army';
@@ -9,12 +10,15 @@ import { requestBrowserV2Ai } from '../../browser/v2-ai-runner';
 import { army, fill, formation, LocalV2Match, type V2Snapshot } from '../../runtime/v2-match';
 import type { MatchMode, TurnTimeLimit } from '../../runtime/match-settings';
 import type { Preferences } from '../model/preferences';
-import { PRESET_NAME, UNIT_NAME } from '../model/text';
+import { PRESET_NAME, UNIT_GLYPH, UNIT_NAME } from '../model/text';
 import { Board } from '../board';
 import { Battle } from './battle';
+import { persist } from './progress';
 import './style.css';
 
 interface Props {
+  clan: Clan;
+  resumed: LocalV2Match | null;
   mode: MatchMode;
   limit: TurnTimeLimit;
   prefs: Preferences;
@@ -27,15 +31,26 @@ export function V2App(p: Props) {
     <Session
       key={id}
       {...p}
+      resumed={id === 0 ? p.resumed : null}
       again={() => {
         restart(id + 1);
       }}
     />
   );
 }
-function Session({ mode, limit, prefs, home, setup, again }: Props & { again: () => void }) {
+function Session({
+  resumed,
+  clan,
+  mode,
+  limit,
+  prefs,
+  home,
+  setup,
+  again,
+}: Props & { again: () => void }) {
   const [game] = useState(
     () =>
+      resumed ??
       new LocalV2Match({
         clock: browserTimeSource,
         mode,
@@ -44,12 +59,23 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
         matchId: `local-${browserEntropy()}-${browserEntropy()}`,
       }),
   );
+  const [history, showHistory] = useState(false);
   const [s, set] = useState(() => game.snapshot());
   const [seconds, time] = useState(() => game.remaining());
+  const [saved, setSaved] = useState(true);
+  const save = useCallback(() => {
+    setSaved(persist(mode, clan, game));
+  }, [mode, clan, game]);
+  useEffect(() => {
+    save();
+  }, [save]);
   const refresh = useCallback(() => {
-    set(game.snapshot());
+    save();
+    const next = game.snapshot();
+    if (next.covered) showHistory(false);
+    set(next);
     time(game.remaining());
-  }, [game]);
+  }, [game, save]);
   useEffect(() => {
     const tick = () => {
       if (game.tick()) refresh();
@@ -69,37 +95,40 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
       () => {
         cancel = game.startAI(s.revision, requestBrowserV2Ai, refresh);
       },
-      prefs.animationSpeed === 'NORMAL' ? 720 : 320,
+      prefs.animationSpeed === 'NORMAL'
+        ? s.events.some((e) => e.type === 'CARD_PLAYED')
+          ? 2100
+          : 1050
+        : 800,
     );
     return () => {
       clearTimeout(handle);
       cancel?.();
     };
   }, [game, s.revision, s.ai, refresh, prefs.animationSpeed]);
-  const name = (seat: Seat) =>
-    mode === 'HOT_SEAT' ? (seat === 0 ? '玩家一' : '玩家二') : seat === 0 ? '我方' : '電腦';
+  const name = (seat: Seat) => clans[clanFor(clan, seat)];
   const v = s.view;
   const fast = prefs.animationSpeed === 'FAST';
   const simple =
     prefs.reduceMotion || prefs.animationSpeed === 'OFF' || prefs.animationSpeed === 'SIMPLE';
   return (
     <main
-      className={`pt vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      className={`pt landscape vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      data-theme="chibi"
+      data-own={clanFor(clan, s.viewer)}
       data-ruleset="v2.0"
       data-stage={s.stage}
     >
       <header>
         <button
           onClick={() => {
-            if (s.stage === 'FINISHED' || window.confirm('離開後將失去本局進度，確定離開？'))
+            if (s.stage === 'FINISHED' || saved || window.confirm('無法保存進度，確定離開？'))
               home();
           }}
         >
           ← 主選單
         </button>
-        <strong>
-          紙上談兵 <small>V2.0</small>
-        </strong>
+        <strong>貓賀與狗賀</strong>
         <a target="_blank" rel="noreferrer" href="/rules/v2">
           規則 ↗
         </a>
@@ -132,10 +161,17 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
           {s.stage === 'FINISHED' ? '' : seconds === null ? '∞' : String(seconds) + ' 秒'}
         </time>
       </div>
+      {!saved && (
+        <p className="save-warning" role="alert">
+          無法暫存，請勿重新整理或離開
+        </p>
+      )}
       {s.covered ? (
         <section className="vmask panel">
           <small>本機雙人 · 換手</small>
-          <h1>請交給{name(s.seat)}</h1>
+          <h1>
+            請交給{s.seat === 0 ? '玩家一' : '玩家二'} · {name(s.seat)}
+          </h1>
           <p>確認前，雙方手牌與佈陣均不顯示。</p>
           <button
             className="btn btn-own"
@@ -156,6 +192,8 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
           s={s}
           name={name}
           seconds={seconds}
+          history={history}
+          showHistory={showHistory}
           again={again}
           setup={setup}
           send={(a) => {
@@ -232,7 +270,12 @@ function Deploy({
                 pick(k);
               }}
             >
-              {UNIT_NAME[k]} · {rules.units[k].cost}
+              <span className="tool-token" aria-hidden>
+                {UNIT_GLYPH[k]}
+              </span>
+              <span>
+                {UNIT_NAME[k]} · {rules.units[k].cost}
+              </span>
             </button>
           ))}
           <button
@@ -264,8 +307,13 @@ function Deploy({
         </div>
         <p role="status">{message || '時間到會自動補足。鎖定後無法變更。'}</p>
         <div className="vrow">
-          <button className="btn" onClick={setup}>
-            返回設定
+          <button
+            className="btn"
+            onClick={() => {
+              if (window.confirm('重選陣營將清除本局佈陣，確定繼續？')) setup();
+            }}
+          >
+            重選陣營
           </button>
           <button
             data-lock

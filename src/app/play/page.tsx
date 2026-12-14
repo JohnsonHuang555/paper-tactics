@@ -1,3 +1,4 @@
+import { Lobby } from '../../features/match/ui/v2/lobby';
 import { isDevScenarioId } from '../../features/match/runtime/dev-scenarios';
 import { MatchApp } from '../../features/match/ui/match-app';
 import { devPagesEnabled } from '../dev/dev-pages';
@@ -15,5 +16,7 @@ export default async function PlayPage({
   const mode = sp['mode'] === 'hotseat' ? 'HOT_SEAT' : 'PLAYER_VS_AI';
   const scenario = sp['scenario'];
   const devScenario = devPagesEnabled() && isDevScenarioId(scenario) ? scenario : null;
-  return <MatchApp key={`${mode}:${devScenario ?? ''}`} mode={mode} devScenario={devScenario} />;
+  if (devScenario !== null)
+    return <MatchApp key={devScenario} mode={mode} devScenario={devScenario} />;
+  return <Lobby mode={mode} key={mode} />;
 }

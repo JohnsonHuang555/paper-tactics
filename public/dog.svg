@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<linearGradient id="g" x2="0" y2="1"><stop stop-color="#11c3b0"/><stop offset="1" stop-color="#00555a"/></linearGradient>
+<path id="d" d="M10 56Q10 10 50 10T90 56Q90 94 50 94T10 56Z" fill="url(#g)"/>
+<use href="#d" stroke="#512e13" stroke-width="7"/><use href="#d" stroke="#ffe095" stroke-width="3"/>
+<path id="ear" d="M27 16Q12 17 3 48Q-2 70 14 63Q23 59 27 16Z" fill="#ffc24d" stroke="#743916" stroke-width="3"/>
+<use href="#ear" transform="translate(100) scale(-1 1)"/></svg>

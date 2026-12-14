@@ -35,8 +35,6 @@ import {
   type OperationOrigin,
 } from './model/intent';
 import { turnTimeLabel } from './model/preferences';
-import { V2App } from './v2/app';
-import type { TurnTimeLimit } from '../runtime/match-settings';
 import { SetupScreen, type SetupChoice } from './setup-screen';
 import { usePreferences } from './use-preferences';
 
@@ -55,7 +53,6 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
   const router = useRouter();
   const [prefs, savePrefs, prefsLoaded] = usePreferences();
   const runtime = useMatchRuntime({ ai: 'WORKER', devDiagnostics: devScenario !== null });
-  const [v2, setV2] = useState<TurnTimeLimit | null>(null);
   const [started, setStarted] = useState<SetupChoice | null>(null);
   /** Phase 3D: a match that could not start shows a recovery screen, never a raw error. */
   const [startFailed, setStartFailed] = useState(false);
@@ -170,18 +167,6 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
     void start(started);
   }, [runtime, started, start]);
 
-  if (v2 !== null)
-    return (
-      <V2App
-        limit={v2}
-        mode={mode}
-        prefs={prefs}
-        home={goHome}
-        setup={() => {
-          setV2(null);
-        }}
-      />
-    );
   if (startFailed)
     return (
       <div className="pt">
@@ -215,7 +200,6 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
           mode={mode}
           ready={runtime !== null && prefsLoaded}
           defaults={prefs}
-          {...(devScenario === null ? { onV2: setV2 } : {})}
           onStart={(c) => {
             void start(c);
           }}
