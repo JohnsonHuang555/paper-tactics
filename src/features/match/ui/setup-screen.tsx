@@ -120,7 +120,7 @@ export function SetupScreen(p: {
         </a>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-own"
           disabled={!p.ready}
           data-act="start"
           onClick={() => {

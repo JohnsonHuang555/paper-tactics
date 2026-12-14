@@ -210,7 +210,7 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
 
   if (started === null)
     return (
-      <div className={`pt ${prefs.reduceMotion ? 'reduce' : ''}`}>
+      <div className={`pt landscape muster ${prefs.reduceMotion ? 'reduce' : ''}`}>
         <SetupScreen
           mode={mode}
           ready={runtime !== null && prefsLoaded}

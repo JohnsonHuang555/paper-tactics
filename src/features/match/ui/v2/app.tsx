@@ -84,7 +84,7 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
     prefs.reduceMotion || prefs.animationSpeed === 'OFF' || prefs.animationSpeed === 'SIMPLE';
   return (
     <main
-      className={`pt vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      className={`pt landscape vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
       data-ruleset="v2.0"
       data-stage={s.stage}
     >

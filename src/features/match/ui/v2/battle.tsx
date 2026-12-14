@@ -14,6 +14,15 @@ import { REASON_TEXT } from '../model/text';
 import { planCard, positionOf, eventNotes } from '../model/v2-play';
 import { effects, category } from './cards';
 
+// Small woodcut motifs share the category ink on each card.
+const motif = {
+  MOVE: 'M6 39 20 4l3 1-1 4q9-5 17 1l15-1q-10 10-21 9l14 4q-12 5-29-1L10 40z M1 31l9-2-1 3z',
+  ATTACK: 'M4 40l12-14-5-7 3-1 7 5L44 3l12-2-5 10-26 16 4 9-3 2-7-8z M3 23l9 2-7 2z',
+  DEFENSE: 'M9 7 30 1l21 6q0 25-21 34Q9 31 9 7m7 5q1 16 14 23V8z',
+  TACTIC: 'M30 40 2 14Q30-11 58 14L34 40l-3-2 13-25-16 21 1-24-4 20-11-16 12 22z',
+  RESOURCE: 'M4 26Q22 23 24 5l30 5q0 14-18 21l5 6L8 34zM14 29l19 2 5-3-19-2zM28 10l-2 3 18 3 2-3z',
+  DISASTER: 'M31 1 8 23h17L15 42l34-27H32L49 2z',
+};
 type Props = {
   s: V2Snapshot;
   v: PlayerViewV2;
@@ -195,7 +204,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
     if (window.confirm('確定要投降嗎？')) send({ type: 'SURRENDER', seat, expectedStateVersion });
   };
   return (
-    <div className="vgrid">
+    <div className={s.stage === 'BATTLE' ? 'tableau' : 'vgrid'}>
       <div className="vmap" ref={map}>
         <div className="vstrip">
           <b>{name(seat === 0 ? 1 : 0)}</b>
@@ -207,7 +216,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               showHistory(!history);
             }}
           >
-            棄牌 {other.discards.length}
+            查看牌堆
           </button>
         </div>
         <Board
@@ -274,7 +283,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               showHistory(!history);
             }}
           >
-            棄牌 {mine.discards.length}
+            查看牌堆
           </button>
         </div>
       </div>
@@ -336,10 +345,15 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               ),
             )}
             <div className="vnotes" aria-live="polite">
+              {(mine.consecutiveAfkTimeouts >= 2 || v.noProgressTurnCount >= 17) && (
+                <strong className="urgent">
+                  閒置 {mine.consecutiveAfkTimeouts}/3 · 無損 {v.noProgressTurnCount}/20 ·{' '}
+                </strong>
+              )}
               {notes.join(' ') || '選擇手牌開始行動'}
             </div>
             <div className="vhand">
-              {v.hand.map((c) => {
+              {v.hand.map((c, index) => {
                 const meta = cards[c.definitionId];
                 const discard = partial.some(
                   (x) => x.kind === 'HAND_CARD' && x.cardInstanceId === c.id,
@@ -350,6 +364,23 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                   <button
                     key={c.id}
                     data-card={c.definitionId}
+                    style={
+                      {
+                        '--angle': String((index - (v.hand.length - 1) / 2) * 2) + 'deg',
+                        '--drop':
+                          String(Math.pow(index - (v.hand.length - 1) / 2, 2) * 1.25) + 'px',
+                      } as React.CSSProperties
+                    }
+                    title={effects[c.definitionId]}
+                    aria-label={
+                      meta.name +
+                      '，' +
+                      category[meta.category] +
+                      '，' +
+                      String(meta.ap) +
+                      ' AP' +
+                      (discard ? '，棄置' : '')
+                    }
                     className={`vtile ${meta.ap > mine.currentAP && !eligible ? 'costly' : ''} ${meta.category} ${eligible ? 'eligible' : ''}`}
                     disabled={!playing || !!choice}
                     aria-pressed={active || discard}
@@ -373,6 +404,9 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                       <b>{meta.ap}</b>
                       {discard ? '棄置' : category[meta.category]}
                     </span>
+                    <svg aria-hidden="true" viewBox="0 0 60 44">
+                      <path fill="currentColor" fillRule="evenodd" d={motif[meta.category]} />
+                    </svg>
                     <strong>{meta.name}</strong>
                   </button>
                 );
@@ -382,7 +416,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               {card && info ? (
                 <>
                   <b>
-                    {info.name} · {info.ap} AP
+                    {info.name} · {category[info.category]} · {info.ap} AP
                   </b>
                   {effects[card.definitionId]}
                   <p>
@@ -468,9 +502,6 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                 )}
               </div>
             )}
-            <p className="small muted">
-              無生命損失 {v.noProgressTurnCount} / 20 連續閒置 {mine.consecutiveAfkTimeouts} / 3
-            </p>
             {choice && (
               <div className="vcurtain">
                 <section
@@ -519,21 +550,27 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
           </>
         )}
         {history && (
-          <div className="vdetail">
-            {v.players.map((p, i) => (
-              <p key={i}>
-                {name(i === 0 ? 0 : 1)}棄牌 ·{' '}
-                {p.discards.map((id) => cards[id].name).join('、') || '無'}
+          <div className="vcurtain">
+            <section className="panel vpanel" role="dialog" aria-label="牌堆">
+              <h2>牌堆</h2>
+              <p className="small muted">
+                無生命損失 {v.noProgressTurnCount} / 20 連續閒置 {mine.consecutiveAfkTimeouts} / 3
               </p>
-            ))}
-            <button
-              className="btn btn-sm"
-              onClick={() => {
-                showHistory(false);
-              }}
-            >
-              收起
-            </button>
+              {v.players.map((p, i) => (
+                <p key={i}>
+                  {name(i === 0 ? 0 : 1)}棄牌 {p.discards.length} ·{' '}
+                  {p.discards.map((id) => cards[id].name).join('、') || '無'}
+                </p>
+              ))}
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  showHistory(false);
+                }}
+              >
+                收起
+              </button>
+            </section>
           </div>
         )}
       </section>
