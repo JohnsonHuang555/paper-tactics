@@ -3,6 +3,7 @@ import type { GameErrorCode } from '../../domain/error';
 /** V2 error codes: the shared geometry / combat codes plus the V2 card-engine codes. */
 export type GameErrorCodeV2 =
   | GameErrorCode
+  | 'UNIT_FROZEN'
   | 'CARD_NOT_IMPLEMENTED'
   | 'DECK_HAS_UNIMPLEMENTED_CARD'
   | 'INVALID_DECK'

@@ -51,7 +51,7 @@ describe('V1 / V2 isolation', () => {
       }).ok,
     ).toBe(true);
     expect(V1_ADAPTER.createBattle(V1_3, standardSetup()).ok).toBe(true);
-    expect(V2_ADAPTER.createBattle(R, standardSetup()).ok).toBe(false); // default deck not implemented yet
+    expect(V2_ADAPTER.createBattle(R, standardSetup()).ok).toBe(true); // default deck is playable
   });
 
   it('import boundaries: V2 never imports V1 engine / cards / turn / AI; V1 never imports V2', () => {

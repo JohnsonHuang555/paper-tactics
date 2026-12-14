@@ -4,6 +4,7 @@ import type { Seat, Unit, UnitType } from '../../domain/unit';
 import { isImplementedCardIdV2, type CardIdV2, type ImplementedCardIdV2 } from '../config/card-ids';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import { drawBatchV2 } from '../deck/draw';
+import { fixedDamageV2, fogV2, frostV2 } from '../engine/disasters';
 import { scoutV2 } from '../engine/scout';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { CardInstanceV2, GameStateV2 } from '../domain/state';
@@ -30,6 +31,9 @@ import type {
   MultiMoveParams,
 } from '../domain/action';
 import {
+  parseArea,
+  parseLine,
+  parseMultiUnit,
   parseAttackThenMove,
   parseDiscards,
   parseDoubleAttack,
@@ -56,7 +60,7 @@ export interface DrawPreviewSpec {
 }
 
 /**
- * An IMPLEMENTED card definition (31 cards after V2-C.3b). `run` parses its own
+ * An IMPLEMENTED card definition (36 cards after V2-C.3c). `run` parses its own
  * parameter schema and resolves on the working copy; it returns an error (whole card rejected)
  * or null.
  */
@@ -76,6 +80,10 @@ export interface CardDefinitionV2 {
     | 'SWEEP'
     | 'ATTACK_THEN_MOVE'
     | 'DOUBLE_ATTACK'
+    | 'TARGET'
+    | 'AREA'
+    | 'LINE'
+    | 'MULTI_UNIT'
     | 'DISCARDS';
   readonly preview: 'DETERMINISTIC' | 'HIDDEN';
   readonly draw?: DrawPreviewSpec;
@@ -409,6 +417,21 @@ function defineSequence(
 }
 
 const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.freeze({
+  LIGHTNING: define('LIGHTNING', 'TARGET', 'DETERMINISTIC', parseUnitTarget, (w, r, seat, p) =>
+    only(step(w, 'FIXED_DAMAGE', fixedDamageV2(w.state, r, seat, p))),
+  ),
+  HEAVENLY_FIRE: define('HEAVENLY_FIRE', 'AREA', 'DETERMINISTIC', parseArea, (w, r, seat, p) =>
+    only(step(w, 'FIXED_DAMAGE', fixedDamageV2(w.state, r, seat, p))),
+  ),
+  EARTHQUAKE: define('EARTHQUAKE', 'LINE', 'DETERMINISTIC', parseLine, (w, r, seat, p) =>
+    only(step(w, 'FIXED_DAMAGE', fixedDamageV2(w.state, r, seat, p))),
+  ),
+  FOG: define('FOG', 'NONE', 'DETERMINISTIC', parseNoParams, (w, _r, seat) =>
+    only(step(w, 'STATUS', fogV2(w.state, seat))),
+  ),
+  FROST: define('FROST', 'MULTI_UNIT', 'DETERMINISTIC', parseMultiUnit, (w, _r, seat, p) =>
+    only(step(w, 'STATUS', frostV2(w.state, seat, p.unitIds))),
+  ),
   MOBILIZE: define(
     'MOBILIZE',
     'UNIT_MOVE',
@@ -499,7 +522,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     // B: the target died to the first attack → ghost-target validation, then cancel.
     const second = ownUnit(w.state, seat, a2);
     if (isErr(second)) return second;
-    if (target === undefined || !inStandardRange(rules, second, target.position)) {
+    if (target === undefined || !inStandardRange(w.state, rules, second, target.position)) {
       return errV2('TARGET_OUT_OF_RANGE', `${a2} could not have attacked ${p.targetId}`);
     }
     cancelAttack(w, a2, p.targetId);
@@ -657,7 +680,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
   MARCH: defineSequence('MARCH', 'MULTI_MOVE', parseMultiMove(2), SEQ_MARCH),
   REPOSITION: defineSequence('REPOSITION', 'MULTI_MOVE', parseMultiMove(2), SEQ_REPOSITION),
   FORCED_MARCH: defineSequence('FORCED_MARCH', 'DOUBLE_MOVE', parseDoubleMove, SEQ_FORCED_MARCH),
-  // OD-18 (approved): atomic swap of two orthogonally adjacent own units (frost: V2-C.2)
+  // OD-18 (approved): atomic swap of two orthogonally adjacent own units (frost: V2-C.3c)
   SWAP_POSITIONS: define(
     'SWAP_POSITIONS',
     'SWAP',
@@ -747,11 +770,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
   ),
 });
 
-/**
- * F13: the registry is a total record over the IMPLEMENTED ids only. Any other `CardIdV2`
- * (the 5 disaster cards left after V2-C.3b) has no definition: lookups return null, the deck validation rejects
- * it and the legal enumeration never produces it.
- */
+/** Total over the catalogue. Unknown runtime ids still fail closed. */
 export function getCardDefinitionV2(id: CardIdV2): CardDefinitionV2 | null {
   return isImplementedCardIdV2(id) ? CORE[id] : null;
 }

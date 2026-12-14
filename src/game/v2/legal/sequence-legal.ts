@@ -85,7 +85,7 @@ function stepOptions(c: Ctx, s: GameStateV2, prev: readonly SeqStepV2[]): StepOp
   for (const a of actors) {
     for (const t of enemies) {
       const pos = unitById(s, t.id)?.position ?? t.position;
-      if (!inStandardRange(rules, a, pos)) continue;
+      if (!inStandardRange(s, rules, a, pos)) continue;
       out.push({
         step: { kind: 'ATTACK', attackerId: a.id, targetId: t.id },
         choices: fixed === null ? [unitC(a.id), targetC(t.id)] : [targetC(t.id)],

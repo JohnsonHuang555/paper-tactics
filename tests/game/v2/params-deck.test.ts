@@ -72,8 +72,8 @@ describe('V2-B catalogue and decks', () => {
     expect(deckCardIds(V2_CORE_TEST)).toHaveLength(30);
     expect(new Set(deckCardIds(V2_CORE_TEST))).toEqual(new Set(Object.keys(V2_CORE_TEST.cards)));
     const balanced = validateDeckV2(V2_BALANCED, 30);
-    expect(balanced.every((i) => i.code === 'DECK_HAS_UNIMPLEMENTED_CARD')).toBe(true);
-    expect(balanced.map((i) => ('cardId' in i ? i.cardId : i.code))).toEqual(['LIGHTNING']);
+    expect(balanced).toEqual([]);
+    expect(new Set(deckCardIds(V2_BALANCED)).size).toBe(21);
     const odd = validateDeckV2({ id: 'x', cards: { NOPE: 1, ATTACK: 0, ASSAULT: 2 } as never }, 30);
     expect(odd.map((i) => i.code).sort()).toEqual([
       'DECK_INVALID_COUNT',

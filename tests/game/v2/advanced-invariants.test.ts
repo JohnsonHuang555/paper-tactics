@@ -61,7 +61,7 @@ describe('V2-C.1 F08 deck identity', () => {
     }
   });
 
-  it('decks: V2_CORE_TEST unchanged, V2_ADVANCED_TEST valid (30, implemented only), V2_BALANCED rejected', () => {
+  it('decks: V2_CORE_TEST unchanged, V2_ADVANCED_TEST valid (30, implemented only), V2_BALANCED playable', () => {
     expect(V2_CORE_TEST.cards).toEqual({
       MOBILIZE: 4,
       GALLOP: 3,
@@ -104,10 +104,10 @@ describe('V2-C.1 F08 deck identity', () => {
     ]);
     expect(advBattle().deckId).toBe('V2_ADVANCED_TEST');
     const b = createBattleV2(R, standardSetup(), { deck: V2_BALANCED });
-    expect(b.ok ? null : b.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
-    // the player-facing default deck is still V2_BALANCED → a V2 match still cannot start
+    expect(b.ok && b.state.deckId).toBe('V2_BALANCED');
+    // the player-facing default deck is still V2_BALANCED
     const d = createBattleV2(R, standardSetup());
-    expect(d.ok ? null : d.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
+    expect(d.ok && d.state.deckId).toBe('V2_BALANCED');
   });
 });
 

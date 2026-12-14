@@ -1,3 +1,4 @@
+import { manhattanDistance } from '../../board/distance';
 import { isSamePosition } from '../../board/coordinates';
 import { isTargetInAttackRange } from '../../combat/attack';
 import { computeDamage } from '../../combat/damage';
@@ -11,7 +12,7 @@ import type { RulesetV2 } from '../config/ruleset-v2';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { GameEventV2 } from '../domain/event';
 import type { GameStateV2 } from '../domain/state';
-import { addUnitStatus, clearStatusesOfUnit, useAttackStatuses } from './status';
+import { frozen, foggy, addUnitStatus, clearStatusesOfUnit, useAttackStatuses } from './status';
 
 /**
  * V2 atomic effects. Unlike V1 `engine/atomic.ts` they never record per-unit move / attack usage
@@ -48,7 +49,11 @@ function finish(s: GameStateV2, result: GameResult): GameStateV2 {
 }
 
 /** Lone-king countdown (v1.3 formula, OD-21): records deadlines after a unit was removed. */
-function settleLoneKing(s: GameStateV2, rules: RulesetV2, events: GameEventV2[]): GameStateV2 {
+export function settleLoneKing(
+  s: GameStateV2,
+  rules: RulesetV2,
+  events: GameEventV2[],
+): GameStateV2 {
   if (s.result !== null || rules.loneKing.mode !== 'COUNTDOWN') return s;
   const turns = rules.loneKing.ownTurns;
   let deadline = s.loneKing.deadline;
@@ -64,17 +69,18 @@ function settleLoneKing(s: GameStateV2, rules: RulesetV2, events: GameEventV2[])
 
 /**
  * THE movement-legality gate of V2 (V2-C.2 F03): `moveV2` and the legal enumeration
- * (`reachableCells`) both call it, so a future status that restricts movement (FROST, V2-C.3) is
- * added here once and applies to every move effect, query and preview. `swapV2` is the only
+ * (`reachableCells`) both call it, so FROST is
+ * checked here and applies to every move effect, query and preview. `swapV2` is the only
  * other effect that relocates units. A source-scan test pins this.
  */
 export function planMoveV2(
-  s: Pick<GameStateV2, 'units'>,
+  s: Pick<GameStateV2, 'units' | 'turn' | 'statuses'>,
   rules: RulesetV2,
   unit: Unit,
   destination: Position,
   profile: MovementProfile,
-): ReturnType<typeof planMovement> {
+): ReturnType<typeof planMovement> | { ok: false; error: GameErrorV2 } {
+  if (frozen(s, unit)) return { ok: false, error: errV2('UNIT_FROZEN', 'FROST prevents movement') };
   return planMovement(s, rules, unit, destination, profile);
 }
 
@@ -112,9 +118,20 @@ export function moveV2(
 /**
  * Is `target` (possibly a removed unit at its last position) in `attacker`'s standard range?
  * THE attack-range gate of V2 (V2-C.2 F03): attacks, ghost-target validation, SWEEP and the legal
- * enumeration all call it, so a future range-changing status (FOG, V2-C.3) is added here once.
+ * enumeration all call it, so FOG applies to all archer range checks.
  */
-export function inStandardRange(rules: RulesetV2, attacker: Unit, targetPos: Position): boolean {
+export function inStandardRange(
+  s: GameStateV2,
+  rules: RulesetV2,
+  attacker: Unit,
+  targetPos: Position,
+): boolean {
+  if (
+    attacker.type === 'ARCHER' &&
+    foggy(s, attacker.owner) &&
+    manhattanDistance(attacker.position, targetPos) > 2
+  )
+    return false;
   return isTargetInAttackRange(rules.units[attacker.type].attack, attacker.position, targetPos);
 }
 
@@ -140,7 +157,7 @@ export function attackV2(
   const target = unitById(s, targetId);
   if (target === undefined) return fail('TARGET_NOT_FOUND', `no unit ${targetId}`);
   if (target.owner === seat) return fail('FRIENDLY_TARGET', 'cannot attack your own unit');
-  if (!inStandardRange(rules, attacker, target.position)) {
+  if (!inStandardRange(s, rules, attacker, target.position)) {
     return fail('TARGET_OUT_OF_RANGE', `${targetId} is out of ${attackerId}'s range`);
   }
   const used = useAttackStatuses(s, rules, attacker);
@@ -237,6 +254,7 @@ export function swapV2(s: GameStateV2, seat: Seat, firstId: string, secondId: st
   if (isErr(a)) return { ok: false, error: a };
   const b = ownUnit(s, seat, secondId);
   if (isErr(b)) return { ok: false, error: b };
+  if (frozen(s, a) || frozen(s, b)) return fail('UNIT_FROZEN', 'FROST prevents swapping');
   if (Math.abs(a.position.x - b.position.x) + Math.abs(a.position.y - b.position.y) !== 1) {
     return fail('NOT_ADJACENT', 'SWAP_POSITIONS needs two orthogonally adjacent units');
   }

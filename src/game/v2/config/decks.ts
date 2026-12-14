@@ -6,7 +6,7 @@ export interface DeckDefinitionV2 {
   readonly cards: Readonly<Partial<Record<CardIdV2, number>>>;
 }
 
-/** Approved initial balance PROPOSAL (not validated). Cannot start a match in V2-B. */
+/** Approved initial balance PROPOSAL (not validated). Playable in the V2-C.3c engine. */
 export const V2_BALANCED: DeckDefinitionV2 = Object.freeze({
   id: 'V2_BALANCED',
   cards: Object.freeze({

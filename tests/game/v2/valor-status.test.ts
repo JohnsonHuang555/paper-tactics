@@ -330,7 +330,7 @@ describe('V2-C.2 VALOR on every attack card (one shared rule in attackV2)', () =
     expect(v(st({ unitId: 'ZZ' }))).toContain('missing unit');
     expect(v(st({ seat: 1 }))).toContain('outside its turn');
     expect(v(st({ grantedOnTurn: s.turn.turnNumber - 1 }))).toContain('stale');
-    expect(v(st({ kind: 'FROST' }))).toContain('unknown status kind');
+    expect(v(st({ kind: 'NOPE' }))).toContain('unknown status kind');
     expect(v({ ...st({}), statuses: [...st({}).statuses, ...st({}).statuses] })).toContain(
       'duplicate',
     );

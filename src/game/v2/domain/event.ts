@@ -93,6 +93,23 @@ export type GameEventV2 =
       readonly amount: number;
       readonly hp: number;
     }
+  | { readonly type: 'FOG_APPLIED' | 'FOG_EXPIRED'; readonly seat: Seat }
+  | {
+      readonly type: 'FROST_APPLIED' | 'FROST_EXPIRED';
+      readonly seat: Seat;
+      readonly unitId: string;
+    }
+  | { readonly type: 'KING_IMMUNE'; readonly targetId: string }
+  | {
+      readonly type: 'FIXED_DAMAGE';
+      readonly targetId: string;
+      readonly rawDamage: number;
+      readonly absorbedDamage: number;
+      readonly hpLoss: number;
+      readonly remainingHp: number;
+      readonly remainingShield: number;
+      readonly killed: boolean;
+    }
   | { readonly type: 'VALOR_GAINED'; readonly unitId: string }
   /** Emitted right after the UNIT_ATTACKED whose damage carried the VALOR bonus. */
   | {
@@ -209,6 +226,12 @@ export function projectEventV2(e: GameEventV2, viewer: Seat | 'SPECTATOR'): Proj
     case 'UNITS_SWAPPED':
     case 'SHIELD_GAINED':
     case 'UNIT_HEALED':
+    case 'FOG_APPLIED':
+    case 'FOG_EXPIRED':
+    case 'FROST_APPLIED':
+    case 'FROST_EXPIRED':
+    case 'KING_IMMUNE':
+    case 'FIXED_DAMAGE':
     case 'VALOR_GAINED':
     case 'VALOR_CONSUMED':
     case 'VALOR_EXPIRED':
