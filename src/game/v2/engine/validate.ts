@@ -42,11 +42,17 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
     if (choice.options.length < 1 || choice.options.length > 3 || choice.selectable.length < 1) {
       issues.push('invalid pending choice options');
     }
-    if (new Set(choice.selectable).size !== choice.selectable.length ||
-      choice.selectable.some((id) => !choice.options.some((c) => c.id === id))) {
+    if (
+      new Set(choice.selectable).size !== choice.selectable.length ||
+      choice.selectable.some((id) => !choice.options.some((c) => c.id === id))
+    ) {
       issues.push('invalid selectable ids');
     }
-    if (!s.players[choice.seat].discardPile.some((c) => c.id === choice.sourceCardId && c.definitionId === 'SCOUT')) {
+    if (
+      !s.players[choice.seat].discardPile.some(
+        (c) => c.id === choice.sourceCardId && c.definitionId === 'SCOUT',
+      )
+    ) {
       issues.push('missing SCOUT source');
     }
   }
