@@ -78,6 +78,7 @@ export function nextChoicesV2(
   if (q.expectedStateVersion !== undefined && q.expectedStateVersion !== s.stateVersion) {
     return empty(s, true);
   }
+  if (s.turn.phase !== 'ACTION') return empty(s, false);
   const card = s.players[q.seat].hand.find((c) => c.id === q.cardInstanceId);
   if (card === undefined) return empty(s, false);
   const def = getCardDefinitionV2(card.definitionId);

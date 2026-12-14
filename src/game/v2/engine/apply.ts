@@ -28,6 +28,7 @@ import {
 } from '../cards/registry';
 import { createDeckV2, drawBatchV2 } from '../deck/draw';
 import { statusesAtTurnEnd, statusesAtTurnStart } from './status';
+import { finishChoiceV2 } from './scout';
 import type { GameActionV2, TimeoutCommandV2 } from '../domain/action';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { GameEventV2 } from '../domain/event';
@@ -282,6 +283,7 @@ export function createBattleV2(
     },
     units,
     statuses: [],
+    pendingChoice: null,
     bases: [{ ...setup.bases[0] }, { ...setup.bases[1] }],
     firstSeat: setup.firstSeat,
     players: [players[0] as PlayerStateV2, players[1] as PlayerStateV2],
@@ -299,6 +301,13 @@ export function createBattleV2(
 // ------------------------------------------------------------------------------- actions
 
 type Envelope =
+  | {
+      readonly kind: 'CHOOSE_CARD';
+      readonly seat: Seat;
+      readonly choiceId: string;
+      readonly cardInstanceId: string;
+      readonly expected: number | null;
+    }
   | {
       readonly kind: 'PLAY_CARD';
       readonly seat: Seat;
@@ -346,6 +355,21 @@ function parseEnvelope(input: unknown): Envelope | GameErrorV2 {
       expected,
     };
   }
+  if (type === 'CHOOSE_CARD') {
+    if (!hasExactKeys(input, ['type', 'seat', 'choiceId', 'cardInstanceId', ...opt])) {
+      return errV2('MALFORMED_ACTION', 'bad CHOOSE_CARD keys');
+    }
+    if (!isNonEmptyString(input['choiceId']) || !isNonEmptyString(input['cardInstanceId'])) {
+      return errV2('MALFORMED_ACTION', 'bad choice or card id');
+    }
+    return {
+      kind: type,
+      seat,
+      choiceId: input['choiceId'],
+      cardInstanceId: input['cardInstanceId'],
+      expected,
+    };
+  }
   if (type === 'END_TURN' || type === 'SURRENDER') {
     if (!hasExactKeys(input, ['type', 'seat', ...opt])) {
       return errV2('MALFORMED_ACTION', `${type} has exactly type and seat`);
@@ -363,6 +387,9 @@ function context(s: GameStateV2, env: Envelope, needsTurn: boolean): GameErrorV2
       'STALE_STATE_VERSION',
       `action was built for state ${env.expected}, now ${s.stateVersion}`,
     );
+  }
+  if (s.pendingChoice !== null && env.kind !== 'CHOOSE_CARD' && env.kind !== 'SURRENDER') {
+    return errV2('CHOICE_PENDING', 'finish the pending card choice first');
   }
   if (needsTurn && env.seat !== s.turn.activeSeat) return errV2('NOT_YOUR_TURN', 'not your turn');
   return null;
@@ -504,12 +531,25 @@ export function applyActionV2(s: GameStateV2, rules: RulesetV2, input: unknown):
     const r = resolvePlayCardV2(s, rules, input);
     return r.ok ? commit(s, rules, r.state, r.events) : r;
   }
+  if (env.kind === 'CHOOSE_CARD') {
+    const ctx = context(s, env, true);
+    if (ctx !== null) return { ok: false, error: ctx };
+    const choice = s.pendingChoice;
+    if (choice === null || choice.choiceId !== env.choiceId || choice.seat !== env.seat) {
+      return fail('STALE_CHOICE', 'choice is not pending for this seat');
+    }
+    if (!choice.selectable.includes(env.cardInstanceId)) {
+      return fail('CARD_NOT_SELECTABLE', 'card is not selectable');
+    }
+    const events: GameEventV2[] = [];
+    return commit(s, rules, finishChoiceV2(s, env.cardInstanceId, events), events);
+  }
   if (env.kind === 'SURRENDER') {
     const ctx = context(s, env, false);
     if (ctx !== null) return { ok: false, error: ctx };
     const events: GameEventV2[] = [];
     const done = finish(
-      s,
+      finishChoiceV2(s, null, events),
       { kind: 'WIN', winner: otherSeat(env.seat), reason: 'SURRENDER' },
       events,
     );
@@ -543,6 +583,12 @@ export function applyTimeoutV2(s: GameStateV2, rules: RulesetV2, input: unknown)
     cmd.seat !== s.turn.activeSeat
   ) {
     return fail('STALE_TIMEOUT', 'timeout is for another turn');
+  }
+  if (s.pendingChoice !== null) {
+    const events: GameEventV2[] = [];
+    const picked = s.pendingChoice.selectable[0] ?? null;
+    const chosen = finishChoiceV2(s, picked, events);
+    return commit(s, rules, endTurn(chosen, rules, 'TIMEOUT', events), events);
   }
   const seat = s.turn.activeSeat;
   const p = s.players[seat];

@@ -37,6 +37,8 @@ export type PreviewV2 =
       readonly drawCount: number;
       readonly handDelta: { readonly min: number; readonly max: number };
       readonly mayReshuffle: boolean;
+      readonly mayEnterChoice?: boolean;
+      readonly looked?: number;
     };
 
 /**
@@ -79,6 +81,20 @@ export function previewPlayV2(s: GameStateV2, rules: RulesetV2, input: unknown):
   if (!pre.ok) return pre;
   const p = s.players[pre.seat];
   const apAfter = p.currentAP - pre.cost;
+  if (pre.card.definitionId === 'SCOUT') {
+    const looked = Math.min(3, p.deck.length > 0 ? p.deck.length : p.discardPile.length);
+    return {
+      ok: true,
+      kind: 'HIDDEN',
+      stateVersion: s.stateVersion,
+      apAfter,
+      drawCount: 0,
+      looked,
+      mayEnterChoice: looked > 0,
+      handDelta: { min: -1, max: looked > 0 ? 0 : -1 },
+      mayReshuffle: p.deck.length === 0 && p.discardPile.length > 0,
+    };
+  }
   if (pre.def.preview === 'HIDDEN' && pre.def.draw !== undefined) {
     return {
       ok: true,

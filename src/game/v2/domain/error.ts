@@ -17,7 +17,10 @@ export type GameErrorCodeV2 =
   /** RESCUE on a unit at max HP (OD-14). */
   | 'TARGET_AT_FULL_HP'
   /** A non-stacking status the unit already has (VALOR, OD-15). */
-  | 'STATUS_ALREADY_ACTIVE';
+  | 'STATUS_ALREADY_ACTIVE'
+  | 'CHOICE_PENDING'
+  | 'STALE_CHOICE'
+  | 'CARD_NOT_SELECTABLE';
 
 export interface GameErrorV2 {
   readonly code: GameErrorCodeV2;

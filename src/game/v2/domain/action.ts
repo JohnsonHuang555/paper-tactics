@@ -24,7 +24,14 @@ export interface SurrenderV2 {
   readonly seat: Seat;
   readonly expectedStateVersion?: number;
 }
-export type GameActionV2 = PlayCardV2 | EndTurnV2 | SurrenderV2;
+export interface ChooseCardV2 {
+  readonly type: 'CHOOSE_CARD';
+  readonly seat: Seat;
+  readonly choiceId: string;
+  readonly cardInstanceId: string;
+  readonly expectedStateVersion?: number;
+}
+export type GameActionV2 = PlayCardV2 | EndTurnV2 | SurrenderV2 | ChooseCardV2;
 
 /** Trusted system command (same identity rule as V1 TIMEOUT). */
 export interface TimeoutCommandV2 {

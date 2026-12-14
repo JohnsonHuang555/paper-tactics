@@ -15,7 +15,8 @@ export interface StepRecordV2 {
     | 'STATUS'
     | 'DRAW'
     | 'TEMP_AP'
-    | 'DISCARD_FROM_HAND';
+    | 'DISCARD_FROM_HAND'
+    | 'CHOICE';
   readonly outcome: StepOutcomeV2;
 }
 

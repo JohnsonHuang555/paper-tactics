@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   artifactNames,
   runBatch,
@@ -230,17 +230,28 @@ describe('F06 checkpoint schema', () => {
     expect(iss([])).toMatch(/not an object/);
   });
 
-  it('an invalid checkpoint on disk stops resume before anything is touched', async () => {
+  describe('on-disk checkpoint', () => {
     const dir = out();
-    const first = await run({ outRoot: dir, workers: 1, testHooks: { stopAfter: 2 } });
-    const cpPath = join(first.dir, 'checkpoint.json');
-    writeJson(cpPath, { ...(readJson(cpPath) as Record<string, unknown>), state: 42 });
-    const before = snapshot(first.dir);
-    await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/invalid checkpoint/);
-    expect(snapshot(first.dir)).toEqual(before);
-    writeFileSync(cpPath, '{not json');
-    await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/not valid JSON/);
-    expect(() => readCheckpoint(first.dir)).toThrow();
+    let batchDir: string;
+
+    // Worker startup and two real matches need their own budget under CI contention.
+    beforeAll(async () => {
+      const first = await run({ outRoot: dir, workers: 1, testHooks: { stopAfter: 2 } });
+      batchDir = first.dir;
+    }, 30_000);
+
+    it('an invalid checkpoint on disk stops resume before anything is touched', async () => {
+      const cpPath = join(batchDir, 'checkpoint.json');
+      writeJson(cpPath, { ...(readJson(cpPath) as Record<string, unknown>), state: 42 });
+      const before = snapshot(batchDir);
+      await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/invalid checkpoint/);
+      expect(snapshot(batchDir)).toEqual(before);
+      writeFileSync(cpPath, '{not json');
+      const invalidJsonBefore = snapshot(batchDir);
+      await expect(run({ outRoot: dir, mode: 'RESUME' })).rejects.toThrow(/not valid JSON/);
+      expect(snapshot(batchDir)).toEqual(invalidJsonBefore);
+      expect(() => readCheckpoint(batchDir)).toThrow();
+    });
   });
 });
 

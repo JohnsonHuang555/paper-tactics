@@ -31,12 +31,21 @@ export interface PlayerStateV2 {
   readonly rngState: number;
 }
 
+export interface PendingCardChoiceV2 {
+  readonly choiceId: string;
+  readonly seat: Seat;
+  readonly source: 'SCOUT';
+  readonly sourceCardId: string;
+  readonly options: readonly CardInstanceV2[];
+  readonly selectable: readonly string[];
+  readonly pickCount: 1;
+}
+
 export interface TurnStateV2 {
   readonly activeSeat: Seat;
   /** Global player-turn counter (both seats), starts at 1. */
   readonly turnNumber: number;
-  /** V2-B has no CARD_CHOICE yet (V2-C). */
-  readonly phase: 'ACTION';
+  readonly phase: 'ACTION' | 'CARD_CHOICE';
   readonly hadProgressThisTurn: boolean;
   readonly hadPlayerActionThisTurn: boolean;
 }
@@ -51,6 +60,7 @@ export interface GameStateV2 {
   readonly stateVersion: number;
   readonly phase: 'BATTLE' | 'FINISHED';
   readonly turn: TurnStateV2;
+  readonly pendingChoice: PendingCardChoiceV2 | null;
   readonly units: readonly Unit[];
   /** Public status effects other than SHIELD (V2-C.2: VALOR). Order = grant order. */
   readonly statuses: readonly StatusV2[];

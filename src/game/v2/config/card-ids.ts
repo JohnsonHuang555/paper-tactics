@@ -45,7 +45,7 @@ export type CardIdV2 = (typeof CARD_IDS_V2)[number];
 
 /**
  * Implemented cards (only these have definitions): V2-B's 12 core cards + V2-C.1's 11 advanced
- * movement / attack cards + V2-C.2's 6 defense / tactics cards + REGROUP = 30 of 36
+ * movement / attack cards + V2-C.2's 6 defense / tactics cards + REGROUP / SCOUT = 31 of 36
  * (DEVELOPMENT_PLAN_V2 §V2-B / §V2-C.1 / §V2-C.2), in catalogue order.
  */
 export const IMPLEMENTED_CARD_IDS_V2 = [
@@ -76,6 +76,7 @@ export const IMPLEMENTED_CARD_IDS_V2 = [
   'VALOR',
   'CHAIN_ATTACK',
   'MILITARY_ORDER',
+  'SCOUT',
   'REGROUP',
   'SUPPLY',
   'LAST_STAND',

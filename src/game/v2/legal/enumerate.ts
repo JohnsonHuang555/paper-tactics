@@ -187,6 +187,7 @@ export function legalPlaysOfCardV2(
   if (card === undefined || card.definitionId !== query.definitionId) return [];
   const def = getCardDefinitionV2(card.definitionId);
   if (def === null || s.phase !== 'BATTLE' || s.turn.activeSeat !== seat) return [];
+  if (s.turn.phase !== 'ACTION') return [];
   if (s.players[seat].currentAP < CARD_CATALOG_V2[card.definitionId].ap) return [];
   const out: LegalPlayV2[] = [];
   const action = (params: CardParamsV2): PlayCardV2 => ({
