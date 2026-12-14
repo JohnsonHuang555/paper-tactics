@@ -10,6 +10,14 @@ import type { CardInstanceV2 } from './state';
  * and burned cards are public by KIND and REASON.
  */
 export type GameEventV2 =
+  | { readonly type: 'SCOUT_RESOLVED'; readonly seat: Seat; readonly looked: number }
+  | {
+      readonly type: 'CARD_CHOSEN';
+      readonly seat: Seat;
+      readonly picked: 0 | 1;
+      readonly returnedToBottom: number;
+    }
+  | { readonly type: 'CARD_TAKEN'; readonly seat: Seat; readonly card: CardInstanceV2 }
   | { readonly type: 'DECK_INITIALIZED'; readonly seat: Seat; readonly size: number }
   | {
       readonly type: 'DECK_SHUFFLED';
@@ -121,9 +129,11 @@ export type ProjectedEventV2 =
           | 'CARD_AUTO_DISCARDED'
           | 'CARD_BURNED'
           | 'CARD_PLAYED'
-          | 'CARD_RESOLVED';
+          | 'CARD_RESOLVED'
+          | 'CARD_TAKEN';
       }
     >
+  | { readonly type: 'CARD_TAKEN'; readonly seat: Seat; readonly card?: CardInstanceV2 }
   | {
       readonly type: 'CARDS_DRAWN';
       readonly seat: Seat;
@@ -167,6 +177,11 @@ export type ProjectedEventV2 =
 /** Project one event for `viewer` ('SPECTATOR' sees only public data). */
 export function projectEventV2(e: GameEventV2, viewer: Seat | 'SPECTATOR'): ProjectedEventV2 {
   switch (e.type) {
+    case 'SCOUT_RESOLVED':
+    case 'CARD_CHOSEN':
+      return e;
+    case 'CARD_TAKEN':
+      return e.seat === viewer ? e : { type: 'CARD_TAKEN', seat: e.seat };
     case 'CARDS_DRAWN':
       return e.seat === viewer
         ? { type: 'CARDS_DRAWN', seat: e.seat, count: e.cards.length, cards: e.cards }
