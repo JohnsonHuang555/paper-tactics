@@ -316,7 +316,7 @@ describe('V2-B rules around cards', () => {
   it('unimplemented cards: CARD_NOT_IMPLEMENTED and never enumerated', () => {
     let s = scene([...kings, unit('I0', 0, 'INFANTRY', 3, 3)], ['ATTACK']);
     const p = s.players[0];
-    const forged = { id: must(p.hand[0]).id, definitionId: 'SCOUT' as const };
+    const forged = { id: must(p.hand[0]).id, definitionId: 'LIGHTNING' as const };
     s = { ...s, players: [{ ...p, hand: [forged] }, s.players[1]] };
     expect(
       reject(s, {
