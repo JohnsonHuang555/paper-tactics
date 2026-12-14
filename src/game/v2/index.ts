@@ -1,4 +1,4 @@
-/** V2 card-driven engine (Ruleset v2.0) — V2-B core + V2-C.1 advanced cards. Not exposed to players yet. */
+/** V2 card-driven engine (Ruleset v2.0) — 36 cards and V2 AI. Not exposed to players yet. */
 export {
   CARD_IDS_V2,
   IMPLEMENTED_CARD_IDS_V2,
@@ -25,3 +25,5 @@ export { nextChoicesV2 } from './legal/next-choices';
 export type { NextChoicesQueryV2, NextChoicesResultV2, NextOptionV2 } from './legal/next-choices';
 export { previewPlayV2 } from './legal/preview';
 export type { PreviewV2 } from './legal/preview';
+export { projectPlayerStateV2, type PlayerViewV2 } from './view/player-view';
+export { decideV2, GREEDY_V2, BEAM_V2, type AiBudgetV2, type DecisionV2 } from './ai/decision';
