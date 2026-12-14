@@ -39,25 +39,25 @@ interface Candidate {
  * the brute-force order (own units → cells (y, x) → enemies), so the legal set and its order
  * are unchanged (tests compare against a brute-force reference).
  */
-function candidates(
+function* candidates(
   def: CardDefinitionV2,
   s: GameStateV2,
   rules: RulesetV2,
   seat: Seat,
   sourceId: string,
-): Candidate[] {
+): Generator<Candidate, void> {
   const actorOk = (u: Unit) => def.actorTypes === undefined || def.actorTypes.includes(u.type);
   const own = s.units.filter((u) => u.owner === seat && actorOk(u));
   const enemies = s.units.filter((u) => u.owner !== seat);
   const enemyBase = s.bases[otherSeat(seat)];
-  const out: Candidate[] = [];
+
   switch (def.schema) {
     case 'UNIT_MOVE':
       for (const u of own) {
         const profile = def.moveProfile?.(rules, u);
         if (profile === undefined) continue;
         for (const d of reachableCells(s, rules, u, profile)) {
-          out.push({ params: { unitId: u.id, destination: d }, choices: [unitC(u.id), cellC(d)] });
+          yield { params: { unitId: u.id, destination: d }, choices: [unitC(u.id), cellC(d)] };
         }
       }
       break;
@@ -65,10 +65,10 @@ function candidates(
       for (const a of own) {
         for (const t of enemies) {
           if (!inStandardRange(s, rules, a, t.position)) continue;
-          out.push({
+          yield {
             params: { attackerId: a.id, targetId: t.id },
             choices: [unitC(a.id), targetC(t.id)],
-          });
+          };
         }
       }
       break;
@@ -78,17 +78,17 @@ function candidates(
           if (!inStandardRange(s, rules, a1, t.position)) continue;
           // [a1] can only be a terminal prefix: the blow must be able to kill a KING
           if (t.type === 'KING') {
-            out.push({
+            yield {
               params: { attackerIds: [a1.id], targetId: t.id },
               choices: [unitC(a1.id), targetC(t.id)],
-            });
+            };
           }
           for (const a2 of own) {
             if (a2.id === a1.id || !inStandardRange(s, rules, a2, t.position)) continue;
-            out.push({
+            yield {
               params: { attackerIds: [a1.id, a2.id], targetId: t.id },
               choices: [unitC(a1.id), targetC(t.id), unitC(a2.id)],
-            });
+            };
           }
         }
       }
@@ -100,53 +100,53 @@ function candidates(
         for (const d of reachableCells(s, rules, u, profile)) {
           if (isSamePosition(d, enemyBase)) {
             // the move captures the base: only the terminal prefix is legal
-            out.push({
+            yield {
               params: { unitId: u.id, destination: d, targetId: null },
               choices: [unitC(u.id), cellC(d)],
-            });
+            };
             continue;
           }
           const moved = { ...u, position: d };
           for (const t of enemies) {
             if (!inStandardRange(s, rules, moved, t.position)) continue;
-            out.push({
+            yield {
               params: { unitId: u.id, destination: d, targetId: t.id },
               choices: [unitC(u.id), cellC(d), targetC(t.id)],
-            });
+            };
           }
         }
       }
       break;
     case 'UNIT':
     case 'SWEEP':
-      for (const u of own) out.push({ params: { unitId: u.id }, choices: [unitC(u.id)] });
+      for (const u of own) yield { params: { unitId: u.id }, choices: [unitC(u.id)] };
       break;
     case 'AREA':
       for (let y = 0; y < rules.board.height; y++)
         for (let x = 0; x < rules.board.width; x++) {
           const center = { x, y };
-          out.push({ params: { center }, choices: [cellC(center)] });
+          yield { params: { center }, choices: [cellC(center)] };
         }
       break;
     case 'LINE':
       for (const axis of ['ROW', 'COLUMN'] as const) {
         const size = axis === 'ROW' ? rules.board.height : rules.board.width;
         for (let index = 0; index < size; index++)
-          out.push({ params: { axis, index }, choices: [{ kind: 'LINE', axis, index }] });
+          yield { params: { axis, index }, choices: [{ kind: 'LINE', axis, index }] };
       }
       break;
     case 'TARGET':
-      for (const u of enemies) out.push({ params: { unitId: u.id }, choices: [targetC(u.id)] });
+      for (const u of enemies) yield { params: { unitId: u.id }, choices: [targetC(u.id)] };
       break;
     case 'MULTI_UNIT':
       for (const a of enemies) {
-        out.push({ params: { unitIds: [a.id] }, choices: [targetC(a.id)] });
+        yield { params: { unitIds: [a.id] }, choices: [targetC(a.id)] };
         for (const b of enemies)
           if (a.id !== b.id)
-            out.push({
+            yield {
               params: { unitIds: [a.id, b.id] },
               choices: [targetC(a.id), targetC(b.id)],
-            });
+            };
       }
       break;
     case 'SWAP':
@@ -156,7 +156,7 @@ function candidates(
           if (a.id === b.id) continue;
           if (Math.abs(a.position.x - b.position.x) + Math.abs(a.position.y - b.position.y) !== 1)
             continue;
-          out.push({ params: { unitIds: [a.id, b.id] }, choices: [unitC(a.id), unitC(b.id)] });
+          yield { params: { unitIds: [a.id, b.id] }, choices: [unitC(a.id), unitC(b.id)] };
         }
       }
       break;
@@ -170,22 +170,21 @@ function candidates(
     case 'DISCARDS': {
       const others = s.players[seat].hand.filter((c) => c.id !== sourceId);
       for (const a of others) {
-        out.push({ params: { cardInstanceIds: [a.id] }, choices: [handCardC(a.id)] });
+        yield { params: { cardInstanceIds: [a.id] }, choices: [handCardC(a.id)] };
         for (const b of others) {
           if (a.id === b.id) continue;
-          out.push({
+          yield {
             params: { cardInstanceIds: [a.id, b.id] },
             choices: [handCardC(a.id), handCardC(b.id)],
-          });
+          };
         }
       }
       break;
     }
     case 'NONE':
-      out.push({ params: {}, choices: [] });
+      yield { params: {}, choices: [] };
       break;
   }
-  return out;
 }
 
 const terminal = (steps: readonly StepRecordV2[]) => steps.some((x) => x.outcome === 'VICTORY');
@@ -209,15 +208,26 @@ export function legalPlaysOfCardV2(
   query: CardInstanceV2,
   stats?: LegalQueryStatsV2,
 ): LegalPlayV2[] {
+  return [...iterateCardPlaysV2(s, rules, seat, query, stats)];
+}
+
+/** Shared lazy cursor. Stopping iteration also stops sequence DFS. */
+export function* iterateCardPlaysV2(
+  s: GameStateV2,
+  rules: RulesetV2,
+  seat: Seat,
+  query: CardInstanceV2,
+  stats?: LegalQueryStatsV2,
+): Generator<LegalPlayV2, void> {
   // V2-C.2 F01: the card is the instance IN THE HAND with this id; a caller-supplied kind is never
   // trusted — the same id with a different kind answers nothing
   const card = s.players[seat].hand.find((c) => c.id === query.id);
-  if (card === undefined || card.definitionId !== query.definitionId) return [];
+  if (card === undefined || card.definitionId !== query.definitionId) return;
   const def = getCardDefinitionV2(card.definitionId);
-  if (def === null || s.phase !== 'BATTLE' || s.turn.activeSeat !== seat) return [];
-  if (s.turn.phase !== 'ACTION') return [];
-  if (s.players[seat].currentAP < CARD_CATALOG_V2[card.definitionId].ap) return [];
-  const out: LegalPlayV2[] = [];
+  if (def === null || s.phase !== 'BATTLE' || s.turn.activeSeat !== seat) return;
+  if (s.turn.phase !== 'ACTION') return;
+  if (s.players[seat].currentAP < CARD_CATALOG_V2[card.definitionId].ap) return;
+
   const action = (params: CardParamsV2): PlayCardV2 => ({
     type: 'PLAY_CARD',
     seat,
@@ -228,14 +238,14 @@ export function legalPlaysOfCardV2(
   if (def.sequence !== undefined) {
     const w0 = openPlayWorkV2(s, seat, card, CARD_CATALOG_V2[card.definitionId].ap);
     for (const p of enumerateSequence(w0, rules, seat, def.sequence, stats)) {
-      out.push({
+      yield {
         action: action(p.params),
         choices: p.choices,
         terminalVictory: p.terminalVictory,
         cancelsLaterStep: p.cancelsLaterStep,
-      });
+      };
     }
-    return out;
+    return;
   }
   if (def.preview === 'HIDDEN') {
     for (const c of candidates(def, s, rules, seat, card.id)) {
@@ -245,15 +255,15 @@ export function legalPlaysOfCardV2(
       }
       const a = action(c.params);
       if (checkPlayCardV2(s, a).ok) {
-        out.push({
+        yield {
           action: a,
           choices: c.choices,
           terminalVictory: false,
           cancelsLaterStep: false,
-        });
+        };
       }
     }
-    return out;
+    return;
   }
   for (const c of candidates(def, s, rules, seat, card.id)) {
     if (stats !== undefined) {
@@ -263,15 +273,14 @@ export function legalPlaysOfCardV2(
     const a = action(c.params);
     const r = resolvePlayCardV2(s, rules, a);
     if (r.ok) {
-      out.push({
+      yield {
         action: a,
         choices: c.choices,
         terminalVictory: terminal(r.steps),
         cancelsLaterStep: cancels(r.steps),
-      });
+      };
     }
   }
-  return out;
 }
 
 /** Every legal PLAY_CARD of `seat` (one instance per kind, except REGROUP). Unimplemented cards never appear. */

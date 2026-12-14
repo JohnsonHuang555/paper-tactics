@@ -125,21 +125,20 @@ function extendable(c: Ctx, w: CardWorkV2, prev: readonly SeqStepV2[]): boolean 
 }
 
 /** COMPLETE listing in preorder (a declaration precedes its extensions). Never truncated. */
-export function enumerateSequence(
+export function* enumerateSequence(
   w0: CardWorkV2,
   rules: RulesetV2,
   seat: Seat,
   spec: SequenceSpecV2,
   stats?: LegalQueryStatsV2,
-): SequencePlay[] {
+): Generator<SequencePlay> {
   const c: Ctx = { rules, seat, spec, origin: w0.state, stats };
-  const out: SequencePlay[] = [];
-  const visit = (
+  function* visit(
     w: CardWorkV2,
     prev: readonly SeqStepV2[],
     choices: readonly CardChoiceV2[],
     cancelled: boolean,
-  ): void => {
+  ): Generator<SequencePlay> {
     for (const o of stepOptions(c, w.state, prev)) {
       if (stats !== undefined) stats.candidates += 1;
       const r = tryStep(c, w, prev, o.step);
@@ -148,20 +147,19 @@ export function enumerateSequence(
       const all = [...choices, ...o.choices];
       const cancels = cancelled || r.outcome === 'CANCELLED';
       if (isComplete(spec, steps.length, r.outcome)) {
-        out.push({
+        yield {
           params: spec.toParams(steps),
           choices: all,
           terminalVictory: r.outcome === 'VICTORY',
           cancelsLaterStep: cancels,
-        });
+        };
       }
       if (r.outcome !== 'VICTORY' && steps.length < spec.maxSteps) {
-        visit(r.work, steps, all, cancels);
+        yield* visit(r.work, steps, all, cancels);
       }
     }
-  };
-  visit(w0, [], [], false);
-  return out;
+  }
+  yield* visit(w0, [], [], false);
 }
 
 export interface SequenceOption {
