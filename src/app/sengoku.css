@@ -1,0 +1,363 @@
+.pt.title-screen .edition {
+  position: absolute;
+  right: clamp(16px, 4vw, 64px);
+  top: 24px;
+  z-index: 1;
+  font: 700 15px var(--serif);
+  letter-spacing: 0.1em;
+  color: #fff1cc;
+  background: #162033e6;
+  padding: 10px 17px;
+  border: 1px solid #debd7c;
+  outline: 1px solid #152136;
+  outline-offset: 2px;
+}
+.pt.title-screen .edition:hover {
+  background: #8f2e1c;
+}
+.pt.landscape[data-theme='sengoku'] {
+  --leaf: #eac47e;
+  --silk: #fff1cd;
+  --lacquer: #131e2e;
+  --enemy: #99271d;
+  --own: #163e55;
+  background: #0e192a url('/sengoku.webp') center/100% 100% fixed no-repeat;
+}
+.pt[data-theme='sengoku'] :focus-visible {
+  outline: 3px solid #df962d;
+  outline-offset: 3px;
+}
+.pt.title-screen[data-theme='sengoku'] {
+  color: var(--silk);
+  gap: clamp(32px, 7vh, 78px);
+}
+.pt.title-screen[data-theme='sengoku'] h1 {
+  color: var(--silk);
+  transform: none;
+  font-size: clamp(56px, 8.4vw, 138px);
+  text-shadow:
+    1px 2px #d2a358,
+    0 6px 20px #0009;
+  letter-spacing: 0.06em;
+}
+.pt.title-screen[data-theme='sengoku'] h1:after {
+  display: none;
+}
+.pt.title-screen[data-theme='sengoku'] small {
+  transform: none;
+  color: var(--leaf);
+  margin-top: 1.4em;
+}
+.crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font: 800 clamp(17px, 1.65vw, 27px) var(--serif);
+  letter-spacing: 0.6em;
+  padding-left: 0.6em;
+  margin-bottom: 1.2em;
+  color: var(--leaf);
+  text-shadow: none;
+}
+.crest:before,
+.crest:after {
+  content: '';
+  width: 3em;
+  border-block: 1px solid;
+  height: 4px;
+}
+.pt.title-screen[data-theme='sengoku'] nav > a {
+  clip-path: none;
+  border: 1px solid var(--leaf);
+  outline: 1px solid #e5b765aa;
+  outline-offset: -5px;
+  background: #111f32eb;
+  color: var(--silk);
+  box-shadow: 0 5px 12px #0005;
+  position: relative;
+}
+.pt.title-screen[data-theme='sengoku'] nav > a:before,
+.pt.title-screen[data-theme='sengoku'] nav > a:after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 22px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--leaf);
+}
+.pt.title-screen[data-theme='sengoku'] nav > a:after {
+  left: auto;
+  right: 22px;
+}
+.pt.title-screen[data-theme='sengoku'] nav > a:first-child,
+.pt[data-theme='sengoku'] .btn-own {
+  background: linear-gradient(#b53921, #811f16);
+  color: var(--silk);
+  clip-path: none;
+  border: 1px solid #f7c876;
+  border-radius: 1px;
+  box-shadow:
+    inset 0 0 0 3px #77180b,
+    inset 0 0 0 4px #f6bd6870;
+}
+.pt.title-screen[data-theme='sengoku'] nav > a:hover,
+.pt[data-theme='sengoku'] .btn-own:enabled:hover {
+  filter: brightness(1.25);
+}
+.pt.title-screen[data-theme='sengoku'] footer {
+  color: #e5d6b6;
+  text-shadow: 0 1px 3px black;
+}
+.pt.muster[data-theme='sengoku'] .brand,
+.pt.muster[data-theme='sengoku'] .brand small,
+.pt.vtwo[data-theme='sengoku'] header strong,
+.pt.vtwo[data-theme='sengoku'] header,
+.pt.vtwo[data-theme='sengoku'] .vbar,
+.pt.vtwo[data-theme='sengoku'] .vbar b,
+.pt.vtwo[data-theme='sengoku'] .vstrip,
+.pt.vtwo[data-theme='sengoku'] .vnotes {
+  color: var(--silk);
+  text-shadow: 0 1px 4px #040d18;
+}
+.pt[data-theme='sengoku'] .vbar .urgent,
+.pt[data-theme='sengoku'] .vnotes .urgent {
+  color: #ff9572;
+}
+.pt.vtwo[data-theme='sengoku'] header em {
+  font: 700 12px var(--serif);
+  background: #ae301f;
+  padding: 3px;
+  margin-left: 5px;
+  color: var(--silk);
+  vertical-align: middle;
+}
+.pt.vtwo[data-theme='sengoku'] header :is(a, button),
+.pt.vtwo[data-theme='sengoku'] .vstrip button,
+.pt[data-theme='sengoku'] .tableau > .vpanel > .vrow .btn:not(.btn-own),
+.pt.muster[data-theme='sengoku'] .page > .panel + div .btn:not(.btn-own) {
+  color: var(--silk);
+  border: 1px solid #d9af6a90;
+  background: #101c2ded;
+}
+.pt[data-theme='sengoku'] .board {
+  border: 2px solid #3f2116;
+  background: #855926;
+  box-shadow:
+    0 0 0 2px #e9b761,
+    0 0 0 6px #201b19,
+    0 0 0 7px #ca8c44,
+    0 6px 0 7px #160c06,
+    0 12px 24px #0009;
+}
+.pt[data-theme='sengoku'] .cell {
+  --cell-lt: #ebbe7e;
+  --cell-dk: #e6b775;
+  background-image:
+    repeating-linear-gradient(91deg, #8850200a 0 1px, transparent 2px 6px),
+    linear-gradient(110deg, #fff4cf55, transparent);
+}
+.pt[data-theme='sengoku'] .cell.zone-own {
+  background-image: linear-gradient(#2754744d, #2754744d);
+}
+.pt[data-theme='sengoku'] .ranks,
+.pt[data-theme='sengoku'] .files {
+  color: var(--leaf);
+}
+/* Keep the shield outside the pentagonal silhouette. */
+.pt.vtwo[data-theme='sengoku'] .piece {
+  --shape: polygon(50% 0, 88% 15%, 100% 100%, 0 100%, 12% 15%);
+  background: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 0;
+  width: calc(var(--cell) * 0.8);
+  height: calc(var(--cell) * 0.87);
+  color: #fff0c6;
+  padding-top: calc(var(--cell) * 0.08);
+  filter: drop-shadow(0 2px 0 #391e12) drop-shadow(0 1px 2px #3d210c66);
+}
+.pt.vtwo[data-theme='sengoku'] .piece.enemy {
+  --shape: polygon(0 0, 100% 0, 88% 85%, 50% 100%, 12% 85%);
+  padding-top: 0;
+  padding-bottom: calc(var(--cell) * 0.08);
+}
+.pt.vtwo[data-theme='sengoku'] .piece:before,
+.pt.vtwo[data-theme='sengoku'] .piece:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--shape);
+  background: #472710;
+  z-index: -2;
+  border: none;
+  border-radius: 0;
+}
+.pt.vtwo[data-theme='sengoku'] .piece:after {
+  inset: 2px;
+  background: linear-gradient(125deg, #ffffff1a, transparent 45%, #0003), var(--pc);
+  z-index: -1;
+}
+.pt.vtwo[data-theme='sengoku'] .piece.king:before {
+  background: #fff2a6;
+}
+.pt.vtwo[data-theme='sengoku'] .piece.king .glyph {
+  color: #ffdb7a;
+}
+.pt[data-theme='sengoku'] .vstrip {
+  background: #0a18279c;
+  padding: 5px;
+}
+.pt[data-theme='sengoku'] .tableau .vstrip b {
+  color: #ffe2a2;
+  border-inline: 3px double #ecbb68;
+  background: var(--flag);
+}
+.pt[data-theme='sengoku'] .tableau .vstrip b:before {
+  content: '';
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  margin-bottom: 8px;
+  border: 2px solid currentColor;
+  background:
+    radial-gradient(circle at 50% 30%, currentColor 3px, transparent 3.5px),
+    radial-gradient(circle at 30% 68%, currentColor 3px, transparent 3.5px),
+    radial-gradient(circle at 70% 68%, currentColor 3px, transparent 3.5px);
+}
+.pt[data-theme='sengoku'] .tableau .vstrip:last-child b:before {
+  background: repeating-linear-gradient(0deg, transparent 0 3px, currentColor 3px 6px);
+}
+.pt[data-theme='sengoku'] .tableau .vap,
+.pt[data-theme='sengoku'] .tableau .vdetail {
+  background: #0e1b2ee6;
+  color: var(--silk);
+  text-shadow: none;
+}
+.pt[data-theme='sengoku'] .tableau .vdetail p {
+  color: #ffda83;
+}
+.pt[data-theme='sengoku'] .tableau .vap i {
+  background: #293347;
+  border: 1px solid #998464;
+}
+.pt[data-theme='sengoku'] .tableau .vap i.lit {
+  background: #89ddeb;
+}
+.pt[data-theme='sengoku'] .tableau .vap i.bonus {
+  background: #ffc558;
+}
+.pt[data-theme='sengoku'] .tableau .vap em {
+  color: #ffc558;
+}
+.pt[data-theme='sengoku'] .tableau .vtile {
+  border-radius: 2px;
+  background: linear-gradient(120deg, #fff1ce, #e4c792);
+  outline: 1px solid var(--tone);
+}
+.pt[data-theme='sengoku'] .tableau .vtile svg {
+  border: 1px solid var(--tone);
+  border-radius: 50%;
+  padding: 4px;
+  aspect-ratio: 1;
+  width: auto;
+}
+.pt[data-theme='sengoku'] .tableau .vtile[aria-pressed='true'] {
+  background: #fff1ba;
+  box-shadow:
+    0 0 0 2px #fcd987,
+    0 0 16px #ffd64d96;
+}
+@media (max-width: 960px) {
+  .pt.landscape[data-theme='sengoku'] {
+    background-size: auto 100%;
+    background-attachment: scroll;
+  }
+  .pt.title-screen[data-theme='sengoku'],
+  .pt.muster[data-theme='sengoku'] {
+    background:
+      linear-gradient(transparent 12%, #0c182c30 24%, #0c182c 46%),
+      url('/sengoku.webp') center top/auto 44% no-repeat,
+      #0c182c;
+  }
+  .pt.title-screen[data-theme='sengoku'] {
+    align-content: end;
+    padding-bottom: 14vh;
+  }
+  .pt.title-screen[data-theme='sengoku'] h1 {
+    font-size: min(14vw, 80px);
+  }
+  .pt[data-theme='sengoku'] .tableau .vstrip b {
+    padding: 3px 6px;
+  }
+  .pt[data-theme='sengoku'] .tableau .vstrip b:before {
+    display: none;
+  }
+  .pt[data-theme='sengoku'] .tableau .vtile svg {
+    padding: 1px;
+  }
+  .pt[data-theme='sengoku'] .tableau .vstrip {
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .pt.title-screen[data-theme='sengoku'],
+  .pt.muster[data-theme='sengoku'] {
+    background:
+      linear-gradient(transparent 18%, #0c182c 38%),
+      url('/sengoku.webp') center top/100% auto no-repeat,
+      #0c182c;
+  }
+  .pt.title-screen[data-theme='sengoku'] {
+    padding-top: 40vw;
+    align-content: center;
+    gap: 32px;
+  }
+  .pt.title-screen .edition {
+    top: 12px;
+    right: 12px;
+    font-size: 13px;
+    padding: 6px;
+  }
+  .pt.title-screen[data-theme='sengoku'] nav > a {
+    padding: 12px 46px;
+  }
+}
+.pt.field-guide[data-theme='sengoku'] {
+  padding: clamp(12px, 4vw, 64px) 10px;
+}
+.pt.field-guide[data-theme='sengoku'] .page {
+  background: #fff1d9f5;
+  outline: 1px solid #97672e;
+  outline-offset: -6px;
+  max-width: 700px;
+}
+.pt.field-guide[data-theme='sengoku'] .page h2 {
+  font: 700 20px var(--serif);
+  margin-block: 18px 8px;
+  color: #7d2314;
+}
+.pt.vtwo[data-theme='sengoku'] .vbar time,
+.pt.vtwo[data-theme='sengoku'] .vbar > span {
+  background: #0e192bce;
+  padding-inline: 4px;
+}
+.pt.vtwo[data-theme='sengoku'] .vstrip:first-child b {
+  color: #ffebbb;
+}
+.pt.vtwo[data-theme='sengoku'] .vgrid .vstrip:last-child b {
+  color: #b6e3ff;
+}
+.pt.vtwo[data-theme='sengoku'] .vdetail .btn {
+  color: var(--ink);
+  background: var(--silk);
+}
+@media (max-width: 540px) {
+  .pt.vtwo[data-theme='sengoku'][data-stage='DEPLOY'] {
+    padding-bottom: 6px;
+  }
+}

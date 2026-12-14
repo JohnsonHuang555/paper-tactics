@@ -41,6 +41,7 @@ import { SetupScreen, type SetupChoice } from './setup-screen';
 import { usePreferences } from './use-preferences';
 
 export interface MatchAppProps {
+  readonly sengoku?: boolean;
   readonly mode: MatchMode;
   /** DEVELOPMENT ONLY (dev pages enabled): start from a prepared battle position. */
   readonly devScenario: DevScenarioId | null;
@@ -51,7 +52,7 @@ const fmt = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function MatchApp({ mode, devScenario }: MatchAppProps) {
+export function MatchApp({ mode, devScenario, sengoku = false }: MatchAppProps) {
   const router = useRouter();
   const [prefs, savePrefs, prefsLoaded] = usePreferences();
   const runtime = useMatchRuntime({ ai: 'WORKER', devDiagnostics: devScenario !== null });
@@ -163,8 +164,8 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
     [hotSeat, humanSeat],
   );
   const goHome = useCallback(() => {
-    router.push('/');
-  }, [router]);
+    router.push(sengoku ? '/?theme=sengoku' : '/');
+  }, [router, sengoku]);
   const restart = useCallback(() => {
     if (runtime === null || started === null) return;
     void start(started);
@@ -173,6 +174,7 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
   if (v2 !== null)
     return (
       <V2App
+        sengoku={sengoku}
         limit={v2}
         mode={mode}
         prefs={prefs}
@@ -210,8 +212,12 @@ export function MatchApp({ mode, devScenario }: MatchAppProps) {
 
   if (started === null)
     return (
-      <div className={`pt landscape muster ${prefs.reduceMotion ? 'reduce' : ''}`}>
+      <div
+        data-theme={sengoku ? 'sengoku' : 'ink'}
+        className={`pt landscape muster ${prefs.reduceMotion ? 'reduce' : ''}`}
+      >
         <SetupScreen
+          preferV2={sengoku}
           mode={mode}
           ready={runtime !== null && prefsLoaded}
           defaults={prefs}

@@ -15,5 +15,13 @@ export default async function PlayPage({
   const mode = sp['mode'] === 'hotseat' ? 'HOT_SEAT' : 'PLAYER_VS_AI';
   const scenario = sp['scenario'];
   const devScenario = devPagesEnabled() && isDevScenarioId(scenario) ? scenario : null;
-  return <MatchApp key={`${mode}:${devScenario ?? ''}`} mode={mode} devScenario={devScenario} />;
+  const sengoku = sp['theme'] === 'sengoku' && devScenario === null;
+  return (
+    <MatchApp
+      sengoku={sengoku}
+      key={`${sengoku ? 'war' : 'ink'}:${mode}:${devScenario ?? ''}`}
+      mode={mode}
+      devScenario={devScenario}
+    />
+  );
 }

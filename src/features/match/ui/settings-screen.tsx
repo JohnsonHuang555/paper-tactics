@@ -10,13 +10,16 @@ import {
 } from './model/preferences';
 import { usePreferences } from './use-preferences';
 
-export function SettingsScreen() {
+export function SettingsScreen({ sengoku }: { readonly sengoku: boolean }) {
   const [prefs, save, loaded] = usePreferences();
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   return (
-    <div className={`pt ${prefs.reduceMotion ? 'reduce' : ''}`}>
+    <div
+      data-theme={sengoku ? 'sengoku' : 'ink'}
+      className={`pt ${sengoku ? 'landscape field-guide' : ''} ${prefs.reduceMotion ? 'reduce' : ''}`}
+    >
       <main className="page">
-        <Link href="/" className="btn btn-sm btn-ghost">
+        <Link href={sengoku ? '/?theme=sengoku' : '/'} className="btn btn-sm btn-ghost">
           ← 首頁
         </Link>
         <h1 className="brand" style={{ fontSize: 30, marginTop: 16 }}>
@@ -25,6 +28,7 @@ export function SettingsScreen() {
         <div className="panel" style={{ marginTop: 16, opacity: loaded ? 1 : 0.6 }}>
           <div className="field" style={{ marginTop: 0 }}>
             <h3>預設規則版本</h3>
+            {sengoku && <p>以下版本套用於水墨版。戰國篇預選 v2.0 卡牌戰。</p>}
             <div className="seg">
               {LOCAL_RULESET_IDS.map((id) => (
                 <button

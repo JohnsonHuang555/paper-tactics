@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './sengoku.css';
 
 /* Gameplay UX V2.1 tokens (design/prototype/src/styles.css :root) — Phase 3B builds on these. */
 @theme {

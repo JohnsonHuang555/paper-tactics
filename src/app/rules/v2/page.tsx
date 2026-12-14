@@ -5,11 +5,17 @@ import { V2_BALANCED } from '../../../game/v2/config/decks';
 import { effects, category } from '../../../features/match/ui/v2/cards';
 import '../../../features/match/ui/game.css';
 
-export default function RulesV2() {
+export default async function RulesV2({
+  searchParams,
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const war = (await searchParams)['theme'] === 'sengoku';
+
   return (
-    <main className="pt">
+    <main className={war ? 'pt landscape field-guide' : 'pt'} data-theme={war ? 'sengoku' : 'ink'}>
       <article className="page">
-        <Link href="/">← 紙上談兵</Link>
+        <Link href={war ? '/?theme=sengoku' : '/'}>← 紙上談兵</Link>
         <h1 className="brand">
           卡牌戰 <small>V2.0 · 試玩規則</small>
         </h1>

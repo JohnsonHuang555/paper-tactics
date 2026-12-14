@@ -15,6 +15,7 @@ import { Battle } from './battle';
 import './style.css';
 
 interface Props {
+  sengoku: boolean;
   mode: MatchMode;
   limit: TurnTimeLimit;
   prefs: Preferences;
@@ -33,7 +34,15 @@ export function V2App(p: Props) {
     />
   );
 }
-function Session({ mode, limit, prefs, home, setup, again }: Props & { again: () => void }) {
+function Session({
+  sengoku,
+  mode,
+  limit,
+  prefs,
+  home,
+  setup,
+  again,
+}: Props & { again: () => void }) {
   const [game] = useState(
     () =>
       new LocalV2Match({
@@ -85,6 +94,7 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
   return (
     <main
       className={`pt landscape vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      data-theme={sengoku ? 'sengoku' : 'ink'}
       data-ruleset="v2.0"
       data-stage={s.stage}
     >
@@ -98,9 +108,13 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
           ← 主選單
         </button>
         <strong>
-          紙上談兵 <small>V2.0</small>
+          紙上談兵{sengoku && <em>戰國</em>} <small>V2.0</small>
         </strong>
-        <a target="_blank" rel="noreferrer" href="/rules/v2">
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href={sengoku ? '/rules/v2?theme=sengoku' : '/rules/v2'}
+        >
           規則 ↗
         </a>
       </header>

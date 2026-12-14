@@ -19,6 +19,7 @@ export interface SetupChoice {
 }
 
 export function SetupScreen(p: {
+  readonly preferV2?: boolean;
   readonly mode: MatchMode;
   readonly ready: boolean;
   readonly defaults: Preferences;
@@ -26,12 +27,13 @@ export function SetupScreen(p: {
   readonly onV2?: (time: TurnTimeLimit) => void;
   readonly onBack: () => void;
 }) {
-  const [rulesetId, setRuleset] = useState<LocalRulesetId | 'v2.0'>(p.defaults.rulesetId);
+  const initial = p.preferV2 && p.onV2 ? 'v2.0' : p.defaults.rulesetId;
+  const [rulesetId, setRuleset] = useState<LocalRulesetId | 'v2.0'>(initial);
   const [turnTime, setTurnTime] = useState<TurnTimeLimit>(p.defaults.turnTime);
   useEffect(() => {
-    setRuleset(p.defaults.rulesetId);
+    setRuleset(initial);
     setTurnTime(p.defaults.turnTime);
-  }, [p.defaults]);
+  }, [p.defaults, initial]);
   const same = (a: TurnTimeLimit, b: TurnTimeLimit) => JSON.stringify(a) === JSON.stringify(b);
   return (
     <div className="page">
@@ -111,7 +113,9 @@ export function SetupScreen(p: {
         </button>
         <a
           className="btn btn-ghost"
-          href={rulesetId === 'v2.0' ? '/rules/v2' : '/rules'}
+          href={
+            rulesetId === 'v2.0' ? (p.preferV2 ? '/rules/v2?theme=sengoku' : '/rules/v2') : '/rules'
+          }
           target="_blank"
           rel="noreferrer"
           data-act="rules"
