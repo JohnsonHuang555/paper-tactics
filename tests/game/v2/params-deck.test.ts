@@ -75,9 +75,8 @@ describe('V2-B catalogue and decks', () => {
     expect(balanced.every((i) => i.code === 'DECK_HAS_UNIMPLEMENTED_CARD')).toBe(true);
     expect(balanced.map((i) => ('cardId' in i ? i.cardId : i.code))).toEqual([
       'SCOUT',
-      'REGROUP',
       'LIGHTNING',
-    ]); // 21 kinds, 18 implemented after V2-C.2
+    ]); // 21 kinds, 19 implemented after V2-C.3a
     const odd = validateDeckV2({ id: 'x', cards: { NOPE: 1, ATTACK: 0, ASSAULT: 2 } as never }, 30);
     expect(odd.map((i) => i.code).sort()).toEqual([
       'DECK_INVALID_COUNT',

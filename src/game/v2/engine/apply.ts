@@ -421,6 +421,8 @@ export function checkPlayCardV2(
       error: errV2('INSUFFICIENT_AP', `needs ${cost} AP, has ${player.currentAP}`),
     };
   }
+  const specific = def.precheck?.(player.hand, card.id, env.params) ?? null;
+  if (specific !== null) return { ok: false, error: specific };
   return { ok: true, seat: env.seat, card, def, cost, params: env.params };
 }
 
@@ -549,11 +551,12 @@ export function applyTimeoutV2(s: GameStateV2, rules: RulesetV2, input: unknown)
   const counted = withPlayer(s, seat, { ...p, consecutiveAfkTimeouts: afk });
   if (afk >= rules.afk.consecutiveAfkTimeoutLimit) {
     events.push({ type: 'TURN_ENDED', seat, turnNumber: s.turn.turnNumber, reason: 'AFK_TIMEOUT' });
-    const done = finish(
+    const expired = statusesAtTurnEnd(
       withPlayer(counted, seat, { ...counted.players[seat], currentAP: 0 }),
-      { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' },
+      seat,
       events,
     );
+    const done = finish(expired, { kind: 'WIN', winner: otherSeat(seat), reason: 'AFK' }, events);
     return commit(s, rules, done, events);
   }
   return commit(s, rules, endTurn(counted, rules, 'TIMEOUT', events), events);

@@ -33,13 +33,13 @@ function scene(units: ReturnType<typeof unit>[], hand: CardIdV2[], ap = 10): Gam
 const kings = [unit('K0', 0, 'KING', 3, 0), unit('K1', 1, 'KING', 3, 6)];
 
 describe('V2-B core cards', () => {
-  it('registry: exactly the 29 implemented cards have definitions; the other 7 do not', () => {
+  it('registry: exactly the 30 implemented cards have definitions; the other 6 do not', () => {
     const defined = CARD_IDS_V2.filter((id) => getCardDefinitionV2(id) !== null);
     expect(defined).toEqual(
       [...IMPLEMENTED_CARD_IDS_V2].sort((a, b) => CARD_IDS_V2.indexOf(a) - CARD_IDS_V2.indexOf(b)),
     );
     expect(CARD_IDS_V2).toHaveLength(36);
-    expect(defined).toHaveLength(29);
+    expect(defined).toHaveLength(30);
   });
 
   it('MOBILIZE: standard move; the same unit can act again through another card', () => {

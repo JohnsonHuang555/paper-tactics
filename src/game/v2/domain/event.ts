@@ -19,6 +19,11 @@ export type GameEventV2 =
     }
   | { readonly type: 'CARDS_DRAWN'; readonly seat: Seat; readonly cards: readonly CardInstanceV2[] }
   | {
+      readonly type: 'CARDS_DISCARDED';
+      readonly seat: Seat;
+      readonly cards: readonly CardInstanceV2[];
+    }
+  | {
       readonly type: 'CARD_AUTO_DISCARDED';
       readonly seat: Seat;
       readonly card: CardInstanceV2;
@@ -111,13 +116,24 @@ export type ProjectedEventV2 =
       GameEventV2,
       {
         type:
-          'CARDS_DRAWN' | 'CARD_AUTO_DISCARDED' | 'CARD_BURNED' | 'CARD_PLAYED' | 'CARD_RESOLVED';
+          | 'CARDS_DRAWN'
+          | 'CARDS_DISCARDED'
+          | 'CARD_AUTO_DISCARDED'
+          | 'CARD_BURNED'
+          | 'CARD_PLAYED'
+          | 'CARD_RESOLVED';
       }
     >
   | {
       readonly type: 'CARDS_DRAWN';
       readonly seat: Seat;
       readonly count: number;
+      readonly cards?: readonly CardInstanceV2[];
+    }
+  | {
+      readonly type: 'CARDS_DISCARDED';
+      readonly seat: Seat;
+      readonly definitionIds: readonly CardIdV2[];
       readonly cards?: readonly CardInstanceV2[];
     }
   | {
@@ -155,6 +171,11 @@ export function projectEventV2(e: GameEventV2, viewer: Seat | 'SPECTATOR'): Proj
       return e.seat === viewer
         ? { type: 'CARDS_DRAWN', seat: e.seat, count: e.cards.length, cards: e.cards }
         : { type: 'CARDS_DRAWN', seat: e.seat, count: e.cards.length };
+    case 'CARDS_DISCARDED': {
+      const definitionIds = e.cards.map((card) => card.definitionId);
+      const own = e.seat === viewer ? { cards: e.cards } : {};
+      return { type: 'CARDS_DISCARDED', seat: e.seat, definitionIds, ...own };
+    }
     case 'CARD_AUTO_DISCARDED':
     case 'CARD_BURNED':
     case 'CARD_PLAYED':

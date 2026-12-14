@@ -9,6 +9,7 @@ import { inStandardRange } from '../engine/atomic';
 import { checkPlayCardV2, openPlayWorkV2, resolvePlayCardV2 } from '../engine/apply';
 import {
   cellC,
+  handCardC,
   reachableCells,
   targetC,
   unitC,
@@ -43,6 +44,7 @@ function candidates(
   s: GameStateV2,
   rules: RulesetV2,
   seat: Seat,
+  sourceId: string,
 ): Candidate[] {
   const actorOk = (u: Unit) => def.actorTypes === undefined || def.actorTypes.includes(u.type);
   const own = s.units.filter((u) => u.owner === seat && actorOk(u));
@@ -137,6 +139,20 @@ function candidates(
     case 'DOUBLE_ATTACK':
       // sequence cards: prefix-driven enumeration (sequence-legal.ts), never candidates
       break;
+    case 'DISCARDS': {
+      const others = s.players[seat].hand.filter((c) => c.id !== sourceId);
+      for (const a of others) {
+        out.push({ params: { cardInstanceIds: [a.id] }, choices: [handCardC(a.id)] });
+        for (const b of others) {
+          if (a.id === b.id) continue;
+          out.push({
+            params: { cardInstanceIds: [a.id, b.id] },
+            choices: [handCardC(a.id), handCardC(b.id)],
+          });
+        }
+      }
+      break;
+    }
     case 'NONE':
       out.push({ params: {}, choices: [] });
       break;
@@ -193,7 +209,7 @@ export function legalPlaysOfCardV2(
     return out;
   }
   if (def.preview === 'HIDDEN') {
-    for (const c of candidates(def, s, rules, seat)) {
+    for (const c of candidates(def, s, rules, seat, card.id)) {
       if (stats !== undefined) {
         stats.candidates += 1;
         stats.precheckCalls += 1;
@@ -210,7 +226,7 @@ export function legalPlaysOfCardV2(
     }
     return out;
   }
-  for (const c of candidates(def, s, rules, seat)) {
+  for (const c of candidates(def, s, rules, seat, card.id)) {
     if (stats !== undefined) {
       stats.candidates += 1;
       stats.resolverCalls += 1;
@@ -229,7 +245,7 @@ export function legalPlaysOfCardV2(
   return out;
 }
 
-/** Every legal PLAY_CARD of `seat` (one instance per card kind). Unimplemented cards never appear. */
+/** Every legal PLAY_CARD of `seat` (one instance per kind, except REGROUP). Unimplemented cards never appear. */
 export function enumerateLegalPlaysV2(
   s: GameStateV2,
   rules: RulesetV2,
@@ -239,7 +255,8 @@ export function enumerateLegalPlaysV2(
   const seen = new Set<string>();
   const out: LegalPlayV2[] = [];
   for (const card of s.players[seat].hand) {
-    if (seen.has(card.definitionId)) continue;
+    // REGROUP choices refer to physical instances; another source copy changes the legal targets.
+    if (card.definitionId !== 'REGROUP' && seen.has(card.definitionId)) continue;
     seen.add(card.definitionId);
     out.push(...legalPlaysOfCardV2(s, rules, seat, card, stats));
   }

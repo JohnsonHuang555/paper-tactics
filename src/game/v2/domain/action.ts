@@ -91,6 +91,11 @@ export interface DoubleAttackParams {
   readonly targetIds: readonly [string] | readonly [string, string];
 }
 
+/** REGROUP: discard one or two distinct other hand-card instances, in declared order. */
+export interface DiscardsParams {
+  readonly cardInstanceIds: readonly string[];
+}
+
 export type CardParamsV2 =
   | UnitMoveParams
   | UnitAttackParams
@@ -103,4 +108,5 @@ export type CardParamsV2 =
   | SwapParams
   | MultiAttackParams
   | AttackThenMoveParams
-  | DoubleAttackParams;
+  | DoubleAttackParams
+  | DiscardsParams;
