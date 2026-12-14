@@ -2,7 +2,7 @@ import { STATUS_RULES_V2 } from './status';
 import { isInsideBoard, isWellFormedPosition } from '../../board/coordinates';
 import { isLoneKing } from '../../engine/lone-king';
 import { SEATS, UNIT_TYPES } from '../../domain/unit';
-import { isCardIdV2, isImplementedCardIdV2 } from '../config/card-ids';
+import { isCardIdV2 } from '../config/card-ids';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import type { CardInstanceV2, GameStateV2 } from '../domain/state';
 
@@ -82,9 +82,6 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
       if (!c.id.startsWith(`s${String(seat)}-`))
         issues.push(`card ${c.id} is not seat ${String(seat)}'s`);
       if (!isCardIdV2(c.definitionId)) issues.push(`card ${c.id} has unknown kind`);
-      else if (!isImplementedCardIdV2(c.definitionId)) {
-        issues.push(`card ${c.id} (${c.definitionId}) is not implemented in this engine`);
-      }
     }
     if (p.hand.length > rules.hand.limit) issues.push(`seat ${String(seat)} hand over the limit`);
     // AP: integers, maxAP = min(ownTurnNumber, cap), current within [0, max (+ LAST_STAND)]
@@ -163,14 +160,29 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
   } else {
     const seen = new Set<string>();
     for (const st of s.statuses) {
-      const holder = s.units.find((u) => u.id === st.unitId);
-      if (holder === undefined) issues.push(`${st.kind} on missing unit ${st.unitId}`);
-      else if (holder.owner !== st.seat) issues.push(`${st.kind} seat does not own ${st.unitId}`);
       const kind: string = st.kind;
-      if (!Object.hasOwn(STATUS_RULES_V2, kind)) issues.push(`unknown status kind ${kind}`);
-      if (st.seat !== s.turn.activeSeat) issues.push(`VALOR on ${st.unitId} outside its turn`);
-      if (st.grantedOnTurn !== s.turn.turnNumber) issues.push(`VALOR on ${st.unitId} is stale`);
-      const key = `${st.kind}:${st.unitId}`;
+      if (!Object.hasOwn(STATUS_RULES_V2, kind)) {
+        issues.push(`unknown status kind ${kind}`);
+        continue;
+      }
+      if (!SEATS.includes(st.seat)) issues.push('invalid status seat');
+      if (st.kind === 'FOG') {
+        if (Object.hasOwn(st, 'unitId')) issues.push('FOG must be held by a seat');
+      } else {
+        const holder = s.units.find((u) => u.id === st.unitId);
+        if (holder === undefined) issues.push(`${st.kind} on missing unit ${st.unitId}`);
+        else if (holder.owner !== st.seat) issues.push(`${st.kind} seat does not own ${st.unitId}`);
+        else if (st.kind === 'FROST' && holder.type === 'KING') issues.push('FROST on king');
+      }
+      if (st.kind === 'VALOR') {
+        if (st.seat !== s.turn.activeSeat) issues.push(`VALOR on ${st.unitId} outside its turn`);
+        if (st.grantedOnTurn !== s.turn.turnNumber) issues.push(`VALOR on ${st.unitId} is stale`);
+      } else if (
+        st.grantedOnTurn < 1 ||
+        st.grantedOnTurn !== s.turn.turnNumber - (st.seat === s.turn.activeSeat ? 1 : 0)
+      )
+        issues.push(`stale ${st.kind}`);
+      const key = st.kind === 'FOG' ? `FOG:${st.seat}` : `${st.kind}:${st.unitId}`;
       if (seen.has(key)) issues.push(`duplicate ${key}`);
       seen.add(key);
     }

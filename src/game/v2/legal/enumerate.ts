@@ -64,7 +64,7 @@ function candidates(
     case 'UNIT_ATTACK':
       for (const a of own) {
         for (const t of enemies) {
-          if (!inStandardRange(rules, a, t.position)) continue;
+          if (!inStandardRange(s, rules, a, t.position)) continue;
           out.push({
             params: { attackerId: a.id, targetId: t.id },
             choices: [unitC(a.id), targetC(t.id)],
@@ -75,7 +75,7 @@ function candidates(
     case 'PINCER':
       for (const a1 of own) {
         for (const t of enemies) {
-          if (!inStandardRange(rules, a1, t.position)) continue;
+          if (!inStandardRange(s, rules, a1, t.position)) continue;
           // [a1] can only be a terminal prefix: the blow must be able to kill a KING
           if (t.type === 'KING') {
             out.push({
@@ -84,7 +84,7 @@ function candidates(
             });
           }
           for (const a2 of own) {
-            if (a2.id === a1.id || !inStandardRange(rules, a2, t.position)) continue;
+            if (a2.id === a1.id || !inStandardRange(s, rules, a2, t.position)) continue;
             out.push({
               params: { attackerIds: [a1.id, a2.id], targetId: t.id },
               choices: [unitC(a1.id), targetC(t.id), unitC(a2.id)],
@@ -108,7 +108,7 @@ function candidates(
           }
           const moved = { ...u, position: d };
           for (const t of enemies) {
-            if (!inStandardRange(rules, moved, t.position)) continue;
+            if (!inStandardRange(s, rules, moved, t.position)) continue;
             out.push({
               params: { unitId: u.id, destination: d, targetId: t.id },
               choices: [unitC(u.id), cellC(d), targetC(t.id)],
@@ -120,6 +120,34 @@ function candidates(
     case 'UNIT':
     case 'SWEEP':
       for (const u of own) out.push({ params: { unitId: u.id }, choices: [unitC(u.id)] });
+      break;
+    case 'AREA':
+      for (let y = 0; y < rules.board.height; y++)
+        for (let x = 0; x < rules.board.width; x++) {
+          const center = { x, y };
+          out.push({ params: { center }, choices: [cellC(center)] });
+        }
+      break;
+    case 'LINE':
+      for (const axis of ['ROW', 'COLUMN'] as const) {
+        const size = axis === 'ROW' ? rules.board.height : rules.board.width;
+        for (let index = 0; index < size; index++)
+          out.push({ params: { axis, index }, choices: [{ kind: 'LINE', axis, index }] });
+      }
+      break;
+    case 'TARGET':
+      for (const u of enemies) out.push({ params: { unitId: u.id }, choices: [targetC(u.id)] });
+      break;
+    case 'MULTI_UNIT':
+      for (const a of enemies) {
+        out.push({ params: { unitIds: [a.id] }, choices: [targetC(a.id)] });
+        for (const b of enemies)
+          if (a.id !== b.id)
+            out.push({
+              params: { unitIds: [a.id, b.id] },
+              choices: [targetC(a.id), targetC(b.id)],
+            });
+      }
       break;
     case 'SWAP':
       // OD-18: both orders are legal declarations (the UI may pick either unit first)

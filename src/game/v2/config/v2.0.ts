@@ -93,6 +93,7 @@ export const V2_0: RulesetV2 = deepFreeze<RulesetV2>({
     ironWallShield: 1,
     strongholdShield: 3,
     valorBonus: 1,
+    disasterDamage: 2,
     militaryOrderDraw: 2,
     supplyDraw: 3,
   },

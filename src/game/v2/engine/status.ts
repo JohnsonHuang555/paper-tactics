@@ -17,7 +17,7 @@ export interface StatusRuleV2 {
   /** Who holds it. */
   readonly holder: 'UNIT' | 'SEAT';
   /** When its effect starts. */
-  readonly takesEffect: 'IMMEDIATE';
+  readonly takesEffect: 'IMMEDIATE' | 'NEXT_TURN';
   /** When it ends (whichever comes first). */
   readonly expires: readonly ('HOLDER_NEXT_EXECUTED_ATTACK' | 'HOLDER_SEAT_TURN_END')[];
   /** A holder that already has it cannot receive it again (OD-15 for VALOR). */
@@ -27,6 +27,20 @@ export interface StatusRuleV2 {
 }
 
 export const STATUS_RULES_V2: Readonly<Record<StatusKindV2, StatusRuleV2>> = Object.freeze({
+  FOG: {
+    holder: 'SEAT',
+    takesEffect: 'NEXT_TURN',
+    expires: ['HOLDER_SEAT_TURN_END'],
+    stacking: 'REJECT',
+    clearedOnDeath: false,
+  },
+  FROST: {
+    holder: 'UNIT',
+    takesEffect: 'NEXT_TURN',
+    expires: ['HOLDER_SEAT_TURN_END'],
+    stacking: 'REJECT',
+    clearedOnDeath: true,
+  },
   VALOR: {
     holder: 'UNIT',
     takesEffect: 'IMMEDIATE',
@@ -46,7 +60,10 @@ export const unitStatus = (
  * Grant a unit status; null when the holder already has it (every kind is `stacking: 'REJECT'`
  * in STATUS_RULES_V2 — a kind with another stacking rule must extend this function).
  */
-export function addUnitStatus(s: GameStateV2, status: StatusV2): GameStateV2 | null {
+export function addUnitStatus(
+  s: GameStateV2,
+  status: Exclude<StatusV2, { kind: 'FOG' }>,
+): GameStateV2 | null {
   if (unitStatus(s, status.kind, status.unitId) !== undefined) return null;
   return { ...s, statuses: [...s.statuses, status] };
 }
@@ -90,12 +107,42 @@ export function statusesAtTurnStart(
   return { ...s, units: s.units.map((u) => (u.owner === seat ? { ...u, shield: 0 } : u)) };
 }
 
-/** TURN_END(seat) step 1: the seat's unused turn-limited statuses (VALOR) expire. */
+/** TURN_END(seat) step 1: the seat's unused turn-limited statuses expire. */
 export function statusesAtTurnEnd(s: GameStateV2, seat: Seat, events: GameEventV2[]): GameStateV2 {
   const ending = s.statuses.filter(
     (x) => x.seat === seat && STATUS_RULES_V2[x.kind].expires.includes('HOLDER_SEAT_TURN_END'),
   );
   if (ending.length === 0) return s;
-  events.push({ type: 'VALOR_EXPIRED', seat, unitIds: ending.map((x) => x.unitId) });
+  const unitIds = ending.flatMap((x) => (x.kind === 'VALOR' ? [x.unitId] : []));
+  if (unitIds.length) events.push({ type: 'VALOR_EXPIRED', seat, unitIds });
+  for (const x of ending) {
+    if (x.kind === 'FOG') events.push({ type: 'FOG_EXPIRED', seat });
+    if (x.kind === 'FROST') events.push({ type: 'FROST_EXPIRED', seat, unitId: x.unitId });
+  }
   return { ...s, statuses: s.statuses.filter((x) => !ending.includes(x)) };
+}
+
+type StatusContext = Pick<GameStateV2, 'statuses' | 'turn'>;
+export function frozen(s: StatusContext, unit: Unit): boolean {
+  const effect = unitStatus(s, 'FROST', unit.id);
+  return (
+    effect !== undefined &&
+    s.turn.activeSeat === unit.owner &&
+    effect.grantedOnTurn + 1 === s.turn.turnNumber
+  );
+}
+export function foggy(s: StatusContext, seat: Seat): boolean {
+  return (
+    s.turn.activeSeat === seat &&
+    s.statuses.some(
+      (x) => x.kind === 'FOG' && x.seat === seat && x.grantedOnTurn + 1 === s.turn.turnNumber,
+    )
+  );
+}
+export function addFog(s: GameStateV2, seat: Seat): GameStateV2 | null {
+  if (s.statuses.some((x) => x.kind === 'FOG' && x.seat === seat)) return null;
+  return {
+    ...s,
+    statuses: [...s.statuses, { kind: 'FOG', seat, grantedOnTurn: s.turn.turnNumber }],
+  };
 }

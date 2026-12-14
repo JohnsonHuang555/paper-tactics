@@ -8,6 +8,7 @@ export type StepOutcomeV2 = 'EXECUTED' | 'CANCELLED' | 'VICTORY';
 export interface StepRecordV2 {
   readonly effect:
     | 'MOVE'
+    | 'FIXED_DAMAGE'
     | 'ATTACK'
     | 'SWAP'
     | 'SHIELD'

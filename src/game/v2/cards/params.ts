@@ -6,6 +6,9 @@ import {
 } from '../../domain/input';
 import type { Position } from '../../domain/position';
 import type {
+  AreaParams,
+  LineParams,
+  MultiUnitParams,
   AttackThenMoveParams,
   DiscardsParams,
   DoubleAttackParams,
@@ -146,4 +149,27 @@ export function parseDiscards(v: unknown): DiscardsParams | null {
   const ids = denseList<string>(v['cardInstanceIds'], 2, (x) => (id(x) ? x : null));
   if (ids === null || new Set(ids).size !== ids.length) return null;
   return { cardInstanceIds: ids };
+}
+
+export function parseArea(v: unknown): AreaParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['center'])) return null;
+  const center = parsePositionInput(v['center']);
+  return center === null ? null : { center };
+}
+export function parseLine(v: unknown): LineParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['axis', 'index'])) return null;
+  const axis = v['axis'],
+    index = v['index'];
+  return (axis === 'ROW' || axis === 'COLUMN') &&
+    typeof index === 'number' &&
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < 7
+    ? { axis, index }
+    : null;
+}
+export function parseMultiUnit(v: unknown): MultiUnitParams | null {
+  if (!isPlainRecord(v) || !hasExactKeys(v, ['unitIds'])) return null;
+  const unitIds = denseList<string>(v['unitIds'], 2, (x) => (id(x) ? x : null));
+  return unitIds === null || new Set(unitIds).size !== unitIds.length ? null : { unitIds };
 }

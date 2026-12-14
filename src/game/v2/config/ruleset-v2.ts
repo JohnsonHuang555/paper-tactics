@@ -39,6 +39,7 @@ export interface RulesetV2 extends CoreRules {
     readonly strongholdShield: number;
     /** VALOR: +damage on the holder's next actually executed attack. */
     readonly valorBonus: number;
+    readonly disasterDamage: number;
     readonly militaryOrderDraw: number;
     readonly supplyDraw: number;
   };

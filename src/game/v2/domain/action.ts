@@ -103,7 +103,20 @@ export interface DiscardsParams {
   readonly cardInstanceIds: readonly string[];
 }
 
+export interface AreaParams {
+  readonly center: Position;
+}
+export interface LineParams {
+  readonly axis: 'ROW' | 'COLUMN';
+  readonly index: number;
+}
+export interface MultiUnitParams {
+  readonly unitIds: readonly string[];
+}
 export type CardParamsV2 =
+  | AreaParams
+  | LineParams
+  | MultiUnitParams
   | UnitMoveParams
   | UnitAttackParams
   | PincerParams

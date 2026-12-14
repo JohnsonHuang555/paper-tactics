@@ -38,12 +38,12 @@ describe('V2-B.1 F05: state invariants', () => {
     expect(v({ ...s, turn: { ...s.turn, turnNumber: 0 } })).toContain('turnNumber');
   });
 
-  it('cards: unknown or unimplemented kinds are rejected in a V2 state', () => {
+  it('cards: unknown kinds are rejected in a V2 state', () => {
     const s = battle();
     const h = s.players[0].hand;
-    expect(
-      v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'LIGHTNING' }, ...h.slice(1)] })),
-    ).toContain('not implemented');
+    expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'LIGHTNING' }, ...h.slice(1)] }))).toBe(
+      '',
+    );
     expect(v(p0(s, { hand: [{ ...must(h[0]), definitionId: 'NOPE' }, ...h.slice(1)] }))).toContain(
       'unknown kind',
     );
@@ -106,12 +106,12 @@ describe('V2-B.1 F05: state invariants', () => {
 });
 
 describe('V2-B.1 F06: adapter', () => {
-  it('the controlled dev adapter starts V2_CORE_TEST matches; the default adapter still cannot', () => {
+  it('the controlled dev adapter starts V2_CORE_TEST matches; the default starts V2_BALANCED', () => {
     const dev = createV2Adapter({ deck: V2_CORE_TEST });
     const r = dev.createBattle(R, standardSetup());
     expect(r.ok && r.state.deckId).toBe('V2_CORE_TEST');
     const d = V2_ADAPTER.createBattle(R, standardSetup());
-    expect(d.ok ? null : d.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
+    expect(d.ok && d.state.deckId).toBe('V2_BALANCED');
     expect(R.defaultDeck.id).toBe('V2_BALANCED'); // V2_CORE_TEST is never the player default
   });
 });

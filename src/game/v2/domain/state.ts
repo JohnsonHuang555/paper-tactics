@@ -62,7 +62,7 @@ export interface GameStateV2 {
   readonly turn: TurnStateV2;
   readonly pendingChoice: PendingCardChoiceV2 | null;
   readonly units: readonly Unit[];
-  /** Public status effects other than SHIELD (V2-C.2: VALOR). Order = grant order. */
+  /** Public status effects other than SHIELD (VALOR, FOG, FROST). Order = grant order. */
   readonly statuses: readonly StatusV2[];
   readonly bases: readonly [Position, Position];
   readonly firstSeat: Seat;

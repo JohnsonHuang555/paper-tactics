@@ -176,13 +176,13 @@ describe('V2-C.1 prefix-driven legal enumeration', () => {
     expect(enumerateLegalPlaysV2(s, R, 0)).toEqual(a);
   });
 
-  it('AP short → no declaration and no candidate work; unimplemented cards never appear', () => {
+  it('AP short → no declaration and no candidate work; unknown cards never appear', () => {
     const s = crowded(['FULL_ADVANCE', 'DECISIVE_BATTLE'], 4);
     const st = stats();
     expect(enumerateLegalPlaysV2(s, R, 0, st)).toEqual([]);
     expect(st).toEqual(stats());
     const p = s.players[0];
-    const forged = { id: must(p.hand[0]).id, definitionId: 'LIGHTNING' as const };
+    const forged = { id: must(p.hand[0]).id, definitionId: 'NOPE' as never };
     const f = { ...s, players: [{ ...p, hand: [forged] }, s.players[1]] as const };
     expect(enumerateLegalPlaysV2(f, R, 0)).toEqual([]);
     expect(
@@ -194,7 +194,7 @@ describe('V2-C.1 prefix-driven legal enumeration', () => {
       }),
     ).toBe('CARD_NOT_IMPLEMENTED');
     const balanced = createBattleV2(R, standardSetup(), { deck: V2_BALANCED });
-    expect(balanced.ok ? null : balanced.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
+    expect(balanced.ok && balanced.state.deckId).toBe('V2_BALANCED');
   });
 });
 

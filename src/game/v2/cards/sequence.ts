@@ -88,7 +88,7 @@ export function applySequenceStep(
   if (ghost === undefined || ghost.owner === seat) {
     return errV2('TARGET_NOT_FOUND', `no enemy unit ${st.targetId}`);
   }
-  if (!inStandardRange(rules, actor, ghost.position)) {
+  if (!inStandardRange(w.state, rules, actor, ghost.position)) {
     return errV2('TARGET_OUT_OF_RANGE', `${actorId} could not have attacked ${st.targetId}`);
   }
   return cancelAttack(w, actorId, st.targetId);

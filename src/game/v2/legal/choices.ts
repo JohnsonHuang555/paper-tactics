@@ -8,6 +8,7 @@ import { planMoveV2 } from '../engine/atomic';
 
 /** One linearized choice of a card declaration (CARD_CATALOG_V2 §2.14). */
 export type CardChoiceV2 =
+  | { readonly kind: 'LINE'; readonly axis: 'ROW' | 'COLUMN'; readonly index: number }
   | { readonly kind: 'UNIT'; readonly unitId: string }
   | { readonly kind: 'CELL'; readonly position: Position }
   | { readonly kind: 'TARGET'; readonly unitId: string }
@@ -22,12 +23,13 @@ export const handCardC = (cardInstanceId: string): CardChoiceV2 => ({
 });
 
 export const choiceKey = (c: CardChoiceV2): string => {
+  if (c.kind === 'LINE') return `LINE:${c.axis}:${c.index}`;
   if (c.kind === 'CELL') return `CELL:${c.position.x},${c.position.y}`;
   if (c.kind === 'HAND_CARD') return `HAND_CARD:${c.cardInstanceId}`;
   return `${c.kind}:${c.unitId}`;
 };
 
-const KIND_RANK = { UNIT: 0, CELL: 1, TARGET: 2, HAND_CARD: 3 } as const;
+const KIND_RANK = { UNIT: 0, CELL: 1, TARGET: 2, HAND_CARD: 3, LINE: 4 } as const;
 /** Deterministic option order: UNIT < CELL < TARGET < HAND_CARD; cells by (y, x); ids lexicographically. */
 export function compareChoices(a: CardChoiceV2, b: CardChoiceV2): number {
   if (a.kind !== b.kind) return KIND_RANK[a.kind] - KIND_RANK[b.kind];
@@ -52,7 +54,7 @@ export const startsWithChoices = (
  * occupancy, ZoC). Cells beyond the profile's Chebyshev reach are skipped without planning.
  */
 export function reachableCells(
-  s: Pick<GameStateV2, 'units'>,
+  s: Pick<GameStateV2, 'units' | 'turn' | 'statuses'>,
   rules: RulesetV2,
   unit: Unit,
   profile: MovementProfile,

@@ -38,11 +38,11 @@ describe('V2-B battle start', () => {
     );
   });
 
-  it('V2_BALANCED cannot start a match in V2-B; bad decks are rejected', () => {
+  it('V2_BALANCED starts a match; bad decks are rejected', () => {
     const r = createBattleV2(R, standardSetup(), { deck: V2_BALANCED });
-    expect(r.ok ? null : r.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
+    expect(r.ok && r.state.deckId).toBe('V2_BALANCED');
     const d = createBattleV2(R, standardSetup()); // ruleset default deck = V2_BALANCED
-    expect(d.ok ? null : d.error.code).toBe('DECK_HAS_UNIMPLEMENTED_CARD');
+    expect(d.ok && d.state.deckId).toBe('V2_BALANCED');
     const small = createBattleV2(R, standardSetup(), { deck: { id: 'X', cards: { ATTACK: 3 } } });
     expect(small.ok ? null : small.error.code).toBe('INVALID_DECK');
     const bad = createBattleV2(R, { ...standardSetup(), seed: -1 }, { deck: V2_CORE_TEST });
