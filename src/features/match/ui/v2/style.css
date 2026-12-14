@@ -1,7 +1,3 @@
-.pt.vtwo {
-  --cell: clamp(48px, min(7vw, 10dvh), 78px);
-  padding: 0 22px 24px;
-}
 .vtwo > header,
 .vbar,
 .vstrip,
@@ -21,10 +17,8 @@
   margin: auto;
 }
 .vtwo > header {
-  height: 62px;
   color: var(--ink-2);
   font-size: 14px;
-  border-bottom: 1px solid var(--line-strong);
 }
 .vtwo > header strong {
   font: 800 21px var(--serif);
@@ -60,7 +54,7 @@
 }
 .vgrid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+
   align-items: center;
   gap: clamp(18px, 3vw, 54px);
 }
@@ -89,9 +83,6 @@
   gap: 14px;
   padding: 22px;
   min-width: 0;
-  background: var(--card-bg);
-  box-shadow: 0 6px 22px #4936110d;
-  border-top: 4px solid var(--own);
 }
 .vpanel h2,
 .vmask h1 {
@@ -158,23 +149,11 @@
   max-height: 78px;
   overflow: auto;
 }
-.vhand {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
 .vtwo .vtile {
   --tone: var(--own);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
-  padding: 7px 6px 12px;
-  background: linear-gradient(150deg, #fffdf5, var(--paper));
-  border: 1px solid var(--line-strong);
-  border-top: 3px solid var(--tone);
-  border-radius: 7px;
-  box-shadow: 0 2px 2px #3a2a1312;
 }
 .vtwo .vtile.ATTACK,
 .vtwo .vtile.DISASTER {
@@ -387,5 +366,491 @@
 @media (prefers-reduced-motion: reduce) {
   .pt.vtwo * {
     animation: none !important;
+  }
+}
+
+/* The field and hand share a single centre line. */
+.pt.vtwo {
+  --cell: clamp(44px, min(8vw, calc((100dvh - 394px) / 7)), 86px);
+  padding: 0 16px 18px;
+}
+.vtwo > header {
+  height: 44px;
+  border: 0;
+  max-width: 1300px;
+  color: var(--ink);
+}
+.vtwo > header strong {
+  font: 800 25px var(--brush);
+}
+.vtwo > header small {
+  display: none;
+}
+.vtwo > header :is(a, button) {
+  background: #f9e9c887;
+  padding: 4px 10px;
+  border-radius: 2px;
+}
+.vtwo .vbar {
+  width: min(100%, calc(var(--cell) * 7 + 10px));
+  padding: 0 0 18px;
+  font: 700 15px var(--serif);
+}
+.vbar b {
+  font: 800 23px var(--brush);
+}
+.vbar time {
+  font:
+    700 18px Georgia,
+    var(--serif);
+}
+.vtwo .board {
+  background: #927044;
+  border: 2px solid #49361e;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 4px #e7c48c,
+    0 0 0 5px #6d492c,
+    0 0 0 8px #493524,
+    0 5px 0 8px #2c2117,
+    0 14px 19px 6px #38291455;
+}
+.vtwo .board-frame {
+  display: block;
+}
+.vtwo .ranks,
+.vtwo .files {
+  position: absolute;
+  gap: 1px;
+  color: #46331c;
+  font: 600 10px Georgia;
+}
+.vtwo .ranks {
+  right: calc(100% + 12px);
+  top: 2px;
+}
+.vtwo .files {
+  top: calc(100% + 15px);
+  left: 2px;
+}
+.vtwo .cell {
+  --cell-lt: #f7dfb5;
+  --cell-dk: #edd1a1;
+  background-image: linear-gradient(135deg, #fff5dc50, transparent 60%, #9965320e);
+}
+.vtwo .cell.zone-own {
+  background-image: linear-gradient(#34606630, #34606630);
+}
+.vtwo .piece {
+  font-family: var(--brush);
+  color: #fff2cb;
+  background: linear-gradient(150deg, #ffffff20, transparent 52%, #0003), var(--pc);
+  border: 1px solid #392916;
+  outline: 1px solid #ebc48a;
+  outline-offset: -4px;
+  box-shadow:
+    0 3px 0 #362818,
+    0 5px 5px #341e1659;
+}
+.vtwo .piece.enemy {
+  border-radius: 18%;
+}
+.vtwo .piece .glyph {
+  font: 700 calc(var(--cell) * 0.41)/1 var(--brush);
+}
+.vtwo .piece.king:after {
+  inset: 5px;
+  border: 1px solid #e9be77;
+}
+.vtwo .piece .hp i:not(.lost) {
+  background: #ffeabb;
+}
+.vtwo .vgrid {
+  min-height: 70vh;
+  max-width: 1000px;
+  grid-template-columns: auto minmax(320px, 410px);
+}
+.vtwo .vpanel h2,
+.vmask h1 {
+  font: 800 30px var(--brush);
+}
+.tableau {
+  display: grid;
+  justify-items: center;
+  row-gap: 32px;
+}
+.tableau .vmap {
+  position: relative;
+}
+.tableau .vstrip {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 110px;
+  text-align: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 0;
+  color: #352b1c;
+  text-shadow:
+    0 0 5px #fff5d5,
+    0 0 9px #fff5d5;
+}
+.tableau .vstrip:first-child {
+  right: calc(100% + 32px);
+  top: 0;
+  --flag: var(--enemy);
+}
+.tableau .vstrip:last-child {
+  left: calc(100% + 32px);
+  bottom: 0;
+  --flag: var(--own);
+}
+.tableau .vstrip b {
+  writing-mode: vertical-rl;
+  padding: 14px 9px 25px;
+  letter-spacing: 5px;
+  color: #fff1cc;
+  background: var(--flag);
+  font: 700 22px var(--brush);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 87%, 0 100%);
+  text-shadow: none;
+}
+.tableau .vstrip button {
+  font-size: 12px;
+  background: #ffedcbad;
+  padding: 4px 8px;
+}
+.tableau > .vpanel {
+  width: min(100%, 1080px);
+  background: transparent;
+  outline: 0;
+  padding: 0;
+  box-shadow: none;
+  grid-template-columns: 155px minmax(0, 1fr) 155px;
+  grid-template-areas: '. notes .' 'ap hand actions' 'detail detail detail';
+  gap: 8px 12px;
+  align-items: center;
+}
+.tableau .vap {
+  grid-area: ap;
+  display: grid;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  font: 700 17px var(--serif);
+  background: linear-gradient(90deg, transparent, #ffefcedb 12% 88%, transparent);
+  padding: 10px 0;
+  text-shadow: 0 0 4px #fff3da;
+}
+.tableau .vap i {
+  height: 9px;
+  width: 9px;
+  border: 1px solid #77561c66;
+}
+.tableau .vap span {
+  justify-content: center;
+  gap: 5px;
+}
+.tableau .vnotes {
+  grid-area: notes;
+  border: 0;
+  text-align: center;
+  padding: 0;
+  min-height: 20px;
+  color: #583b1e;
+}
+.tableau .vhand {
+  grid-area: hand;
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  padding: 9px 0 12px;
+}
+.tableau .vtile {
+  position: relative;
+  min-width: 0;
+  width: 106px;
+  height: 132px;
+  flex-shrink: 1;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(110deg, #fff5d9, #f4dfb9 80%, #dfc091);
+  border: 1px solid #85623b;
+  border-radius: 5px;
+  outline: 1px solid #ab845c;
+  outline-offset: -5px;
+  box-shadow:
+    0 3px 1px #9a7952,
+    0 6px 10px #37210e40;
+  padding: 9px 10px 12px;
+  transform: translateY(var(--drop)) rotate(var(--angle));
+  transition: transform 0.18s;
+}
+.tableau .vtile svg {
+  width: 54%;
+  height: 44px;
+  color: var(--tone);
+}
+.tableau .vtile span {
+  width: 100%;
+  justify-content: space-between;
+}
+.tableau .vtile b {
+  border-radius: 2px;
+  font: 700 18px/22px Georgia;
+}
+.tableau .vtile strong {
+  font: 800 clamp(14px, 1.25vw, 18px) var(--serif);
+  letter-spacing: 0;
+}
+.tableau .vtile.costly:not([aria-pressed='true']) {
+  opacity: 1;
+  filter: saturate(0.45) brightness(0.89);
+}
+.tableau .vtile:is(:focus-visible, [aria-pressed='true']) {
+  transform: translateY(-10px);
+  z-index: 2;
+  background: #fff4d3;
+  box-shadow:
+    0 0 0 2px var(--tone),
+    0 8px 12px #41281845;
+}
+@media (hover: hover) {
+  .tableau .vtile:enabled:hover {
+    transform: translateY(-10px) scale(1.05);
+    z-index: 3;
+  }
+}
+.tableau .vrow {
+  grid-area: actions;
+  justify-content: center;
+  gap: 4px;
+}
+.tableau .vrow .btn-own {
+  flex-basis: 100%;
+  order: -1;
+  min-height: 48px;
+  white-space: nowrap;
+}
+.tableau .vrow .btn:not(.btn-own) {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 0;
+}
+.tableau .vdetail {
+  grid-area: detail;
+  text-align: center;
+  justify-self: center;
+  background: #fff1d2bc;
+  border-radius: 0;
+  padding: 4px 14px;
+  max-width: 800px;
+}
+.tableau .vdetail b {
+  margin-right: 10px;
+}
+.tableau .vpanel > p {
+  grid-column: 1/-1;
+  text-align: center;
+  background: #fff2d5c9;
+}
+@media (max-width: 1100px) {
+  .tableau > .vpanel {
+    grid-template-columns: 130px minmax(0, 1fr) 130px;
+  }
+  .tableau .vtile {
+    padding-inline: 6px;
+  }
+  .tableau .vstrip:first-child {
+    right: calc(100% + 18px);
+  }
+  .tableau .vstrip:last-child {
+    left: calc(100% + 18px);
+  }
+}
+@media (max-width: 960px) {
+  .pt.vtwo {
+    --cell: min(8.2dvh, calc((100vw - 56px) / 7), 69px);
+    padding: 0 12px 16px;
+  }
+  .vtwo .vgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    max-width: 520px;
+    min-height: 0;
+  }
+  .vtwo .vbar {
+    font-size: 13px;
+    padding-bottom: 12px;
+  }
+  .vtwo .vbar b {
+    font-size: 18px;
+  }
+  .vtwo .vbar time {
+    font-size: 15px;
+  }
+  .vtwo > header {
+    height: 40px;
+  }
+  .vtwo > header strong {
+    font-size: 21px;
+  }
+  .tableau {
+    row-gap: 3px;
+    width: min(100%, 590px);
+    margin: auto;
+  }
+  .tableau .vstrip {
+    position: static;
+    display: flex;
+    width: 100%;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .tableau .vstrip b {
+    writing-mode: horizontal-tb;
+    padding: 0;
+    clip-path: none;
+    color: var(--flag);
+    background: none;
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+  .tableau .vstrip:first-child {
+    margin-bottom: 10px;
+  }
+  .tableau .vstrip:last-child {
+    margin-top: 28px;
+  }
+  .tableau .vstrip button {
+    padding: 6px;
+  }
+  .tableau > .vpanel {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'ap notes' 'hand hand' 'detail detail' 'actions actions';
+    gap: 5px;
+  }
+  .tableau .vap {
+    display: flex;
+    justify-content: start;
+    font-size: 13px;
+    gap: 5px;
+    padding: 3px;
+    min-width: 100px;
+  }
+  .tableau .vap span {
+    gap: 4px;
+  }
+  .tableau .vap i {
+    width: 7px;
+    height: 7px;
+  }
+  .tableau .vnotes {
+    font-size: 12px;
+    max-width: 40vw;
+    max-height: 42px;
+    text-align: right;
+  }
+  .tableau .vhand {
+    gap: 2px;
+    padding: 4px 0;
+  }
+  .tableau .vtile {
+    transform: none;
+    height: 125px;
+    padding: 6px 2px 9px;
+    outline-offset: -3px;
+    justify-content: start;
+    gap: 6px;
+  }
+  .tableau .vtile span {
+    justify-content: center;
+  }
+  .tableau .vtile b {
+    font-size: 15px;
+    width: 19px;
+    height: 19px;
+    line-height: 19px;
+  }
+  .tableau .vtile svg {
+    height: 22px;
+  }
+  .tableau .vtile strong {
+    writing-mode: vertical-rl;
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .tableau .vtile:is(:focus-visible, [aria-pressed='true']) {
+    transform: translateY(-5px);
+  }
+  .tableau .vdetail {
+    font-size: 13px;
+    padding: 4px;
+  }
+  .tableau .vrow .btn-own {
+    order: 0;
+    flex: 1;
+    min-height: 44px;
+  }
+  .tableau .vrow .btn:not(.btn-own) {
+    padding-inline: 12px;
+    min-height: 42px;
+  }
+  .vtwo .vgrid > .vpanel {
+    padding: 16px;
+    gap: 6px;
+  }
+  .vtwo .vgrid .seg button {
+    min-height: 36px;
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  .vtwo .vgrid .vpanel h2 {
+    font-size: 23px;
+  }
+  .vtwo .vgrid .vpanel p {
+    font-size: 13px;
+  }
+  .vtwo[data-stage='DEPLOY'] .vgrid {
+    align-content: start;
+  }
+  .vtwo[data-stage='DEPLOY'] .vpanel h3 {
+    display: none;
+  }
+  .vtwo[data-stage='DEPLOY'] .vpanel small {
+    font-size: 11px;
+  }
+  .vtwo[data-stage='DEPLOY'] .vpanel .btn {
+    padding: 5px 8px;
+  }
+  .vtwo[data-stage='DEPLOY'] .vpanel .seg {
+    gap: 4px;
+  }
+  .vtwo .files,
+  .vtwo .ranks {
+    font-size: 9px;
+  }
+}
+@media (max-width: 540px) {
+  .tableau .vtile span {
+    font-size: 0;
+  }
+  .tableau .vtile span b {
+    margin-left: 2px;
+  }
+  .tableau .vtile {
+    height: 119px;
+    gap: 3px;
+  }
+  .tableau .vtile svg {
+    height: 18px;
+  }
+  .tableau .vtile strong {
+    font-size: 14px;
+  }
+  .vtwo .vgrid .vstrip {
+    padding-left: 0;
   }
 }

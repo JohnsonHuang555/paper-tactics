@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff6750"/><stop offset="1" stop-color="#a11112"/></linearGradient>
+<path id="p" d="M9 47Q7 -12 23 9L40 23Q50 20 60 23L77 9Q93 -12 91 47C106 79 82 95 50 95S-6 79 9 47Z" fill="url(#r)" />
+<use href="#p" stroke="#712711" stroke-width="7"/><use href="#p" stroke="#ffdc75" stroke-width="3"/></svg>

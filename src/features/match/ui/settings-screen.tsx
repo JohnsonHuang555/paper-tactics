@@ -1,45 +1,28 @@
 'use client';
+
 /** 設定: defaults for new matches + display. A running match keeps its own settings. */
 import Link from 'next/link';
-import { LOCAL_RULESET_IDS, TURN_TIME_OPTIONS } from '../runtime/match-settings';
-import {
-  ANIMATION_SPEED_LABEL,
-  ANIMATION_SPEEDS,
-  RULESET_LABEL,
-  turnTimeLabel,
-} from './model/preferences';
+import { TURN_TIME_OPTIONS } from '../runtime/match-settings';
+import { ANIMATION_SPEED_LABEL, ANIMATION_SPEEDS, turnTimeLabel } from './model/preferences';
 import { usePreferences } from './use-preferences';
 
 export function SettingsScreen() {
   const [prefs, save, loaded] = usePreferences();
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   return (
-    <div className={`pt ${prefs.reduceMotion ? 'reduce' : ''}`}>
+    <div
+      data-theme="chibi"
+      className={`pt landscape field-guide ${prefs.reduceMotion ? 'reduce' : ''}`}
+    >
       <main className="page">
         <Link href="/" className="btn btn-sm btn-ghost">
+          {' '}
           ← 首頁
         </Link>
         <h1 className="brand" style={{ fontSize: 30, marginTop: 16 }}>
           設定
         </h1>
         <div className="panel" style={{ marginTop: 16, opacity: loaded ? 1 : 0.6 }}>
-          <div className="field" style={{ marginTop: 0 }}>
-            <h3>預設規則版本</h3>
-            <div className="seg">
-              {LOCAL_RULESET_IDS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={prefs.rulesetId === id}
-                  onClick={() => {
-                    save({ ...prefs, rulesetId: id });
-                  }}
-                >
-                  {RULESET_LABEL[id]}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="field">
             <h3>預設回合時間</h3>
             <div className="seg">

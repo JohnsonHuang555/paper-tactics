@@ -1953,3 +1953,179 @@ table.rules td {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+
+.title-screen {
+  text-align: center;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(48px, 9vh, 104px);
+  padding: 64px 16px 90px;
+  position: relative;
+}
+.title-screen h1,
+.muster .brand {
+  font: 900 clamp(56px, 9vw, 128px)/1.14 var(--brush);
+  letter-spacing: 0.09em;
+  color: #201e1a;
+  transform: rotate(-3deg);
+  text-shadow: 0.016em 0.012em currentColor;
+  position: relative;
+}
+.title-screen h1:after {
+  content: '弈';
+  position: absolute;
+  right: -0.8em;
+  bottom: 1.2em;
+  transform: rotate(6deg);
+  font: 700 0.25em/1 var(--serif);
+  color: #fff2cb;
+  padding: 0.15em;
+  border: 1px solid #9c2918;
+  background: #a93520;
+  box-shadow: inset 0 0 0 2px #f4d1a5;
+  letter-spacing: 0;
+}
+.title-screen h1 small {
+  display: block;
+  font:
+    600 clamp(11px, 1.1vw, 16px) Georgia,
+    serif;
+  letter-spacing: 0.58em;
+  margin-top: 1em;
+  text-shadow: none;
+  transform: rotate(3deg);
+}
+.title-screen nav {
+  display: grid;
+  gap: 14px;
+  font: 700 26px var(--brush);
+  letter-spacing: 0.16em;
+}
+.title-screen nav > a,
+.landscape .btn-own {
+  background: var(--ink);
+  color: #fff3d6;
+  clip-path: polygon(
+    1% 16%,
+    7% 12%,
+    2% 9%,
+    27% 4%,
+    72% 6%,
+    98% 0,
+    96% 14%,
+    100% 19%,
+    98% 65%,
+    99% 86%,
+    89% 89%,
+    96% 94%,
+    48% 94%,
+    3% 100%,
+    5% 90%,
+    0 86%,
+    2% 54%,
+    0 27%,
+    6% 20%
+  );
+}
+.title-screen nav > a {
+  padding: 13px 58px 16px;
+  transition: transform 0.18s;
+}
+.title-screen nav > a:first-child,
+.landscape .btn-own {
+  background: #922d20;
+  border: 0;
+}
+.title-screen nav > a:is(:hover, :focus-visible),
+.landscape .btn-own:hover {
+  background: #17434a;
+  transform: scale(1.04);
+}
+.title-screen nav div {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  font-size: 18px;
+  margin-top: 16px;
+}
+.title-screen nav div a:hover {
+  text-decoration: underline;
+}
+.title-screen footer {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.muster {
+  display: grid;
+  align-items: center;
+}
+.muster .page {
+  width: min(590px, 96%);
+  padding: 32px;
+}
+.muster .brand {
+  text-align: center;
+  transform: none;
+  font-size: 44px !important;
+}
+.muster .brand small {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.muster .panel,
+.landscape .vpanel,
+.landscape .vmask {
+  border: 0;
+  border-radius: 0;
+  background: #fff1d5ed;
+  outline: 1px solid #a68855;
+  outline-offset: -7px;
+  box-shadow: 0 8px 26px #4f310f24;
+  padding: 28px;
+}
+.landscape .seg button,
+.landscape .btn:not(.btn-own, .btn-primary) {
+  border-radius: 2px;
+  background: #fff9e970;
+}
+.landscape .seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff5dc;
+}
+.landscape .field h3,
+.landscape .btn-own {
+  font: 700 18px var(--brush);
+}
+.landscape .btn-own {
+  padding: 10px 20px;
+}
+@media (max-width: 760px) {
+  .pt.landscape {
+    background-size: auto 100%;
+    background-attachment: scroll;
+  }
+  .title-screen footer {
+    padding: 0 24px;
+    bottom: 16px;
+  }
+  .title-screen h1 {
+    font-size: 15vw;
+  }
+  .title-screen nav {
+    font-size: 23px;
+  }
+  .muster .page {
+    padding: 18px 8px;
+  }
+  .muster .panel {
+    padding: 22px;
+  }
+  .muster .seg button {
+    padding: 4px 9px;
+  }
+}

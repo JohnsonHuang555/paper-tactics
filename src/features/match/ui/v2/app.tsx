@@ -1,4 +1,5 @@
 'use client';
+import { type Clan, clanFor, clans } from '../model/clans';
 import { useCallback, useEffect, useState } from 'react';
 import { UNIT_TYPES, type UnitType, type Seat } from '../../../../game/domain/unit';
 import { validateCompleteDeployment } from '../../../../game/deployment/army';
@@ -9,12 +10,13 @@ import { requestBrowserV2Ai } from '../../browser/v2-ai-runner';
 import { army, fill, formation, LocalV2Match, type V2Snapshot } from '../../runtime/v2-match';
 import type { MatchMode, TurnTimeLimit } from '../../runtime/match-settings';
 import type { Preferences } from '../model/preferences';
-import { PRESET_NAME, UNIT_NAME } from '../model/text';
+import { PRESET_NAME, UNIT_GLYPH, UNIT_NAME } from '../model/text';
 import { Board } from '../board';
 import { Battle } from './battle';
 import './style.css';
 
 interface Props {
+  clan: Clan;
   mode: MatchMode;
   limit: TurnTimeLimit;
   prefs: Preferences;
@@ -33,7 +35,7 @@ export function V2App(p: Props) {
     />
   );
 }
-function Session({ mode, limit, prefs, home, setup, again }: Props & { again: () => void }) {
+function Session({ clan, mode, limit, prefs, home, setup, again }: Props & { again: () => void }) {
   const [game] = useState(
     () =>
       new LocalV2Match({
@@ -76,15 +78,16 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
       cancel?.();
     };
   }, [game, s.revision, s.ai, refresh, prefs.animationSpeed]);
-  const name = (seat: Seat) =>
-    mode === 'HOT_SEAT' ? (seat === 0 ? '玩家一' : '玩家二') : seat === 0 ? '我方' : '電腦';
+  const name = (seat: Seat) => clans[clanFor(clan, seat)];
   const v = s.view;
   const fast = prefs.animationSpeed === 'FAST';
   const simple =
     prefs.reduceMotion || prefs.animationSpeed === 'OFF' || prefs.animationSpeed === 'SIMPLE';
   return (
     <main
-      className={`pt vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      className={`pt landscape vtwo ${simple ? 'reduce' : ''} ${fast ? 'quick' : ''}`}
+      data-theme="chibi"
+      data-own={clanFor(clan, s.viewer)}
       data-ruleset="v2.0"
       data-stage={s.stage}
     >
@@ -97,9 +100,7 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
         >
           ← 主選單
         </button>
-        <strong>
-          紙上談兵 <small>V2.0</small>
-        </strong>
+        <strong>貓賀與狗賀</strong>
         <a target="_blank" rel="noreferrer" href="/rules/v2">
           規則 ↗
         </a>
@@ -135,7 +136,9 @@ function Session({ mode, limit, prefs, home, setup, again }: Props & { again: ()
       {s.covered ? (
         <section className="vmask panel">
           <small>本機雙人 · 換手</small>
-          <h1>請交給{name(s.seat)}</h1>
+          <h1>
+            請交給{s.seat === 0 ? '玩家一' : '玩家二'} · {name(s.seat)}
+          </h1>
           <p>確認前，雙方手牌與佈陣均不顯示。</p>
           <button
             className="btn btn-own"
@@ -232,7 +235,12 @@ function Deploy({
                 pick(k);
               }}
             >
-              {UNIT_NAME[k]} · {rules.units[k].cost}
+              <span className="tool-token" aria-hidden>
+                {UNIT_GLYPH[k]}
+              </span>
+              <span>
+                {UNIT_NAME[k]} · {rules.units[k].cost}
+              </span>
             </button>
           ))}
           <button
@@ -265,7 +273,7 @@ function Deploy({
         <p role="status">{message || '時間到會自動補足。鎖定後無法變更。'}</p>
         <div className="vrow">
           <button className="btn" onClick={setup}>
-            返回設定
+            重選陣營
           </button>
           <button
             data-lock
