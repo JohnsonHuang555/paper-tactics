@@ -4,6 +4,7 @@ import type { Seat, Unit, UnitType } from '../../domain/unit';
 import { isImplementedCardIdV2, type CardIdV2, type ImplementedCardIdV2 } from '../config/card-ids';
 import type { RulesetV2 } from '../config/ruleset-v2';
 import { drawBatchV2 } from '../deck/draw';
+import { scoutV2 } from '../engine/scout';
 import { errV2, type GameErrorV2 } from '../domain/error';
 import type { CardInstanceV2, GameStateV2 } from '../domain/state';
 import {
@@ -55,7 +56,7 @@ export interface DrawPreviewSpec {
 }
 
 /**
- * An IMPLEMENTED card definition (30 cards after V2-C.3a). `run` parses its own
+ * An IMPLEMENTED card definition (31 cards after V2-C.3b). `run` parses its own
  * parameter schema and resolves on the working copy; it returns an error (whole card rejected)
  * or null.
  */
@@ -544,6 +545,14 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
     (w, rules, seat) => drawCards(w, rules, seat, rules.cardValues.militaryOrderDraw),
     { draw: { drawCount: (r) => r.cardValues.militaryOrderDraw } },
   ),
+  SCOUT: define('SCOUT', 'NONE', 'HIDDEN', parseNoParams, (w, _rules, seat) => {
+    const source = w.events.find((e) => e.type === 'CARD_PLAYED');
+    if (source === undefined || source.type !== 'CARD_PLAYED') {
+      return errV2('INVALID_STATE', 'missing SCOUT source');
+    }
+    scoutV2(w, seat, source.card.id);
+    return null;
+  }),
   REGROUP: define(
     'REGROUP',
     'DISCARDS',
@@ -740,7 +749,7 @@ const CORE: Readonly<Record<ImplementedCardIdV2, CardDefinitionV2>> = Object.fre
 
 /**
  * F13: the registry is a total record over the IMPLEMENTED ids only. Any other `CardIdV2`
- * (the 6 cards left after V2-C.3a: SCOUT and the 5 disasters) has no definition: lookups return null, the deck validation rejects
+ * (the 5 disaster cards left after V2-C.3b) has no definition: lookups return null, the deck validation rejects
  * it and the legal enumeration never produces it.
  */
 export function getCardDefinitionV2(id: CardIdV2): CardDefinitionV2 | null {
