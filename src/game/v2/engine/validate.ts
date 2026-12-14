@@ -31,6 +31,25 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
   // phase / result consistency
   if (s.phase === 'BATTLE' && s.result !== null) issues.push('BATTLE state carries a result');
   if (s.phase === 'FINISHED' && s.result === null) issues.push('FINISHED state has no result');
+  const choice = s.pendingChoice;
+  if ((s.turn.phase === 'CARD_CHOICE') !== (choice !== null)) {
+    issues.push('choice phase mismatch');
+  }
+  if (choice !== null) {
+    if (s.phase !== 'BATTLE' || choice.seat !== s.turn.activeSeat) {
+      issues.push('invalid pending choice owner or phase');
+    }
+    if (choice.options.length < 1 || choice.options.length > 3 || choice.selectable.length < 1) {
+      issues.push('invalid pending choice options');
+    }
+    if (new Set(choice.selectable).size !== choice.selectable.length ||
+      choice.selectable.some((id) => !choice.options.some((c) => c.id === id))) {
+      issues.push('invalid selectable ids');
+    }
+    if (!s.players[choice.seat].discardPile.some((c) => c.id === choice.sourceCardId && c.definitionId === 'SCOUT')) {
+      issues.push('missing SCOUT source');
+    }
+  }
   // cards
   const ids = new Set<string>();
   // V2-C.2: the largest shield any card grants (STRONGHOLD 3)
@@ -42,7 +61,12 @@ export function validateStateV2(s: GameStateV2, rules: RulesetV2, deckSize: numb
   );
   for (const seat of SEATS) {
     const p = s.players[seat];
-    const all = [...p.deck, ...p.hand, ...p.discardPile];
+    const all = [
+      ...p.deck,
+      ...p.hand,
+      ...p.discardPile,
+      ...(choice?.seat === seat ? choice.options : []),
+    ];
     if (all.length !== deckSize) {
       issues.push(`seat ${seat} holds ${String(all.length)} cards, expected ${String(deckSize)}`);
     }
@@ -167,7 +191,12 @@ export function cardConservationIssues(before: GameStateV2, after: GameStateV2):
   const key = (s: GameStateV2) =>
     SEATS.map((seat) => {
       const p = s.players[seat];
-      return [...p.deck, ...p.hand, ...p.discardPile]
+      return [
+        ...p.deck,
+        ...p.hand,
+        ...p.discardPile,
+        ...(s.pendingChoice?.seat === seat ? s.pendingChoice.options : []),
+      ]
         .map((c: CardInstanceV2) => `${c.id}:${c.definitionId}`)
         .sort()
         .join(',');
