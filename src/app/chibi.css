@@ -507,7 +507,7 @@
 .illustration {
   display: block;
   background-image: url('/heroes.webp');
-  background-size: 400% 300%;
+  background-size: 400% 400%;
   background-position: 0 0;
   aspect-ratio: 1;
 }
@@ -520,7 +520,7 @@
 }
 .pt.vtwo[data-own='cat'] .vstrip:first-child b:before,
 .pt.vtwo[data-own='dog'] .vstrip:last-child b:before {
-  background-position: 100% 50%;
+  background-position: 0 66.667%;
 }
 .pt.vtwo[data-own] .vtile .illustration {
   width: min(100%, 68px);
@@ -532,35 +532,41 @@
   margin-right: 8px;
   border-radius: 9px;
 }
-.ATTACK .illustration {
-  background-position: 33.333% 0;
+[data-own] .illustration {
+  background-position: var(--col, 0%) var(--row, 0%);
 }
-.DEFENSE .illustration {
-  background-position: 66.667% 0;
+[data-own='dog'] {
+  --row: 66.667%;
 }
-.TACTIC .illustration {
-  background-position: 100% 0;
+.MOVE {
+  --col: 33.333%;
 }
-.RESOURCE .illustration {
-  background-position: 0 50%;
+:is([data-card='MOBILIZE'], [data-card-art='MOBILIZE']) {
+  --col: 0%;
 }
-.DISASTER .illustration {
-  background-position: 66.667% 50%;
+.ATTACK {
+  --col: 66.667%;
 }
-[data-own='dog'] .illustration {
-  background-position: 100% 50%;
+.DEFENSE {
+  --col: 100%;
 }
-[data-own='dog'] .DEFENSE .illustration {
-  background-position: 0 100%;
+:is(.TACTIC, .RESOURCE, .DISASTER) {
+  --row: 33.333%;
 }
-[data-own='dog'] .TACTIC .illustration {
-  background-position: 33.333% 100%;
+[data-own='dog'] :is(.TACTIC, .RESOURCE, .DISASTER) {
+  --row: 100%;
 }
-[data-own='dog'] .RESOURCE .illustration {
-  background-position: 66.667% 100%;
+.TACTIC {
+  --col: 33.333%;
 }
-[data-own='dog'] .DISASTER .illustration {
-  background-position: 100% 100%;
+.RESOURCE {
+  --col: 66.667%;
+}
+.DISASTER {
+  --col: 100%;
+}
+:is([data-card='SCOUT'], [data-card-art='SCOUT']) {
+  --col: 0%;
 }
 @media (max-width: 960px) {
   .pt.vtwo[data-own] .vstrip b:before {

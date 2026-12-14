@@ -24,6 +24,7 @@ type Props = {
   seconds: number | null;
 };
 export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
+  const [folded, fold] = useState(false);
   const [selected, select] = useState('');
   const [partial, setPartial] = useState<CardChoiceV2[]>([]);
   const [history, showHistory] = useState(false);
@@ -187,7 +188,17 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
       : plan && !plan.next.partialValid
         ? '目前沒有合法目標'
         : '';
-  const reset = (id = '') => {
+  const prompt =
+    unavailable ||
+    [
+      instruction,
+      plan?.next.canFinish ? (instruction ? '也可直接出牌' : '確認後出牌') : '',
+      details,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const reset = (id = '', keepOpen = false) => {
+    fold(id !== '' && !keepOpen);
     select(id);
     setPartial([]);
   };
@@ -195,7 +206,11 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
     if (window.confirm('確定要投降嗎？')) send({ type: 'SURRENDER', seat, expectedStateVersion });
   };
   return (
-    <div className={s.stage === 'BATTLE' ? 'tableau' : 'vgrid'}>
+    <div
+      data-folded={folded}
+      data-selected={!!card}
+      className={s.stage === 'BATTLE' ? 'tableau' : 'vgrid'}
+    >
       <div className="vmap" ref={map}>
         <div className="vstrip">
           <b>{name(seat === 0 ? 1 : 0)}</b>
@@ -325,25 +340,35 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                 <em>臨時 +{current.currentAP - current.maxAP}</em>
               )}
             </div>
-            {v.statuses.map((x) =>
-              x.kind === 'FOG' ? <p key={x.seat}>{name(x.seat)}迷霧 · 弓兵射程 2</p> : null,
-            )}
-            {v.loneKing.deadline.map((n, i) =>
-              n === null ? null : (
-                <p className="urgent" key={i}>
-                  {name(i === 0 ? 0 : 1)}孤王 · 第 {n} 回合結束判負
-                </p>
-              ),
-            )}
+            <button
+              className="hand-switch"
+              aria-controls="hand"
+              aria-expanded={!folded}
+              onClick={() => {
+                fold(!folded);
+              }}
+            >
+              {folded ? '展開' : '收合'}手牌 · {v.hand.length} {folded ? '▴' : '▾'}
+            </button>
             <div className="vnotes" aria-live="polite">
+              {v.statuses.map((x) =>
+                x.kind === 'FOG' ? <p key={x.seat}>{name(x.seat)}迷霧 · 弓兵射程 2</p> : null,
+              )}
+              {v.loneKing.deadline.map((n, i) =>
+                n === null ? null : (
+                  <p className="urgent" key={i}>
+                    {name(i === 0 ? 0 : 1)}孤王 · 第 {n} 回合結束判負
+                  </p>
+                ),
+              )}
               {(mine.consecutiveAfkTimeouts >= 2 || v.noProgressTurnCount >= 17) && (
                 <strong className="urgent">
                   閒置 {mine.consecutiveAfkTimeouts}/3 · 無損 {v.noProgressTurnCount}/20 ·{' '}
                 </strong>
               )}
-              {notes.join(' ') || '選擇手牌開始行動'}
+              {card && !folded ? prompt : notes.join(' ') || '選擇手牌開始行動'}
             </div>
-            <div className="vhand">
+            <div id="hand" className="vhand">
               {v.hand.map((c, index) => {
                 const meta = cards[c.definitionId];
                 const discard = partial.some(
@@ -388,15 +413,15 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                         setPartial([...partial, { kind: 'HAND_CARD', cardInstanceId: c.id }]);
                         return;
                       }
-                      reset(active ? '' : c.id);
+                      reset(active ? '' : c.id, c.definitionId === 'REGROUP');
                     }}
                   >
                     <span>
                       <b>{meta.ap}</b>
-                      {discard ? '棄置' : category[meta.category]}
+                      {discard && <em>棄置</em>}
                     </span>
                     <i aria-hidden="true" className="illustration" />
-                    <strong>{meta.name}</strong>
+                    <strong data-long={meta.name.length >= 4}>{meta.name}</strong>
                   </button>
                 );
               })}
@@ -404,33 +429,29 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
             <div className="vdetail">
               {card && info ? (
                 <>
-                  <b>
-                    {info.name} · {category[info.category]} · {info.ap} AP
-                  </b>
-                  {effects[card.definitionId]}
-                  <p>
-                    {unavailable ||
-                      [
-                        instruction,
-                        plan?.next.canFinish ? (instruction ? '也可直接出牌' : '確認後出牌') : '',
-                        details,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                  </p>
-                  {plan?.lines.map((l) => (
-                    <button
-                      className="btn btn-sm"
-                      key={l.axis + String(l.index)}
-                      onClick={() => {
-                        setPartial([...partial, l]);
-                      }}
-                    >
-                      {l.axis === 'ROW'
-                        ? '第 ' + String(l.index + 1) + ' 行'
-                        : String.fromCharCode(65 + l.index) + ' 列'}
-                    </button>
-                  ))}
+                  <div className={`focus-card ${info.category}`} data-card-art={card.definitionId}>
+                    <i className="illustration" aria-hidden="true" />
+                  </div>
+                  <div className="focus-copy">
+                    <b>
+                      {info.name} · {category[info.category]} · {info.ap} AP
+                    </b>
+                    <p className="instruction">{prompt}</p>
+                    <div className="effect">{effects[card.definitionId]}</div>
+                    {plan?.lines.map((l) => (
+                      <button
+                        className="btn btn-sm"
+                        key={l.axis + String(l.index)}
+                        onClick={() => {
+                          setPartial([...partial, l]);
+                        }}
+                      >
+                        {l.axis === 'ROW'
+                          ? '第 ' + String(l.index + 1) + ' 行'
+                          : String.fromCharCode(65 + l.index) + ' 列'}
+                      </button>
+                    ))}
+                  </div>
                 </>
               ) : s.ai ? (
                 '電腦正在決定下一步…'
@@ -508,6 +529,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                     const ok = choice.selectable.includes(c.id);
                     return (
                       <button
+                        data-card-art={c.definitionId}
                         className={`vpick ${cards[c.definitionId].category}`}
                         key={c.id}
                         disabled={!ok}
@@ -543,13 +565,14 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
           <div className="vcurtain">
             <section className="panel vpanel" role="dialog" aria-label="牌堆">
               <h2>牌堆</h2>
+              <p>{notes.join(' · ')}</p>
               <p className="small muted">
                 無生命損失 {v.noProgressTurnCount} / 20 連續閒置 {mine.consecutiveAfkTimeouts} / 3
               </p>
               {v.players.map((p, i) => (
                 <p key={i}>
-                  {name(i === 0 ? 0 : 1)}棄牌 {p.discards.length} ·{' '}
-                  {p.discards.map((id) => cards[id].name).join('、') || '無'}
+                  {name(i === 0 ? 0 : 1)} · 手牌 {p.handCount} · 牌庫 {p.deckCount} · 棄牌{' '}
+                  {p.discards.length} · {p.discards.map((id) => cards[id].name).join('、') || '無'}
                 </p>
               ))}
               <button
