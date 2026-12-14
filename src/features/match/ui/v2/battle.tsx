@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useRef, useLayoutEffect } from 'react';
+import { useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import type { Seat } from '../../../../game/domain/unit';
 import {
   CARD_CATALOG_V2 as cards,
@@ -22,12 +22,31 @@ type Props = {
   again: () => void;
   setup: () => void;
   seconds: number | null;
+  history: boolean;
+  showHistory: (open: boolean) => void;
 };
-export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
+export function Battle({ s, v, name, send, again, setup, seconds, history, showHistory }: Props) {
+  const [notice, notify] = useState(true);
+  const hand = useRef<HTMLDivElement>(null);
+  const played = s.events.find((e) => e.type === 'CARD_PLAYED');
+  const fresh = v.hand.filter((c) => s.acquired.some((a) => a.id === c.id));
+  useLayoutEffect(() => {
+    const tray = hand.current;
+    if (tray && s.acquired.length) tray.scrollLeft = tray.scrollWidth;
+  }, [s.acquired]);
+  useEffect(() => {
+    if (!s.acquired.length) return;
+    const timer = setTimeout(() => {
+      notify(false);
+    }, 4800);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [s.acquired]);
   const [folded, fold] = useState(false);
   const [selected, select] = useState('');
   const [partial, setPartial] = useState<CardChoiceV2[]>([]);
-  const [history, showHistory] = useState(false);
+
   const seat = s.viewer;
   const actor = v.turn.activeSeat;
   const mine = v.players[seat];
@@ -88,7 +107,9 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
         ...(tags.get(x.unitId) ?? []),
         { text: x.kind === 'VALOR' ? '勇' : '凍' },
       ]);
-  const notes = eventNotes(s.events.filter((e) => e.type !== 'CARDS_DRAWN' || e.seat === seat));
+  const turnStart = s.events.findIndex((e) => e.type === 'TURN_STARTED');
+  const recent = v.turn.turnNumber === 1 && turnStart >= 0 ? s.events.slice(turnStart) : s.events;
+  const notes = eventNotes(recent.filter((e) => e.type !== 'CARDS_DRAWN' || e.seat === seat));
   const map = useRef<HTMLDivElement>(null);
   // Effects are disposable. The committed board stays interactive even if the browser
   // drops a frame, suspends a tab or never dispatches animationend.
@@ -103,7 +124,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
     )
       return;
     const animations: Animation[] = [];
-    const duration = root.closest('.quick') ? 145 : 310;
+    const duration = root.closest('.quick') ? 260 : 530;
     const pieces = Array.from(root.querySelectorAll<HTMLElement>('[data-unit]'));
     const piece = (id: string) =>
       pieces.find((el) => el.dataset['unit'] === id)?.querySelector('.piece');
@@ -117,37 +138,83 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
         : '0px 0px';
     };
     let delay = 0;
+    const moved = new Set<string>();
     for (const e of s.events) {
       if (e.type === 'UNIT_MOVED' || e.type === 'UNITS_SWAPPED') {
         for (const id of e.type === 'UNIT_MOVED' ? [e.unitId] : e.unitIds) {
           const el = piece(id);
-          const from = s.before.find((u) => u.id === id)?.position;
-          if (el && from)
+          const from =
+            e.type === 'UNIT_MOVED' ? e.from : s.before.find((u) => u.id === id)?.position;
+          const to = e.type === 'UNIT_MOVED' ? e.to : e.positions[e.unitIds[0] === id ? 0 : 1];
+          if (el && from) {
             animations.push(
-              el.animate([{ translate: offset(id, from, 1) }, { translate: '0px 0px' }], {
+              el.animate([{ translate: offset(id, from, 1) }, { translate: offset(id, to, 1) }], {
                 duration,
                 easing: 'ease-out',
                 delay,
-                fill: 'backwards',
+                fill:
+                  moved.has(id) ||
+                  s.events.some(
+                    (x) =>
+                      x.type === 'UNIT_ATTACKED' &&
+                      x.attackerId === id &&
+                      s.events.indexOf(x) < s.events.indexOf(e),
+                  )
+                    ? 'none'
+                    : 'backwards',
               }),
             );
+            moved.add(id);
+          }
         }
-        delay = duration;
-      } else if (e.type === 'UNIT_ATTACKED') {
+        delay += duration;
+      } else if (e.type === 'UNIT_ATTACKED' || e.type === 'FIXED_DAMAGE') {
+        const victim = piece(e.targetId);
+        if (victim)
+          animations.push(
+            victim.animate(
+              [
+                { translate: '0px 0px' },
+                { translate: '-4px 0px', filter: 'brightness(1.9)' },
+                { translate: '4px 0px' },
+                { translate: '-2px 0px' },
+                { translate: '0px 0px' },
+              ],
+              { duration: duration * 0.7, delay: delay + duration * 0.4 },
+            ),
+          );
+        if (e.type === 'FIXED_DAMAGE') continue;
         const el = piece(e.attackerId);
         const target = s.before.find((u) => u.id === e.targetId);
+        const start = s.before.find((u) => u.id === e.attackerId)?.position;
+        const origin =
+          start && !moved.has(e.attackerId) ? offset(e.attackerId, start, 1) : '0px 0px';
         if (el && target)
           animations.push(
             el.animate(
               [
-                { translate: '0px 0px' },
+                { translate: origin },
                 { translate: offset(e.attackerId, target.position, 0.18) },
-                { translate: '0px 0px' },
+                { translate: origin },
               ],
               { duration, delay },
             ),
           );
-        delay = duration;
+        delay += duration;
+      } else if (
+        e.type === 'UNIT_HEALED' ||
+        e.type === 'SHIELD_GAINED' ||
+        e.type === 'FROST_APPLIED' ||
+        e.type === 'VALOR_GAINED'
+      ) {
+        const el = piece(e.unitId);
+        if (el)
+          animations.push(
+            el.animate([{ scale: 1 }, { scale: 1.16, filter: 'brightness(1.5)' }, { scale: 1 }], {
+              duration,
+              delay,
+            }),
+          );
       }
     }
     const cancel = () => {
@@ -197,7 +264,13 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
     ]
       .filter(Boolean)
       .join(' · ');
+  const effectDelay = (index: number) =>
+    String(
+      s.events.slice(0, index).filter((x) => x.type === 'UNIT_ATTACKED' || x.type === 'UNIT_MOVED')
+        .length * 0.4,
+    ) + 's';
   const reset = (id = '', keepOpen = false) => {
+    notify(false);
     fold(id !== '' && !keepOpen);
     select(id);
     setPartial([]);
@@ -222,7 +295,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               showHistory(!history);
             }}
           >
-            查看牌堆
+            戰況紀錄
           </button>
         </div>
         <Board
@@ -237,6 +310,39 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
           }}
           overlay={
             <div className="vfx" aria-hidden>
+              <svg className="battle-trails" viewBox="0 0 7 7">
+                {s.events.map((e, i) => {
+                  if (e.type !== 'UNIT_MOVED' && e.type !== 'UNIT_ATTACKED') return null;
+                  const move = e.type === 'UNIT_MOVED';
+                  const lastMove = move
+                    ? undefined
+                    : s.events
+                        .slice(0, i)
+                        .reverse()
+                        .find((x) => x.type === 'UNIT_MOVED' && x.unitId === e.attackerId);
+                  const origin = move
+                    ? e.from
+                    : lastMove?.type === 'UNIT_MOVED'
+                      ? lastMove.to
+                      : s.before.find((u) => u.id === e.attackerId)?.position;
+                  const target = move ? e.to : s.before.find((u) => u.id === e.targetId)?.position;
+                  if (!origin || !target) return null;
+                  const a = toScreen(origin, seat, { width: 7, height: 7 });
+                  const b = toScreen(target, seat, { width: 7, height: 7 });
+                  return (
+                    <line
+                      key={i}
+                      x1={a.col + 0.5}
+                      y1={a.row + 0.5}
+                      x2={b.col + 0.5}
+                      y2={b.row + 0.5}
+                      pathLength="1"
+                      stroke={move ? '#007e73' : '#ef3c12'}
+                      style={{ animationDelay: effectDelay(i) }}
+                    />
+                  );
+                })}
+              </svg>
               {s.events.map((e, i) => {
                 const hit = e.type === 'FIXED_DAMAGE' || e.type === 'UNIT_ATTACKED';
                 const id = hit ? e.targetId : 'unitId' in e ? e.unitId : null;
@@ -258,7 +364,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                     : e.type === 'UNIT_HEALED'
                       ? '+' + String(e.amount)
                       : e.type === 'SHIELD_GAINED'
-                        ? '盾'
+                        ? '盾 +' + String(e.shield)
                         : e.type === 'FROST_APPLIED'
                           ? '凍'
                           : e.type === 'VALOR_GAINED'
@@ -267,7 +373,9 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                 return label ? (
                   <b
                     key={i}
+                    className={hit ? 'damage' : e.type === 'UNIT_MOVED' ? 'move' : 'boost'}
                     style={{
+                      animationDelay: effectDelay(i),
                       left: String(((cell.col + 0.5) * 100) / 7) + '%',
                       top: String(((cell.row + 0.5) * 100) / 7) + '%',
                     }}
@@ -289,7 +397,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               showHistory(!history);
             }}
           >
-            查看牌堆
+            戰況紀錄
           </button>
         </div>
       </div>
@@ -345,6 +453,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
               aria-controls="hand"
               aria-expanded={!folded}
               onClick={() => {
+                notify(false);
                 fold(!folded);
               }}
             >
@@ -366,9 +475,17 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                   閒置 {mine.consecutiveAfkTimeouts}/3 · 無損 {v.noProgressTurnCount}/20 ·{' '}
                 </strong>
               )}
-              {card && !folded ? prompt : notes.join(' ') || '選擇手牌開始行動'}
+              {card && !folded
+                ? prompt
+                : [
+                    played ? name(played.seat) : '',
+                    ...notes,
+                    ...fresh.map((c) => cards[c.definitionId].name),
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || '選擇手牌開始行動'}
             </div>
-            <div id="hand" className="vhand">
+            <div ref={hand} id="hand" className="vhand">
               {v.hand.map((c, index) => {
                 const meta = cards[c.definitionId];
                 const discard = partial.some(
@@ -380,6 +497,7 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                   <button
                     key={c.id}
                     data-card={c.definitionId}
+                    data-new={fresh.some((a) => a.id === c.id)}
                     style={
                       {
                         '--angle': String((index - (v.hand.length - 1) / 2) * 2) + 'deg',
@@ -426,6 +544,64 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
                 );
               })}
             </div>
+            {notice && !folded && !choice && playing && fresh.length > 0 && (
+              <div
+                className="draw-pop"
+                data-multi={fresh.length > 1}
+                role="group"
+                aria-label="獲得手牌"
+              >
+                <b role="status">
+                  {s.events.some((e) => e.type === 'CARD_TAKEN') ? '選入' : '抽到'}
+                  <span className="sr-only">
+                    {fresh.map((c) => cards[c.definitionId].name).join('、')}
+                  </span>
+                </b>
+                {fresh.map((c) => {
+                  const meta = cards[c.definitionId];
+                  return (
+                    <button
+                      key={c.id}
+                      className={'draw-option ' + meta.category}
+                      data-card-art={c.definitionId}
+                      onClick={() => {
+                        reset(c.id, c.definitionId === 'REGROUP');
+                      }}
+                    >
+                      <i className="illustration" aria-hidden="true" />
+                      <span>
+                        {meta.name}
+                        <small>{meta.ap} AP</small>
+                      </span>
+                    </button>
+                  );
+                })}
+                <button
+                  className="close-draw"
+                  aria-label="收起新牌"
+                  onClick={() => {
+                    notify(false);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            )}
+            {s.ai && played && !folded && (
+              <div className="draw-pop opponent-play" role="status">
+                <i
+                  aria-hidden="true"
+                  className={'illustration ' + cards[played.definitionId].category}
+                  data-card-art={played.definitionId}
+                />
+                <div>
+                  <b>
+                    {name(played.seat)}出牌 · {cards[played.definitionId].name}
+                  </b>
+                  <p>{notes.slice(1).join(' · ') || effects[played.definitionId]}</p>
+                </div>
+              </div>
+            )}
             <div className="vdetail">
               {card && info ? (
                 <>
@@ -563,9 +739,23 @@ export function Battle({ s, v, name, send, again, setup, seconds }: Props) {
         )}
         {history && (
           <div className="vcurtain">
-            <section className="panel vpanel" role="dialog" aria-label="牌堆">
-              <h2>牌堆</h2>
-              <p>{notes.join(' · ')}</p>
+            <section className="panel vpanel" role="dialog" aria-label="戰況紀錄">
+              <h2>戰況紀錄</h2>
+              <ol className="turn-log">
+                {s.log.map((line, i) => (
+                  <li key={i}>
+                    <b>
+                      第 {line.turn} 回合 · {name(line.seat)}
+                    </b>
+                    <p>
+                      {eventNotes(
+                        line.events.filter((e) => e.type !== 'CARDS_DRAWN' || e.seat === line.seat),
+                      ).join(' · ')}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <h3>牌堆</h3>
               <p className="small muted">
                 無生命損失 {v.noProgressTurnCount} / 20 連續閒置 {mine.consecutiveAfkTimeouts} / 3
               </p>

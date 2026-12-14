@@ -14,11 +14,13 @@ import {
   projectEventV2,
   projectPlayerStateV2,
   type GameStateV2,
+  type GameEventV2,
+  type TimeoutCommandV2,
   type ProjectedEventV2,
   type GameActionV2,
   type ResultV2,
 } from '../../../game/v2';
-import type { TurnTimeLimit, MatchMode } from './match-settings';
+import { TURN_TIME_OPTIONS, type TurnTimeLimit, type MatchMode } from './match-settings';
 import type { Clock } from './time-source';
 import type { V2AiAnswer } from './v2-ai-runner';
 
@@ -49,6 +51,19 @@ export interface SessionOptions {
   readonly matchId: string;
 }
 
+type Command = GameActionV2 | TimeoutCommandV2;
+interface Save {
+  mode: MatchMode;
+  seed: number;
+  matchId: string;
+  limit: TurnTimeLimit;
+  stage: Stage;
+  seat: Seat;
+  expires: number | null;
+  formations: LocalV2Match['formations'];
+  commands: Command[];
+}
+
 /** Authority stays here. Public snapshots never include either deck, seed or unconfirmed hand. */
 export class LocalV2Match {
   private stage: Stage = 'DEPLOY';
@@ -62,11 +77,93 @@ export class LocalV2Match {
   ];
   private state: GameStateV2 | null = null;
   private before: readonly Unit[] = [];
-  private events: ProjectedEventV2[] = [];
+  private events: GameEventV2[] = [];
+  private readonly commands: Command[] = [];
+  private readonly log: { turn: number; seat: Seat; events: ProjectedEventV2[] }[] = [];
   private readonly hot: boolean;
   constructor(private readonly options: SessionOptions) {
     this.hot = options.mode === 'HOT_SEAT';
     this.deadline = this.after(rules.deployment.durationSeconds);
+  }
+  // Host-only save. Rebuild via the same rules, never trust a serialized board or hand.
+  save(now: number) {
+    if (this.stage === 'FINISHED') return null;
+    const { mode, seed, matchId, limit } = this.options;
+    return JSON.stringify({
+      mode,
+      seed,
+      matchId,
+      limit,
+      stage: this.stage,
+      seat: this.seat,
+      expires:
+        this.deadline === null ? null : now + Math.max(0, this.deadline - this.options.clock.now()),
+      formations: this.formations,
+      commands: this.commands,
+    } satisfies Save);
+  }
+  static resume(raw: string, mode: MatchMode, clock: Clock, now: number): LocalV2Match | null {
+    try {
+      const d = JSON.parse(raw) as Save;
+      const limit = TURN_TIME_OPTIONS.find((t) => JSON.stringify(t) === JSON.stringify(d.limit));
+      if (
+        !limit ||
+        d.mode !== mode ||
+        !Number.isInteger(d.seed) ||
+        typeof d.matchId !== 'string' ||
+        ![0, 1].includes(d.seat) ||
+        !Array.isArray(d.commands) ||
+        d.commands.length > 1024 ||
+        !['DEPLOY', 'REVEAL', 'BATTLE'].includes(d.stage)
+      )
+        return null;
+      const game = new LocalV2Match({ clock, mode, limit, seed: d.seed, matchId: d.matchId });
+      for (const seat of [0, 1] as const) {
+        const placements = d.formations[seat];
+        const check =
+          d.stage === 'DEPLOY' && seat >= d.seat
+            ? validatePartialDeployment
+            : validateCompleteDeployment;
+        if (check(army(seat, placements), rules, seat).length) return null;
+        game.formations[seat] = placements;
+      }
+      if (d.stage === 'DEPLOY') {
+        if (d.commands.length || (!game.hot && d.seat === 1)) return null;
+        game.seat = d.seat;
+      } else {
+        game.seat = game.hot ? 1 : 0;
+        game.finishDeployment();
+        if (d.stage === 'REVEAL' && d.commands.length) return null;
+        game.stage = d.stage;
+        for (const a of d.commands) {
+          const state = game.state;
+          if (
+            !state ||
+            !game.commit(
+              a.type === 'TIMEOUT'
+                ? V2_ADAPTER.applyTimeout(rules, state, a)
+                : V2_ADAPTER.applyAction(rules, state, a),
+              a,
+            )
+          )
+            return null;
+        }
+        if (game.state?.result !== null || game.seat !== d.seat) return null;
+      }
+      const untimed = d.stage === 'BATTLE' && limit.kind === 'UNLIMITED';
+      const awaitingDeployment =
+        d.stage === 'DEPLOY' && game.hot && d.seat === 1 && d.expires === null;
+      if (untimed || awaitingDeployment) game.deadline = null;
+      else {
+        if (d.expires === null || !Number.isFinite(d.expires)) return null;
+        game.deadline = clock.now() + Math.max(0, d.expires - now);
+      }
+      game.covered = game.hot && d.stage !== 'REVEAL';
+      game.tick();
+      return game;
+    } catch {
+      return null;
+    }
   }
   private after(seconds: number) {
     return this.options.clock.now() + seconds * 1000;
@@ -96,7 +193,22 @@ export class LocalV2Match {
           ? projectPlayerStateV2(this.state, masked ? 'SPECTATOR' : viewer)
           : null,
       before: masked ? [] : this.before,
-      events: masked ? [] : this.events,
+      events: masked ? [] : this.events.map((e) => projectEventV2(e, 'SPECTATOR')),
+      log: this.covered ? [] : this.log.slice(),
+      acquired: masked
+        ? []
+        : this.events
+            .slice(
+              Math.max(
+                0,
+                this.events.findIndex((e) => e.type === 'TURN_STARTED'),
+              ),
+            )
+            .flatMap((e) => {
+              if (e.type === 'CARDS_DRAWN' && e.seat === viewer) return e.cards;
+              if (e.type === 'CARD_TAKEN' && e.seat === viewer) return [e.card];
+              return [];
+            }),
     };
   }
   private current(revision: number) {
@@ -105,7 +217,8 @@ export class LocalV2Match {
   confirm(revision: number) {
     if (!this.current(revision) || !this.covered) return false;
     this.covered = false;
-    if (this.stage === 'DEPLOY') this.deadline = this.after(rules.deployment.durationSeconds);
+    if (this.stage === 'DEPLOY' && this.deadline === null)
+      this.deadline = this.after(rules.deployment.durationSeconds);
     this.revision++;
     return true;
   }
@@ -154,18 +267,27 @@ export class LocalV2Match {
     if (!r.ok) throw new Error(r.error.message);
     this.state = r.state;
     this.seat = r.state.turn.activeSeat;
-    this.events = r.events.map((e) => projectEventV2(e, 'SPECTATOR'));
+    this.events = [...r.events];
     this.stage = 'REVEAL';
     this.deadline = this.after(rules.deployment.revealSeconds);
   }
-  private commit(r: ResultV2) {
+  private commit(r: ResultV2, command: Command) {
     if (!r.ok) return false;
+    this.commands.push(command);
+    if (this.state) {
+      this.log.unshift({
+        turn: this.state.turn.turnNumber,
+        seat: this.seat,
+        events: r.events.map((e) => projectEventV2(e, 'SPECTATOR')),
+      });
+      if (this.log.length > 16) this.log.pop();
+    }
     this.before = this.state?.units ?? [];
     const switched = r.state.turn.turnNumber !== this.state?.turn.turnNumber;
     this.state = r.state;
     this.seat = r.state.turn.activeSeat;
     this.revision++;
-    this.events = r.events.map((e) => projectEventV2(e, 'SPECTATOR'));
+    this.events = [...r.events];
     if (r.state.result !== null) {
       this.stage = 'FINISHED';
       this.covered = false;
@@ -187,7 +309,7 @@ export class LocalV2Match {
       action.expectedStateVersion !== this.state.stateVersion
     )
       return false;
-    return this.commit(V2_ADAPTER.applyAction(rules, this.state, action));
+    return this.commit(V2_ADAPTER.applyAction(rules, this.state, action), action);
   }
   startAI(
     revision: number,
@@ -216,7 +338,10 @@ export class LocalV2Match {
         this.state.stateVersion === answer.stateVersion &&
         answer.decision
       ) {
-        this.commit(V2_ADAPTER.applyAction(rules, this.state, answer.decision.action));
+        this.commit(
+          V2_ADAPTER.applyAction(rules, this.state, answer.decision.action),
+          answer.decision.action,
+        );
       }
       refresh();
     });
@@ -240,14 +365,13 @@ export class LocalV2Match {
       return true;
     }
     if (this.stage !== 'BATTLE' || !this.state) return false;
-    return this.commit(
-      V2_ADAPTER.applyTimeout(rules, this.state, {
-        type: 'TIMEOUT',
-        matchId: this.state.matchId,
-        seat: this.seat,
-        turnNumber: this.state.turn.turnNumber,
-      }),
-    );
+    const timeout: TimeoutCommandV2 = {
+      type: 'TIMEOUT',
+      matchId: this.state.matchId,
+      seat: this.seat,
+      turnNumber: this.state.turn.turnNumber,
+    };
+    return this.commit(V2_ADAPTER.applyTimeout(rules, this.state, timeout), timeout);
   }
 }
 export type V2Snapshot = ReturnType<LocalV2Match['snapshot']>;

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   TURN_TIME_OPTIONS,
   type TurnTimeLimit,
@@ -9,6 +9,8 @@ import {
 } from '../../runtime/match-settings';
 import { usePreferences } from '../use-preferences';
 import { turnTimeLabel } from '../model/preferences';
+import { savedClan, restore, persist } from './progress';
+import type { LocalV2Match } from '../../runtime/v2-match';
 import { V2App } from './app';
 import { clans, opponent, type Clan } from '../model/clans';
 
@@ -18,21 +20,75 @@ export function Lobby({ mode }: { readonly mode: MatchMode }) {
   const [selected, select] = useState<Clan>('cat');
   const [limit, setLimit] = useState<TurnTimeLimit | null>(null);
   const [playing, start] = useState(false);
+  const [saved, showSaved] = useState<Clan | null>(null);
+  const [resumed, resume] = useState<LocalV2Match | null>(null);
+  useEffect(() => {
+    showSaved(savedClan(mode));
+  }, [mode]);
   const time = limit ?? prefs.turnTime;
   if (playing)
     return (
       <V2App
         mode={mode}
         prefs={prefs}
+        resumed={resumed}
         limit={time}
         clan={selected}
         home={() => {
           router.push('/');
         }}
         setup={() => {
+          persist(mode, selected, null);
+          showSaved(null);
+          resume(null);
           start(false);
         }}
       />
+    );
+  if (saved)
+    return (
+      <main className="pt landscape" data-theme="chibi">
+        <div className="vcurtain">
+          <section className="panel vpanel resume-game" role="dialog" aria-label="繼續對局">
+            <h1>對局尚未結束</h1>
+            <p>
+              {clans[saved]} · {mode === 'HOT_SEAT' ? '本機雙人' : '單人對戰'}
+            </p>
+            <p>進度保留在此分頁，限時局離開期間仍會倒數。</p>
+            <button
+              className="btn btn-own"
+              data-resume
+              disabled={!loaded}
+              onClick={() => {
+                const game = restore(mode);
+                if (game) {
+                  select(saved);
+                  resume(game);
+                  start(true);
+                } else {
+                  window.alert('這份進度無法讀取，請重新開局。');
+                  persist(mode, saved, null);
+                  showSaved(null);
+                }
+              }}
+            >
+              繼續對局
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                if (window.confirm('確定放棄原本的進度並重新選擇陣營？')) {
+                  persist(mode, saved, null);
+                  showSaved(null);
+                }
+              }}
+            >
+              放棄進度，重新開局
+            </button>
+            <Link href="/">回主選單</Link>
+          </section>
+        </div>
+      </main>
     );
   return (
     <main className="pt landscape clan-lobby" data-theme="chibi">

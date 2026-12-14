@@ -1,3 +1,4 @@
+import { Entry } from '../features/match/ui/v2/entry';
 import Link from 'next/link';
 import '../features/match/ui/game.css';
 export default function Home() {
@@ -8,12 +9,8 @@ export default function Home() {
       </h1>
       <div className="duo" aria-hidden="true" />
       <nav aria-label="主選單">
-        <Link href="/play?mode=ai" data-entry="ai">
-          單人對戰
-        </Link>
-        <Link href="/play?mode=hotseat" data-entry="hotseat">
-          本機雙人
-        </Link>
+        <Entry mode="ai" />
+        <Entry mode="hotseat" />
         <div>
           <Link href="/rules/v2" data-entry="rules">
             遊戲規則
