@@ -16,7 +16,7 @@ export default function Home() {
         </p>
         <nav className="menu" aria-label="主選單">
           <Link className="menu-item" href="/play?mode=ai" data-entry="ai">
-            單人對戰 <small>對戰 AI</small>
+            單人對戰 <small>對戰 AI · 可選 v2.0 卡牌戰</small>
           </Link>
           <Link className="menu-item" href="/play?mode=hotseat" data-entry="hotseat">
             本機雙人 <small>同一台裝置輪流</small>

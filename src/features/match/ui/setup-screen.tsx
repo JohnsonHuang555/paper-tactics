@@ -23,9 +23,10 @@ export function SetupScreen(p: {
   readonly ready: boolean;
   readonly defaults: Preferences;
   readonly onStart: (c: SetupChoice) => void;
+  readonly onV2?: (time: TurnTimeLimit) => void;
   readonly onBack: () => void;
 }) {
-  const [rulesetId, setRuleset] = useState<LocalRulesetId>(p.defaults.rulesetId);
+  const [rulesetId, setRuleset] = useState<LocalRulesetId | 'v2.0'>(p.defaults.rulesetId);
   const [turnTime, setTurnTime] = useState<TurnTimeLimit>(p.defaults.turnTime);
   useEffect(() => {
     setRuleset(p.defaults.rulesetId);
@@ -37,13 +38,29 @@ export function SetupScreen(p: {
       <h1 className="brand" style={{ fontSize: 30 }}>
         {p.mode === 'PLAYER_VS_AI' ? '單人對戰' : '本機雙人'}
         <small>
-          {p.mode === 'PLAYER_VS_AI' ? '對手：AI（BASELINE）' : '兩位玩家輪流使用同一台裝置'}
+          {p.mode === 'PLAYER_VS_AI'
+            ? rulesetId === 'v2.0'
+              ? '對手：AI（回合內搜尋）'
+              : '對手：AI（BASELINE）'
+            : '兩位玩家輪流使用同一台裝置'}
         </small>
       </h1>
       <div className="panel" style={{ marginTop: 20 }}>
         <div className="field" style={{ marginTop: 0 }}>
           <h3>規則版本</h3>
           <div className="seg" role="group" aria-label="規則版本">
+            {p.onV2 && (
+              <button
+                type="button"
+                data-ruleset="v2.0"
+                aria-pressed={rulesetId === 'v2.0'}
+                onClick={() => {
+                  setRuleset('v2.0');
+                }}
+              >
+                v2.0 卡牌戰
+              </button>
+            )}
             {LOCAL_RULESET_IDS.map((id) => (
               <button
                 key={id}
@@ -59,9 +76,11 @@ export function SetupScreen(p: {
             ))}
           </div>
           <p className="small muted" style={{ margin: '6px 0 0' }}>
-            {rulesetId === 'v1.4-playtest'
-              ? '試玩版：騎兵基本移動直線 1~2 格，其餘同 v1.3（尚未完成平衡驗證）。'
-              : '正式版：騎兵基本移動 1 格。'}
+            {rulesetId === 'v2.0'
+              ? '試玩版 · 每回合 AP 成長至 10，所有移動與攻擊都要出牌。'
+              : rulesetId === 'v1.4-playtest'
+                ? '試玩版：騎兵基本移動直線 1~2 格，其餘同 v1.3（尚未完成平衡驗證）。'
+                : '正式版：騎兵基本移動 1 格。'}
           </p>
         </div>
         <div className="field">
@@ -92,7 +111,7 @@ export function SetupScreen(p: {
         </button>
         <a
           className="btn btn-ghost"
-          href="/rules"
+          href={rulesetId === 'v2.0' ? '/rules/v2' : '/rules'}
           target="_blank"
           rel="noreferrer"
           data-act="rules"
@@ -105,7 +124,8 @@ export function SetupScreen(p: {
           disabled={!p.ready}
           data-act="start"
           onClick={() => {
-            p.onStart({ rulesetId, turnTime });
+            if (rulesetId === 'v2.0') p.onV2?.(turnTime);
+            else p.onStart({ rulesetId, turnTime });
           }}
         >
           開始佈陣
